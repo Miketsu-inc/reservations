@@ -13,8 +13,6 @@ import Icon from "./Icon.jsx";
 import Input from "./Input.jsx";
 import ServerError from "./ServerError.jsx";
 
-// Stricter than type="email", which accepts addresses without a dot in the
-// domain like name@example
 const EMAIL_PATTERN = /\S+@\S+\.\S+/.source;
 
 const SERVER_ERRORS = {
