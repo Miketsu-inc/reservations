@@ -13,8 +13,6 @@ import Icon from "./Icon.jsx";
 import Input from "./Input.jsx";
 import ServerError from "./ServerError.jsx";
 
-const EMAIL_PATTERN = /\S+@\S+\.\S+/.source;
-
 const SERVER_ERRORS = {
   incorrect_email_or_password: {
     message: "The email or password you entered is incorrect.",
@@ -253,7 +251,6 @@ export default function LoginPage({
               autoCapitalize="none"
               spellCheck={false}
               maxLength={MAX_INPUT_LENGTH}
-              pattern={EMAIL_PATTERN}
               required
               styles="py-2.5"
             />

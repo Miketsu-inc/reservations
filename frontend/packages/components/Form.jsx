@@ -19,7 +19,16 @@ const REQUIRED_MESSAGES = {
 
 const TYPE_MESSAGES = {
   email: "Enter a valid email address",
+  tel: "Enter a valid phone number",
   url: "Enter a valid URL",
+};
+
+// Match the backend's email and e164 rules. The browser's email check accepts
+// a domain without a dot, and the phone is checked as its E.164 value, not
+// the formatted text in the input.
+const FORMAT_PATTERNS = {
+  email: /^\S+@\S+\.\S+$/,
+  tel: /^\+[1-9]\d{7,14}$/,
 };
 
 const DEFAULT_SERVER_ERROR = "Something went wrong, try again.";
@@ -200,16 +209,20 @@ export function useFormField({
   };
 }
 
-function getDefaultMessage(input) {
+function getDefaultMessage(input, fieldValue) {
   if (!input) return undefined;
 
   const { validity = {}, type, value = "" } = input;
+  const formatPattern = FORMAT_PATTERNS[type];
 
   if (validity.valueMissing) {
     return REQUIRED_MESSAGES[type] ?? "This field is required";
   }
 
-  if (validity.typeMismatch) {
+  if (
+    validity.typeMismatch ||
+    (formatPattern && value && !formatPattern.test(fieldValue ?? value))
+  ) {
     return TYPE_MESSAGES[type] ?? "Enter a valid value";
   }
 
@@ -247,7 +260,7 @@ function getFieldError(field, values) {
 
   return (
     field.validate?.(values[field.name], values) ||
-    getDefaultMessage(field.input)
+    getDefaultMessage(field.input, values[field.name])
   );
 }
 
