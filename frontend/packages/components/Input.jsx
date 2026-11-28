@@ -4,6 +4,7 @@ import {
   usePhoneInput,
 } from "react-international-phone";
 import ComboBox from "./ComboBox.jsx";
+import { useFormField } from "./Form.jsx";
 import { StyledInputBase } from "./InputBase.jsx";
 
 const countryOptions = defaultCountries.map(([name, iso2, dialCode]) => ({
@@ -52,18 +53,27 @@ function StandardInput({
   required,
   children,
   childrenSide = "right",
+  description,
+  validate,
+  error,
+  onChange,
+  "aria-describedby": ariaDescribedBy,
   ...props
 }) {
+  const field = useFormField({ id, name, validate, error, description });
+
   function handleChange(e) {
     inputData?.({
       name: name,
       value: e.target.value,
     });
+    onChange?.(e);
+    field.onChange(e.target.value);
   }
 
   return (
     <>
-      <LabelWrapper id={id} labelText={labelText} required={required}>
+      <LabelWrapper labelText={labelText} required={required} field={field}>
         <div
           className={`${childrenSide !== "right" ? "flex-row-reverse" : "flex-row"}
             flex items-center`}
@@ -75,12 +85,14 @@ function StandardInput({
                 ? "border-r-0 rounded-r-none"
                 : "border-l-0 rounded-l-none")
               }`}
-            id={id}
+            id={field.inputId}
             name={name}
             onChange={handleChange}
             required={required === undefined ? true : required}
             onBlur={() => {}}
             value={value}
+            aria-invalid={field.error ? true : undefined}
+            aria-describedby={joinIds(field.describedBy, ariaDescribedBy)}
             {...props}
           />
           {children}
@@ -100,9 +112,13 @@ function PhoneInput({
   inputData,
   onOpenChange,
   disabled,
+  description,
+  validate,
+  error,
+  "aria-describedby": ariaDescribedBy,
   ...props
 }) {
-  const { inputValue, handlePhoneValueChange, country, setCountry } =
+  const { inputValue, handlePhoneValueChange, phone, country, setCountry } =
     usePhoneInput({
       disableDialCodePrefill: true,
       defaultCountry: getBrowserCountry(),
@@ -115,11 +131,21 @@ function PhoneInput({
       },
     });
 
+  const field = useFormField({
+    id,
+    name,
+    validate,
+    error,
+    description,
+    getValue: () => phone,
+  });
+
   return (
-    <LabelWrapper id={id} labelText={labelText} required={required}>
+    <LabelWrapper labelText={labelText} required={required} field={field}>
       <div className={`${styles} flex w-full items-center`}>
         <ComboBox
-          styles="w-fit! border-r-0 rounded-r-none py-1.5!"
+          styles={`w-fit! border-r-0 rounded-r-none py-1.5!
+            ${field.error ? "border-danger!" : ""}`}
           value={country.iso2}
           options={countryOptions}
           onSelect={(option) => {
@@ -132,14 +158,16 @@ function PhoneInput({
         />
         <StyledInputBase
           styles="flex-1 rounded-l-none p-2"
-          id={id}
+          id={field.inputId}
           name={name}
           type="tel"
           value={inputValue}
-          onChange={handlePhoneValueChange}
+          onChange={(e) => field.onChange(handlePhoneValueChange(e))}
           required={required === undefined ? true : required}
           onBlur={() => {}}
           disabled={disabled}
+          aria-invalid={field.error ? true : undefined}
+          aria-describedby={joinIds(field.describedBy, ariaDescribedBy)}
           {...props}
         />
       </div>
@@ -147,12 +175,12 @@ function PhoneInput({
   );
 }
 
-function LabelWrapper({ id, labelText, required, children }) {
+function LabelWrapper({ labelText, required, field, children }) {
   return (
     <div className="flex w-full flex-col">
       {labelText && (
         <label
-          htmlFor={id}
+          htmlFor={field.inputId}
           className="text-fg flex items-center gap-1 pb-1.5 text-sm"
         >
           {labelText}
@@ -167,6 +195,21 @@ function LabelWrapper({ id, labelText, required, children }) {
         </label>
       )}
       {children}
+      {field.error ? (
+        <p id={field.errorId} className="text-fg-danger mt-1.5 text-sm">
+          {field.error}
+        </p>
+      ) : (
+        field.description && (
+          <p id={field.descriptionId} className="text-fg-muted mt-1.5 text-sm">
+            {field.description}
+          </p>
+        )
+      )}
     </div>
   );
+}
+
+function joinIds(...ids) {
+  return ids.filter(Boolean).join(" ") || undefined;
 }
