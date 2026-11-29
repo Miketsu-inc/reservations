@@ -50,7 +50,7 @@ db:
 	@docker start postgresdb
 
 create-db:
-	@docker run --name postgresdb -p ${DB_PORT}:${DB_PORT} -d -e POSTGRES_PASSWORD=${DB_PASSWORD} -e POSTGRES_USER=${DB_USERNAME} -e POSTGRES_DB=${DB_DATABASE} -v pgdata:/var/lib/postgresql/data postgis/postgis
+	@docker run --name postgresdb -p ${DB_PORT}:${DB_PORT} -d -e POSTGRES_PASSWORD=${DB_PASSWORD} -e POSTGRES_USER=${DB_USERNAME} -e POSTGRES_DB=${DB_DATABASE} -v pgdata:/var/lib/postgresql/data postgis/postgis:17-3.5
 
 connect-db:
 	@docker exec -it postgresdb psql -U ${DB_USERNAME} ${DB_DATABASE}
