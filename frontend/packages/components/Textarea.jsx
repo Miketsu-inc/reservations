@@ -53,7 +53,7 @@ export default function Textarea({
           hover:not-disabled:not-focus:border-border-hover focus:border-primary
           focus:ring-primary-focus disabled:text-fg-disabled
           disabled:border-border disabled:bg-bg-sunken
-          aria-invalid:border-danger! aria-invalid:focus:ring-danger-subtle
+          aria-invalid:border-danger! aria-invalid:focus:ring-danger-focus
           resize-none rounded-lg border outline-hidden
           transition-[border-color,box-shadow] duration-150 ease-in-out
           focus:ring-3 md:text-sm dark:scheme-dark`}

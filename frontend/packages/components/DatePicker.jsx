@@ -104,9 +104,9 @@ export default function DatePicker({
                   hover:not-disabled:not-focus-visible:not-data-popup-open:border-border-hover
                   focus-visible:border-primary focus-visible:ring-primary-focus
                   aria-invalid:border-danger!
-                  aria-invalid:focus-visible:ring-danger-subtle w-full
-                  rounded-lg border px-3 py-2 text-left outline-hidden
-                  focus-visible:ring-2 md:text-sm`}
+                  aria-invalid:focus-visible:ring-danger-focus w-full rounded-lg
+                  border px-3 py-2 text-left outline-hidden focus-visible:ring-2
+                  md:text-sm`}
                 type="button"
                 disabled={disabled}
                 aria-invalid={field.error ? true : undefined}

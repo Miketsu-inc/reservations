@@ -157,7 +157,7 @@ export default function Select({
               data-popup-open:border-primary data-popup-open:ring-primary-focus
               disabled:border-border disabled:bg-bg-sunken
               aria-invalid:border-danger!
-              aria-invalid:focus-visible:ring-danger-subtle w-full min-w-fit
+              aria-invalid:focus-visible:ring-danger-focus w-full min-w-fit
               rounded-lg border py-2 pr-2 pl-3 text-left outline-hidden
               transition-[border-color,box-shadow] duration-150
               focus-visible:ring-3 data-popup-open:ring-3 md:text-sm`}

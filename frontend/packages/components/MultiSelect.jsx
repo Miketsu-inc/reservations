@@ -161,7 +161,7 @@ export default function MultiSelect({
               data-popup-open:border-primary data-popup-open:ring-primary-focus
               disabled:border-border disabled:bg-bg-sunken
               aria-invalid:border-danger!
-              aria-invalid:focus-visible:ring-danger-subtle h-[38px] w-full
+              aria-invalid:focus-visible:ring-danger-focus h-[38px] w-full
               min-w-0 rounded-lg border px-3 text-left outline-hidden
               transition-[border-color,box-shadow] duration-150
               focus-visible:ring-3 data-popup-open:ring-3 md:text-sm`}
