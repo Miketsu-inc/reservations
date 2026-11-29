@@ -1,6 +1,7 @@
 import {
   Button,
   DeleteModal,
+  Form,
   ScrollSpyNav,
   ScrollSpyProvider,
   ScrollSpySection,
@@ -15,6 +16,19 @@ import { ServiceBasicDetails } from "./ServiceBasicDetails";
 import ServiceBookingSettings from "./ServiceBookingSettings";
 import { ServicePricingDuration } from "./ServicePricingDuration";
 import { canEditService, normalizeServicePhases } from "./servicehooks";
+
+const SERVICE_FORM_ID = "service-form";
+
+const SERVER_ERRORS = {
+  service_phases_required: {
+    field: "duration",
+    message: "Set a duration",
+  },
+  group_service_requires_max_participants: {
+    field: "max_participants",
+    message: "Set the max capacity",
+  },
+};
 
 export default function ServicePage({
   // Fix for react compiler bug
@@ -61,7 +75,6 @@ export default function ServicePage({
     [service, canEditAll, employeeId]
   );
   const router = useRouter();
-  const serviceFormRef = useRef(null);
   const [serviceData, setServiceData] = useState(originalData);
   const lastSavedData = useRef(originalData);
 
@@ -107,9 +120,7 @@ export default function ServicePage({
     }
   }
 
-  async function saveService(event) {
-    event.preventDefault();
-
+  async function saveService() {
     const phases = normalizeServicePhases(serviceData.phases);
 
     if (phases.length === 0) {
@@ -138,12 +149,10 @@ export default function ServicePage({
     delete data.duration;
     delete data.duration_unit;
 
-    const didSave = await onSave(data);
+    await onSave(data);
 
-    if (didSave) {
-      lastSavedData.current = serviceData;
-      router.navigate({ from: route.fullPath, to: "/services" });
-    }
+    lastSavedData.current = serviceData;
+    router.navigate({ from: route.fullPath, to: "/services" });
   }
 
   return (
@@ -182,11 +191,11 @@ export default function ServicePage({
                     md:bg-transparent md:p-0"
                 >
                   <Button
-                    type="button"
+                    type="submit"
+                    form={SERVICE_FORM_ID}
                     styles="py-2 px-6 w-full"
                     variant="primary"
                     buttonText="Save"
-                    onClick={() => serviceFormRef.current.requestSubmit()}
                   />
                 </div>
               )}
@@ -201,10 +210,11 @@ export default function ServicePage({
               <div className="min-w-0 px-4 pt-4 pb-16 md:px-0 md:pt-0 md:pb-0">
                 <fieldset disabled={!canEdit} className="contents">
                   <div className="flex flex-col gap-16">
-                    <form
-                      ref={serviceFormRef}
+                    <Form
+                      id={SERVICE_FORM_ID}
                       className="flex flex-col gap-16"
                       onSubmit={saveService}
+                      serverErrors={SERVER_ERRORS}
                     >
                       <ScrollSpySection id="basicDetails" label="Basic details">
                         <p className="mb-5 font-semibold">Basic details</p>
@@ -252,7 +262,7 @@ export default function ServicePage({
                           </div>
                         )}
                       </ScrollSpySection>
-                    </form>
+                    </Form>
                     <ScrollSpySection id="products" label="Products">
                       <p className="mb-5 font-semibold">Products</p>
                       <ProductAdder

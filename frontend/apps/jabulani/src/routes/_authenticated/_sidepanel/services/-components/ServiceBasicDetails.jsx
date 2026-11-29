@@ -95,6 +95,11 @@ export function ServiceBasicDetails({ service, categories, onUpdate }) {
             labelText="Max Capacity"
             placeholder="10"
             value={service.max_participants || ""}
+            validate={(value, values) => {
+              if (value && Number(value) < Number(values.min_participants)) {
+                return "Max capacity can't be less than min participants";
+              }
+            }}
             inputData={(data) =>
               onUpdate({
                 max_participants: Number(data.value),

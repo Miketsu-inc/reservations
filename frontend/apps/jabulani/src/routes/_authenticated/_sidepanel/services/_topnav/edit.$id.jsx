@@ -7,7 +7,6 @@ import {
 } from "@reservations/lib";
 import { queryOptions, useQueries } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
 import ServicePage from "../-components/ServicePage";
 
 async function fetchServiceData(merchantId, id) {
@@ -62,7 +61,6 @@ export const Route = createFileRoute(
 });
 
 function RouteComponent() {
-  const [serverError, setServerError] = useState();
   const { showToast } = useToast();
   const { merchantId } = useAuth();
 
@@ -85,22 +83,15 @@ function RouteComponent() {
   }
 
   async function saveServiceHandler(service) {
-    try {
-      const { used_products, ...serviceData } = service;
+    const { used_products, ...serviceData } = service;
 
-      await updateServiceData(service.id, serviceData);
-      await updateUsedProducts(service.id, used_products);
+    await updateServiceData(service.id, serviceData);
+    await updateUsedProducts(service.id, used_products);
 
-      showToast({
-        message: "Service updated successfully",
-        variant: "success",
-      });
-      setServerError();
-      return true;
-    } catch (err) {
-      setServerError(err.message);
-      return false;
-    }
+    showToast({
+      message: "Service updated successfully",
+      variant: "success",
+    });
   }
 
   async function updateServiceData(serviceId, serviceData) {
@@ -119,7 +110,7 @@ function RouteComponent() {
     if (!response.ok) {
       invalidateLocalStorageAuth(response.status);
       const result = await response.json();
-      throw new Error(result.error.message);
+      throw result.error;
     }
   }
 
@@ -141,21 +132,18 @@ function RouteComponent() {
     if (!response.ok) {
       invalidateLocalStorageAuth(response.status);
       const result = await response.json();
-      throw new Error(result.error.message);
+      throw result.error;
     }
   }
 
   return (
-    <>
-      <ServerError error={serverError} />
-      <ServicePage
-        key={queryResults[0].data.id}
-        service={queryResults[0].data}
-        categories={queryResults[1].data.categories}
-        products={queryResults[1].data.products}
-        onSave={saveServiceHandler}
-        route={Route}
-      />
-    </>
+    <ServicePage
+      key={queryResults[0].data.id}
+      service={queryResults[0].data}
+      categories={queryResults[1].data.categories}
+      products={queryResults[1].data.products}
+      onSave={saveServiceHandler}
+      route={Route}
+    />
   );
 }
