@@ -3,6 +3,12 @@ import { MIN_PASSWORD_LENGTH, useToast } from "@reservations/lib";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 
+const SERVER_ERRORS = {
+  invalid_reset_token: {
+    message: "This reset link is invalid or has expired. Request a new one.",
+  },
+};
+
 export const Route = createFileRoute("/reset-password")({
   component: RouteComponent,
 });
@@ -79,7 +85,11 @@ function RouteComponent() {
           <h1 className="text-2xl font-semibold">Reset password</h1>
           <p className="text-fg-muted mt-1 text-sm">Enter your new password</p>
         </div>
-        <Form onSubmit={submitHandler} className="flex h-full flex-col gap-5">
+        <Form
+          onSubmit={submitHandler}
+          serverErrors={SERVER_ERRORS}
+          className="flex h-full flex-col gap-5"
+        >
           <Input
             name="password"
             minLength={MIN_PASSWORD_LENGTH}

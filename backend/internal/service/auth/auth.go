@@ -370,7 +370,7 @@ func (s *Service) ResetPassword(ctx context.Context, in ResetPasswordInput) (jwt
 	userIdStr, err := s.kv.Get(ctx, key).Result()
 	if err != nil {
 		if err == redis.Nil {
-			return jwt.TokenPair{}, fmt.Errorf("invalid or expired token")
+			return jwt.TokenPair{}, ErrInvalidResetToken
 		}
 
 		return jwt.TokenPair{}, fmt.Errorf("error retrieving userId from token: %w", err)
