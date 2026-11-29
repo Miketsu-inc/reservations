@@ -188,7 +188,7 @@ export default function Form({
 export function FieldMessage({ field }) {
   if (field.error) {
     return (
-      <p id={field.errorId} className="text-fg-danger mt-1.5 text-sm">
+      <p id={field.errorId} className="text-fg-danger mt-1 text-sm">
         {field.error}
       </p>
     );
@@ -196,7 +196,7 @@ export function FieldMessage({ field }) {
 
   if (field.description) {
     return (
-      <p id={field.descriptionId} className="text-fg-muted mt-1.5 text-sm">
+      <p id={field.descriptionId} className="text-fg-muted mt-1 text-sm">
         {field.description}
       </p>
     );
