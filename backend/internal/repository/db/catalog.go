@@ -515,20 +515,6 @@ func (r *catalogRepository) GetAllServicePageData(ctx context.Context, serviceId
 			) as phases
 		from "ServicePhase" sp
 		group by sp.service_id
-	),
-	products as (
-		select sprod.service_id,
-			jsonb_agg(
-				jsonb_build_object(
-					'id', p.id,
-					'name', p.name,
-					'unit', p.unit,
-					'amount_used', sprod.amount_used
-				)
-			) as products
-		from "ServiceProduct" sprod
-		join "Product" p on sprod.product_id = p.id
-		group by sprod.service_id
 	)
 	select s.id, s.name, s.booking_type, s.category_id, s.description, s.color, s.duration, case when s.price_per_person is not null then row(s.price_per_person, m.currency_code) end as price_per_person,
 		s.price_type, s.is_active, s.sequence,
@@ -546,23 +532,20 @@ func (r *catalogRepository) GetAllServicePageData(ctx context.Context, serviceId
 			from "EmployeeService" es
 			join "Employee" e on e.id = es.employee_id and e.is_active
 			where es.service_id = s.id
-		), '{}'::bigint[]) as employee_ids,
-		coalesce(products.products, '[]'::jsonb) as products
+		), '{}'::bigint[]) as employee_ids
 	from "Service" s
 	join "Merchant" m on m.id = s.merchant_id
 	left join phases on s.id = phases.service_id
-	left join products on s.id = products.service_id
 	where s.id = $1 and s.merchant_id = $2
 	`
 
 	var spd domain.ServicePageData
 	var settingsJson []byte
 	var phaseJson []byte
-	var productJson []byte
 
 	err := r.db.QueryRow(ctx, query, serviceId, merchantId).Scan(&spd.Id, &spd.Name, &spd.BookingType, &spd.CategoryId, &spd.Description,
 		&spd.Color, &spd.Duration, &spd.Price, &spd.PriceType, &spd.IsActive, &spd.Sequence, &spd.MinParicipants, &spd.MaxParticipants,
-		&settingsJson, &phaseJson, &spd.EmployeeIds, &productJson)
+		&settingsJson, &phaseJson, &spd.EmployeeIds)
 	if err != nil {
 		return domain.ServicePageData{}, fmt.Errorf("GetAllServicePageData: %w", err)
 	}
@@ -582,47 +565,24 @@ func (r *catalogRepository) GetAllServicePageData(ctx context.Context, serviceId
 		spd.Phases = []domain.ServicePhase{}
 	}
 
-	if len(productJson) > 0 {
-		err = json.Unmarshal(productJson, &spd.Products)
-		if err != nil {
-			return domain.ServicePageData{}, fmt.Errorf("GetAllServicePageData: %w", err)
-		}
-	} else {
-		spd.Products = []domain.MinimalProductInfoWithUsage{}
-	}
-
 	return spd, nil
 }
 
 func (r *catalogRepository) GetServicePageFormOptions(ctx context.Context, merchantId uuid.UUID) (domain.ServicePageFormOptions, error) {
 	query := `
-	with product as (
-		select id, name, unit from "Product" where merchant_id = $1
-	),
-	category as (
+	with category as (
 		select id, name from "ServiceCategory" where merchant_id = $1
 	)
 	select
-		coalesce((select jsonb_agg(p) from product p), '[]'::jsonb) as products,
 		coalesce((select jsonb_agg(c) from category c), '[]'::jsonb) as categories
 	`
 
 	var spfo domain.ServicePageFormOptions
-	var products []byte
 	var categories []byte
 
-	err := r.db.QueryRow(ctx, query, merchantId).Scan(&products, &categories)
+	err := r.db.QueryRow(ctx, query, merchantId).Scan(&categories)
 	if err != nil {
 		return domain.ServicePageFormOptions{}, fmt.Errorf("GetServicePageFormOptions: %w", err)
-	}
-
-	if len(products) > 0 {
-		err = json.Unmarshal(products, &spfo.Products)
-		if err != nil {
-			return domain.ServicePageFormOptions{}, fmt.Errorf("GetServicePageFormOptions: %w", err)
-		}
-	} else {
-		spfo.Products = []domain.MinimalProductInfo{}
 	}
 
 	if len(categories) > 0 {
@@ -1004,85 +964,6 @@ func (r *catalogRepository) ReorderServiceCategories(ctx context.Context, mercha
 	}
 
 	return nil
-}
-
-func (r *catalogRepository) NewServiceProduct(ctx context.Context, merchantId uuid.UUID, connectedProducts []domain.ConnectedProducts) error {
-	query := `
-	insert into "ServiceProduct" (merchant_id, service_id, product_id, amount_used)
-	select $1, $2, p.id, u.amount_used
-	from unnest($3::bigint[], $4::int[]) as u(product_id, amount_used)
-	join "Product" p on p.id = u.product_id
-	where p.merchant_id = $1
-	`
-
-	productIds := make([]int, len(connectedProducts))
-	amountUseds := make([]int, len(connectedProducts))
-
-	for i, cp := range connectedProducts {
-		productIds[i] = cp.ProductId
-		amountUseds[i] = cp.AmountUsed
-	}
-
-	_, err := r.db.Exec(ctx, query, merchantId, connectedProducts[0].ServiceId, productIds, amountUseds)
-	if err != nil {
-		return fmt.Errorf("NewServiceProduct: %w", err)
-	}
-
-	return nil
-}
-
-func (r *catalogRepository) UpdateServiceProducts(ctx context.Context, merchantId uuid.UUID, serviceId int, connectedProducts []domain.ConnectedProducts) error {
-	query := `
-	insert into "ServiceProduct" (merchant_id, service_id, product_id, amount_used)
-	select $1, $2, u.product_id, u.amount_used
-	from unnest($3::bigint[], $4::int[]) as u(product_id, amount_used)
-	on conflict (service_id, product_id) do update
-	set amount_used = excluded.amount_used, updated_at = now()
-	`
-
-	productIds := make([]int, len(connectedProducts))
-	amountUseds := make([]int, len(connectedProducts))
-
-	for i, cp := range connectedProducts {
-		productIds[i] = cp.ProductId
-		amountUseds[i] = cp.AmountUsed
-	}
-
-	_, err := r.db.Exec(ctx, query, merchantId, serviceId, productIds, amountUseds)
-	if err != nil {
-		return fmt.Errorf("UpdateServiceProducts: %w", err)
-	}
-
-	return nil
-}
-
-func (r *catalogRepository) DeleteServiceProducts(ctx context.Context, serviceId int, productIds []int) error {
-	query := `
-	delete from "ServiceProduct"
-	where service_id = $1 and product_id = any($2::bigint[])
-	`
-
-	_, err := r.db.Exec(ctx, query, serviceId, productIds)
-	if err != nil {
-		return fmt.Errorf("DeleteServiceProducts: %w", err)
-	}
-
-	return nil
-}
-
-func (r *catalogRepository) GetServiceProducts(ctx context.Context, serviceId int) ([]domain.ConnectedProducts, error) {
-	query := `
-	select product_id, service_id, amount_used from "ServiceProduct"
-	where service_id = $1
-	`
-
-	rows, _ := r.db.Query(ctx, query, serviceId)
-	connectedProducts, err := pgx.CollectRows(rows, pgx.RowTo[domain.ConnectedProducts])
-	if err != nil {
-		return []domain.ConnectedProducts{}, fmt.Errorf("GetServiceProducts: %w", err)
-	}
-
-	return connectedProducts, nil
 }
 
 func (r *catalogRepository) BulkInsertEmployeeService(ctx context.Context, merchantId uuid.UUID, employeeServices []domain.EmployeeService) error {

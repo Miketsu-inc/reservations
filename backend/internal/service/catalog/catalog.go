@@ -98,7 +98,6 @@ type NewInput struct {
 	EmployeeIds     []int
 	Settings        ServiceSettingsInput
 	Phases          []NewPhasesInput
-	UsedProducts    []ConnectedProductsInput
 }
 
 type ServiceSettingsInput struct {
@@ -114,11 +113,6 @@ type NewPhasesInput struct {
 	Sequence  int
 	Duration  int
 	PhaseType types.ServicePhaseType
-}
-
-type ConnectedProductsInput struct {
-	ProductId  int
-	AmountUsed int
 }
 
 func (s *Service) New(ctx context.Context, input NewInput) error {
@@ -164,15 +158,6 @@ func (s *Service) New(ctx context.Context, input NewInput) error {
 		})
 
 		totalDuration += phase.Duration
-	}
-
-	var connectedProducts []domain.ConnectedProducts
-	for _, product := range input.UsedProducts {
-		connectedProducts = append(connectedProducts, domain.ConnectedProducts{
-			ProductId:  product.ProductId,
-			ServiceId:  0,
-			AmountUsed: product.AmountUsed,
-		})
 	}
 
 	if input.Price != nil {
@@ -224,13 +209,6 @@ func (s *Service) New(ctx context.Context, input NewInput) error {
 		err = s.catalogRepo.WithTx(tx).BulkInsertEmployeeService(ctx, actor.MerchantId, employeeServices)
 		if err != nil {
 			return err
-		}
-
-		if len(connectedProducts) != 0 {
-			err = s.catalogRepo.WithTx(tx).NewServiceProduct(ctx, actor.MerchantId, connectedProducts)
-			if err != nil {
-				return err
-			}
 		}
 
 		return nil
@@ -931,71 +909,6 @@ func (s *Service) UpdateTeamMemberSettings(ctx context.Context, serviceId int, i
 	})
 	if err != nil {
 		return fmt.Errorf("error while updating team member settings: %w", err)
-	}
-
-	return nil
-}
-
-type UpdateServiceProductInput struct {
-	UsedProducts []ConnectedProductsInput
-}
-
-// TODO: this does not check wether the products belong to the merchant updating it
-func (s *Service) UpdateServiceProduct(ctx context.Context, serviceId int, input UpdateServiceProductInput) error {
-	actor := actor.MustGetFromContext(ctx)
-
-	if err := s.checkServiceEditable(ctx, actor, serviceId); err != nil {
-		return err
-	}
-
-	var products []domain.ConnectedProducts
-	for _, product := range input.UsedProducts {
-		products = append(products, domain.ConnectedProducts{
-			ProductId:  product.ProductId,
-			ServiceId:  serviceId,
-			AmountUsed: product.AmountUsed,
-		})
-	}
-
-	err := s.txManager.WithTransaction(ctx, func(tx pgx.Tx) error {
-		connProducts, err := s.catalogRepo.WithTx(tx).GetServiceProducts(ctx, serviceId)
-		if err != nil {
-			return err
-		}
-
-		existing := map[int]domain.ConnectedProducts{}
-		for _, p := range connProducts {
-			existing[p.ProductId] = p
-		}
-
-		updated := map[int]domain.ConnectedProducts{}
-		for _, p := range products {
-			updated[p.ProductId] = p
-		}
-
-		var productIds []int
-		for productId := range existing {
-			if _, exists := updated[productId]; !exists {
-				productIds = append(productIds, productId)
-			}
-		}
-
-		if len(productIds) > 0 {
-			err = s.catalogRepo.WithTx(tx).DeleteServiceProducts(ctx, serviceId, productIds)
-			if err != nil {
-				return err
-			}
-		}
-
-		err = s.catalogRepo.WithTx(tx).UpdateServiceProducts(ctx, actor.MerchantId, serviceId, products)
-		if err != nil {
-			return err
-		}
-
-		return nil
-	})
-	if err != nil {
-		return fmt.Errorf("error while updating products connected to service for merchant: %w", err)
 	}
 
 	return nil

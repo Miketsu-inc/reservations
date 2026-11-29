@@ -9,7 +9,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import DashboardBookingsList from "../../-components/DashboardBookingsList";
 import DashboardStatistics from "../../-components/DashboardStatistics";
-import LowStockProductsAlert from "../../-components/LowStockProductsAlert";
 import RevenueChart from "../../-components/RevenueChart";
 
 export const Route = createFileRoute(
@@ -46,9 +45,6 @@ function DashboardPage() {
             <Card styles="flex h-80 flex-col gap-2">
               <RevenueChart merchantId={merchantId} period={period} />
             </Card>
-          </div>
-          <div className="flex flex-1 flex-col gap-2">
-            <LowStockProductsAlert merchantId={merchantId} route={Route} />
           </div>
         </div>
         <div className="flex h-full flex-1 flex-col gap-3 lg:max-w-1/2">

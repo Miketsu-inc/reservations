@@ -152,15 +152,6 @@ type DashboardStatistics struct {
 	AverageDurationChange int    `json:"average_duration_change"`
 }
 
-type LowStockProduct struct {
-	Id            int     `json:"id" db:"id"`
-	Name          string  `json:"name" db:"name"`
-	MaxAmount     int     `json:"max_amount" db:"max_amount"`
-	CurrentAmount int     `json:"current_amount" db:"current_amount"`
-	Unit          string  `json:"unit" db:"unit"`
-	FillRatio     float64 `json:"fill_ratio" db:"fill_ratio"`
-}
-
 type DashboardRevenue struct {
 	PeriodStart time.Time     `json:"period_start"`
 	PeriodEnd   time.Time     `json:"period_end"`

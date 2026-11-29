@@ -48,11 +48,6 @@ type CatalogRepository interface {
 	DeleteServiceCategory(ctx context.Context, merchantId uuid.UUID, serviceCategoryId int) error
 	ReorderServiceCategories(ctx context.Context, merchantId uuid.UUID, categoryIds []int) error
 
-	NewServiceProduct(ctx context.Context, merchantId uuid.UUID, connectedProducts []ConnectedProducts) error
-	UpdateServiceProducts(ctx context.Context, merchantId uuid.UUID, serviceId int, connectedProducts []ConnectedProducts) error
-	DeleteServiceProducts(ctx context.Context, serviceId int, productIds []int) error
-	GetServiceProducts(ctx context.Context, serviceId int) ([]ConnectedProducts, error)
-
 	BulkInsertEmployeeService(ctx context.Context, merchantId uuid.UUID, employeeServices []EmployeeService) error
 	BulkDeleteEmployeeService(ctx context.Context, serviceId int, employeeIds []int) error
 	BulkUpsertEmployeeServiceSettings(ctx context.Context, merchantId uuid.UUID, employeeServices []EmployeeService) error
@@ -200,40 +195,26 @@ type MerchantPageServicesGroupedByCategory struct {
 }
 
 type ServicePageData struct {
-	Id              int                           `db:"id"`
-	BookingType     types.BookingType             `db:"booking_type"`
-	CategoryId      *int                          `db:"category_id"`
-	Name            string                        `db:"name"`
-	Description     *string                       `db:"description"`
-	Color           string                        `db:"color"`
-	Duration        int                           `db:"duration"`
-	Price           *currencyx.Price              `db:"price_per_person"`
-	PriceType       types.PriceType               `db:"price_type"`
-	IsActive        bool                          `db:"is_active"`
-	Sequence        int                           `db:"sequence"`
-	MinParicipants  int                           `db:"min_participants"`
-	MaxParticipants int                           `db:"max_participants"`
-	Settings        ServiceSettings               `db:"settings"`
-	Phases          []ServicePhase                `db:"phases"`
-	EmployeeIds     []int                         `db:"employee_ids"`
-	Products        []MinimalProductInfoWithUsage `db:"used_products"`
+	Id              int               `db:"id"`
+	BookingType     types.BookingType `db:"booking_type"`
+	CategoryId      *int              `db:"category_id"`
+	Name            string            `db:"name"`
+	Description     *string           `db:"description"`
+	Color           string            `db:"color"`
+	Duration        int               `db:"duration"`
+	Price           *currencyx.Price  `db:"price_per_person"`
+	PriceType       types.PriceType   `db:"price_type"`
+	IsActive        bool              `db:"is_active"`
+	Sequence        int               `db:"sequence"`
+	MinParicipants  int               `db:"min_participants"`
+	MaxParticipants int               `db:"max_participants"`
+	Settings        ServiceSettings   `db:"settings"`
+	Phases          []ServicePhase    `db:"phases"`
+	EmployeeIds     []int             `db:"employee_ids"`
 }
 
 type ServicePageFormOptions struct {
-	Products   []MinimalProductInfo `json:"products"`
-	Categories []ServiceCategory    `json:"categories"`
-}
-
-type ConnectedProducts struct {
-	ProductId  int `json:"product_id"`
-	ServiceId  int `json:"service_id"`
-	AmountUsed int `json:"amount_used"`
-}
-
-type ServiceInfoForProducts struct {
-	Id    int    `json:"id" db:"id"`
-	Name  string `json:"name"`
-	Color string `json:"color"`
+	Categories []ServiceCategory `json:"categories"`
 }
 
 type PublicServiceDetails struct {

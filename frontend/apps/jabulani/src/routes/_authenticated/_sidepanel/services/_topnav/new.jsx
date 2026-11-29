@@ -73,7 +73,6 @@ function RouteComponent() {
     <ServicePage
       key="new"
       categories={formOptions.categories}
-      products={formOptions.products}
       onSave={saveServiceHandler}
       route={Route}
     />

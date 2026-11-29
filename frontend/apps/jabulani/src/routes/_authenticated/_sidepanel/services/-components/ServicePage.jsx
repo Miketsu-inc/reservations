@@ -11,7 +11,6 @@ import { RESOURCES, useAuth } from "@reservations/jabulani/lib";
 import { invalidateLocalStorageAuth, useToast } from "@reservations/lib";
 import { Block, Link, useRouter } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
-import ProductAdder from "./ProductAdder";
 import { ServiceBasicDetails } from "./ServiceBasicDetails";
 import ServiceBookingSettings from "./ServiceBookingSettings";
 import { ServicePricingDuration } from "./ServicePricingDuration";
@@ -46,7 +45,6 @@ export default function ServicePage({
   // undefined value before the optional-chain fallback can run.
   service = {},
   categories,
-  products,
   onSave,
   route,
 }) {
@@ -78,7 +76,6 @@ export default function ServicePage({
       },
       phases: service?.phases || [],
       employee_ids: service?.employee_ids || (canEditAll ? [] : [employeeId]),
-      used_products: service?.used_products || [],
     }),
     [service, canEditAll, employeeId]
   );
@@ -258,16 +255,6 @@ export default function ServicePage({
                         )}
                       </ScrollSpySection>
                     </Form>
-                    <ScrollSpySection id="products" label="Products">
-                      <p className="mb-5 font-semibold">Products</p>
-                      <ProductAdder
-                        availableProducts={products}
-                        usedProducts={serviceData.used_products}
-                        onUpdate={(updated) =>
-                          updateServiceData({ used_products: updated })
-                        }
-                      />
-                    </ScrollSpySection>
                     <ScrollSpySection id="bookings" label="Bookings">
                       <p className="mb-5 font-semibold">Bookings</p>
                       <ServiceBookingSettings

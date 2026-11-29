@@ -21,7 +21,6 @@ import (
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/bookings"
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/customers"
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/locations"
-	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/products"
 	merchantReviews "github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/reviews"
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/servicecategories"
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/services"
@@ -45,7 +44,6 @@ import (
 	locationSrv "github.com/miketsu-inc/reservations/backend/internal/service/location"
 	mediaSrv "github.com/miketsu-inc/reservations/backend/internal/service/media"
 	merchantSrv "github.com/miketsu-inc/reservations/backend/internal/service/merchant"
-	productSrv "github.com/miketsu-inc/reservations/backend/internal/service/product"
 	reviewSrv "github.com/miketsu-inc/reservations/backend/internal/service/review"
 	teamSrv "github.com/miketsu-inc/reservations/backend/internal/service/team"
 	userSrv "github.com/miketsu-inc/reservations/backend/internal/service/user"
@@ -78,7 +76,6 @@ func New(ctx context.Context, cfg *config.Config) *App {
 	imageRepo := repos.NewImageRepository(dbConn)
 	locationRepo := repos.NewLocationRepository(dbConn)
 	merchantRepo := repos.NewMerchantRepository(dbConn)
-	productRepo := repos.NewProductRepository(dbConn)
 	reviewRepo := repos.NewReviewRepository(dbConn)
 	teamRepo := repos.NewTeamRepository(dbConn)
 	userRepo := repos.NewUserRepository(dbConn)
@@ -104,7 +101,6 @@ func New(ctx context.Context, cfg *config.Config) *App {
 	merchantService := merchantSrv.NewService(bookingRepo, catalogRepo, locationRepo, merchantRepo, customerRep, blockedTimeRepo, teamRepo, imageRepo, transactionManager)
 	locationService := locationSrv.NewService(locationRepo, merchantRepo, transactionManager)
 	favoriteService := favoriteSrv.NewService(favoriteRepo, locationRepo)
-	productService := productSrv.NewService(productRepo)
 	userService := userSrv.NewService(userRepo, customerRep, teamRepo, transactionManager)
 	mediaService := mediaSrv.NewService(imageRepo, userRepo, teamRepo, locationRepo, merchantRepo, uploadsBucket, mediaBucket, imgproxyClient, nil, transactionManager)
 	reviewService := reviewSrv.NewService(reviewRepo, bookingRepo, locationRepo)
@@ -150,7 +146,6 @@ func New(ctx context.Context, cfg *config.Config) *App {
 		Users:             users.NewHandler(userService, bookingService, authService, mediaService, reviewService, middlewareManager),
 		Favorites:         favorites.NewHandler(favoriteService, middlewareManager),
 		Locations:         locations.NewHandler(locationService, mediaService, middlewareManager),
-		Products:          products.NewHandler(productService),
 		MerchantReviews:   merchantReviews.NewHandler(reviewService),
 		Services:          services.NewHandler(catalogService, middlewareManager),
 		ServiceCategories: servicecategories.NewHandler(catalogService, middlewareManager),

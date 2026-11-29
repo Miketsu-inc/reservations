@@ -24,7 +24,7 @@ const highlights = [
   },
   {
     icon: UserGroupIcon,
-    text: "Keep your customers, services and products organized",
+    text: "Keep your customers, services and team organized",
   },
 ];
 
