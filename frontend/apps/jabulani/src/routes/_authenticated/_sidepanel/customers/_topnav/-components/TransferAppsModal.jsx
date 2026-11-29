@@ -2,6 +2,7 @@ import { UserSwitchIcon } from "@hugeicons/core-free-icons";
 import {
   Button,
   ComboBox,
+  Form,
   Icon,
   ResponsiveDialog,
   ResponsiveDialogClose,
@@ -35,13 +36,12 @@ async function transferBookings(merchantId, fromCustomerId, toCustomerId) {
 
   if (!response.ok) {
     invalidateLocalStorageAuth(response.status);
-    const result = await response.json().catch(() => null);
-    throw new Error(result?.error?.message || "Could not transfer bookings");
+    const result = await response.json();
+    throw result.error;
   }
 }
 
 export default function TransferAppsModal({ fromCustomerId, isOpen, onClose }) {
-  const [showValidationError, setShowValidationError] = useState(false);
   const [toCustomerId, setToCustomerId] = useState("");
   const { merchantId } = useAuth();
   const { showToast } = useToast();
@@ -92,22 +92,13 @@ export default function TransferAppsModal({ fromCustomerId, isOpen, onClose }) {
   }));
 
   function handleClose() {
-    setShowValidationError(false);
     setToCustomerId("");
     transferMutation.reset();
     onClose();
   }
 
-  function submitHandler(e) {
-    e.preventDefault();
-
-    if (!toCustomerId) {
-      setShowValidationError(true);
-      return;
-    }
-
-    setShowValidationError(false);
-    transferMutation.mutate();
+  async function submitHandler() {
+    await transferMutation.mutateAsync();
   }
 
   return (
@@ -118,85 +109,74 @@ export default function TransferAppsModal({ fromCustomerId, isOpen, onClose }) {
       }}
     >
       <ResponsiveDialogContent>
-        <form onSubmit={submitHandler} className="m-3 sm:w-md">
+        <div className="m-3 sm:w-md">
           <p className="pb-6 text-xl font-semibold">Transfer bookings</p>
-          <ServerError
-            styles="mb-4"
-            error={
-              customersQuery.error?.message || transferMutation.error?.message
-            }
-          />
-          <div className="flex items-center justify-center gap-6 py-2 sm:px-4">
-            <p className="w-fit text-lg font-semibold sm:text-nowrap">
-              {fromCustomer
-                ? `${fromCustomer.first_name} ${fromCustomer.last_name}`
-                : customersQuery.isError
-                  ? "Customer unavailable"
-                  : "Loading customer..."}
-            </p>
-            <Icon icon={UserSwitchIcon} styles="size-7" />
-            <ComboBox
-              options={options}
-              value={toCustomerId}
-              placeholder="Search customers"
-              emptyText={
-                customersQuery.isLoading
-                  ? "Loading customers..."
-                  : filteredCustomers.length === 0
-                    ? "You have no customer to transfer to"
-                    : ""
-              }
-              onSelect={(option) => {
-                setToCustomerId(option.value);
-                setShowValidationError(false);
-              }}
-              styles="w-fit"
-              maxVisibleItems={5}
-              disabled={customersQuery.isLoading || customersQuery.isError}
-            />
-          </div>
-          <p
-            className={`${showValidationError ? "visible" : "invisible"}
-              text-fg-danger text-center`}
-          >
-            Please select a customer!
-          </p>
-          <div className="flex justify-center py-3">
-            <div className="py-4 text-center">
-              <p className="text-fg-muted">
-                You are about to transfer all past and future bookings (booked
-                until now) to another customer.
-                <br />
-                This is a permanent action which cannot be reverted!
+          <Form onSubmit={submitHandler}>
+            <ServerError styles="mb-4" error={customersQuery.error?.message} />
+            <div className="flex items-center justify-center gap-6 py-2 sm:px-4">
+              <p className="w-fit text-lg font-semibold sm:text-nowrap">
+                {fromCustomer
+                  ? `${fromCustomer.first_name} ${fromCustomer.last_name}`
+                  : customersQuery.isError
+                    ? "Customer unavailable"
+                    : "Loading customer..."}
               </p>
-            </div>
-          </div>
-          <div className="flex flex-row items-center justify-end gap-4">
-            <ResponsiveDialogClose asChild>
-              <Button
-                variant="secondary"
-                name="cancel"
-                styles="py-2 px-3 hidden lg:block"
-                buttonText="Cancel"
-                type="button"
-                disabled={transferMutation.isPending}
+              <Icon icon={UserSwitchIcon} styles="size-7" />
+              <ComboBox
+                name="to_customer_id"
+                options={options}
+                value={toCustomerId}
+                placeholder="Search customers"
+                emptyText={
+                  customersQuery.isLoading
+                    ? "Loading customers..."
+                    : filteredCustomers.length === 0
+                      ? "You have no customer to transfer to"
+                      : ""
+                }
+                onSelect={(option) => setToCustomerId(option.value)}
+                styles="w-fit"
+                maxVisibleItems={5}
+                disabled={customersQuery.isLoading || customersQuery.isError}
               />
-            </ResponsiveDialogClose>
-            <Button
-              variant="danger"
-              name="transfer"
-              styles="py-2 px-3 w-full lg:w-auto"
-              buttonText="Transfer"
-              type="submit"
-              isLoading={transferMutation.isPending}
-              disabled={
-                customersQuery.isLoading ||
-                customersQuery.isError ||
-                filteredCustomers.length === 0
-              }
-            />
-          </div>
-        </form>
+            </div>
+            <div className="flex justify-center py-3">
+              <div className="py-4 text-center">
+                <p className="text-fg-muted">
+                  You are about to transfer all past and future bookings (booked
+                  until now) to another customer.
+                  <br />
+                  This is a permanent action which cannot be reverted!
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-row items-center justify-end gap-4">
+              <ResponsiveDialogClose asChild>
+                <Button
+                  variant="secondary"
+                  name="cancel"
+                  styles="py-2 px-3 hidden lg:block"
+                  buttonText="Cancel"
+                  type="button"
+                  disabled={transferMutation.isPending}
+                />
+              </ResponsiveDialogClose>
+              <Button
+                variant="danger"
+                name="transfer"
+                styles="py-2 px-3 w-full lg:w-auto"
+                buttonText="Transfer"
+                type="submit"
+                isLoading={transferMutation.isPending}
+                disabled={
+                  customersQuery.isLoading ||
+                  customersQuery.isError ||
+                  filteredCustomers.length === 0
+                }
+              />
+            </div>
+          </Form>
+        </div>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );

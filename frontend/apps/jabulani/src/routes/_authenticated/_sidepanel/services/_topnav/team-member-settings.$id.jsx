@@ -3,6 +3,7 @@ import {
   Avatar,
   Button,
   CheckBox,
+  Form,
   Icon,
   Input,
   Loading,
@@ -22,6 +23,8 @@ import { queryOptions, useQuery } from "@tanstack/react-query";
 import { Block, createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { canEditService } from "../-components/servicehooks";
+
+const SETTINGS_FORM_ID = "team-member-settings-form";
 
 const durationUnitOptions = [
   { value: "min", label: "minutes" },
@@ -160,7 +163,6 @@ function TeamMemberSettingsForm({ data, merchantId, serviceId, queryClient }) {
   const { showToast } = useToast();
   const { can } = useAuth();
   const [searchText, setSearchText] = useState("");
-  const [serverError, setServerError] = useState();
   const [isSaving, setIsSaving] = useState(false);
   const [expandedEmployeeIds, setExpandedEmployeeIds] = useState(
     () => new Set()
@@ -260,14 +262,13 @@ function TeamMemberSettingsForm({ data, merchantId, serviceId, queryClient }) {
   }
 
   async function saveSettings() {
+    // Collapsed and filtered out rows aren't rendered, so Form can't check them
     const validationError = validateSettings();
     if (validationError) {
-      setServerError(validationError);
-      return;
+      throw { code: "invalid_team_member_settings", message: validationError };
     }
 
     setIsSaving(true);
-    setServerError();
 
     try {
       const response = await fetch(
@@ -300,7 +301,7 @@ function TeamMemberSettingsForm({ data, merchantId, serviceId, queryClient }) {
       if (!response.ok) {
         invalidateLocalStorageAuth(response.status);
         const result = await response.json();
-        throw new Error(result.error.message);
+        throw result.error;
       }
 
       queryClient.setQueryData(
@@ -322,8 +323,6 @@ function TeamMemberSettingsForm({ data, merchantId, serviceId, queryClient }) {
         message: "Team member settings updated successfully",
         variant: "success",
       });
-    } catch (err) {
-      setServerError(err.message);
     } finally {
       setIsSaving(false);
     }
@@ -348,12 +347,12 @@ function TeamMemberSettingsForm({ data, merchantId, serviceId, queryClient }) {
             <span className="truncate">Back to {data.service_name}</span>
           </Link>
           <Button
-            type="button"
+            type="submit"
+            form={SETTINGS_FORM_ID}
             styles="px-6 py-2 shrink-0"
             buttonText="Save"
             isLoading={isSaving}
             disabled={!hasUnsavedChanges}
-            onClick={saveSettings}
           />
         </div>
         <div className="mb-8">
@@ -365,8 +364,6 @@ function TeamMemberSettingsForm({ data, merchantId, serviceId, queryClient }) {
             and scheduling for each team member.
           </p>
         </div>
-
-        <ServerError error={serverError} />
 
         <div className="overflow-hidden">
           <div
@@ -417,57 +414,60 @@ function TeamMemberSettingsForm({ data, merchantId, serviceId, queryClient }) {
             <span />
           </div>
 
-          {filteredEmployees.length === 0 ? (
-            <div className="text-fg-muted px-6 py-14 text-center">
-              {employees.length === 0
-                ? "No active team members are available."
-                : "No team members match your search."}
-            </div>
-          ) : (
-            <ul>
-              {filteredEmployees.map((employee) => (
-                <EmployeeSettingsRow
-                  key={employee.employee_id}
-                  employee={employee}
-                  isEditable={can.edit(
-                    RESOURCES.SERVICES,
-                    employee.employee_id
-                  )}
-                  canAssign={
-                    canJoin ||
-                    lastSavedEmployees.some(
-                      (saved) =>
-                        saved.employee_id === employee.employee_id &&
-                        saved.is_assigned
-                    )
-                  }
-                  data={data}
-                  isGroupService={isGroupService}
-                  isExpanded={expandedEmployeeIds.has(employee.employee_id)}
-                  defaultBufferTime={defaultBufferTime}
-                  defaultBufferTimeLabel={defaultBufferTimeLabel}
-                  onToggleExpanded={() =>
-                    setExpandedEmployeeIds((current) => {
-                      const next = new Set(current);
-                      next.has(employee.employee_id)
-                        ? next.delete(employee.employee_id)
-                        : next.add(employee.employee_id);
-                      return next;
-                    })
-                  }
-                  onUpdate={(updates) =>
-                    updateEmployee(employee.employee_id, updates)
-                  }
-                  onUpdatePhase={(phaseId, duration) =>
-                    updatePhase(employee.employee_id, phaseId, duration)
-                  }
-                  onReset={() =>
-                    updateEmployee(employee.employee_id, resetOverrides)
-                  }
-                />
-              ))}
-            </ul>
-          )}
+          {/* The search stays outside, so Enter in it doesn't save */}
+          <Form id={SETTINGS_FORM_ID} onSubmit={saveSettings}>
+            {filteredEmployees.length === 0 ? (
+              <div className="text-fg-muted px-6 py-14 text-center">
+                {employees.length === 0
+                  ? "No active team members are available."
+                  : "No team members match your search."}
+              </div>
+            ) : (
+              <ul>
+                {filteredEmployees.map((employee) => (
+                  <EmployeeSettingsRow
+                    key={employee.employee_id}
+                    employee={employee}
+                    isEditable={can.edit(
+                      RESOURCES.SERVICES,
+                      employee.employee_id
+                    )}
+                    canAssign={
+                      canJoin ||
+                      lastSavedEmployees.some(
+                        (saved) =>
+                          saved.employee_id === employee.employee_id &&
+                          saved.is_assigned
+                      )
+                    }
+                    data={data}
+                    isGroupService={isGroupService}
+                    isExpanded={expandedEmployeeIds.has(employee.employee_id)}
+                    defaultBufferTime={defaultBufferTime}
+                    defaultBufferTimeLabel={defaultBufferTimeLabel}
+                    onToggleExpanded={() =>
+                      setExpandedEmployeeIds((current) => {
+                        const next = new Set(current);
+                        next.has(employee.employee_id)
+                          ? next.delete(employee.employee_id)
+                          : next.add(employee.employee_id);
+                        return next;
+                      })
+                    }
+                    onUpdate={(updates) =>
+                      updateEmployee(employee.employee_id, updates)
+                    }
+                    onUpdatePhase={(phaseId, duration) =>
+                      updatePhase(employee.employee_id, phaseId, duration)
+                    }
+                    onReset={() =>
+                      updateEmployee(employee.employee_id, resetOverrides)
+                    }
+                  />
+                ))}
+              </ul>
+            )}
+          </Form>
         </div>
       </div>
     </Block>
@@ -739,6 +739,17 @@ function EmployeeSettingsRow({
                         labelText={`Maximum participants (default: ${data.default_max_participants})`}
                         placeholder={data.default_max_participants}
                         value={employee.max_participants ?? ""}
+                        validate={(value, values) => {
+                          const min =
+                            values[
+                              `employee-${employee.employee_id}-min-participants`
+                            ] || data.default_min_participants;
+                          const max = value || data.default_max_participants;
+
+                          if (Number(min) > Number(max)) {
+                            return "Can't be less than the minimum participants";
+                          }
+                        }}
                         inputData={({ value }) =>
                           onUpdate({
                             max_participants:
