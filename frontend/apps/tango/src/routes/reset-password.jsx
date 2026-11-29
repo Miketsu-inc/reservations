@@ -1,5 +1,5 @@
-import { Button, Input } from "@reservations/components";
-import { useToast } from "@reservations/lib";
+import { Button, Form, Input } from "@reservations/components";
+import { MIN_PASSWORD_LENGTH, useToast } from "@reservations/lib";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 
@@ -10,52 +10,38 @@ export const Route = createFileRoute("/reset-password")({
 function RouteComponent() {
   const { token } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const [passwords, setPasswords] = useState({
-    password: "",
-    confirmPassword: "",
-  });
+  const [isLoading, setIsLoading] = useState(false);
   const { showToast } = useToast();
 
-  function updatePasswords(data) {
-    setPasswords((prev) => ({ ...prev, ...data }));
-  }
+  async function submitHandler({ password }) {
+    setIsLoading(true);
 
-  const doPasswordsMatch =
-    passwords.password != "" &&
-    passwords.password === passwords.confirmPassword;
+    try {
+      const response = await fetch("/api/v1/auth/reset-password", {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ token, password }),
+      });
 
-  async function submitHandler(e) {
-    e.preventDefault();
-
-    if (!e.target.checkValidity()) {
-      return;
+      if (!response.ok) {
+        const result = await response.json();
+        throw result.error;
+      }
+    } finally {
+      setIsLoading(false);
     }
 
-    const response = await fetch("/api/v1/auth/reset-password", {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        token: token,
-        password: passwords.password,
-      }),
+    showToast({
+      message: "Password successfully updated",
+      variant: "success",
     });
-
-    if (!response.ok) {
-      const result = await response.json();
-      showToast({ message: result.error.message, variant: "error" });
-    } else {
-      showToast({
-        message: "Password successfully updated",
-        variant: "success",
-      });
-      navigate({
-        from: Route.fullPath,
-        to: "/login",
-      });
-    }
+    navigate({
+      from: Route.fullPath,
+      to: "/login",
+    });
   }
 
   if (!token) {
@@ -93,30 +79,31 @@ function RouteComponent() {
           <h1 className="text-2xl font-semibold">Reset password</h1>
           <p className="text-fg-muted mt-1 text-sm">Enter your new password</p>
         </div>
-        <form onSubmit={submitHandler} className="flex h-full flex-col gap-5">
+        <Form onSubmit={submitHandler} className="flex h-full flex-col gap-5">
           <Input
-            name="NewPassword"
+            name="password"
+            minLength={MIN_PASSWORD_LENGTH}
             type="password"
             labelText="New password"
-            inputData={(data) => updatePasswords({ password: data.value })}
-            value={passwords.password}
+            autoComplete="new-password"
           />
           <Input
-            name="ConfirmNewPassword"
+            name="confirm_password"
             type="password"
             labelText="Confirm new password"
-            inputData={(data) =>
-              updatePasswords({ confirmPassword: data.value })
-            }
-            value={passwords.confirmPassword}
+            autoComplete="new-password"
+            validate={(value, values) => {
+              if (!value) return "Confirm your new password";
+              if (value !== values.password) return "Passwords don't match";
+            }}
           />
           <Button
             styles="py-2.5"
             type="submit"
-            buttonText="Reset password"
-            disabled={!doPasswordsMatch}
+            buttonText={isLoading ? "Resetting password" : "Reset password"}
+            isLoading={isLoading}
           />
-        </form>
+        </Form>
       </div>
     </div>
   );

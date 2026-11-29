@@ -1,10 +1,6 @@
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { FacebookIcon, GoogleIcon } from "@reservations/assets";
-import {
-  getSafeRedirectUrl,
-  MAX_INPUT_LENGTH,
-  meQueryOptions,
-} from "@reservations/lib";
+import { getSafeRedirectUrl, meQueryOptions } from "@reservations/lib";
 import { Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import Button from "./Button.jsx";
@@ -250,8 +246,6 @@ export default function LoginPage({
               inputMode="email"
               autoCapitalize="none"
               spellCheck={false}
-              maxLength={MAX_INPUT_LENGTH}
-              required
               styles="py-2.5"
             />
 
@@ -261,8 +255,6 @@ export default function LoginPage({
                 type="password"
                 labelText="Password"
                 autoComplete="current-password"
-                maxLength={MAX_INPUT_LENGTH}
-                required
                 aria-describedby={isCapsLockOn ? "login-capslock" : undefined}
                 onKeyDown={handleCapsLock}
                 onKeyUp={handleCapsLock}
