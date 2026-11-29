@@ -40,7 +40,13 @@ const NETWORK_ERROR =
 
 const EMPTY_ERRORS = { fieldErrors: {}, serverFieldErrors: {} };
 
-export default function Form({ onSubmit, serverErrors, children, ...props }) {
+export default function Form({
+  onSubmit,
+  onInvalid,
+  serverErrors,
+  children,
+  ...props
+}) {
   const formRef = useRef();
   const formErrorRef = useRef();
   const fieldsRef = useRef(new Map());
@@ -99,6 +105,12 @@ export default function Form({ onSubmit, serverErrors, children, ...props }) {
     setErrors((prev) => revalidateOnChange(prev, name, fields, values));
   }
 
+  // Lets the page show fields it keeps hidden, like an inactive tab, before
+  // the first one gets focus. names are in document order.
+  function revealFields(names) {
+    if (onInvalid) flushSync(() => onInvalid(names));
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     if (isSubmittingRef.current) return;
@@ -114,11 +126,12 @@ export default function Form({ onSubmit, serverErrors, children, ...props }) {
       setFormError();
     });
 
-    const firstInvalid = fields.find(
+    const invalidFields = fields.filter(
       (field) => fieldErrors[field.name] || field.error
     );
-    if (firstInvalid) {
-      firstInvalid.input.focus();
+    if (invalidFields.length > 0) {
+      revealFields(invalidFields.map((field) => field.name));
+      invalidFields[0].input.focus();
       return;
     }
 
@@ -139,6 +152,7 @@ export default function Form({ onSubmit, serverErrors, children, ...props }) {
             serverFieldErrors: { [field]: message },
           });
         });
+        revealFields([field]);
         fields.find((f) => f.name === field).input.focus();
       } else {
         if (!err?.code) console.error(err);

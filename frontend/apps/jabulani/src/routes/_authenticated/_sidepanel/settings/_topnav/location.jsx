@@ -8,6 +8,7 @@ import {
   Button,
   Card,
   CloseButton,
+  Form,
   Icon,
   Input,
   Loading,
@@ -23,11 +24,7 @@ import {
   isLocationComplete,
   useAuth,
 } from "@reservations/jabulani/lib";
-import {
-  invalidateLocalStorageAuth,
-  useToast,
-  useWindowSize,
-} from "@reservations/lib";
+import { invalidateLocalStorageAuth, useToast } from "@reservations/lib";
 import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { lazy, Suspense, useState } from "react";
@@ -107,17 +104,15 @@ function locationSignature(location) {
   });
 }
 
-function isValidEmail(email) {
-  return !email || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
+// Fields on the mobile tab that isn't open are hidden, not unmounted, so Form
+// still checks them and onInvalid can open the tab before focusing one
+const ADDRESS_FIELDS = ["location"];
 
-function areLocationDetailsValid(location) {
-  return Boolean(
-    location?.name?.trim() &&
-    location.name.trim().length <= 100 &&
-    isValidEmail(location.contact_email?.trim()) &&
-    (location.phone_number?.trim().length ?? 0) <= 30
-  );
+function validateLocation(location) {
+  if (!location?.formatted_location?.trim()) return "Enter the address";
+  if (!isLocationComplete(location)) {
+    return "Select a suggestion or set the pin manually";
+  }
 }
 
 export const Route = createFileRoute(
@@ -214,7 +209,6 @@ function LocationPage() {
   const { merchantId, can } = useAuth();
   const { queryClient } = Route.useRouteContext({ from: Route.id });
   const { showToast } = useToast();
-  const { isWindowSmall } = useWindowSize();
   const { data: locations, isLoading } = useQuery(
     locationSettingsQueryOptions(merchantId)
   );
@@ -265,7 +259,6 @@ function LocationPage() {
 
   const hasChanges =
     locationSignature(draftLocation) !== locationSignature(editingLocation);
-  const invalidEmail = !isValidEmail(draftLocation?.contact_email?.trim());
 
   return (
     <div className="flex flex-col gap-6 pb-8">
@@ -322,25 +315,33 @@ function LocationPage() {
                 </ResponsiveDialogClose>
               </div>
 
-              <ToggleGroup
-                variant="segmented"
-                styles="w-full lg:hidden"
-                value={editorSection}
-                onValueChange={setEditorSection}
+              <Form
+                className="contents"
+                onSubmit={() => updateMutation.mutateAsync(draftLocation)}
+                onInvalid={([first]) =>
+                  setEditorSection(
+                    ADDRESS_FIELDS.includes(first) ? "address" : "details"
+                  )
+                }
               >
-                <Toggle value="details">Details</Toggle>
-                <Toggle value="address">Address & pin</Toggle>
-              </ToggleGroup>
+                <ToggleGroup
+                  variant="segmented"
+                  styles="w-full lg:hidden"
+                  value={editorSection}
+                  onValueChange={setEditorSection}
+                >
+                  <Toggle value="details">Details</Toggle>
+                  <Toggle value="address">Address & pin</Toggle>
+                </ToggleGroup>
 
-              <div
-                className="min-h-0 flex-1 pt-4 lg:grid
-                  lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.35fr)] lg:gap-6
-                  lg:pt-0"
-              >
-                {(!isWindowSmall || editorSection === "details") && (
+                <div
+                  className="min-h-0 flex-1 pt-4 lg:grid
+                    lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.35fr)] lg:gap-6
+                    lg:pt-0"
+                >
                   <section
-                    className="lg:border-border flex min-h-0 flex-col gap-4
-                      lg:border-r lg:pr-6"
+                    className={`${editorSection === "details" ? "flex" : "hidden lg:flex"}
+                    lg:border-border min-h-0 flex-col gap-4 lg:border-r lg:pr-6`}
                   >
                     <div className="hidden lg:block">
                       <h3 className="text-fg font-semibold">
@@ -369,18 +370,12 @@ function LocationPage() {
                       value={draftLocation.contact_email ?? ""}
                       inputData={handleLocationDetailChange}
                     />
-                    {invalidEmail && (
-                      <p className="text-fg-danger -mt-2 text-xs">
-                        Enter a valid email address.
-                      </p>
-                    )}
                     <Input
                       type="tel"
                       id="location_phone_number"
                       name="phone_number"
                       labelText="Phone number"
                       placeholder="Phone number"
-                      maxLength={30}
                       required={false}
                       value={draftLocation.phone_number ?? ""}
                       inputData={handleLocationDetailChange}
@@ -389,10 +384,11 @@ function LocationPage() {
                       Leave the email blank to use the business contact email.
                     </p>
                   </section>
-                )}
 
-                {(!isWindowSmall || editorSection === "address") && (
-                  <section className="flex min-h-0 flex-col gap-4">
+                  <section
+                    className={`${editorSection === "address" ? "flex" : "hidden lg:flex"}
+                    min-h-0 flex-col gap-4`}
+                  >
                     <div className="hidden lg:block">
                       <h3 className="text-fg font-semibold">Address</h3>
                     </div>
@@ -405,6 +401,8 @@ function LocationPage() {
                     >
                       <LocationEditor
                         key={editingLocation.id}
+                        name="location"
+                        validate={validateLocation}
                         value={draftLocation}
                         compact
                         onChange={(location) => {
@@ -414,37 +412,30 @@ function LocationPage() {
                       />
                     </Suspense>
                   </section>
-                )}
-              </div>
+                </div>
 
-              <ServerError error={updateMutation.error?.message} />
-
-              <div
-                className="border-border flex justify-end gap-3 border-t pt-4
-                  lg:pt-5"
-              >
-                <ResponsiveDialogClose asChild>
+                <div
+                  className="border-border flex justify-end gap-3 border-t pt-4
+                    lg:pt-5"
+                >
+                  <ResponsiveDialogClose asChild>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      styles="hidden px-4 py-2 lg:flex"
+                      buttonText="Cancel"
+                      disabled={updateMutation.isPending}
+                    />
+                  </ResponsiveDialogClose>
                   <Button
-                    type="button"
-                    variant="secondary"
-                    styles="hidden px-4 py-2 lg:flex"
-                    buttonText="Cancel"
-                    disabled={updateMutation.isPending}
+                    type="submit"
+                    styles="w-full px-4 py-2 lg:w-auto"
+                    buttonText="Save location"
+                    disabled={!hasChanges}
+                    isLoading={updateMutation.isPending}
                   />
-                </ResponsiveDialogClose>
-                <Button
-                  type="button"
-                  styles="w-full px-4 py-2 lg:w-auto"
-                  buttonText="Save location"
-                  disabled={
-                    !hasChanges ||
-                    !areLocationDetailsValid(draftLocation) ||
-                    !isLocationComplete(draftLocation)
-                  }
-                  isLoading={updateMutation.isPending}
-                  onClick={() => updateMutation.mutate(draftLocation)}
-                />
-              </div>
+                </div>
+              </Form>
             </div>
           )}
         </ResponsiveDialogContent>
