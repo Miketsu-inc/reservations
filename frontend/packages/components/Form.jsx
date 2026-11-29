@@ -219,14 +219,16 @@ function getDefaultMessage(input, fieldValue) {
 
   const { validity = {}, type, value = "" } = input;
   const formatPattern = FORMAT_PATTERNS[type];
+  // The phone input shows its prefilled dial code while its value is empty
+  const checkedValue = fieldValue ?? value;
 
-  if (validity.valueMissing) {
+  if (validity.valueMissing || (input.required && checkedValue === "")) {
     return REQUIRED_MESSAGES[type] ?? "This field is required";
   }
 
   if (
     validity.typeMismatch ||
-    (formatPattern && value && !formatPattern.test(fieldValue ?? value))
+    (formatPattern && checkedValue && !formatPattern.test(checkedValue))
   ) {
     return TYPE_MESSAGES[type] ?? "Enter a valid value";
   }

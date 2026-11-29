@@ -91,6 +91,20 @@ func (ForgotPasswordEmail) InsertOpts() river.InsertOpts {
 	}
 }
 
+type SignupVerificationEmail struct {
+	Language language.Tag `json:"language"`
+	Email    string       `json:"email"`
+	Code     string       `json:"code"`
+}
+
+func (SignupVerificationEmail) Kind() string { return "signup_verification_email" }
+
+func (SignupVerificationEmail) InsertOpts() river.InsertOpts {
+	return river.InsertOpts{
+		Queue: "email",
+	}
+}
+
 type EmployeeInvitationEmail struct {
 	Language     language.Tag `json:"language"`
 	InvitationId int          `json:"invitation_id"`

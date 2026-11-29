@@ -36,6 +36,11 @@ function getBrowserCountry(fallback = "hu") {
   return fallback;
 }
 
+// The prefilled dial code alone shouldn't count as a filled in number
+function toFieldValue(phone, country) {
+  return phone === `+${country.dialCode}` || !/\d/.test(phone) ? "" : phone;
+}
+
 export default function Input({ type, ...props }) {
   if (type === "tel") {
     return <PhoneInput {...props} />;
@@ -119,14 +124,15 @@ function PhoneInput({
 }) {
   const { inputValue, handlePhoneValueChange, phone, country, setCountry } =
     usePhoneInput({
-      disableDialCodePrefill: true,
       defaultCountry: getBrowserCountry(),
       value: value ?? "",
-      onChange: (data) => {
-        inputData?.({
-          name,
-          value: data.phone, // E.164 format: +36301234567
-        });
+      onChange: ({ phone, country }) => {
+        const fieldValue = toFieldValue(phone, country);
+
+        inputData?.({ name, value: fieldValue }); // E.164 format: +36301234567
+        // handlePhoneValueChange returns the previous value, so the form is
+        // told about the new one from here
+        field.onChange(fieldValue);
       },
     });
 
@@ -135,7 +141,7 @@ function PhoneInput({
     name,
     validate,
     error,
-    getValue: () => phone,
+    getValue: () => toFieldValue(phone, country),
   });
 
   return (
@@ -160,7 +166,7 @@ function PhoneInput({
           name={name}
           type="tel"
           value={inputValue}
-          onChange={(e) => field.onChange(handlePhoneValueChange(e))}
+          onChange={handlePhoneValueChange}
           required={required === undefined ? true : required}
           onBlur={() => {}}
           disabled={disabled}

@@ -139,7 +139,7 @@ func (s *Service) ForgotPassword(ctx context.Context, lang language.Tag, to stri
 }
 
 type EmailVerificationData struct {
-	Code int `json:"code"`
+	Code string `json:"code"`
 }
 
 func (s *Service) EmailVerification(ctx context.Context, lang language.Tag, to string, data EmailVerificationData) error {

@@ -1,3 +1,9 @@
+export {
+  AuthTextLink,
+  FieldError,
+  getAuthRedirectHref,
+  OauthButtons,
+} from "./Auth.jsx";
 export { default as Avatar } from "./Avatar.jsx";
 export { default as AvatarStack } from "./AvatarStack.jsx";
 export { default as AvatarUpload } from "./AvatarUpload.jsx";
@@ -41,7 +47,6 @@ export {
   PreviewCardContent,
   PreviewCardTrigger,
 } from "./PreviewCard.jsx";
-export { default as ProgressBar } from "./ProgressBar.jsx";
 export {
   ResponsiveDialog,
   ResponsiveDialogClose,

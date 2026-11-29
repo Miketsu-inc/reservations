@@ -1,115 +1,91 @@
-import { ProgressBar, ServerError } from "@reservations/components";
-import { getSafeRedirectUrl, useMultiStepForm } from "@reservations/lib";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { accountMutations } from "@reservations/tango/api/account";
-import { useMutation } from "@tanstack/react-query";
+import {
+  getAuthRedirectHref,
+  redirectIfLoggedIn,
+} from "@reservations/components";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import EmailForm from "./-components/EmailForm";
-import NameForm from "./-components/NameForm";
-import PasswordForm from "./-components/PasswordForm";
-import PhoneNumberForm from "./-components/PhoneNumberForm";
-import SubmissionCompleted from "./-components/SubmissionCompleted";
+import SignupForm from "./-components/SignupForm";
+import SignupLayout from "./-components/SignupLayout";
+import VerifyEmailForm from "./-components/VerifyEmailForm";
 
-const defaultSignUpData = {
-  first_name: "",
-  last_name: "",
+const FALLBACK_HREF = "/";
+
+const emptyValues = {
+  firstName: "",
+  lastName: "",
   email: "",
-  phone_number: "",
+  phoneNumber: "",
   password: "",
 };
 
 export const Route = createFileRoute("/signup/")({
-  component: SingUpPage,
+  validateSearch: (search) => ({
+    redirect: typeof search.redirect === "string" ? search.redirect : undefined,
+  }),
+  beforeLoad: redirectIfLoggedIn(FALLBACK_HREF),
+  component: SignupPage,
 });
 
-function SingUpPage() {
-  const router = useRouter();
-  const search = Route.useSearch();
-  const [signUpData, setSignUpData] = useState(defaultSignUpData);
-  const signup = useMutation(accountMutations.signup());
-  const isLoading = signup.isPending;
-  const [isSubmitDone, setIsSubmitDone] = useState(false);
-  const [serverError, setServerError] = useState("");
-  const { step, stepIndex, nextStep, stepCount } = useMultiStepForm([
-    <EmailForm
-      key="emailForm"
-      sendInputData={signUpDataHandler}
-      isCompleted={isCompletedHandler}
-    />,
-    <PhoneNumberForm
-      key="phoneNumberForm"
-      sendInputData={signUpDataHandler}
-      isCompleted={isCompletedHandler}
-    />,
-    <PasswordForm
-      key="passwordForm"
-      sendInputData={signUpDataHandler}
-      isCompleted={isCompletedHandler}
-    />,
-    <NameForm
-      key="nameForm"
-      SubmitForm={handleSubmit}
-      isCompleted={isCompletedHandler}
-      isLoading={isLoading}
-    />,
-  ]);
+function SignupPage() {
+  const { redirect } = Route.useSearch();
+  const navigate = useNavigate();
+  // Kept outside of the forms so going back from verification doesn't wipe
+  // what the user already typed
+  const [values, setValues] = useState(emptyValues);
+  // Errors the verification step sends back, they stay until the field is
+  // edited
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [pendingSignup, setPendingSignup] = useState();
+  const [restartReason, setRestartReason] = useState();
 
-  function handleSubmit(firstName, lastName) {
-    signup.mutate(
-      {
-        first_name: firstName,
-        last_name: lastName,
-        email: signUpData.email,
-        password: signUpData.password,
-        phone_number: signUpData.phone_number,
-      },
-      {
-        onSuccess: () => {
-          setServerError();
-          setIsSubmitDone(true);
-
-          const redirectUrl = getSafeRedirectUrl(search.redirect);
-          if (redirectUrl) {
-            window.location.assign(redirectUrl);
-          } else {
-            router.navigate({ from: Route.fullPath, to: "/" });
-          }
-        },
-        onError: (error) => setServerError(error.message),
-      }
-    );
-  }
-
-  function signUpDataHandler(data) {
-    setSignUpData((prev) => {
-      return { ...prev, ...data };
-    });
-  }
-
-  function isCompletedHandler(isCompleted) {
-    if (isCompleted) {
-      nextStep();
+  function handleValueChange({ name, value }) {
+    setValues((prev) => ({ ...prev, [name]: value }));
+    if (fieldErrors[name]) {
+      setFieldErrors(({ [name]: _, ...rest }) => rest);
     }
   }
 
+  function handleCodeSent(signupToken, email) {
+    setRestartReason();
+    setPendingSignup({ token: signupToken, email, sentAt: Date.now() });
+  }
+
+  function handleRestart({ reason, fieldErrors: errors } = {}) {
+    setPendingSignup();
+    setRestartReason(reason);
+    if (errors) setFieldErrors(errors);
+  }
+
+  function handleVerified() {
+    navigate({
+      href: getAuthRedirectHref(redirect, FALLBACK_HREF),
+      replace: true,
+    });
+  }
+
   return (
-    <div className="flex min-h-screen min-w-min items-center justify-center">
-      <div
-        className="sm:bg-bg-raised sm:border-border sm:shadow-card flex w-full
-          max-w-md flex-col px-6 sm:rounded-2xl sm:border sm:p-8"
-      >
-        <ProgressBar
-          currentStep={stepIndex}
-          stepCount={stepCount}
-          isSubmitDone={isSubmitDone}
+    <SignupLayout>
+      {pendingSignup ? (
+        <VerifyEmailForm
+          key={pendingSignup.token}
+          pendingSignup={pendingSignup}
+          onResent={(sentAt) =>
+            setPendingSignup((prev) => ({ ...prev, sentAt }))
+          }
+          onVerified={handleVerified}
+          onRestart={handleRestart}
         />
-        <ServerError error={serverError} styles="mb-4" />
-        {isSubmitDone ? (
-          <SubmissionCompleted text="You signed up successfully" />
-        ) : (
-          step
-        )}
-      </div>
-    </div>
+      ) : (
+        <SignupForm
+          values={values}
+          onValueChange={handleValueChange}
+          fieldErrors={fieldErrors}
+          notice={restartReason}
+          redirect={redirect}
+          fallbackHref={FALLBACK_HREF}
+          onCodeSent={handleCodeSent}
+        />
+      )}
+    </SignupLayout>
   );
 }

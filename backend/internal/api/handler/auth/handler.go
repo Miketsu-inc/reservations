@@ -40,6 +40,8 @@ func (h *Handler) Routes() *httputil.Router {
 	r.Post("/reset-password", h.ResetPassword)
 
 	r.Post("/users", h.UserSignup)
+	r.Post("/users/verify", h.VerifySignup)
+	r.Post("/users/verify/resend", h.ResendSignupCode)
 
 	r.Get("/oauth/google", h.GoogleLogin)
 	r.Get("/oauth/google/callback", h.GoogleCallback)
@@ -62,7 +64,7 @@ func (h *Handler) Routes() *httputil.Router {
 
 type loginReq struct {
 	Email    string `json:"email" validate:"required,email"`
-	Password string `json:"password" validate:"required,ascii"`
+	Password string `json:"password" validate:"required"`
 }
 
 func (h *Handler) Login(w http.ResponseWriter, r *http.Request) error {
@@ -104,7 +106,7 @@ func (h *Handler) ForgotPassword(w http.ResponseWriter, r *http.Request) error {
 
 type resetPasswordReq struct {
 	Token    string `json:"token" validate:"required"`
-	Password string `json:"password" validate:"required,ascii"`
+	Password string `json:"password" validate:"required"`
 }
 
 func (h *Handler) ResetPassword(w http.ResponseWriter, r *http.Request) error {
@@ -130,7 +132,11 @@ type userSignupReq struct {
 	LastName    string `json:"last_name" validate:"required,max=100"`
 	Email       string `json:"email" validate:"required,email,max=254"`
 	PhoneNumber string `json:"phone_number" validate:"required,e164"`
-	Password    string `json:"password" validate:"required,ascii"`
+	Password    string `json:"password" validate:"required,min=8,max=256"`
+}
+
+type userSignupResp struct {
+	SignupToken string `json:"signup_token"`
 }
 
 func (h *Handler) UserSignup(w http.ResponseWriter, r *http.Request) error {
@@ -140,15 +146,56 @@ func (h *Handler) UserSignup(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
-	tokens, err := h.service.UserSignup(r.Context(), lang.GetLangFromHeader(r), mapToUserSignupInput(req))
+	result, err := h.service.UserSignup(r.Context(), lang.GetLangFromHeader(r), mapToUserSignupInput(req))
 	if err != nil {
 		return authServ.ErrStatus.Resolve(err, "UserSignup")
+	}
+
+	httputil.Success(w, http.StatusAccepted, userSignupResp{SignupToken: result.Token})
+
+	return nil
+}
+
+type verifySignupReq struct {
+	SignupToken string `json:"signup_token" validate:"required"`
+	Code        string `json:"code" validate:"required,len=6,numeric"`
+}
+
+func (h *Handler) VerifySignup(w http.ResponseWriter, r *http.Request) error {
+	var req verifySignupReq
+
+	if err := validate.ParseStruct(r, &req); err != nil {
+		return err
+	}
+
+	tokens, err := h.service.VerifySignup(r.Context(), mapToVerifySignupInput(req))
+	if err != nil {
+		return authServ.ErrStatus.Resolve(err, "VerifySignup")
 	}
 
 	jwt.SetJwtCookie(w, jwt.AccessToken, tokens.AccessToken)
 	jwt.SetJwtCookie(w, jwt.RefreshToken, tokens.RefreshToken)
 
 	w.WriteHeader(http.StatusCreated)
+
+	return nil
+}
+
+type resendSignupCodeReq struct {
+	SignupToken string `json:"signup_token" validate:"required"`
+}
+
+func (h *Handler) ResendSignupCode(w http.ResponseWriter, r *http.Request) error {
+	var req resendSignupCodeReq
+
+	if err := validate.ParseStruct(r, &req); err != nil {
+		return err
+	}
+
+	err := h.service.ResendSignupCode(r.Context(), mapToResendSignupCodeInput(req))
+	if err != nil {
+		return authServ.ErrStatus.Resolve(err, "ResendSignupCode")
+	}
 
 	return nil
 }

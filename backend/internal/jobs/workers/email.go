@@ -394,6 +394,22 @@ func (w *ForgotPasswordEmail) Work(ctx context.Context, job *river.Job[args.Forg
 	})
 }
 
+type SignupVerificationEmail struct {
+	river.WorkerDefaults[args.SignupVerificationEmail]
+
+	emailService *email.Service
+}
+
+func NewSignupVerificationEmail(emailService *email.Service) *SignupVerificationEmail {
+	return &SignupVerificationEmail{emailService: emailService}
+}
+
+func (w *SignupVerificationEmail) Work(ctx context.Context, job *river.Job[args.SignupVerificationEmail]) error {
+	return w.emailService.EmailVerification(ctx, job.Args.Language, job.Args.Email, email.EmailVerificationData{
+		Code: job.Args.Code,
+	})
+}
+
 type EmployeeInvitationEmail struct {
 	river.WorkerDefaults[args.EmployeeInvitationEmail]
 
