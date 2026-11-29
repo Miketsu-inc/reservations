@@ -146,10 +146,12 @@ function PhoneInput({
 
   return (
     <LabelWrapper labelText={labelText} required={required} field={field}>
-      <div className={`${styles} flex w-full items-center`}>
+      <div className="grid w-full grid-cols-[auto_1fr]">
+        {/* Select puts these styles on its wrapper too, so the padding is
+            removed and the height comes from stretching to the input */}
         <ComboBox
-          styles={`w-fit! border-r-0 rounded-r-none
-            ${field.error ? "border-danger!" : ""}`}
+          styles={`flex h-full w-fit! items-center rounded-r-none border-r-0
+            py-0! ${field.error ? "border-danger!" : ""}`}
           value={country.iso2}
           options={countryOptions}
           onSelect={(option) => {
@@ -161,7 +163,7 @@ function PhoneInput({
           disabled={disabled}
         />
         <StyledInputBase
-          styles="flex-1 rounded-l-none"
+          styles={`${styles ?? ""} rounded-l-none`}
           id={field.inputId}
           name={name}
           type="tel"

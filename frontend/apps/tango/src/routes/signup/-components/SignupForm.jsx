@@ -141,6 +141,7 @@ export default function SignupForm({
           type="tel"
           labelText="Phone number"
           autoComplete="tel"
+          styles="py-2.5"
         />
 
         <div>
