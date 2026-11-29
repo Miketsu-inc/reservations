@@ -32,13 +32,10 @@ export default function ReportReviewModal({
     const reasonText = REPORT_REASONS.find(
       (r) => r.value === selectedReason
     )?.label;
-    const fullReason = details.trim()
-      ? `${reasonText}: ${details.trim()}`
-      : reasonText;
 
     setIsSubmitting(true);
     try {
-      await onSubmit(review.id, fullReason);
+      await onSubmit(review.id, reasonText, details.trim());
       onClose();
     } finally {
       setIsSubmitting(false);
@@ -77,6 +74,7 @@ export default function ReportReviewModal({
                 labelText="Additional details"
                 placeholder="Provide any context that helps moderators understand why this review should be removed"
                 styles="p-2 min-h-32"
+                maxLength={500}
                 value={details}
                 inputData={(e) => setDetails(e.value)}
                 required={false}

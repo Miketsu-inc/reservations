@@ -152,6 +152,7 @@ export function ServiceBasicDetails({ service, categories, onUpdate }) {
         labelText="Description"
         required={false}
         placeholder="About this service..."
+        maxLength={200}
         value={service.description}
         inputData={(data) => onUpdate({ description: data.value })}
       />

@@ -154,8 +154,8 @@ function MerchantReviewsPage() {
       failure: "Failed to delete reply",
     });
 
-  const handleReport = (reviewId, reason) =>
-    runAction(() => reportReview(merchantId, reviewId, reason), {
+  const handleReport = (reviewId, reason, details) =>
+    runAction(() => reportReview(merchantId, reviewId, reason, details), {
       success: "Review reported for moderation",
       failure: "Failed to report review",
     });

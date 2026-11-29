@@ -260,8 +260,8 @@ func (h *Handler) GetMerchantProfileSettings(w http.ResponseWriter, r *http.Requ
 }
 
 type merchantProfileSettingsReq struct {
-	Introduction string `json:"introduction"`
-	Announcement string `json:"announcement"`
+	Introduction string `json:"introduction" validate:"max=150"`
+	Announcement string `json:"announcement" validate:"max=200"`
 	AboutUs      string `json:"about_us"`
 	ParkingInfo  string `json:"parking_info"`
 	PaymentInfo  string `json:"payment_info"`
