@@ -1,5 +1,6 @@
 import {
   Button,
+  Form,
   Input,
   ResponsiveDialog,
   ResponsiveDialogClose,
@@ -7,7 +8,6 @@ import {
 } from "@reservations/components";
 import { useAuth } from "@reservations/jabulani/lib";
 import { invalidateLocalStorageAuth, useToast } from "@reservations/lib";
-import { useState } from "react";
 
 export default function EditServiceCategoryModal({
   category,
@@ -15,21 +15,10 @@ export default function EditServiceCategoryModal({
   onClose,
   onModified,
 }) {
-  const [categoryData, setCategoryData] = useState({ name: category.name });
   const { showToast } = useToast();
   const { merchantId } = useAuth();
 
-  function updateCategoryData(data) {
-    setCategoryData((prev) => ({ ...prev, ...data }));
-  }
-
-  async function submitHandler(e) {
-    e.preventDefault();
-
-    if (!e.target.checkValidity()) {
-      return;
-    }
-
+  async function submitHandler({ name }) {
     const response = await fetch(
       `/api/v1/merchants/${merchantId}/service-categories/${category.id}`,
       {
@@ -38,28 +27,23 @@ export default function EditServiceCategoryModal({
           Accept: "application/json",
           "content-type": "application/json",
         },
-        body: JSON.stringify({
-          name: categoryData.name,
-        }),
+        body: JSON.stringify({ name }),
       }
     );
 
     if (!response.ok) {
-      const result = await response.json();
       invalidateLocalStorageAuth(response.status);
-      showToast({
-        variant: "error",
-        message: `Something went wrong while creating a new category ${result.error}`,
-      });
-    } else {
-      showToast({
-        variant: "success",
-        message: `New service category added successfully`,
-      });
-
-      onModified();
-      onClose();
+      const result = await response.json();
+      throw result.error;
     }
+
+    showToast({
+      variant: "success",
+      message: "Service category updated successfully",
+    });
+
+    onModified();
+    onClose();
   }
 
   return (
@@ -70,17 +54,15 @@ export default function EditServiceCategoryModal({
       }}
     >
       <ResponsiveDialogContent>
-        <form className="w-full p-4 md:w-lg" onSubmit={submitHandler}>
+        <div className="w-full p-4 md:w-lg">
           <p className="pb-8 text-xl font-semibold">Edit category</p>
-          <div className="flex flex-col gap-6">
+          <Form className="flex flex-col gap-6" onSubmit={submitHandler}>
             <Input
-              id="CategoryName"
-              name="CategoryName"
+              name="name"
               type="text"
               labelText="Category name"
               placeholder="e.g. hair"
-              value={categoryData.name}
-              inputData={(data) => updateCategoryData({ name: data.value })}
+              defaultValue={category.name}
             />
             <div className="flex items-center justify-end gap-2">
               <ResponsiveDialogClose asChild>
@@ -98,8 +80,8 @@ export default function EditServiceCategoryModal({
                 type="submit"
               />
             </div>
-          </div>
-        </form>
+          </Form>
+        </div>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );

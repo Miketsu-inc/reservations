@@ -1,5 +1,6 @@
 import {
   Button,
+  Form,
   Input,
   ResponsiveDialog,
   ResponsiveDialogClose,
@@ -10,10 +11,17 @@ import {
 import { invalidateLocalStorageAuth } from "@reservations/lib";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+const SERVER_ERRORS = {
+  merchant_url_not_unique: {
+    field: "name",
+    message: "This name is already taken",
+  },
+};
+
 export default function MerchantNameModal({ trigger, onSubmit }) {
   const [newName, setNewName] = useState("");
   const [merchantUrl, setMerchantUrl] = useState({ valid: false, url: "" });
-  const [serverError, setServerError] = useState("");
+  const [urlCheckError, setUrlCheckError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const keyUpTimer = useRef(null);
@@ -48,7 +56,7 @@ export default function MerchantNameModal({ trigger, onSubmit }) {
         }
       } catch (err) {
         if (currentRequestId === requestId.current) {
-          setServerError(err.message);
+          setUrlCheckError(err.message);
         }
       }
     } else {
@@ -58,6 +66,7 @@ export default function MerchantNameModal({ trigger, onSubmit }) {
 
   function handleInputData(data) {
     setNewName(data.value);
+    setUrlCheckError("");
 
     if (keyUpTimer.current) {
       clearTimeout(keyUpTimer.current);
@@ -66,19 +75,17 @@ export default function MerchantNameModal({ trigger, onSubmit }) {
     keyUpTimer.current = setTimeout(() => checkMerchantUrl(data.value), 600);
   }
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    const form = e.target;
-
-    if (!form.checkValidity()) {
-      return;
-    }
-    if (!merchantUrl.valid || isSubmitting) return;
+  async function handleSubmit({ name }) {
+    if (!merchantUrl.valid) return;
 
     setIsSubmitting(true);
-    const didSave = await onSubmit(newName);
-    setIsSubmitting(false);
-    if (didSave) dialogActionsRef.current?.close();
+    try {
+      await onSubmit(name);
+    } finally {
+      setIsSubmitting(false);
+    }
+
+    dialogActionsRef.current?.close();
   }
 
   function resetForm() {
@@ -86,7 +93,7 @@ export default function MerchantNameModal({ trigger, onSubmit }) {
     requestId.current += 1;
     setNewName("");
     setMerchantUrl({ valid: false, url: "" });
-    setServerError("");
+    setUrlCheckError("");
   }
 
   return (
@@ -98,53 +105,58 @@ export default function MerchantNameModal({ trigger, onSubmit }) {
     >
       <ResponsiveDialogTrigger asChild>{trigger}</ResponsiveDialogTrigger>
       <ResponsiveDialogContent styles="lg:max-w-xl">
-        <form className="m-4 flex flex-col gap-4" onSubmit={handleSubmit}>
+        <div className="m-4 flex flex-col gap-4">
           <h2 className="text-xl font-semibold">Change Merchant Name</h2>
           <p className="text-fg-muted">
             Changing your merchant name will also change your booking page URL.
             Any customers with the old URL will no longer be able to access it.
           </p>
+          <Form
+            className="flex flex-col gap-4"
+            serverErrors={SERVER_ERRORS}
+            onSubmit={handleSubmit}
+          >
+            <ServerError styles="mt-4 mb-2" error={urlCheckError} />
 
-          <ServerError styles="mt-4 mb-2" error={serverError} />
-
-          <Input
-            type="text"
-            labelText="New Merchant Name"
-            name="merchant_name"
-            value={newName}
-            inputData={handleInputData}
-            placeholder="My Company Ltd."
-          />
-
-          <p className={`${merchantUrl.url ? "" : "invisible"} text-sm`}>
-            <span
-              className={`${merchantUrl.valid ? "text-fg" : "text-fg-danger"}`}
-            >
-              {merchantUrl.valid
-                ? `Your URL will be: https://miketsu.com/m/${merchantUrl.url}`
-                : `The name '${merchantUrl.url}' is already taken.`}
-            </span>
-          </p>
-
-          <div className="mt-1 flex justify-end gap-3">
-            <ResponsiveDialogClose asChild>
-              <Button
-                variant="secondary"
-                styles="p-2 hidden lg:block"
-                buttonText="Cancel"
-                type="button"
-              />
-            </ResponsiveDialogClose>
-            <Button
-              variant="primary"
-              type="submit"
-              buttonText="Change Name"
-              styles="p-2 w-full lg:w-auto"
-              disabled={!merchantUrl.valid || isSubmitting}
-              isLoading={isSubmitting}
+            <Input
+              type="text"
+              labelText="New Merchant Name"
+              name="name"
+              value={newName}
+              inputData={handleInputData}
+              placeholder="My Company Ltd."
             />
-          </div>
-        </form>
+
+            <p className={`${merchantUrl.url ? "" : "invisible"} text-sm`}>
+              <span
+                className={`${merchantUrl.valid ? "text-fg" : "text-fg-danger"}`}
+              >
+                {merchantUrl.valid
+                  ? `Your URL will be: https://miketsu.com/m/${merchantUrl.url}`
+                  : `The name '${merchantUrl.url}' is already taken.`}
+              </span>
+            </p>
+
+            <div className="mt-1 flex justify-end gap-3">
+              <ResponsiveDialogClose asChild>
+                <Button
+                  variant="secondary"
+                  styles="p-2 hidden lg:block"
+                  buttonText="Cancel"
+                  type="button"
+                />
+              </ResponsiveDialogClose>
+              <Button
+                variant="primary"
+                type="submit"
+                buttonText="Change Name"
+                styles="p-2 w-full lg:w-auto"
+                disabled={!merchantUrl.valid || isSubmitting}
+                isLoading={isSubmitting}
+              />
+            </div>
+          </Form>
+        </div>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );

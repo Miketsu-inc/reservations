@@ -1,6 +1,7 @@
 import {
   Button,
   Card,
+  Form,
   Input,
   Select,
   Textarea,
@@ -43,13 +44,7 @@ export default function CustomerPage({ customer, onSave }) {
     setCustomerData((prev) => ({ ...prev, ...data }));
   }
 
-  function submitHandler(e) {
-    e.preventDefault();
-
-    if (!e.target.checkValidity()) {
-      return;
-    }
-
+  async function submitHandler() {
     const changes = {};
 
     Customerfields.forEach((field) => {
@@ -76,8 +71,14 @@ export default function CustomerPage({ customer, onSave }) {
       changes.id = customerData.id;
     }
 
+    // Set before saving, so the navigation after a successful save isn't blocked
     setLastSavedData(customerData);
-    onSave(changes);
+    try {
+      await onSave(changes);
+    } catch (err) {
+      setLastSavedData(lastSavedData);
+      throw err;
+    }
   }
 
   return (
@@ -93,8 +94,9 @@ export default function CustomerPage({ customer, onSave }) {
       }}
       enableBeforeUnload={hasUnsavedChanges}
     >
-      <form onSubmit={submitHandler} className="flex justify-center px-4 pt-4">
-        <div
+      <div className="flex justify-center px-4 pt-4">
+        <Form
+          onSubmit={submitHandler}
           className="flex w-full flex-col gap-4 px-3 lg:w-2/3 lg:px-0 2xl:w-1/2"
         >
           <Card>
@@ -218,8 +220,8 @@ export default function CustomerPage({ customer, onSave }) {
               />
             </div>
           </Card>
-        </div>
-      </form>
+        </Form>
+      </div>
     </Block>
   );
 }

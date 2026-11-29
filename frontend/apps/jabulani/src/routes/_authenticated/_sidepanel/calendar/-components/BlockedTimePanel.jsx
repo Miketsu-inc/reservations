@@ -7,6 +7,7 @@ import {
   Button,
   CloseButton,
   DatePicker,
+  Form,
   Icon,
   Input,
   Loading,
@@ -141,13 +142,7 @@ export default function BlockedTimePanel({
 
   const [activeType, setActiveType] = useState(formData.blocked_type_id);
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-
-    if (!e.target.checkValidity()) {
-      return;
-    }
-
+  async function handleSubmit() {
     if (!activeType) {
       showToast({
         message: "Please select a blocked time type",
@@ -314,10 +309,9 @@ export default function BlockedTimePanel({
     }
   }
   return (
-    <form
+    <Form
       className={`relative h-full w-full scrollbar-none justify-between
         overflow-y-auto ${isWindowSmall ? "pt-0" : "pt-10"} lg:w-110`}
-      id="BlockedTimeForm"
       onSubmit={handleSubmit}
     >
       {isWindowSmall && (
@@ -439,7 +433,7 @@ export default function BlockedTimePanel({
           />
         </div>
       </div>
-    </form>
+    </Form>
   );
 }
 

@@ -1,10 +1,12 @@
-import { Button, Input, ServerError } from "@reservations/components";
+import { Button, Form, Input, ServerError } from "@reservations/components";
 import { invalidateLocalStorageAuth } from "@reservations/lib";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const defaultFormData = {
-  name: "",
-  contact_email: "",
+const SERVER_ERRORS = {
+  merchant_url_not_unique: {
+    field: "name",
+    message: "This name is already taken",
+  },
 };
 
 const defaultMerchantUrl = {
@@ -13,9 +15,8 @@ const defaultMerchantUrl = {
 };
 
 export default function MerchantInfoForm({ isCompleted }) {
-  const [formData, setFormData] = useState(defaultFormData);
   const [isLoading, setIsLoading] = useState(false);
-  const [serverError, setServerError] = useState("");
+  const [urlCheckError, setUrlCheckError] = useState("");
   const [merchantUrl, setMerchantUrl] = useState(defaultMerchantUrl);
 
   const keyUpTimer = useRef(null);
@@ -25,14 +26,7 @@ export default function MerchantInfoForm({ isCompleted }) {
     return () => clearTimeout(keyUpTimer.current);
   }, []);
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    const form = e.target;
-
-    if (!form.checkValidity()) {
-      return;
-    }
-
+  async function handleSubmit({ name, contact_email }) {
     setIsLoading(true);
     try {
       const response = await fetch("/api/v1/auth/merchants", {
@@ -42,8 +36,8 @@ export default function MerchantInfoForm({ isCompleted }) {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          name: formData.name,
-          contact_email: formData.contact_email,
+          name,
+          contact_email,
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         }),
       });
@@ -51,13 +45,10 @@ export default function MerchantInfoForm({ isCompleted }) {
       if (!response.ok) {
         invalidateLocalStorageAuth(response.status);
         const result = await response.json();
-        setServerError(result.error.message);
-      } else {
-        setServerError("");
-        isCompleted(true);
+        throw result.error;
       }
-    } catch (err) {
-      setServerError(err.message);
+
+      isCompleted(true);
     } finally {
       setIsLoading(false);
     }
@@ -95,7 +86,7 @@ export default function MerchantInfoForm({ isCompleted }) {
         }
       } catch (err) {
         if (currentRequestId === requestId.current) {
-          setServerError(err.message);
+          setUrlCheckError(err.message);
         }
       }
     } else {
@@ -106,69 +97,63 @@ export default function MerchantInfoForm({ isCompleted }) {
     }
   }, []);
 
-  function handleInputData(data) {
-    setFormData((prevAppData) => ({
-      ...prevAppData,
-      [data.name]: data.value,
-    }));
+  function handleNameChange({ value }) {
+    setUrlCheckError("");
 
-    if (data.name === "name" && formData.name !== data.value) {
-      if (keyUpTimer.current) {
-        clearTimeout(keyUpTimer.current);
-      }
-
-      keyUpTimer.current = setTimeout(() => checkMerchantUrl(data.value), 600);
+    if (keyUpTimer.current) {
+      clearTimeout(keyUpTimer.current);
     }
+
+    keyUpTimer.current = setTimeout(() => checkMerchantUrl(value), 600);
   }
   return (
     <>
-      <form
-        noValidate
+      <div
         className="bg-bg-raised flex h-fit w-full max-w-md flex-col gap-4
           rounded-lg px-4 py-6 shadow-lg"
-        onSubmit={handleSubmit}
       >
         <h1 className="mb-2 text-3xl font-bold">
           Start signing up your company
         </h1>
         <p className="mb-6">Something about the data the user gives or idk</p>
-        <ServerError styles="mt-4 mb-2" error={serverError} />
-        <Input
-          type="text"
-          placeholder="Global Serve kft"
-          pattern=".{0,255}"
-          name="name"
-          id="company_name"
-          labelText="Company Name"
-          inputData={handleInputData}
-        />
-        <p className={`${merchantUrl.url ? "" : "invisible"} text-sm`}>
-          <span
-            className={`${merchantUrl.valid ? "text-fg" : "text-fg-danger"}`}
-          >
-            {merchantUrl.valid
-              ? `Your URL will be: https://miketsu.com/m/${merchantUrl.url}`
-              : `The name '${merchantUrl.url}' is already taken.`}
-          </span>
-        </p>
-        <Input
-          type="email"
-          placeholder="mycompany@gmail.com"
-          pattern=".{0,254}@.*"
-          name="contact_email"
-          id="contact_email"
-          autoComplete="email"
-          labelText="Contact Email"
-          inputData={handleInputData}
-        />
-        <Button
-          variant="primary"
-          styles="py-2 mt-8 w-full"
-          type="submit"
-          buttonText="Continue"
-          isLoading={isLoading}
-        />
-      </form>
+        <Form
+          serverErrors={SERVER_ERRORS}
+          className="flex flex-col gap-4"
+          onSubmit={handleSubmit}
+        >
+          <ServerError styles="mt-4 mb-2" error={urlCheckError} />
+          <Input
+            type="text"
+            placeholder="Global Serve kft"
+            name="name"
+            labelText="Company Name"
+            inputData={handleNameChange}
+          />
+          <p className={`${merchantUrl.url ? "" : "invisible"} text-sm`}>
+            <span
+              className={`${merchantUrl.valid ? "text-fg" : "text-fg-danger"}`}
+            >
+              {merchantUrl.valid
+                ? `Your URL will be: https://miketsu.com/m/${merchantUrl.url}`
+                : `The name '${merchantUrl.url}' is already taken.`}
+            </span>
+          </p>
+          <Input
+            type="email"
+            placeholder="mycompany@gmail.com"
+            name="contact_email"
+            autoComplete="email"
+            labelText="Contact Email"
+          />
+          <Button
+            variant="primary"
+            styles="py-2 mt-8 w-full"
+            type="submit"
+            buttonText="Continue"
+            isLoading={isLoading}
+          />
+        </Form>
+      </div>
     </>
   );
 }

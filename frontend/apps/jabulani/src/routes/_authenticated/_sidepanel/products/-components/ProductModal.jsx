@@ -1,6 +1,7 @@
 import {
   Button,
   CloseButton,
+  Form,
   Input,
   Modal,
   ModalClose,
@@ -51,13 +52,7 @@ export default function ProductModal({ data, isOpen, onClose, onSubmit }) {
   );
   const [unitError, setUnitError] = useState();
 
-  async function submitHandler(e) {
-    e.preventDefault();
-
-    if (!e.target.checkValidity()) {
-      return;
-    }
-
+  function submitHandler() {
     //max might be optional later
     if (!productData.current_amount_unit || !productData.max_amount_unit) {
       setUnitError("Unit must be selected.");
@@ -89,8 +84,6 @@ export default function ProductModal({ data, isOpen, onClose, onSubmit }) {
 
     let didChange = false;
 
-    // if received data is empty and checkValidity passed
-    // onSubmit can get triggered
     if (data) {
       for (var key in productData) {
         if (productData[key] !== data[key]) {
@@ -128,7 +121,7 @@ export default function ProductModal({ data, isOpen, onClose, onSubmit }) {
       }}
     >
       <ModalContent>
-        <form id="ProductForm" onSubmit={submitHandler} className="m-2 mx-3">
+        <Form onSubmit={submitHandler} className="m-2 mx-3">
           <div className="flex flex-col">
             <div className="my-1 flex flex-row items-center justify-between">
               <p className="text-lg md:text-xl">Product</p>
@@ -286,7 +279,7 @@ export default function ProductModal({ data, isOpen, onClose, onSubmit }) {
               </div>
             </div>
           </div>
-        </form>
+        </Form>
       </ModalContent>
     </Modal>
   );

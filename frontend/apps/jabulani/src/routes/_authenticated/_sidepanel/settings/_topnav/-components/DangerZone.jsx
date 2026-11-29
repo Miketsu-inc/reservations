@@ -41,33 +41,26 @@ export default function DangerZone() {
   }
 
   async function handleNameChange(newName) {
-    try {
-      const response = await fetch(`/api/v1/merchants/${merchantId}/name`, {
-        method: "PATCH",
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({ name: newName }),
-      });
+    const response = await fetch(`/api/v1/merchants/${merchantId}/name`, {
+      method: "PATCH",
+      headers: {
+        Accept: "application/json",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ name: newName }),
+    });
 
-      if (!response.ok) {
-        invalidateLocalStorageAuth(response.status);
-        const result = await response.json();
-        showToast({ message: result.error.message, variant: "error" });
-        return false;
-      }
-
-      await queryClient.invalidateQueries(meQueryOptions());
-      showToast({
-        message: "Name changed successfully",
-        variant: "success",
-      });
-      return true;
-    } catch (error) {
-      showToast({ message: error.message, variant: "error" });
-      return false;
+    if (!response.ok) {
+      invalidateLocalStorageAuth(response.status);
+      const result = await response.json();
+      throw result.error;
     }
+
+    await queryClient.invalidateQueries(meQueryOptions());
+    showToast({
+      message: "Name changed successfully",
+      variant: "success",
+    });
   }
 
   return (

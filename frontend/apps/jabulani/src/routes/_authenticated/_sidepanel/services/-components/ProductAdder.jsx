@@ -4,7 +4,7 @@ import {
   PlusSignIcon,
   ShoppingBag02Icon,
 } from "@hugeicons/core-free-icons";
-import { Button, ComboBox, Icon, Input } from "@reservations/components";
+import { Button, ComboBox, Form, Icon, Input } from "@reservations/components";
 import { useWindowSize } from "@reservations/lib";
 import { useMemo, useState } from "react";
 
@@ -144,13 +144,7 @@ function ProductForm({
 
   const isEdit = usedProducts.some((p) => p.id === productData.id);
 
-  function submitHandler(e) {
-    e.preventDefault();
-
-    if (!e.target.checkValidity()) {
-      return;
-    }
-
+  function submitHandler() {
     onSubmit({
       id: productData.id,
       amount_used: productData.amount_used,
@@ -164,7 +158,7 @@ function ProductForm({
   }
 
   return (
-    <form
+    <Form
       onSubmit={submitHandler}
       className="flex flex-col items-center gap-4 rounded-md xl:w-1/2"
     >
@@ -251,6 +245,6 @@ function ProductForm({
           </div>
         </div>
       </div>
-    </form>
+    </Form>
   );
 }

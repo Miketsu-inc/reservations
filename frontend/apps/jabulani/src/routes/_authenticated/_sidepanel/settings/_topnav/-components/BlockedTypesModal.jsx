@@ -1,6 +1,7 @@
 import {
   Button,
   CloseButton,
+  Form,
   Input,
   ResponsiveDialog,
   ResponsiveDialogClose,
@@ -59,13 +60,7 @@ export default function BlockedTypesModal({
     onClose();
   }
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-
-    if (!e.target.checkValidity()) {
-      return;
-    }
-
+  async function handleSubmit() {
     const durationInMinutes =
       formData.duration_unit === "hour"
         ? formData.duration * 60
@@ -91,34 +86,30 @@ export default function BlockedTypesModal({
       method = "POST";
     }
 
-    try {
-      const response = await fetch(url, {
-        method: method,
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify(body),
-      });
+    const response = await fetch(url, {
+      method: method,
+      headers: {
+        Accept: "application/json",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(body),
+    });
 
-      if (!response.ok) {
-        invalidateLocalStorageAuth(response.status);
-        const result = await response.json();
-        showToast({ message: result.error.message, variant: "error" });
-      } else {
-        showToast({
-          message:
-            method === "POST"
-              ? "Blocked time type added successfully"
-              : "Blocked time type modified successfully",
-          variant: "success",
-        });
-        onSubmit();
-        handleClose();
-      }
-    } catch (err) {
-      showToast({ message: err.message, variant: "error" });
+    if (!response.ok) {
+      invalidateLocalStorageAuth(response.status);
+      const result = await response.json();
+      throw result.error;
     }
+
+    showToast({
+      message:
+        method === "POST"
+          ? "Blocked time type added successfully"
+          : "Blocked time type modified successfully",
+      variant: "success",
+    });
+    onSubmit();
+    handleClose();
   }
 
   return (
@@ -129,11 +120,7 @@ export default function BlockedTypesModal({
       }}
     >
       <ResponsiveDialogContent styles="max-w-md">
-        <form
-          className="flex flex-col gap-4 p-6"
-          id="BlockedTimeTypeForm"
-          onSubmit={handleSubmit}
-        >
+        <div className="flex flex-col gap-4 p-6">
           <div className="flex items-center justify-between">
             <div className="text-fg text-lg font-semibold">
               {editData ? "Edit Blocked Time Type" : "New Blocked Time Type"}
@@ -143,7 +130,7 @@ export default function BlockedTypesModal({
             </ResponsiveDialogClose>
           </div>
 
-          <div className="flex flex-col gap-4">
+          <Form className="flex flex-col gap-4" onSubmit={handleSubmit}>
             <div className="flex flex-col gap-2">
               <label className="text-fg font-medium">Icon</label>
               <div className="flex flex-wrap justify-center gap-2">
@@ -166,7 +153,6 @@ export default function BlockedTypesModal({
             </div>
 
             <Input
-              id="name"
               name="name"
               type="text"
               labelText="Name"
@@ -177,7 +163,6 @@ export default function BlockedTypesModal({
 
             <div className="flex w-full flex-row items-end gap-2">
               <Input
-                id="duration"
                 name="duration"
                 type="number"
                 min={1}
@@ -219,8 +204,8 @@ export default function BlockedTypesModal({
                 buttonText={editData ? "Save " : "Add Type"}
               />
             </div>
-          </div>
-        </form>
+          </Form>
+        </div>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );
