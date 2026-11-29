@@ -54,7 +54,7 @@ export default function ChangePasswordModal({ trigger }) {
     <ResponsiveDialog open={isOpen} onOpenChange={setIsOpen}>
       <ResponsiveDialogTrigger asChild>{trigger}</ResponsiveDialogTrigger>
       <ResponsiveDialogContent>
-        <div className="w-full p-4">
+        <div className="w-full p-4 md:w-md">
           <p className="mb-6 text-lg font-semibold">Change password</p>
           <Form
             onSubmit={submitHandler}

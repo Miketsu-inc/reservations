@@ -33,7 +33,7 @@ export function ServiceBasicDetails({ service, categories, onUpdate }) {
   return (
     <div className="flex w-full flex-col gap-6">
       <div
-        className="flex w-full flex-col items-center gap-4 md:flex-row md:gap-2"
+        className="flex w-full flex-col items-start gap-4 md:flex-row md:gap-2"
       >
         <Input
           id="ServiceName"

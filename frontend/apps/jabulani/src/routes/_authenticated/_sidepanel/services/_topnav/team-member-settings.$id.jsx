@@ -514,10 +514,12 @@ function EmployeeSettingsRow({
   return (
     <li className={employee.is_assigned ? "" : "bg-bg"}>
       <fieldset disabled={!isEditable} className="contents">
+        {/* Top aligned so an error under one field doesn't shift the others,
+        the columns' top padding lines them up with the avatar */}
         <div
           className="grid grid-cols-1 gap-4 p-5
             xl:grid-cols-[minmax(12.5rem,1.3fr)_minmax(12.5rem,1fr)_minmax(10rem,1fr)_minmax(11rem,1fr)_8rem]
-            xl:items-center"
+            xl:items-start"
         >
           <div className="flex min-w-0 items-center gap-3">
             <CheckBox
@@ -552,7 +554,9 @@ function EmployeeSettingsRow({
             </div>
           </div>
 
-          <div className={employee.is_assigned ? "" : "opacity-50"}>
+          <div
+            className={`${employee.is_assigned ? "" : "opacity-50"} xl:pt-0.75`}
+          >
             <span className="flex items-center gap-1 pb-1 text-sm xl:hidden">
               Duration (default: {formatDuration(data.default_duration)})
             </span>
@@ -582,7 +586,9 @@ function EmployeeSettingsRow({
             )}
           </div>
 
-          <div className={employee.is_assigned ? "" : "opacity-50"}>
+          <div
+            className={`${employee.is_assigned ? "" : "opacity-50"} xl:pt-0.75`}
+          >
             <span className="flex items-center gap-1 pb-1 text-sm xl:hidden">
               Price type (default: {data.default_price_type})
             </span>
@@ -610,7 +616,9 @@ function EmployeeSettingsRow({
             />
           </div>
 
-          <div className={employee.is_assigned ? "" : "opacity-50"}>
+          <div
+            className={`${employee.is_assigned ? "" : "opacity-50"} xl:pt-0.75`}
+          >
             <span className="flex items-center gap-1 pb-1 text-sm xl:hidden">
               Price (default: {formatPrice(data.default_price)})
             </span>
@@ -641,7 +649,7 @@ function EmployeeSettingsRow({
             </Input>
           </div>
 
-          <div className="flex items-center gap-2 xl:justify-self-end">
+          <div className="flex items-center gap-2 xl:justify-self-end xl:pt-1.5">
             <button
               type="button"
               onClick={onToggleExpanded}

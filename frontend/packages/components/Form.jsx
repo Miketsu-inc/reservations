@@ -12,9 +12,9 @@ import ServerError from "./ServerError.jsx";
 const FormContext = createContext(null);
 
 const REQUIRED_MESSAGES = {
-  email: "Enter your email address",
-  password: "Enter your password",
-  tel: "Enter your phone number",
+  email: "Enter an email address",
+  password: "Enter a password",
+  tel: "Enter a phone number",
   select: "Select an option",
   multiselect: "Select at least one option",
   date: "Pick a date",
