@@ -1,5 +1,6 @@
 import {
   Button,
+  Form,
   ResponsiveDialog,
   ResponsiveDialogClose,
   ResponsiveDialogContent,
@@ -53,7 +54,10 @@ export default function ReportReviewModal({
         popUpStyles="h-[calc(80vh+3rem)]!"
         styles="w-full lg:min-w-lg max-w-xl p-4 lg:p-6 flex flex-col gap-5"
       >
-        <div className="flex h-full w-full flex-col justify-between">
+        <Form
+          onSubmit={handleSubmit}
+          className="flex h-full w-full flex-col justify-between"
+        >
           <div className="flex flex-col gap-6">
             <p className="text-xl font-semibold">Report Review</p>
             <p className="text-fg-muted text-sm">
@@ -95,12 +99,11 @@ export default function ReportReviewModal({
               variant="danger"
               styles="py-1.5 px-3"
               buttonText="Report Review"
-              type="button"
+              type="submit"
               isLoading={isSubmitting}
-              onClick={handleSubmit}
             />
           </div>
-        </div>
+        </Form>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );

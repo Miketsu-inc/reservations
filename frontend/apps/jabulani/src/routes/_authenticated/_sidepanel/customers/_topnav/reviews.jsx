@@ -123,42 +123,41 @@ function MerchantReviewsPage() {
     setFilters((prev) => ({ ...prev, ...changes }));
   }
 
-  async function runAction(action, { success, failure }) {
-    try {
-      await action();
-      showToast({ message: success, variant: "success" });
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: [merchantId, "merchant-reviews"],
-        }),
-        queryClient.invalidateQueries({
-          queryKey: [merchantId, "merchant-reviews-stats"],
-        }),
-      ]);
-      return true;
-    } catch (err) {
-      showToast({ message: err?.message || failure, variant: "error" });
-      return false;
-    }
+  async function refreshReviews(success) {
+    showToast({ message: success, variant: "success" });
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: [merchantId, "merchant-reviews"],
+      }),
+      queryClient.invalidateQueries({
+        queryKey: [merchantId, "merchant-reviews-stats"],
+      }),
+    ]);
   }
 
-  const handleReply = (reviewId, comment) =>
-    runAction(() => replyToReview(merchantId, reviewId, comment), {
-      success: "Reply saved successfully",
-      failure: "Failed to post reply",
-    });
+  // Errors are left to the reply and report forms, which show them in place
+  async function handleReply(reviewId, comment) {
+    await replyToReview(merchantId, reviewId, comment);
+    await refreshReviews("Reply saved successfully");
+  }
 
-  const handleDeleteReply = (reviewId) =>
-    runAction(() => deleteReviewReply(merchantId, reviewId), {
-      success: "Reply deleted successfully",
-      failure: "Failed to delete reply",
-    });
+  async function handleReport(reviewId, reason, details) {
+    await reportReview(merchantId, reviewId, reason, details);
+    await refreshReviews("Review reported for moderation");
+  }
 
-  const handleReport = (reviewId, reason, details) =>
-    runAction(() => reportReview(merchantId, reviewId, reason, details), {
-      success: "Review reported for moderation",
-      failure: "Failed to report review",
-    });
+  async function handleDeleteReply(reviewId) {
+    try {
+      await deleteReviewReply(merchantId, reviewId);
+    } catch (err) {
+      showToast({
+        message: err?.message || "Failed to delete reply",
+        variant: "error",
+      });
+      return;
+    }
+    await refreshReviews("Reply deleted successfully");
+  }
 
   return (
     <div

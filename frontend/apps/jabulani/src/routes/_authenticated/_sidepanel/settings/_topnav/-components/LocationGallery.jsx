@@ -11,6 +11,7 @@ import { LoaderIcon } from "@reservations/assets";
 import {
   Button,
   DeleteModal,
+  Form,
   Icon,
   Input,
   Popover,
@@ -241,7 +242,7 @@ export default function LocationGallery({ merchantId, locationId, canEdit }) {
     if (!response.ok) {
       const result = await response.json();
       invalidateLocalStorageAuth(response.status);
-      throw new Error(result.error.message);
+      throw result.error;
     }
 
     queryClient.setQueryData(imagesQuery.queryKey, (current) => ({
@@ -520,19 +521,16 @@ function PhotoTile({
 function DescriptionDialog({ image, onClose, onSave }) {
   const [altText, setAltText] = useState(image?.alt_text ?? "");
   const [isSaving, setIsSaving] = useState(false);
-  const { showToast } = useToast();
 
   async function save() {
     setIsSaving(true);
-
     try {
       await onSave(image, altText.trim());
-      onClose();
-    } catch (error) {
-      showToast({ message: error.message, variant: "error" });
     } finally {
       setIsSaving(false);
     }
+
+    onClose();
   }
 
   return (
@@ -542,13 +540,7 @@ function DescriptionDialog({ image, onClose, onSave }) {
     >
       <ResponsiveDialogContent styles="sm:w-md">
         {image && (
-          <form
-            className="flex flex-col gap-4 p-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              save();
-            }}
-          >
+          <Form className="flex flex-col gap-4 p-4" onSubmit={save}>
             <div>
               <p className="text-lg font-semibold">Photo description</p>
               <p className="text-fg-muted mt-0.5 text-sm">
@@ -596,7 +588,7 @@ function DescriptionDialog({ image, onClose, onSave }) {
                 disabled={altText.trim() === image.alt_text}
               />
             </div>
-          </form>
+          </Form>
         )}
       </ResponsiveDialogContent>
     </ResponsiveDialog>

@@ -7,6 +7,7 @@ import {
   Avatar,
   Button,
   Card,
+  Form,
   Icon,
   Popover,
   PopoverClose,
@@ -49,7 +50,6 @@ export default function ReviewCard({
 
   async function handleSendReply() {
     const comment = replyText.trim();
-    if (!comment) return;
     setIsSubmitting(true);
     try {
       await onReply(review.id, comment);
@@ -141,11 +141,14 @@ export default function ReviewCard({
       </p>
 
       {isReplying ? (
-        <div
+        <Form
+          onSubmit={handleSendReply}
           className="bg-bg-sunken/40 border-border flex flex-col gap-3
             rounded-lg border p-3.5"
         >
           <Textarea
+            name="reply"
+            validate={(value) => !value.trim() && "Write a reply"}
             styles="p-2.5 text-sm min-h-20"
             placeholder="Thank the client or address their feedback publicly..."
             maxLength={300}
@@ -164,12 +167,11 @@ export default function ReviewCard({
               variant="primary"
               styles="px-3 py-1.5 text-xs"
               buttonText={review.reply ? "Save changes" : "Post reply"}
-              type="button"
+              type="submit"
               isLoading={isSubmitting}
-              onClick={handleSendReply}
             />
           </div>
-        </div>
+        </Form>
       ) : review.reply ? (
         <div
           className="bg-bg-sunken/40 border-border flex flex-col gap-1.5

@@ -126,35 +126,29 @@ export default function CustomerProfile({ customerId }) {
       });
     }
 
-    try {
-      const response = await fetch(
-        `/api/v1/merchants/${merchantId}/customers/${data.id}/blacklist`,
-        options
-      );
-      if (!response.ok) {
-        invalidateLocalStorageAuth(response.status);
-        const result = await response.json();
-        setServerError(result.error.message);
-        return;
-      }
-
-      showToast({
-        message:
-          data.method === "PUT"
-            ? "Customer blacklisted successfully"
-            : "Customer removed from blacklist successfully",
-        variant: "success",
-      });
-      await Promise.all([
-        queryClient.invalidateQueries(
-          customerProfileQueryOptions(merchantId, customerId)
-        ),
-        queryClient.invalidateQueries(customersQueryOptions(merchantId)),
-      ]);
-      setServerError();
-    } catch (error) {
-      setServerError(error.message);
+    const response = await fetch(
+      `/api/v1/merchants/${merchantId}/customers/${data.id}/blacklist`,
+      options
+    );
+    if (!response.ok) {
+      invalidateLocalStorageAuth(response.status);
+      const result = await response.json();
+      throw result.error;
     }
+
+    showToast({
+      message:
+        data.method === "PUT"
+          ? "Customer blacklisted successfully"
+          : "Customer removed from blacklist successfully",
+      variant: "success",
+    });
+    await Promise.all([
+      queryClient.invalidateQueries(
+        customerProfileQueryOptions(merchantId, customerId)
+      ),
+      queryClient.invalidateQueries(customersQueryOptions(merchantId)),
+    ]);
   }
 
   return (
