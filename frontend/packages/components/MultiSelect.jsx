@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import Avatar from "./Avatar.jsx";
 import AvatarStack from "./AvatarStack.jsx";
 import CheckBox from "./CheckBox.jsx";
-import { FieldMessage, useFormField } from "./Form.jsx";
+import { FieldMessage } from "./Form.jsx";
+import { useFormField } from "./useFormField.js";
 import Icon from "./Icon.jsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
 

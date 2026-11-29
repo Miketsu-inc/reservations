@@ -4,7 +4,8 @@ import {
   usePhoneInput,
 } from "react-international-phone";
 import ComboBox from "./ComboBox.jsx";
-import { FieldMessage, useFormField } from "./Form.jsx";
+import { FieldMessage } from "./Form.jsx";
+import { useFormField } from "./useFormField.js";
 import { StyledInputBase } from "./InputBase.jsx";
 
 const countryOptions = defaultCountries.map(([name, iso2, dialCode]) => ({

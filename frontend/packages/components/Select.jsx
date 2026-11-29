@@ -1,6 +1,7 @@
 import { ArrowLeft01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { memo, useEffect, useRef, useState } from "react";
-import { FieldMessage, useFormField } from "./Form.jsx";
+import { FieldMessage } from "./Form.jsx";
+import { useFormField } from "./useFormField.js";
 import Icon from "./Icon.jsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
 
