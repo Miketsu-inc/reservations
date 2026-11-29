@@ -8,11 +8,19 @@ import {
 import { Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import Button from "./Button.jsx";
+import Form from "./Form.jsx";
 import Icon from "./Icon.jsx";
 import Input from "./Input.jsx";
 import ServerError from "./ServerError.jsx";
 
-const EMAIL_PATTERN = /^\S+@\S+\.\S+$/;
+const SERVER_ERRORS = {
+  incorrect_email_or_password: {
+    message: "The email or password you entered is incorrect.",
+  },
+  validation_error: {
+    message: "Check your email and password, then try again.",
+  },
+};
 
 const OAUTH_ERRORS = {
   oauth_account_already_exists:
@@ -109,22 +117,6 @@ function OauthButton({ href, icon: ProviderIcon, label }) {
   );
 }
 
-function validate({ email, password }) {
-  const errors = {};
-
-  if (!email.trim()) {
-    errors.email = "Enter your email address";
-  } else if (!EMAIL_PATTERN.test(email.trim())) {
-    errors.email = "Enter a valid email address, like name@example.com";
-  }
-
-  if (!password) {
-    errors.password = "Enter your password";
-  }
-
-  return errors;
-}
-
 export default function LoginPage({
   redirect: redirectParam,
   oauthError,
@@ -139,42 +131,15 @@ export default function LoginPage({
   highlights,
 }) {
   const navigate = useNavigate();
-  const [values, setValues] = useState({ email: "", password: "" });
-  const [errors, setErrors] = useState({});
-  const [serverError, setServerError] = useState();
   const [isLoading, setIsLoading] = useState(false);
   const [isCapsLockOn, setIsCapsLockOn] = useState(false);
-
-  function handleInputData({ name, value }) {
-    const nextValues = { ...values, [name]: value };
-    setValues(nextValues);
-
-    // Only revalidate fields that are already showing an error, so the user
-    // isn't yelled at while typing for the first time
-    if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: validate(nextValues)[name] }));
-    }
-  }
 
   function handleCapsLock(e) {
     setIsCapsLockOn(e.getModifierState?.("CapsLock") ?? false);
   }
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    if (isLoading) return;
-
-    const nextErrors = validate(values);
-    setErrors(nextErrors);
-
-    const firstInvalid = ["email", "password"].find((key) => nextErrors[key]);
-    if (firstInvalid) {
-      document.getElementById(`login-${firstInvalid}`)?.focus();
-      return;
-    }
-
+  async function handleSubmit({ email, password }) {
     setIsLoading(true);
-    setServerError();
 
     // The oauth error is no longer relevant once the user tries again
     if (oauthError) {
@@ -192,28 +157,16 @@ export default function LoginPage({
           Accept: "application/json",
           "content-type": "application/json",
         },
-        body: JSON.stringify({
-          email: values.email.trim(),
-          password: values.password,
-        }),
+        body: JSON.stringify({ email, password }),
       });
 
       if (!response.ok) {
         const result = await response.json();
-        setServerError(
-          result.error?.code === "incorrect_email_or_password"
-            ? "The email or password you entered is incorrect."
-            : (result.error?.message ?? "Something went wrong, try again.")
-        );
-        setIsLoading(false);
-        return;
+        throw result.error;
       }
-    } catch {
-      setServerError(
-        "Couldn't reach the server. Check your connection and try again."
-      );
+    } catch (err) {
       setIsLoading(false);
-      return;
+      throw err;
     }
 
     // Loading isn't reset on success, a redirect to the other app is a full
@@ -281,67 +234,41 @@ export default function LoginPage({
             <hr className="border-border flex-1" />
           </div>
 
-          <form
+          <Form
             onSubmit={handleSubmit}
-            noValidate
+            serverErrors={SERVER_ERRORS}
             className="flex flex-col gap-5"
             aria-label="Log in with email"
           >
-            <ServerError
-              error={serverError ?? getOauthErrorMessage(oauthError)}
+            <ServerError error={getOauthErrorMessage(oauthError)} />
+
+            <Input
+              name="email"
+              type="email"
+              labelText="Email"
+              autoComplete="username"
+              inputMode="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              maxLength={MAX_INPUT_LENGTH}
+              required
+              styles="py-2.5"
             />
 
             <div>
               <Input
-                id="login-email"
-                name="email"
-                type="email"
-                labelText="Email"
-                autoComplete="username"
-                inputMode="email"
-                autoCapitalize="none"
-                spellCheck={false}
-                maxLength={MAX_INPUT_LENGTH}
-                required={false}
-                aria-required="true"
-                aria-invalid={!!errors.email}
-                aria-describedby={
-                  errors.email ? "login-email-error" : undefined
-                }
-                value={values.email}
-                inputData={handleInputData}
-                styles="py-2.5"
-              />
-              <FieldError id="login-email-error" message={errors.email} />
-            </div>
-
-            <div>
-              <Input
-                id="login-password"
                 name="password"
                 type="password"
                 labelText="Password"
                 autoComplete="current-password"
                 maxLength={MAX_INPUT_LENGTH}
-                required={false}
-                aria-required="true"
-                aria-invalid={!!errors.password}
-                aria-describedby={
-                  [
-                    errors.password && "login-password-error",
-                    isCapsLockOn && "login-capslock",
-                  ]
-                    .filter(Boolean)
-                    .join(" ") || undefined
-                }
-                value={values.password}
-                inputData={handleInputData}
+                required
+                aria-describedby={isCapsLockOn ? "login-capslock" : undefined}
                 onKeyDown={handleCapsLock}
                 onKeyUp={handleCapsLock}
                 onBlur={() => setIsCapsLockOn(false)}
                 styles="py-2.5"
               />
-              <FieldError id="login-password-error" message={errors.password} />
               {isCapsLockOn && (
                 <p
                   id="login-capslock"
@@ -364,7 +291,7 @@ export default function LoginPage({
               buttonText={isLoading ? "Logging in" : "Log in"}
               isLoading={isLoading}
             />
-          </form>
+          </Form>
 
           <p className="text-fg-muted mt-8 text-center text-sm">
             Don't have an account?{" "}
@@ -410,18 +337,5 @@ export default function LoginPage({
         </div>
       </aside>
     </div>
-  );
-}
-
-function FieldError({ id, message }) {
-  if (!message) return null;
-
-  return (
-    <p
-      id={id}
-      className="text-fg-danger mt-1.5 flex items-center gap-1.5 text-sm"
-    >
-      {message}
-    </p>
   );
 }
