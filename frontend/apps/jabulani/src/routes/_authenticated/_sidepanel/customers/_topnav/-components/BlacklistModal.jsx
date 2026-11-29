@@ -10,15 +10,9 @@ import { useState } from "react";
 
 export default function BlacklistModal({ data, isOpen, onClose, onSubmit }) {
   const [reason, setReason] = useState(data?.blacklist_reason || "");
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleSubmit() {
-    setIsSubmitting(true);
-    try {
-      await onSubmit({ ...data, blacklist_reason: reason.trim() });
-    } finally {
-      setIsSubmitting(false);
-    }
+    await onSubmit({ ...data, blacklist_reason: reason.trim() });
 
     onClose();
   }
@@ -95,7 +89,6 @@ export default function BlacklistModal({ data, isOpen, onClose, onSubmit }) {
               styles="py-2 px-3 w-full lg:w-auto"
               buttonText={data?.is_blacklisted ? "Remove" : "Blacklist"}
               type="submit"
-              isLoading={isSubmitting}
             />
           </div>
         </Form>

@@ -22,7 +22,6 @@ export default function MerchantNameModal({ trigger, onSubmit }) {
   const [newName, setNewName] = useState("");
   const [merchantUrl, setMerchantUrl] = useState({ valid: false, url: "" });
   const [urlCheckError, setUrlCheckError] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const keyUpTimer = useRef(null);
   const requestId = useRef(0);
@@ -78,12 +77,7 @@ export default function MerchantNameModal({ trigger, onSubmit }) {
   async function handleSubmit({ name }) {
     if (!merchantUrl.valid) return;
 
-    setIsSubmitting(true);
-    try {
-      await onSubmit(name);
-    } finally {
-      setIsSubmitting(false);
-    }
+    await onSubmit(name);
 
     dialogActionsRef.current?.close();
   }
@@ -151,8 +145,7 @@ export default function MerchantNameModal({ trigger, onSubmit }) {
                 type="submit"
                 buttonText="Change Name"
                 styles="p-2 w-full lg:w-auto"
-                disabled={!merchantUrl.valid || isSubmitting}
-                isLoading={isSubmitting}
+                disabled={!merchantUrl.valid}
               />
             </div>
           </Form>

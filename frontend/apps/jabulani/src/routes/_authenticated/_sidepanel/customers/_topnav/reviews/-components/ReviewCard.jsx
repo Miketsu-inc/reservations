@@ -28,7 +28,6 @@ export default function ReviewCard({
 }) {
   const [isReplying, setIsReplying] = useState(false);
   const [replyText, setReplyText] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const { can } = useAuth();
 
   // reviews whose employee was deleted are only editable by those who can edit everyone's
@@ -50,13 +49,8 @@ export default function ReviewCard({
 
   async function handleSendReply() {
     const comment = replyText.trim();
-    setIsSubmitting(true);
-    try {
-      await onReply(review.id, comment);
-      setIsReplying(false);
-    } finally {
-      setIsSubmitting(false);
-    }
+    await onReply(review.id, comment);
+    setIsReplying(false);
   }
 
   return (
@@ -168,7 +162,6 @@ export default function ReviewCard({
               styles="px-3 py-1.5 text-xs"
               buttonText={review.reply ? "Save changes" : "Post reply"}
               type="submit"
-              isLoading={isSubmitting}
             />
           </div>
         </Form>

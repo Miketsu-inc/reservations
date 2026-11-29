@@ -1,7 +1,6 @@
 import { Button, Form, Input } from "@reservations/components";
 import { MIN_PASSWORD_LENGTH, useToast } from "@reservations/lib";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useState } from "react";
 
 const SERVER_ERRORS = {
   invalid_reset_token: {
@@ -16,28 +15,21 @@ export const Route = createFileRoute("/reset-password")({
 function RouteComponent() {
   const { token } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const [isLoading, setIsLoading] = useState(false);
   const { showToast } = useToast();
 
   async function submitHandler({ password }) {
-    setIsLoading(true);
+    const response = await fetch("/api/v1/auth/reset-password", {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ token, password }),
+    });
 
-    try {
-      const response = await fetch("/api/v1/auth/reset-password", {
-        method: "POST",
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({ token, password }),
-      });
-
-      if (!response.ok) {
-        const result = await response.json();
-        throw result.error;
-      }
-    } finally {
-      setIsLoading(false);
+    if (!response.ok) {
+      const result = await response.json();
+      throw result.error;
     }
 
     showToast({
@@ -107,12 +99,7 @@ function RouteComponent() {
               if (value !== values.password) return "Passwords don't match";
             }}
           />
-          <Button
-            styles="py-2.5"
-            type="submit"
-            buttonText={isLoading ? "Resetting password" : "Reset password"}
-            isLoading={isLoading}
-          />
+          <Button styles="py-2.5" type="submit" buttonText="Reset password" />
         </Form>
       </div>
     </div>

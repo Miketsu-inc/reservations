@@ -46,7 +46,6 @@ function ReviewForm({ booking, review, isUpdate, initialRating, onClose }) {
   const [comment, setComment] = useState(
     isUpdate ? (review?.comment ?? "") : ""
   );
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleSubmit() {
     if (!rating) return;
@@ -55,28 +54,23 @@ function ReviewForm({ booking, review, isUpdate, initialRating, onClose }) {
       ? `/api/v1/users/reviews/${review.id}`
       : `/api/v1/users/bookings/${booking.id}/review`;
 
-    setIsSubmitting(true);
-    try {
-      const response = await fetch(url, {
-        method: isUpdate ? "PUT" : "POST",
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({
-          rating,
-          comment: comment.trim(),
-          ...(isUpdate && { booking_id: booking.id }),
-        }),
-      });
+    const response = await fetch(url, {
+      method: isUpdate ? "PUT" : "POST",
+      headers: {
+        Accept: "application/json",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        rating,
+        comment: comment.trim(),
+        ...(isUpdate && { booking_id: booking.id }),
+      }),
+    });
 
-      if (!response.ok) {
-        invalidateLocalStorageAuth(response.status);
-        const result = await response.json();
-        throw result.error;
-      }
-    } finally {
-      setIsSubmitting(false);
+    if (!response.ok) {
+      invalidateLocalStorageAuth(response.status);
+      const result = await response.json();
+      throw result.error;
     }
 
     onClose();
@@ -129,7 +123,6 @@ function ReviewForm({ booking, review, isUpdate, initialRating, onClose }) {
             styles="px-4 py-1.5 text-sm"
             buttonText="Cancel"
             type="button"
-            disabled={isSubmitting}
           />
         </ResponsiveDialogClose>
 
@@ -138,8 +131,7 @@ function ReviewForm({ booking, review, isUpdate, initialRating, onClose }) {
           styles="px-4 py-1.5 text-sm"
           buttonText={isUpdate ? "Save changes" : "Submit"}
           type="submit"
-          isLoading={isSubmitting}
-          disabled={!rating || isSubmitting}
+          disabled={!rating}
         />
       </div>
     </Form>

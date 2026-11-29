@@ -97,10 +97,6 @@ export default function TransferAppsModal({ fromCustomerId, isOpen, onClose }) {
     onClose();
   }
 
-  async function submitHandler() {
-    await transferMutation.mutateAsync();
-  }
-
   return (
     <ResponsiveDialog
       open={isOpen}
@@ -111,7 +107,7 @@ export default function TransferAppsModal({ fromCustomerId, isOpen, onClose }) {
       <ResponsiveDialogContent>
         <div className="m-3 sm:w-md">
           <p className="pb-6 text-xl font-semibold">Transfer bookings</p>
-          <Form onSubmit={submitHandler}>
+          <Form onSubmit={() => transferMutation.mutateAsync()}>
             <ServerError styles="mb-4" error={customersQuery.error?.message} />
             <div className="flex items-center justify-center gap-6 py-2 sm:px-4">
               <p className="w-fit text-lg font-semibold sm:text-nowrap">
@@ -158,7 +154,6 @@ export default function TransferAppsModal({ fromCustomerId, isOpen, onClose }) {
                   styles="py-2 px-3 hidden lg:block"
                   buttonText="Cancel"
                   type="button"
-                  disabled={transferMutation.isPending}
                 />
               </ResponsiveDialogClose>
               <Button
@@ -167,7 +162,6 @@ export default function TransferAppsModal({ fromCustomerId, isOpen, onClose }) {
                 styles="py-2 px-3 w-full lg:w-auto"
                 buttonText="Transfer"
                 type="submit"
-                isLoading={transferMutation.isPending}
                 disabled={
                   customersQuery.isLoading ||
                   customersQuery.isError ||

@@ -1,41 +1,33 @@
 import { Button, Form, Input } from "@reservations/components";
 import { useToast } from "@reservations/lib";
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
 
 export const Route = createFileRoute("/forgot-password")({
   component: RouteComponent,
 });
 
 function RouteComponent() {
-  const [isLoading, setIsLoading] = useState(false);
   const { showToast } = useToast();
 
   async function submitHandler({ email }) {
-    setIsLoading(true);
+    const response = await fetch("/api/v1/auth/forgot-password", {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ email }),
+    });
 
-    try {
-      const response = await fetch("/api/v1/auth/forgot-password", {
-        method: "POST",
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({ email }),
-      });
-
-      if (!response.ok) {
-        const result = await response.json();
-        throw result.error;
-      }
-
-      showToast({
-        message: "Email has been sent",
-        variant: "success",
-      });
-    } finally {
-      setIsLoading(false);
+    if (!response.ok) {
+      const result = await response.json();
+      throw result.error;
     }
+
+    showToast({
+      message: "Email has been sent",
+      variant: "success",
+    });
   }
 
   return (
@@ -62,12 +54,7 @@ function RouteComponent() {
             autoCapitalize="none"
             spellCheck={false}
           />
-          <Button
-            styles="py-2.5"
-            type="submit"
-            buttonText={isLoading ? "Sending email" : "Send email"}
-            isLoading={isLoading}
-          />
+          <Button styles="py-2.5" type="submit" buttonText="Send email" />
         </Form>
       </div>
     </div>

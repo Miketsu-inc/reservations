@@ -124,7 +124,7 @@ export default function CancelBookingModal({
               name="deletion_reason"
               labelText="Deletion reason"
               required={false}
-              placeholder="About this cutomer..."
+              placeholder="e.g. The salon is closed that day"
             />
           </div>
           <div className="flex justify-end pt-4">

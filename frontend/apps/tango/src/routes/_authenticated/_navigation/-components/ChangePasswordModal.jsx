@@ -19,28 +19,21 @@ const SERVER_ERRORS = {
 
 export default function ChangePasswordModal({ trigger }) {
   const [isOpen, setIsOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
   const { showToast } = useToast();
 
   async function submitHandler({ old_password, new_password }) {
-    setIsLoading(true);
+    const response = await fetch("/api/v1/users/password", {
+      method: "PUT",
+      headers: {
+        Accept: "application/json",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ old_password, new_password }),
+    });
 
-    try {
-      const response = await fetch("/api/v1/users/password", {
-        method: "PUT",
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({ old_password, new_password }),
-      });
-
-      if (!response.ok) {
-        const result = await response.json();
-        throw result.error;
-      }
-    } finally {
-      setIsLoading(false);
+    if (!response.ok) {
+      const result = await response.json();
+      throw result.error;
     }
 
     setIsOpen(false);
@@ -97,8 +90,7 @@ export default function ChangePasswordModal({ trigger }) {
               <Button
                 type="submit"
                 styles="px-4 py-2 w-full lg:w-auto"
-                buttonText={isLoading ? "Updating" : "Update"}
-                isLoading={isLoading}
+                buttonText="Update"
               />
             </div>
           </Form>

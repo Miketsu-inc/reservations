@@ -577,14 +577,12 @@ function DescriptionDialog({ image, onClose, onSave }) {
                   variant="secondary"
                   styles="py-2 px-3 hidden lg:block"
                   buttonText="Cancel"
-                  disabled={isSaving}
                 />
               </ResponsiveDialogClose>
               <Button
                 type="submit"
                 styles="py-2 px-3 w-full lg:w-auto"
                 buttonText="Save"
-                isLoading={isSaving}
                 disabled={altText.trim() === image.alt_text}
               />
             </div>

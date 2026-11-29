@@ -25,7 +25,6 @@ export default function ReportReviewModal({
 }) {
   const [selectedReason, setSelectedReason] = useState("spam");
   const [details, setDetails] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!review) return null;
 
@@ -34,13 +33,8 @@ export default function ReportReviewModal({
       (r) => r.value === selectedReason
     )?.label;
 
-    setIsSubmitting(true);
-    try {
-      await onSubmit(review.id, reasonText, details.trim());
-      onClose();
-    } finally {
-      setIsSubmitting(false);
-    }
+    await onSubmit(review.id, reasonText, details.trim());
+    onClose();
   }
 
   return (
@@ -100,7 +94,6 @@ export default function ReportReviewModal({
               styles="py-1.5 px-3"
               buttonText="Report Review"
               type="submit"
-              isLoading={isSubmitting}
             />
           </div>
         </Form>

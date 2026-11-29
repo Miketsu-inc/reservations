@@ -104,10 +104,6 @@ function locationSignature(location) {
   });
 }
 
-// Fields on the mobile tab that isn't open are hidden, not unmounted, so Form
-// still checks them and onInvalid can open the tab before focusing one
-const ADDRESS_FIELDS = ["location"];
-
 function validateLocation(location) {
   if (!location?.formatted_location?.trim()) return "Enter the address";
   if (!isLocationComplete(location)) {
@@ -318,10 +314,10 @@ function LocationPage() {
               <Form
                 className="contents"
                 onSubmit={() => updateMutation.mutateAsync(draftLocation)}
+                // The closed mobile tab is hidden, not unmounted, so Form still
+                // checks its fields and this opens it before focusing one
                 onInvalid={([first]) =>
-                  setEditorSection(
-                    ADDRESS_FIELDS.includes(first) ? "address" : "details"
-                  )
+                  setEditorSection(first === "location" ? "address" : "details")
                 }
               >
                 <ToggleGroup
@@ -424,7 +420,6 @@ function LocationPage() {
                       variant="secondary"
                       styles="hidden px-4 py-2 lg:flex"
                       buttonText="Cancel"
-                      disabled={updateMutation.isPending}
                     />
                   </ResponsiveDialogClose>
                   <Button
@@ -432,7 +427,6 @@ function LocationPage() {
                     styles="w-full px-4 py-2 lg:w-auto"
                     buttonText="Save location"
                     disabled={!hasChanges}
-                    isLoading={updateMutation.isPending}
                   />
                 </div>
               </Form>

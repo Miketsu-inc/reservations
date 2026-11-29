@@ -45,6 +45,7 @@ export default function Form({
   const isSubmittingRef = useRef(false);
   const [errors, setErrors] = useState(EMPTY_ERRORS);
   const [formError, setFormError] = useState();
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   function getFields() {
     return [...fieldsRef.current.entries()]
@@ -128,6 +129,7 @@ export default function Form({
     }
 
     isSubmittingRef.current = true;
+    setIsSubmitting(true);
     try {
       await onSubmit(values);
     } catch (err) {
@@ -156,10 +158,12 @@ export default function Form({
       }
     } finally {
       isSubmittingRef.current = false;
+      setIsSubmitting(false);
     }
   }
 
   const context = {
+    isSubmitting,
     register,
     onFieldChange: handleFieldChange,
     getError: (name) =>
@@ -181,10 +185,6 @@ export default function Form({
   );
 }
 
-// Wires an input into the surrounding Form, and works on its own outside of
-// one, where only the error prop can make it invalid. Fields without a native
-// input, like Select, pass their type and required, and the element with
-// their id is the one that gets focus.
 export function FieldMessage({ field }) {
   if (field.error) {
     return (

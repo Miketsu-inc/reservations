@@ -11,7 +11,6 @@ import {
 import { meQueryOptions, useWindowSize } from "@reservations/lib";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useRouteContext } from "@tanstack/react-router";
-import { useState } from "react";
 
 const SERVER_ERRORS = {
   email_not_unique: {
@@ -38,33 +37,26 @@ export const Route = createFileRoute(
 
 function RouteComponent() {
   const { data: user, isLoading } = useQuery(meQueryOptions());
-  const [isSaving, setIsSaving] = useState(false);
   const navigate = Route.useNavigate();
   const { queryClient } = useRouteContext({ from: Route.id });
   const { isWindowSmall } = useWindowSize();
 
   async function submitHandler(values) {
-    setIsSaving(true);
+    const response = await fetch("/api/v1/users", {
+      method: "PUT",
+      headers: {
+        Accept: "application/json",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(values),
+    });
 
-    try {
-      const response = await fetch("/api/v1/users", {
-        method: "PUT",
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify(values),
-      });
-
-      if (!response.ok) {
-        const result = await response.json();
-        throw result.error;
-      }
-
-      await queryClient.invalidateQueries(meQueryOptions());
-    } finally {
-      setIsSaving(false);
+    if (!response.ok) {
+      const result = await response.json();
+      throw result.error;
     }
+
+    await queryClient.invalidateQueries(meQueryOptions());
 
     navigate({
       from: Route.fullPath,
@@ -125,12 +117,7 @@ function RouteComponent() {
               spellCheck={false}
               defaultValue={user.email}
             />
-            <Button
-              type="submit"
-              styles="w-full py-2 mt-2"
-              buttonText={isSaving ? "Saving" : "Save"}
-              isLoading={isSaving}
-            />
+            <Button type="submit" styles="w-full py-2 mt-2" buttonText="Save" />
           </Form>
         </Card>
       </div>
