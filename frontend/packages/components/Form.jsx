@@ -15,6 +15,9 @@ const REQUIRED_MESSAGES = {
   email: "Enter your email address",
   password: "Enter your password",
   tel: "Enter your phone number",
+  select: "Select an option",
+  multiselect: "Select at least one option",
+  date: "Pick a date",
 };
 
 const TYPE_MESSAGES = {
@@ -65,9 +68,9 @@ export default function Form({ onSubmit, serverErrors, children, ...props }) {
     const values = Object.fromEntries(new FormData(formRef.current));
 
     // Fields can hold a different value than their input shows, like the
-    // phone input's E.164 number
+    // phone input's E.164 number, or have no native input at all, like Select
     for (const field of fields) {
-      if (field.getValue && field.name in values)
+      if (field.getValue && !field.input.matches(":disabled"))
         values[field.name] = field.getValue();
     }
 
@@ -173,10 +176,14 @@ export default function Form({ onSubmit, serverErrors, children, ...props }) {
 }
 
 // Wires an input into the surrounding Form, and works on its own outside of
-// one, where only the error prop can make it invalid
+// one, where only the error prop can make it invalid. Fields without a native
+// input, like Select, pass their type and required, and the element with
+// their id is the one that gets focus.
 export function useFormField({
   id,
   name,
+  type,
+  required,
   validate,
   error,
   description,
@@ -191,7 +198,14 @@ export function useFormField({
   useEffect(() => {
     if (!form || !name) return;
 
-    return form.register(name, { id: inputId, validate, error, getValue });
+    return form.register(name, {
+      id: inputId,
+      type,
+      required,
+      validate,
+      error,
+      getValue,
+    });
   });
 
   const message = error || (name ? form?.getError(name) : undefined);
@@ -207,6 +221,50 @@ export function useFormField({
       if (form && name) form.onFieldChange(name, value);
     },
   };
+}
+
+export function FieldMessage({ field }) {
+  if (field.error) {
+    return (
+      <p id={field.errorId} className="text-fg-danger mt-1.5 text-sm">
+        {field.error}
+      </p>
+    );
+  }
+
+  if (field.description) {
+    return (
+      <p id={field.descriptionId} className="text-fg-muted mt-1.5 text-sm">
+        {field.description}
+      </p>
+    );
+  }
+
+  return null;
+}
+
+function isNativeControl(input) {
+  return (
+    input instanceof HTMLInputElement ||
+    input instanceof HTMLTextAreaElement ||
+    input instanceof HTMLSelectElement
+  );
+}
+
+function isEmptyValue(value) {
+  return (
+    value == null ||
+    value === "" ||
+    (Array.isArray(value) && value.length === 0)
+  );
+}
+
+function getCustomFieldMessage(field, value) {
+  if (field.required && isEmptyValue(value)) {
+    return REQUIRED_MESSAGES[field.type] ?? "This field is required";
+  }
+
+  return undefined;
 }
 
 function getDefaultMessage(input, fieldValue) {
@@ -253,14 +311,23 @@ function getDefaultMessage(input, fieldValue) {
   return undefined;
 }
 
-// field: { name, input, validate }
+// field: { name, input, type, required, validate }
 function getFieldError(field, values) {
-  // The browser skips disabled and readonly fields, so do we
-  if (field.input?.willValidate === false) return undefined;
+  const isNative = isNativeControl(field.input);
+
+  // The browser skips disabled and readonly fields, so do we. A button never
+  // takes part in constraint validation, so custom fields only check disabled.
+  if (isNative ? !field.input.willValidate : field.input.matches(":disabled")) {
+    return undefined;
+  }
+
+  const value = values[field.name];
 
   return (
-    field.validate?.(values[field.name], values) ||
-    getDefaultMessage(field.input, values[field.name])
+    field.validate?.(value, values) ||
+    (isNative
+      ? getDefaultMessage(field.input, value)
+      : getCustomFieldMessage(field, value))
   );
 }
 

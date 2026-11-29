@@ -4,7 +4,7 @@ import {
   usePhoneInput,
 } from "react-international-phone";
 import ComboBox from "./ComboBox.jsx";
-import { useFormField } from "./Form.jsx";
+import { FieldMessage, useFormField } from "./Form.jsx";
 import { StyledInputBase } from "./InputBase.jsx";
 
 const countryOptions = defaultCountries.map(([name, iso2, dialCode]) => ({
@@ -195,17 +195,7 @@ function LabelWrapper({ labelText, required, field, children }) {
         </label>
       )}
       {children}
-      {field.error ? (
-        <p id={field.errorId} className="text-fg-danger mt-1.5 text-sm">
-          {field.error}
-        </p>
-      ) : (
-        field.description && (
-          <p id={field.descriptionId} className="text-fg-muted mt-1.5 text-sm">
-            {field.description}
-          </p>
-        )
-      )}
+      <FieldMessage field={field} />
     </div>
   );
 }

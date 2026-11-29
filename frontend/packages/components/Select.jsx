@@ -1,11 +1,17 @@
 import { ArrowLeft01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { memo, useEffect, useRef, useState } from "react";
+import { FieldMessage, useFormField } from "./Form.jsx";
 import Icon from "./Icon.jsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
 
 const itemHeight = 34;
 
 export default function Select({
+  id,
+  name,
+  validate,
+  error,
+  description,
   options = [],
   allOptions,
   value,
@@ -31,6 +37,17 @@ export default function Select({
   const containerRef = useRef(null);
   const dropDownListRef = useRef(null);
 
+  const field = useFormField({
+    id,
+    name,
+    type: "select",
+    required: required !== false,
+    validate,
+    error,
+    description,
+    getValue: () => value,
+  });
+
   const fullOptions = allOptions || options;
   const selectedOption = fullOptions.find((option) => option.value === value);
   //index should be from the actually rendered options
@@ -46,6 +63,11 @@ export default function Select({
     onOpenChange?.(true);
   }
 
+  function handleSelect(option) {
+    onSelect(option);
+    field.onChange(option.value);
+  }
+
   function handleClose() {
     setIsOpen(false);
     onClose?.();
@@ -59,7 +81,7 @@ export default function Select({
       if (!isOpen) {
         handleOpen();
       } else if (isOpen && options[highlightedIndex]) {
-        onSelect(options[highlightedIndex]);
+        handleSelect(options[highlightedIndex]);
         handleClose();
       }
     } else if (e.key === "ArrowUp" && isOpen) {
@@ -111,7 +133,10 @@ export default function Select({
     >
       <div className={`w-full ${styles}`}>
         {labelText && (
-          <span className="text-fg flex items-center gap-1 pb-1.5 text-sm">
+          <label
+            htmlFor={field.inputId}
+            className="text-fg flex items-center gap-1 pb-1.5 text-sm"
+          >
             {labelText}
             {required !== false && (
               <span
@@ -121,21 +146,25 @@ export default function Select({
                 *
               </span>
             )}
-          </span>
+          </label>
         )}
-        <PopoverTrigger asChild>
+        <PopoverTrigger asChild id={field.inputId}>
           <button
             className={`${styles} bg-bg-input border-border-strong
               hover:not-disabled:not-focus-visible:not-data-popup-open:border-border-hover
               focus-visible:border-primary focus-visible:ring-primary-focus
               data-popup-open:border-primary data-popup-open:ring-primary-focus
-              disabled:border-border disabled:bg-bg-sunken w-full min-w-fit
+              disabled:border-border disabled:bg-bg-sunken
+              aria-invalid:border-danger!
+              aria-invalid:focus-visible:ring-danger-subtle w-full min-w-fit
               rounded-lg border py-2 pr-2 pl-3 text-left outline-hidden
               transition-[border-color,box-shadow] duration-150
               focus-visible:ring-3 data-popup-open:ring-3 md:text-sm`}
             type="button"
             ref={containerRef}
             disabled={disabled}
+            aria-invalid={field.error ? true : undefined}
+            aria-describedby={field.describedBy}
           >
             <div className="flex items-center justify-between gap-2">
               <span
@@ -163,6 +192,7 @@ export default function Select({
             </div>
           </button>
         </PopoverTrigger>
+        <FieldMessage field={field} />
       </div>
       <PopoverContent
         styles="p-0!"
@@ -203,7 +233,7 @@ export default function Select({
                 isSelected={value === option.value}
                 isHighlighted={index === highlightedIndex}
                 isUsingKeyboard={isUsingKeyboard}
-                onSelect={onSelect}
+                onSelect={handleSelect}
                 handleClose={handleClose}
               />
             ))

@@ -50,23 +50,8 @@ export default function ProductModal({ data, isOpen, onClose, onSubmit }) {
         }
       : defaultProductData
   );
-  const [unitError, setUnitError] = useState();
 
   function submitHandler() {
-    //max might be optional later
-    if (!productData.current_amount_unit || !productData.max_amount_unit) {
-      setUnitError("Unit must be selected.");
-      return;
-    }
-
-    if (
-      unitConversionMap[productData.current_amount_unit].type !==
-      unitConversionMap[productData.max_amount_unit].type
-    ) {
-      setUnitError("Selected units must be of the same measurement type.");
-      return;
-    }
-
     const currentBase = convertToBaseUnit(
       productData.current_amount,
       productData.current_amount_unit
@@ -76,11 +61,6 @@ export default function ProductModal({ data, isOpen, onClose, onSubmit }) {
       productData.max_amount,
       productData.max_amount_unit
     );
-
-    if (currentBase > maxBase) {
-      setUnitError("Max amount needs to be higher than the current");
-      return;
-    }
 
     let didChange = false;
 
@@ -192,18 +172,24 @@ export default function ProductModal({ data, isOpen, onClose, onSubmit }) {
                     min={0}
                     step={1}
                     value={productData.current_amount}
+                    validate={(value, values) => {
+                      if (value && !values.current_amount_unit) {
+                        return "Select a unit";
+                      }
+                    }}
                     inputData={(data) =>
                       updateProductData({ current_amount: data.value })
                     }
                   >
                     <Select
+                      name="current_amount_unit"
+                      required={false}
                       options={unitOptions}
                       value={productData.current_amount_unit}
                       onSelect={(selected) => {
                         updateProductData({
                           current_amount_unit: selected.value,
                         });
-                        setUnitError("");
                       }}
                       placeholder=""
                       styles="w-24! rounded-l-none"
@@ -220,27 +206,24 @@ export default function ProductModal({ data, isOpen, onClose, onSubmit }) {
                     min={0}
                     step={1}
                     value={productData.max_amount}
+                    validate={validateMaxAmount}
                     inputData={(data) =>
                       updateProductData({ max_amount: data.value })
                     }
                   >
                     <Select
+                      name="max_amount_unit"
+                      required={false}
                       options={unitOptions}
                       value={productData.max_amount_unit}
                       onSelect={(selected) => {
                         updateProductData({ max_amount_unit: selected.value });
-                        setUnitError("");
                       }}
                       placeholder=""
                       styles="w-24! rounded-l-none"
                     />
                   </Input>
                 </div>
-                {unitError && (
-                  <span className="text-fg-danger my-1 text-sm">
-                    {unitError}
-                  </span>
-                )}
                 {productData.services.length > 0 && (
                   <div className="flex flex-col gap-2">
                     <span>Connected Services</span>
@@ -283,4 +266,27 @@ export default function ProductModal({ data, isOpen, onClose, onSubmit }) {
       </ModalContent>
     </Modal>
   );
+}
+
+function validateMaxAmount(value, values) {
+  const { current_amount, current_amount_unit, max_amount_unit } = values;
+
+  if (!value) return;
+  if (!max_amount_unit) return "Select a unit";
+  if (!current_amount_unit) return;
+
+  if (
+    unitConversionMap[current_amount_unit].type !==
+    unitConversionMap[max_amount_unit].type
+  ) {
+    return "Use the same kind of unit as the current amount";
+  }
+
+  if (
+    current_amount &&
+    convertToBaseUnit(current_amount, current_amount_unit) >
+      convertToBaseUnit(value, max_amount_unit)
+  ) {
+    return "Max amount can't be less than the current amount";
+  }
 }

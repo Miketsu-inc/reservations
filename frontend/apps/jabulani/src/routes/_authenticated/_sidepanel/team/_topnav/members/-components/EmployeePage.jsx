@@ -123,7 +123,7 @@ export default function EmployeePage({ employee, onSave }) {
             }
           />
           <Select
-            required={true}
+            name="role"
             labelText="Role"
             styles="w-full"
             value={employeeData.role}

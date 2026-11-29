@@ -28,6 +28,10 @@ const SERVER_ERRORS = {
     field: "max_participants",
     message: "Set the max capacity",
   },
+  employees_required: {
+    field: "employee_ids",
+    message: "Select at least one team member",
+  },
 };
 
 export default function ServicePage({
@@ -126,14 +130,6 @@ export default function ServicePage({
     if (phases.length === 0) {
       showToast({
         message: "Please set a duration",
-        variant: "error",
-      });
-      return;
-    }
-
-    if (serviceData.employee_ids.length === 0) {
-      showToast({
-        message: "Select at least one team member",
         variant: "error",
       });
       return;
@@ -238,6 +234,7 @@ export default function ServicePage({
                       <ScrollSpySection id="teamMembers" label="Team members">
                         <p className="mb-5 font-semibold">Team members</p>
                         <TeamMemberMultiSelect
+                          name="employee_ids"
                           values={serviceData.employee_ids}
                           disabled={!canEditAll}
                           onSelect={(employeeIds) =>

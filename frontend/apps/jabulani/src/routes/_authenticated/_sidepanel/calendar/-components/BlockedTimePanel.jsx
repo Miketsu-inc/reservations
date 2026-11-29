@@ -151,22 +151,6 @@ export default function BlockedTimePanel({
       return;
     }
 
-    if (formData.employee_ids.length === 0) {
-      showToast({
-        message: "Select at least one team member",
-        variant: "error",
-      });
-      return;
-    }
-
-    if (!formData.is_all_day && formData.from_time >= formData.to_time) {
-      showToast({
-        message: "The end time must be after the start time",
-        variant: "error",
-      });
-      return;
-    }
-
     let blockedTypeId =
       formData.blocked_type_id === "custom"
         ? undefined
@@ -377,6 +361,7 @@ export default function BlockedTimePanel({
               options={originalTimeOptions.filter(
                 (option) => option.value !== "23:30"
               )}
+              name="from_time"
               value={formData.from_time}
               labelText="From"
               required={false}
@@ -392,9 +377,15 @@ export default function BlockedTimePanel({
               options={originalTimeOptions.filter(
                 (option) => option.value > formData.from_time
               )}
+              name="to_time"
               value={formData.to_time}
               labelText="To"
               required={false}
+              validate={(value, values) => {
+                if (value <= values.from_time) {
+                  return "The end time must be after the start time";
+                }
+              }}
               onSelect={(option) =>
                 updateBlockedTimeData({ to_time: option.value })
               }
@@ -404,6 +395,7 @@ export default function BlockedTimePanel({
           </div>
         )}
         <TeamMemberMultiSelect
+          name="employee_ids"
           values={formData.employee_ids}
           onSelect={(values) => updateBlockedTimeData({ employee_ids: values })}
           hideWhenSingle

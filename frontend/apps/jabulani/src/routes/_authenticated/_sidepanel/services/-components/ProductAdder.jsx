@@ -163,10 +163,11 @@ function ProductForm({
       className="flex flex-col items-center gap-4 rounded-md xl:w-1/2"
     >
       <ComboBox
+        name="product_id"
         styles=""
         labelText={!isWindowSmall ? "Product" : ""}
         placeholder="Select a product to add"
-        value={productData.id}
+        value={productData.id || undefined}
         options={productOptions}
         emptyText={
           availableProducts.length === 0 ? "You have no product to add" : ""
