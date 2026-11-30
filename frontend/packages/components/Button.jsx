@@ -27,8 +27,6 @@ const Button = forwardRef(function Button(
   },
   ref
 ) {
-  // While a Form submits, its submit button shows the spinner and the rest,
-  // like Cancel, are disabled, so pages don't track the request themselves
   const form = useContext(FormContext);
   if (form?.isSubmitting) {
     if (type === "submit") isLoading = true;

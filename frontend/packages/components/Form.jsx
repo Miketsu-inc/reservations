@@ -66,8 +66,6 @@ export default function Form({
   function getValues(fields) {
     const values = Object.fromEntries(new FormData(formRef.current));
 
-    // Fields can hold a different value than their input shows, like the
-    // phone input's E.164 number, or have no native input at all, like Select
     for (const field of fields) {
       if (field.getValue && !field.input.matches(":disabled"))
         values[field.name] = field.getValue();
@@ -98,8 +96,6 @@ export default function Form({
     setErrors((prev) => revalidateOnChange(prev, name, fields, values));
   }
 
-  // Lets the page show fields it keeps hidden, like an inactive tab, before
-  // the first one gets focus. names are in document order.
   function revealFields(names) {
     if (onInvalid) flushSync(() => onInvalid(names));
   }
@@ -152,7 +148,6 @@ export default function Form({
         if (!err?.code) console.error(err);
 
         flushSync(() => setFormError(message));
-        // Long forms and scrolled modals could leave it out of view
         formErrorRef.current?.scrollIntoView({ block: "nearest" });
         formErrorRef.current?.focus({ preventScroll: true });
       }
@@ -273,12 +268,11 @@ function getDefaultMessage(input, fieldValue) {
   return undefined;
 }
 
-// field: { name, input, type, required, validate }
 function getFieldError(field, values) {
   const isNative = isNativeControl(field.input);
 
-  // The browser skips disabled and readonly fields, so do we. A button never
-  // takes part in constraint validation, so custom fields only check disabled.
+  // Custom fields are buttons, which never take part in constraint
+  // validation, so they only check disabled
   if (isNative ? !field.input.willValidate : field.input.matches(":disabled")) {
     return undefined;
   }
@@ -304,9 +298,8 @@ function validateOnSubmit(fields, values) {
   return fieldErrors;
 }
 
-// Only fields that already show an error are re-checked, so nothing appears
-// while the user types for the first time. Every shown field is re-checked,
-// not just the edited one, as validate can compare fields.
+// Every shown field is re-checked, not just the edited one, as validate can
+// compare fields
 function revalidateOnChange(state, name, fields, values) {
   const { [name]: serverError, ...serverFieldErrors } = state.serverFieldErrors;
   const shown = new Set(Object.keys(state.fieldErrors));
@@ -327,7 +320,6 @@ function resolveServerError(error, serverErrors = {}, fieldNames = []) {
   const mapped = error?.code ? serverErrors[error.code] : undefined;
 
   if (mapped) {
-    // A field that isn't in this form can't show it, so fall back to the top
     const field = fieldNames.includes(mapped.field) ? mapped.field : undefined;
     return { field, message: mapped.message };
   }

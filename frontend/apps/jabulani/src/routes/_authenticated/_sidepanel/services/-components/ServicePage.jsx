@@ -127,7 +127,6 @@ export default function ServicePage({
   async function saveService() {
     const phases = normalizeServicePhases(serviceData.phases);
 
-    // Shown like the server's error, on the duration field when there is one
     if (phases.length === 0) throw { code: "service_phases_required" };
 
     const data = {

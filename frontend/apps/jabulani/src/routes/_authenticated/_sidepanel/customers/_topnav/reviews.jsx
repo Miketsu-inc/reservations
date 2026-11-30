@@ -135,7 +135,6 @@ function MerchantReviewsPage() {
     ]);
   }
 
-  // Errors are left to the reply and report forms, which show them in place
   async function handleReply(reviewId, comment) {
     await replyToReview(merchantId, reviewId, comment);
     await refreshReviews("Reply saved successfully");
