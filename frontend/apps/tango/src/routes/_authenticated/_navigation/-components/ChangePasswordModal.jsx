@@ -1,89 +1,82 @@
 import {
   Button,
+  Form,
   Input,
   ResponsiveDialog,
   ResponsiveDialogClose,
   ResponsiveDialogContent,
   ResponsiveDialogTrigger,
 } from "@reservations/components";
-import { useToast } from "@reservations/lib";
+import { MIN_PASSWORD_LENGTH, useToast } from "@reservations/lib";
 import { useState } from "react";
 
+const SERVER_ERRORS = {
+  incorrect_email_or_password: {
+    field: "old_password",
+    message: "The password you entered is incorrect",
+  },
+};
+
 export default function ChangePasswordModal({ trigger }) {
-  const [passwords, setPasswords] = useState({
-    oldPassword: "",
-    newPassword: "",
-    confirmNewPassword: "",
-  });
+  const [isOpen, setIsOpen] = useState(false);
   const { showToast } = useToast();
 
-  function updatePasswords(data) {
-    setPasswords((prev) => ({ ...prev, ...data }));
-  }
-
-  const doNewPasswordsMatch =
-    passwords.newPassword != "" &&
-    passwords.newPassword === passwords.confirmNewPassword;
-
-  async function submitHandler(e) {
-    e.preventDefault();
-
-    if (!e.target.checkValidity()) {
-      return;
-    }
-
+  async function submitHandler({ old_password, new_password }) {
     const response = await fetch("/api/v1/users/password", {
       method: "PUT",
       headers: {
         Accept: "application/json",
         "content-type": "application/json",
       },
-      body: JSON.stringify({
-        old_password: passwords.oldPassword,
-        new_password: passwords.newPassword,
-      }),
+      body: JSON.stringify({ old_password, new_password }),
     });
 
     if (!response.ok) {
       const result = await response.json();
-      showToast({ message: result.error.message, variant: "error" });
-    } else {
-      showToast({
-        message: "Password updated successfully",
-        variant: "success",
-      });
+      throw result.error;
     }
+
+    setIsOpen(false);
+    showToast({
+      message: "Password updated successfully",
+      variant: "success",
+    });
   }
 
   return (
-    <ResponsiveDialog>
+    <ResponsiveDialog open={isOpen} onOpenChange={setIsOpen}>
       <ResponsiveDialogTrigger asChild>{trigger}</ResponsiveDialogTrigger>
       <ResponsiveDialogContent>
-        <form onSubmit={submitHandler} className="w-full p-4">
+        <div className="w-full p-4 md:w-md">
           <p className="mb-6 text-lg font-semibold">Change password</p>
-          <div className="flex flex-col gap-4">
+          <Form
+            onSubmit={submitHandler}
+            serverErrors={SERVER_ERRORS}
+            className="flex flex-col gap-4"
+          >
             <Input
-              name="OldPassword"
+              name="old_password"
               type="password"
               labelText="Old password"
-              inputData={(data) => updatePasswords({ oldPassword: data.value })}
-              value={passwords.oldPassword}
+              autoComplete="current-password"
             />
             <Input
-              name="NewPassword"
+              name="new_password"
+              minLength={MIN_PASSWORD_LENGTH}
               type="password"
               labelText="New password"
-              inputData={(data) => updatePasswords({ newPassword: data.value })}
-              value={passwords.newPassword}
+              autoComplete="new-password"
             />
             <Input
-              name="ConfirmNewPassword"
+              name="confirm_new_password"
               type="password"
               labelText="Confirm new password"
-              inputData={(data) =>
-                updatePasswords({ confirmNewPassword: data.value })
-              }
-              value={passwords.confirmNewPassword}
+              autoComplete="new-password"
+              validate={(value, values) => {
+                if (!value) return "Confirm your new password";
+                if (value !== values.new_password)
+                  return "Passwords don't match";
+              }}
             />
             <div className="flex flex-row items-center justify-end gap-2 pt-4">
               <ResponsiveDialogClose asChild>
@@ -98,11 +91,10 @@ export default function ChangePasswordModal({ trigger }) {
                 type="submit"
                 styles="px-4 py-2 w-full lg:w-auto"
                 buttonText="Update"
-                disabled={!doNewPasswordsMatch}
               />
             </div>
-          </div>
-        </form>
+          </Form>
+        </div>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );

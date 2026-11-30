@@ -50,7 +50,7 @@ func (h *Handler) Routes() *httputil.Router {
 type newReq struct {
 	BookingType     types.BookingType      `json:"booking_type" validate:"required"`
 	Name            string                 `json:"name" validate:"required"`
-	Description     *string                `json:"description"`
+	Description     *string                `json:"description" validate:"omitempty,max=200"`
 	Color           string                 `json:"color" validate:"required,hexcolor"`
 	Price           *currencyx.Price       `json:"price"`
 	PriceType       types.PriceType        `json:"price_type" validate:"required"`
@@ -105,7 +105,7 @@ type updateReq struct {
 	Id              int                `json:"id"`
 	BookingType     types.BookingType  `json:"booking_type" validate:"required"`
 	Name            string             `json:"name" validate:"required"`
-	Description     *string            `json:"description"`
+	Description     *string            `json:"description" validate:"omitempty,max=200"`
 	Color           string             `json:"color" validate:"required,hexcolor"`
 	Price           *currencyx.Price   `json:"price"`
 	PriceType       types.PriceType    `json:"price_type" validate:"required"`

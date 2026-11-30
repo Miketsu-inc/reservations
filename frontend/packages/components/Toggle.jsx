@@ -23,7 +23,7 @@ const variants = {
   segmented: {
     // rings instead of borders so the pill's offsetLeft math stays unaffected
     group: "bg-bg-sunken ring-border rounded-lg p-1.25 ring-1 ring-inset",
-    item: "min-w-0 flex-1 rounded-md px-2.5 py-1 ",
+    item: "min-w-0 flex-1 rounded-md px-2.5 py-1.5 md:py-1 ",
     // inset matches the group's padding so the pill sits inside the track
     pill: "bg-bg-overlay shadow-card inset-y-1.25 rounded-md",
     pressedBg: "bg-bg-overlay shadow-card",

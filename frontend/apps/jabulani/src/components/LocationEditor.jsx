@@ -1,6 +1,11 @@
 import { Location01Icon } from "@hugeicons/core-free-icons";
 import { SearchBox } from "@mapbox/search-js-react";
-import { Button, Icon } from "@reservations/components";
+import {
+  Button,
+  ErrorMessage,
+  Icon,
+  useFormField,
+} from "@reservations/components";
 import {
   lazy,
   Suspense,
@@ -34,6 +39,10 @@ const searchBoxTheme = {
       color: var(--colorText);
     }
 
+    .SearchBox:has(.Input[aria-invalid="true"]) {
+      border-color: var(--danger);
+    }
+
     .Results {
       max-height: min(20rem, calc(100dvh - 17rem));
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
@@ -43,7 +52,13 @@ const searchBoxTheme = {
   `,
 };
 
-export default function LocationEditor({ value, onChange, compact = false }) {
+export default function LocationEditor({
+  name,
+  validate,
+  value,
+  onChange,
+  compact = false,
+}) {
   const [address, setAddress] = useState(value?.formatted_location ?? "");
   const [showMap, setShowMap] = useState(() =>
     Boolean(coordinatesFromLocation(value))
@@ -51,17 +66,36 @@ export default function LocationEditor({ value, onChange, compact = false }) {
   const [searchBoxKey, setSearchBoxKey] = useState(0);
   const locationRef = useRef(value);
   const addressRef = useRef(address);
+  const searchBoxRef = useRef();
+  const field = useFormField({
+    name,
+    validate,
+    getValue: () => locationRef.current,
+  });
+  const fieldOnChange = field.onChange;
 
   useEffect(() => {
     locationRef.current = value;
   }, [value]);
 
+  // SearchBox renders its own input and takes no id or aria props, so they
+  // are set on it directly to let the label and Form focus it
+  useEffect(() => {
+    const input = searchBoxRef.current?.querySelector("input");
+    if (!input) return;
+
+    input.id = field.inputId;
+    setAttribute(input, "aria-invalid", field.error ? "true" : undefined);
+    setAttribute(input, "aria-describedby", field.describedBy);
+  });
+
   const emitLocation = useCallback(
     (location) => {
       locationRef.current = location;
       onChange?.(location);
+      fieldOnChange(location);
     },
-    [onChange]
+    [onChange, fieldOnChange]
   );
 
   function handleAddressChange(nextAddress) {
@@ -114,8 +148,11 @@ export default function LocationEditor({ value, onChange, compact = false }) {
 
   return (
     <div className={`flex flex-col ${compact ? "gap-3 lg:gap-4" : "gap-4"}`}>
-      <div>
-        <label className="text-fg mb-1 block text-sm font-medium">
+      <div ref={searchBoxRef}>
+        <label
+          htmlFor={field.inputId}
+          className="text-fg mb-1 block text-sm font-medium"
+        >
           Address
         </label>
         <SearchBox
@@ -128,6 +165,7 @@ export default function LocationEditor({ value, onChange, compact = false }) {
           onRetrieve={handleRetrieve}
           placeholder="Type your address..."
         />
+        <ErrorMessage field={field} />
         <p className="text-fg-muted mt-2 text-xs leading-5">
           {compact && (
             <span className="lg:hidden">
@@ -215,4 +253,9 @@ export default function LocationEditor({ value, onChange, compact = false }) {
       )}
     </div>
   );
+}
+
+function setAttribute(element, attribute, value) {
+  if (value === undefined) element.removeAttribute(attribute);
+  else element.setAttribute(attribute, value);
 }

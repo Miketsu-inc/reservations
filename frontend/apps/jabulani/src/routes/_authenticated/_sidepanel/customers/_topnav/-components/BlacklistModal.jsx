@@ -1,5 +1,6 @@
 import {
   Button,
+  Form,
   ResponsiveDialog,
   ResponsiveDialogClose,
   ResponsiveDialogContent,
@@ -10,6 +11,12 @@ import { useState } from "react";
 export default function BlacklistModal({ data, isOpen, onClose, onSubmit }) {
   const [reason, setReason] = useState(data?.blacklist_reason || "");
 
+  async function handleSubmit() {
+    await onSubmit({ ...data, blacklist_reason: reason.trim() });
+
+    onClose();
+  }
+
   return (
     <ResponsiveDialog
       open={isOpen}
@@ -18,7 +25,7 @@ export default function BlacklistModal({ data, isOpen, onClose, onSubmit }) {
       }}
     >
       <ResponsiveDialogContent>
-        <div className="m-3 sm:w-md md:m-4">
+        <Form onSubmit={handleSubmit} className="m-3 sm:w-md md:m-4">
           <p className="pb-6 text-xl font-semibold">
             {data?.is_blacklisted
               ? "Remove customer from blacklist"
@@ -76,23 +83,15 @@ export default function BlacklistModal({ data, isOpen, onClose, onSubmit }) {
                 }}
               />
             </ResponsiveDialogClose>
-            <ResponsiveDialogClose asChild>
-              <Button
-                variant="primary"
-                name={data?.is_blacklisted ? "remove" : "blacklist"}
-                styles="py-2 px-3 w-full lg:w-auto"
-                buttonText={data?.is_blacklisted ? "Remove" : "Blacklist"}
-                type="button"
-                onClick={() =>
-                  onSubmit({
-                    ...data,
-                    blacklist_reason: reason.trim(),
-                  })
-                }
-              />
-            </ResponsiveDialogClose>
+            <Button
+              variant="primary"
+              name={data?.is_blacklisted ? "remove" : "blacklist"}
+              styles="py-2 px-3 w-full lg:w-auto"
+              buttonText={data?.is_blacklisted ? "Remove" : "Blacklist"}
+              type="submit"
+            />
           </div>
-        </div>
+        </Form>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );

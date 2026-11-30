@@ -130,7 +130,7 @@ export async function deleteReviewReply(merchantId, reviewId) {
   }
 }
 
-export async function reportReview(merchantId, reviewId, reason) {
+export async function reportReview(merchantId, reviewId, reason, details) {
   const response = await fetch(
     `/api/v1/merchants/${merchantId}/reviews/${reviewId}/report`,
     {
@@ -139,7 +139,7 @@ export async function reportReview(merchantId, reviewId, reason) {
         Accept: "application/json",
         "content-type": "application/json",
       },
-      body: JSON.stringify({ reason }),
+      body: JSON.stringify({ reason, details }),
     }
   );
 

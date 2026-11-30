@@ -7,6 +7,7 @@ import {
   Button,
   CloseButton,
   DatePicker,
+  Form,
   Icon,
   Input,
   Loading,
@@ -141,32 +142,10 @@ export default function BlockedTimePanel({
 
   const [activeType, setActiveType] = useState(formData.blocked_type_id);
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-
-    if (!e.target.checkValidity()) {
-      return;
-    }
-
+  async function handleSubmit() {
     if (!activeType) {
       showToast({
         message: "Please select a blocked time type",
-        variant: "error",
-      });
-      return;
-    }
-
-    if (formData.employee_ids.length === 0) {
-      showToast({
-        message: "Select at least one team member",
-        variant: "error",
-      });
-      return;
-    }
-
-    if (!formData.is_all_day && formData.from_time >= formData.to_time) {
-      showToast({
-        message: "The end time must be after the start time",
         variant: "error",
       });
       return;
@@ -314,10 +293,9 @@ export default function BlockedTimePanel({
     }
   }
   return (
-    <form
+    <Form
       className={`relative h-full w-full scrollbar-none justify-between
         overflow-y-auto ${isWindowSmall ? "pt-0" : "pt-10"} lg:w-110`}
-      id="BlockedTimeForm"
       onSubmit={handleSubmit}
     >
       {isWindowSmall && (
@@ -383,6 +361,7 @@ export default function BlockedTimePanel({
               options={originalTimeOptions.filter(
                 (option) => option.value !== "23:30"
               )}
+              name="from_time"
               value={formData.from_time}
               labelText="From"
               required={false}
@@ -398,9 +377,15 @@ export default function BlockedTimePanel({
               options={originalTimeOptions.filter(
                 (option) => option.value > formData.from_time
               )}
+              name="to_time"
               value={formData.to_time}
               labelText="To"
               required={false}
+              validate={(value, values) => {
+                if (value <= values.from_time) {
+                  return "The end time must be after the start time";
+                }
+              }}
               onSelect={(option) =>
                 updateBlockedTimeData({ to_time: option.value })
               }
@@ -410,6 +395,7 @@ export default function BlockedTimePanel({
           </div>
         )}
         <TeamMemberMultiSelect
+          name="employee_ids"
           values={formData.employee_ids}
           onSelect={(values) => updateBlockedTimeData({ employee_ids: values })}
           hideWhenSingle
@@ -439,7 +425,7 @@ export default function BlockedTimePanel({
           />
         </div>
       </div>
-    </form>
+    </Form>
   );
 }
 

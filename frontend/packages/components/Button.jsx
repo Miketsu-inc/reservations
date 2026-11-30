@@ -1,5 +1,6 @@
 import { LoaderIcon } from "@reservations/assets";
-import { forwardRef } from "react";
+import { forwardRef, useContext } from "react";
+import { FormContext } from "./useFormField.js";
 
 const variants = {
   primary: `bg-primary text-fg-on-primary shadow-card border-transparent
@@ -26,6 +27,12 @@ const Button = forwardRef(function Button(
   },
   ref
 ) {
+  const form = useContext(FormContext);
+  if (form?.isSubmitting) {
+    if (type === "submit") isLoading = true;
+    else disabled = true;
+  }
+
   return (
     <button
       ref={ref}

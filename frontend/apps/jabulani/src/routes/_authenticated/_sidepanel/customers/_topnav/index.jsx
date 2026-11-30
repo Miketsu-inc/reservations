@@ -101,37 +101,32 @@ function CustomersPage() {
   }
 
   async function blacklistHandler(data) {
-    try {
-      const response = await fetch(
-        `/api/v1/merchants/${merchantId}/customers/${data.id}/blacklist`,
-        {
-          method: "PUT",
-          headers: {
-            Accept: "application/json",
-            "content-type": "application/json",
-          },
-          body: JSON.stringify({
-            id: data.id,
-            blacklist_reason: data.blacklist_reason,
-          }),
-        }
-      );
-
-      if (!response.ok) {
-        invalidateLocalStorageAuth(response.status);
-        const result = await response.json();
-        setServerError(result.error.message);
-      } else {
-        showToast({
-          message: "Customer blacklisted successfully",
-          variant: "success",
-        });
-        await queryClient.invalidateQueries(customersQueryOptions(merchantId));
-        setServerError();
+    const response = await fetch(
+      `/api/v1/merchants/${merchantId}/customers/${data.id}/blacklist`,
+      {
+        method: "PUT",
+        headers: {
+          Accept: "application/json",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          id: data.id,
+          blacklist_reason: data.blacklist_reason,
+        }),
       }
-    } catch (err) {
-      setServerError(err.message);
+    );
+
+    if (!response.ok) {
+      invalidateLocalStorageAuth(response.status);
+      const result = await response.json();
+      throw result.error;
     }
+
+    showToast({
+      message: "Customer blacklisted successfully",
+      variant: "success",
+    });
+    await queryClient.invalidateQueries(customersQueryOptions(merchantId));
   }
 
   return (

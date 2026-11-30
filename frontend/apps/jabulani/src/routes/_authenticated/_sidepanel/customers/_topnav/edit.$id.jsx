@@ -7,7 +7,6 @@ import {
 } from "@reservations/lib";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
 import CustomerPage from "./-components/CustomerPage";
 
 async function fetchCustomerData(merchantId, id) {
@@ -61,7 +60,6 @@ export const Route = createFileRoute(
 function RouteComponent() {
   const router = useRouter();
   const { queryClient } = Route.useRouteContext({ from: Route.id });
-  const [serverError, setServerError] = useState();
   const { showToast } = useToast();
   const { id } = Route.useParams();
   const { merchantId } = useAuth();
@@ -70,41 +68,35 @@ function RouteComponent() {
   );
 
   async function saveCustomerHandler(customer) {
-    try {
-      const response = await fetch(
-        `/api/v1/merchants/${merchantId}/customers/${customer.id}`,
-        {
-          method: "PUT",
-          headers: {
-            Accept: "application/json",
-            "content-type": "application/json",
-          },
-          body: JSON.stringify(customer),
-        }
-      );
-
-      if (!response.ok) {
-        invalidateLocalStorageAuth(response.status);
-        const result = await response.json();
-        setServerError(result.error.message);
-      } else {
-        await queryClient.invalidateQueries(
-          customerQueryOptions(merchantId, id)
-        );
-        await queryClient.invalidateQueries({
-          queryKey: [merchantId, "customer-profile", id],
-        });
-        await queryClient.invalidateQueries(customersQueryOptions(merchantId));
-        showToast({
-          message: "Customer modified successfully",
-          variant: "success",
-        });
-
-        router.history.back();
+    const response = await fetch(
+      `/api/v1/merchants/${merchantId}/customers/${customer.id}`,
+      {
+        method: "PUT",
+        headers: {
+          Accept: "application/json",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify(customer),
       }
-    } catch (err) {
-      setServerError(err.message);
+    );
+
+    if (!response.ok) {
+      invalidateLocalStorageAuth(response.status);
+      const result = await response.json();
+      throw result.error;
     }
+
+    await queryClient.invalidateQueries(customerQueryOptions(merchantId, id));
+    await queryClient.invalidateQueries({
+      queryKey: [merchantId, "customer-profile", id],
+    });
+    await queryClient.invalidateQueries(customersQueryOptions(merchantId));
+    showToast({
+      message: "Customer modified successfully",
+      variant: "success",
+    });
+
+    router.history.back();
   }
 
   if (isLoading) {
@@ -116,13 +108,6 @@ function RouteComponent() {
   }
 
   return (
-    <>
-      <ServerError error={serverError} />
-      <CustomerPage
-        key={data.id}
-        customer={data}
-        onSave={saveCustomerHandler}
-      />
-    </>
+    <CustomerPage key={data.id} customer={data} onSave={saveCustomerHandler} />
   );
 }

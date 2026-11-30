@@ -1,4 +1,11 @@
-import { Button, Card, Input, Select, Switch } from "@reservations/components";
+import {
+  Button,
+  Card,
+  Form,
+  Input,
+  Select,
+  Switch,
+} from "@reservations/components";
 import { useAuth } from "@reservations/jabulani/lib";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -34,13 +41,7 @@ export default function EmployeePage({ employee, onSave }) {
     setEmployeeData((prev) => ({ ...prev, ...data }));
   }
 
-  function submitHandler(e) {
-    e.preventDefault();
-
-    if (!e.target.checkValidity()) {
-      return;
-    }
-
+  async function submitHandler() {
     const changes = {};
 
     if (employeeData.id) {
@@ -56,12 +57,13 @@ export default function EmployeePage({ employee, onSave }) {
       }
     });
 
-    onSave(changes);
+    await onSave(changes);
   }
 
   return (
-    <form onSubmit={submitHandler} className="flex justify-center">
-      <div
+    <div className="flex justify-center">
+      <Form
+        onSubmit={submitHandler}
         className="flex w-full flex-col gap-4 px-3 lg:w-2/3 lg:px-0 2xl:w-1/2"
       >
         <Card>
@@ -121,7 +123,7 @@ export default function EmployeePage({ employee, onSave }) {
             }
           />
           <Select
-            required={true}
+            name="role"
             labelText="Role"
             styles="w-full"
             value={employeeData.role}
@@ -171,7 +173,7 @@ export default function EmployeePage({ employee, onSave }) {
             />
           </div>
         </Card>
-      </div>
-    </form>
+      </Form>
+    </div>
   );
 }

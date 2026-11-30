@@ -33,7 +33,7 @@ export function ServiceBasicDetails({ service, categories, onUpdate }) {
   return (
     <div className="flex w-full flex-col gap-6">
       <div
-        className="flex w-full flex-col items-center gap-4 md:flex-row md:gap-2"
+        className="flex w-full flex-col items-start gap-4 md:flex-row md:gap-2"
       >
         <Input
           id="ServiceName"
@@ -47,8 +47,8 @@ export function ServiceBasicDetails({ service, categories, onUpdate }) {
         >
           <input
             id="color"
-            className="border-border-strong size-9.5 cursor-pointer rounded-l-lg
-              border bg-transparent"
+            className="border-border-strong size-10.5 cursor-pointer
+              rounded-l-lg border bg-transparent md:size-9.5"
             name="color"
             type="color"
             value={service.color}
@@ -95,6 +95,11 @@ export function ServiceBasicDetails({ service, categories, onUpdate }) {
             labelText="Max Capacity"
             placeholder="10"
             value={service.max_participants || ""}
+            validate={(value, values) => {
+              if (value && Number(value) < Number(values.min_participants)) {
+                return "Max capacity can't be less than min participants";
+              }
+            }}
             inputData={(data) =>
               onUpdate({
                 max_participants: Number(data.value),
@@ -147,6 +152,7 @@ export function ServiceBasicDetails({ service, categories, onUpdate }) {
         labelText="Description"
         required={false}
         placeholder="About this service..."
+        maxLength={200}
         value={service.description}
         inputData={(data) => onUpdate({ description: data.value })}
       />

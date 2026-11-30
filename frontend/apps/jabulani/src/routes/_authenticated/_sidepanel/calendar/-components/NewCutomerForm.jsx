@@ -1,6 +1,7 @@
 import {
   Button,
   CloseButton,
+  Form,
   Input,
   ResponsiveDialog,
   ResponsiveDialogClose,
@@ -8,7 +9,7 @@ import {
   ResponsiveDialogTrigger,
 } from "@reservations/components";
 import { useWindowSize } from "@reservations/lib";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 
 export default function NewCustomerOverlay({ onSave, trigger }) {
   const dialogActionsRef = useRef(null);
@@ -28,30 +29,12 @@ export default function NewCustomerOverlay({ onSave, trigger }) {
   );
 }
 
-const defaultCustomerData = {
-  first_name: "",
-  last_name: "",
-  email: "",
-  phone_number: "",
-};
-
 function NewCustomerForm({ onSave }) {
   const { isWindowSmall } = useWindowSize();
-  const [customerData, setCustomerData] = useState(defaultCustomerData);
 
-  function updateCustomerData(data) {
-    setCustomerData((prev) => ({ ...prev, ...data }));
-  }
-
-  function submitHandler(e) {
-    e.preventDefault();
-
-    if (!e.target.checkValidity()) {
-      return;
-    }
-
+  function submitHandler(customer) {
     const newCustomer = {
-      ...customerData,
+      ...customer,
       customer_id:
         Date.now().toString(36) +
         "_" +
@@ -63,7 +46,7 @@ function NewCustomerForm({ onSave }) {
   }
 
   return (
-    <form
+    <Form
       onSubmit={submitHandler}
       className="flex h-full w-full flex-col gap-5 p-4"
     >
@@ -77,42 +60,30 @@ function NewCustomerForm({ onSave }) {
       </div>
       <div className="flex w-full flex-col gap-3">
         <Input
-          id="FirstName"
-          name="FirstName"
+          name="first_name"
           type="text"
           labelText="First Name"
           placeholder="Travis"
-          value={customerData.first_name}
-          inputData={(data) => updateCustomerData({ first_name: data.value })}
         />
         <Input
-          id="LastName"
-          name="LastName"
+          name="last_name"
           type="text"
           labelText="Last Name"
           placeholder="Scott"
-          value={customerData.last_name}
-          inputData={(data) => updateCustomerData({ last_name: data.value })}
         />
         <Input
-          id="Email"
-          name="Email"
+          name="email"
           type="email"
           labelText="Email"
           placeholder="example@gmail.com"
           required={false}
-          value={customerData.email}
-          inputData={(data) => updateCustomerData({ email: data.value })}
         />
         <Input
-          id="PhoneNumber"
-          name="PhoneNumber"
+          name="phone_number"
           type="tel"
           labelText="Phone Number"
           placeholder="+36 20 678 2012"
           required={false}
-          value={customerData.phone_number}
-          inputData={(data) => updateCustomerData({ phone_number: data.value })}
         />
       </div>
       <Button
@@ -121,6 +92,6 @@ function NewCustomerForm({ onSave }) {
         type="submit"
         buttonText="Add Customer"
       />
-    </form>
+    </Form>
   );
 }

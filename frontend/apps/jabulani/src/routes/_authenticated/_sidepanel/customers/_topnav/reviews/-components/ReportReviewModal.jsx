@@ -1,5 +1,6 @@
 import {
   Button,
+  Form,
   ResponsiveDialog,
   ResponsiveDialogClose,
   ResponsiveDialogContent,
@@ -24,7 +25,6 @@ export default function ReportReviewModal({
 }) {
   const [selectedReason, setSelectedReason] = useState("spam");
   const [details, setDetails] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   if (!review) return null;
 
@@ -32,17 +32,9 @@ export default function ReportReviewModal({
     const reasonText = REPORT_REASONS.find(
       (r) => r.value === selectedReason
     )?.label;
-    const fullReason = details.trim()
-      ? `${reasonText}: ${details.trim()}`
-      : reasonText;
 
-    setIsSubmitting(true);
-    try {
-      await onSubmit(review.id, fullReason);
-      onClose();
-    } finally {
-      setIsSubmitting(false);
-    }
+    await onSubmit(review.id, reasonText, details.trim());
+    onClose();
   }
 
   return (
@@ -56,7 +48,10 @@ export default function ReportReviewModal({
         popUpStyles="h-[calc(80vh+3rem)]!"
         styles="w-full lg:min-w-lg max-w-xl p-4 lg:p-6 flex flex-col gap-5"
       >
-        <div className="flex h-full w-full flex-col justify-between">
+        <Form
+          onSubmit={handleSubmit}
+          className="flex h-full w-full flex-col justify-between"
+        >
           <div className="flex flex-col gap-6">
             <p className="text-xl font-semibold">Report Review</p>
             <p className="text-fg-muted text-sm">
@@ -77,6 +72,7 @@ export default function ReportReviewModal({
                 labelText="Additional details"
                 placeholder="Provide any context that helps moderators understand why this review should be removed"
                 styles="p-2 min-h-32"
+                maxLength={500}
                 value={details}
                 inputData={(e) => setDetails(e.value)}
                 required={false}
@@ -97,12 +93,10 @@ export default function ReportReviewModal({
               variant="danger"
               styles="py-1.5 px-3"
               buttonText="Report Review"
-              type="button"
-              isLoading={isSubmitting}
-              onClick={handleSubmit}
+              type="submit"
             />
           </div>
-        </div>
+        </Form>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );

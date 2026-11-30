@@ -148,7 +148,8 @@ func (h *Handler) DeleteReply(w http.ResponseWriter, r *http.Request) error {
 }
 
 type reportReq struct {
-	Reason string `json:"reason" validate:"required,min=1,max=500"`
+	Reason  string `json:"reason" validate:"required,min=1,max=100"`
+	Details string `json:"details" validate:"max=500"`
 }
 
 func (h *Handler) Report(w http.ResponseWriter, r *http.Request) error {
@@ -162,7 +163,7 @@ func (h *Handler) Report(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
-	err = h.service.ReportReview(r.Context(), reviewId, req.Reason)
+	err = h.service.ReportReview(r.Context(), reviewId, req.Reason, req.Details)
 	if err != nil {
 		return reviewServ.ErrStatus.Resolve(err, "ReportReview")
 	}

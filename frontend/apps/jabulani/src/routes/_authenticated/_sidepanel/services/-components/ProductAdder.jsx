@@ -4,7 +4,7 @@ import {
   PlusSignIcon,
   ShoppingBag02Icon,
 } from "@hugeicons/core-free-icons";
-import { Button, ComboBox, Icon, Input } from "@reservations/components";
+import { Button, ComboBox, Form, Icon, Input } from "@reservations/components";
 import { useWindowSize } from "@reservations/lib";
 import { useMemo, useState } from "react";
 
@@ -144,13 +144,7 @@ function ProductForm({
 
   const isEdit = usedProducts.some((p) => p.id === productData.id);
 
-  function submitHandler(e) {
-    e.preventDefault();
-
-    if (!e.target.checkValidity()) {
-      return;
-    }
-
+  function submitHandler() {
     onSubmit({
       id: productData.id,
       amount_used: productData.amount_used,
@@ -164,15 +158,16 @@ function ProductForm({
   }
 
   return (
-    <form
+    <Form
       onSubmit={submitHandler}
       className="flex flex-col items-center gap-4 rounded-md xl:w-1/2"
     >
       <ComboBox
+        name="product_id"
         styles=""
         labelText={!isWindowSmall ? "Product" : ""}
         placeholder="Select a product to add"
-        value={productData.id}
+        value={productData.id || undefined}
         options={productOptions}
         emptyText={
           availableProducts.length === 0 ? "You have no product to add" : ""
@@ -213,7 +208,10 @@ function ProductForm({
             }
           >
             {productData.unit && (
-              <p className="border-border-strong rounded-r-lg border px-4 py-2">
+              <p
+                className="border-border-strong rounded-r-lg border px-4 py-2
+                  md:py-1.5"
+              >
                 {productData.unit}
               </p>
             )}
@@ -251,6 +249,6 @@ function ProductForm({
           </div>
         </div>
       </div>
-    </form>
+    </Form>
   );
 }

@@ -455,10 +455,10 @@ export default function EditBookingPanel({
                   className="bg-bg-input border-border-strong
                     hover:not-disabled:not-focus:border-border-hover
                     focus:border-primary focus:ring-primary-focus
-                    disabled:text-fg-disabled disabled:border-border w-32
-                    rounded-lg border px-3 py-1.5 outline-hidden
+                    disabled:text-fg-disabled disabled:border-border h-10.5 w-32
+                    rounded-lg border px-3 outline-hidden
                     transition-[border-color,box-shadow] duration-150
-                    ease-in-out focus:ring-3 md:py-2 md:text-sm
+                    ease-in-out focus:ring-3 md:h-9.5 md:text-sm
                     dark:scheme-dark"
                   type="time"
                   value={bookingData.time}
@@ -482,10 +482,12 @@ export default function EditBookingPanel({
                 <span className="text-fg text-sm">Repeat</span>
                 <div
                   className="border-border-strong bg-bg-raised flex items-center
-                    gap-2 rounded-lg border px-3 py-2"
+                    gap-2 rounded-lg border px-3 py-2.5 md:py-2"
                 >
                   <Icon icon={ArrowReloadHorizontalIcon} styles="size-4.5" />
-                  <span className="text-[15px]">Part of repeating series</span>
+                  <span className="text-[15px] leading-5">
+                    Part of repeating series
+                  </span>
                 </div>
               </div>
             )}

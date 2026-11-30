@@ -23,6 +23,7 @@ export default function LocationMap({ value, onChange, compact = false }) {
   const mapContainerRef = useRef(null);
   const mapRef = useRef(null);
   const markerRef = useRef(null);
+  const resizeObserverRef = useRef(null);
   const reverseRequestRef = useRef(null);
   const shouldReverseGeocodeRef = useRef(!value?.provider_place_id);
   const initialCoordinatesRef = useRef(initialCoordinates);
@@ -111,6 +112,11 @@ export default function LocationMap({ value, onChange, compact = false }) {
           "The map stopped rendering. Try reloading after enabling hardware acceleration."
         );
       });
+
+      // Mapbox only follows window resizes, so a map that starts in a hidden
+      // tab would keep a zero size once the tab is shown
+      resizeObserverRef.current = new ResizeObserver(() => map.resize());
+      resizeObserverRef.current.observe(mapContainerRef.current);
     } catch (error) {
       console.error("Map initialization failed:", error);
       queueMicrotask(() =>
@@ -122,6 +128,7 @@ export default function LocationMap({ value, onChange, compact = false }) {
 
     return () => {
       reverseRequestRef.current?.abort();
+      resizeObserverRef.current?.disconnect();
       mapRef.current?.remove();
       mapRef.current = null;
       markerRef.current = null;

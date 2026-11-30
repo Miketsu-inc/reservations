@@ -55,6 +55,7 @@
   --color-danger: var(--danger);
   --color-danger-hover: var(--danger-hover);
   --color-danger-subtle: var(--danger-subtle);
+  --color-danger-focus: var(--danger-focus);
   --color-info: var(--info);
   --color-info-subtle: var(--info-subtle);
 
@@ -111,6 +112,7 @@
   --fg-danger: oklch(0.527 0.189 21.6);
   --danger-subtle: oklch(0.586 0.199 21 / 0.09);
   --border-danger: oklch(0.586 0.199 21 / 0.3);
+  --danger-focus: oklch(0.586 0.199 21 / 0.28);
 
   --info: oklch(0.597 0.167 254.9);
   --fg-info: oklch(0.5 0.148 255.5);
@@ -174,6 +176,7 @@
   --fg-danger: oklch(0.764 0.141 18.7);
   --danger-subtle: oklch(0.626 0.193 23 / 0.15);
   --border-danger: oklch(0.626 0.193 23 / 0.38);
+  --danger-focus: oklch(0.626 0.193 23 / 0.35);
 
   --info: oklch(0.647 0.166 254.3);
   --fg-info: oklch(0.769 0.123 250.3);

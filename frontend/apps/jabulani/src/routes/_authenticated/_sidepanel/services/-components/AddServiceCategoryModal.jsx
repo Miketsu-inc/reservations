@@ -1,5 +1,6 @@
 import {
   Button,
+  Form,
   Input,
   ResponsiveDialog,
   ResponsiveDialogClose,
@@ -7,24 +8,12 @@ import {
 } from "@reservations/components";
 import { useAuth } from "@reservations/jabulani/lib";
 import { invalidateLocalStorageAuth, useToast } from "@reservations/lib";
-import { useState } from "react";
 
 export default function AddServiceCategoryModal({ isOpen, onClose, onAdded }) {
-  const [categoryData, setCategoryData] = useState({ name: "" });
   const { showToast } = useToast();
   const { merchantId } = useAuth();
 
-  function updateCategoryData(data) {
-    setCategoryData((prev) => ({ ...prev, ...data }));
-  }
-
-  async function submitHandler(e) {
-    e.preventDefault();
-
-    if (!e.target.checkValidity()) {
-      return;
-    }
-
+  async function submitHandler({ name }) {
     const response = await fetch(
       `/api/v1/merchants/${merchantId}/service-categories`,
       {
@@ -33,29 +22,23 @@ export default function AddServiceCategoryModal({ isOpen, onClose, onAdded }) {
           Accept: "application/json",
           "content-type": "application/json",
         },
-        body: JSON.stringify({
-          name: categoryData.name,
-        }),
+        body: JSON.stringify({ name }),
       }
     );
 
     if (!response.ok) {
-      const result = await response.json();
       invalidateLocalStorageAuth(response.status);
-      showToast({
-        variant: "error",
-        message: `Something went wrong while creating a new category ${result.error}`,
-      });
-    } else {
-      showToast({
-        variant: "success",
-        message: `New service category added successfully`,
-      });
-
-      onAdded();
-      onClose();
-      setCategoryData({ name: "" });
+      const result = await response.json();
+      throw result.error;
     }
+
+    showToast({
+      variant: "success",
+      message: `New service category added successfully`,
+    });
+
+    onAdded();
+    onClose();
   }
 
   return (
@@ -66,21 +49,18 @@ export default function AddServiceCategoryModal({ isOpen, onClose, onAdded }) {
       }}
     >
       <ResponsiveDialogContent>
-        <form className="md:w-lg md:p-4" onSubmit={submitHandler}>
+        <div className="md:w-lg md:p-4">
           <p className="pb-8 text-xl font-semibold">Create a new category</p>
-          <div className="flex flex-col gap-6">
-            <p>
-              Order your services by categorizing them. The services will get
-              displayed under their categories.
-            </p>
+          <p className="pb-6">
+            Order your services by categorizing them. The services will get
+            displayed under their categories.
+          </p>
+          <Form className="flex flex-col gap-6" onSubmit={submitHandler}>
             <Input
-              id="CategoryName"
-              name="CategoryName"
+              name="name"
               type="text"
               labelText="Category name"
               placeholder="e.g. hair"
-              value={categoryData.name}
-              inputData={(data) => updateCategoryData({ name: data.value })}
             />
             <div className="flex items-center justify-end gap-2">
               <ResponsiveDialogClose asChild>
@@ -98,8 +78,8 @@ export default function AddServiceCategoryModal({ isOpen, onClose, onAdded }) {
                 type="submit"
               />
             </div>
-          </div>
-        </form>
+          </Form>
+        </div>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );

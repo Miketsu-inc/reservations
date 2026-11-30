@@ -69,6 +69,12 @@ export default function InputBase({
 // TODO: Temporary solution to avoid import cycles until we decide wether to
 // get rid of FloatingLabelInput and put these stylings on InputBase
 export function StyledInputBase({ styles = "", ...props }) {
+  // Clicking on top padding inside the input makes the carret go at the beginning
+  // but removing it makes the controls inside span across the input
+  // TODO: revisit with a custom number input that doesn't need the padding
+  const lineStyles =
+    props.type === "number" ? "py-2" : "py-0 leading-10 md:leading-9";
+
   return (
     <InputBase
       {...props}
@@ -76,9 +82,9 @@ export function StyledInputBase({ styles = "", ...props }) {
         outline-hidden transition-[border-color,box-shadow] ease-in-out
         duration-150 hover:not-disabled:not-focus:border-border-hover
         focus:border-primary focus:ring-3 focus:ring-primary-focus
-        aria-invalid:border-danger! aria-invalid:focus:ring-danger-subtle
+        aria-invalid:border-danger! aria-invalid:focus:ring-danger-focus
         disabled:text-fg-disabled disabled:border-border disabled:bg-bg-sunken
-        p-2`}
+        ${lineStyles}`}
     />
   );
 }

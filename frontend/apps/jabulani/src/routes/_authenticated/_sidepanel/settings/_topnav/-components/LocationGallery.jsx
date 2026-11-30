@@ -11,14 +11,15 @@ import { LoaderIcon } from "@reservations/assets";
 import {
   Button,
   DeleteModal,
+  Form,
   Icon,
-  Input,
   Popover,
   PopoverContent,
   PopoverTrigger,
   ResponsiveDialog,
   ResponsiveDialogClose,
   ResponsiveDialogContent,
+  Textarea,
 } from "@reservations/components";
 import {
   ACCEPTED_IMAGE_TYPES,
@@ -241,7 +242,7 @@ export default function LocationGallery({ merchantId, locationId, canEdit }) {
     if (!response.ok) {
       const result = await response.json();
       invalidateLocalStorageAuth(response.status);
-      throw new Error(result.error.message);
+      throw result.error;
     }
 
     queryClient.setQueryData(imagesQuery.queryKey, (current) => ({
@@ -520,19 +521,16 @@ function PhotoTile({
 function DescriptionDialog({ image, onClose, onSave }) {
   const [altText, setAltText] = useState(image?.alt_text ?? "");
   const [isSaving, setIsSaving] = useState(false);
-  const { showToast } = useToast();
 
   async function save() {
     setIsSaving(true);
-
     try {
       await onSave(image, altText.trim());
-      onClose();
-    } catch (error) {
-      showToast({ message: error.message, variant: "error" });
     } finally {
       setIsSaving(false);
     }
+
+    onClose();
   }
 
   return (
@@ -542,13 +540,7 @@ function DescriptionDialog({ image, onClose, onSave }) {
     >
       <ResponsiveDialogContent styles="sm:w-md">
         {image && (
-          <form
-            className="flex flex-col gap-4 p-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              save();
-            }}
-          >
+          <Form className="flex flex-col gap-4 p-4" onSubmit={save}>
             <div>
               <p className="text-lg font-semibold">Photo description</p>
               <p className="text-fg-muted mt-0.5 text-sm">
@@ -562,22 +554,18 @@ function DescriptionDialog({ image, onClose, onSave }) {
               className="bg-bg-sunken aspect-video w-full rounded-lg
                 object-cover"
             />
-            <div>
-              <Input
-                type="text"
-                id="location_image_alt_text"
-                name="alt_text"
-                labelText="Description"
-                placeholder="e.g. Reception area with waiting chairs"
-                required={false}
-                maxLength={ALT_TEXT_MAX_LENGTH}
-                value={altText}
-                inputData={({ value }) => setAltText(value)}
-              />
-              <p className="text-fg-muted mt-1 text-right text-xs tabular-nums">
-                {altText.length} / {ALT_TEXT_MAX_LENGTH}
-              </p>
-            </div>
+            <Textarea
+              id="location_image_alt_text"
+              name="alt_text"
+              labelText="Description"
+              placeholder="e.g. Reception area with waiting chairs"
+              required={false}
+              rows={3}
+              styles="p-2.5 text-sm"
+              maxLength={ALT_TEXT_MAX_LENGTH}
+              value={altText}
+              inputData={({ value }) => setAltText(value)}
+            />
             <div className="flex flex-row items-center justify-end gap-3">
               <ResponsiveDialogClose asChild>
                 <Button
@@ -585,18 +573,16 @@ function DescriptionDialog({ image, onClose, onSave }) {
                   variant="secondary"
                   styles="py-2 px-3 hidden lg:block"
                   buttonText="Cancel"
-                  disabled={isSaving}
                 />
               </ResponsiveDialogClose>
               <Button
                 type="submit"
                 styles="py-2 px-3 w-full lg:w-auto"
                 buttonText="Save"
-                isLoading={isSaving}
                 disabled={altText.trim() === image.alt_text}
               />
             </div>
-          </form>
+          </Form>
         )}
       </ResponsiveDialogContent>
     </ResponsiveDialog>

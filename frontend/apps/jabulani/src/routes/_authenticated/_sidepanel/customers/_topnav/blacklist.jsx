@@ -71,7 +71,6 @@ function BlacklistPage() {
   const navigate = Route.useNavigate();
   const [showBlacklistModal, setShowBlacklistModal] = useState(false);
   const [blacklistModalData, setBlacklistModalData] = useState();
-  const [serverError, setServerError] = useState();
   const { showToast } = useToast();
   const { merchantId } = useAuth();
 
@@ -104,36 +103,30 @@ function BlacklistPage() {
   }
 
   async function blacklistHandler(id) {
-    try {
-      const response = await fetch(
-        `/api/v1/merchants/${merchantId}/customers/${id}/blacklist`,
-        {
-          method: "DELETE",
-          headers: {
-            Accept: "application/json",
-            "content-type": "application/json",
-          },
-        }
-      );
-
-      if (!response.ok) {
-        invalidateLocalStorageAuth(response.status);
-        const result = await response.json();
-        setServerError(result.error.message);
-      } else {
-        showToast({
-          message: "Customer removed from blacklist successfully",
-          variant: "success",
-        });
-        await queryClient.invalidateQueries({
-          queryKey: [merchantId, "blacklisted-customers"],
-        });
-
-        setServerError();
+    const response = await fetch(
+      `/api/v1/merchants/${merchantId}/customers/${id}/blacklist`,
+      {
+        method: "DELETE",
+        headers: {
+          Accept: "application/json",
+          "content-type": "application/json",
+        },
       }
-    } catch (err) {
-      setServerError(err.message);
+    );
+
+    if (!response.ok) {
+      invalidateLocalStorageAuth(response.status);
+      const result = await response.json();
+      throw result.error;
     }
+
+    showToast({
+      message: "Customer removed from blacklist successfully",
+      variant: "success",
+    });
+    await queryClient.invalidateQueries({
+      queryKey: [merchantId, "blacklisted-customers"],
+    });
   }
 
   return (
@@ -146,12 +139,9 @@ function BlacklistPage() {
         data={blacklistModalData}
         isOpen={showBlacklistModal}
         onClose={() => setShowBlacklistModal(false)}
-        onSubmit={(customer) => {
-          blacklistHandler(customer.id);
-        }}
+        onSubmit={(customer) => blacklistHandler(customer.id)}
       />
       <div className="flex min-h-0 w-full flex-1 flex-col gap-5">
-        <ServerError error={serverError} />
         <div className="flex min-h-0 w-full flex-1">
           <CustomersTable
             customersData={data}

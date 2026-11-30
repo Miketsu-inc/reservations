@@ -7,7 +7,6 @@ import {
 } from "@reservations/lib";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
 import EmployeePage from "./-components/EmployeePage";
 
 export const Route = createFileRoute(
@@ -34,7 +33,6 @@ function RouteComponent() {
   const { id } = Route.useParams({ from: Route.id });
   const router = useRouter();
   const { queryClient } = Route.useRouteContext({ from: Route.id });
-  const [serverError, setServerError] = useState();
   const { showToast } = useToast();
   const { merchantId } = useAuth();
 
@@ -46,37 +44,33 @@ function RouteComponent() {
   } = useQuery(employeeQueryOptions(merchantId, id));
 
   async function saveEmployee(employee) {
-    try {
-      const response = await fetch(
-        `/api/v1/merchants/${merchantId}/team/${employee.id}`,
-        {
-          method: "PUT",
-          headers: {
-            Accept: "application/json",
-            "content-type": "application/json",
-          },
-          body: JSON.stringify(employee),
-        }
-      );
-
-      if (!response.ok) {
-        invalidateLocalStorageAuth(response.status);
-        const result = await response.json();
-        setServerError(result.error.message);
-      } else {
-        await queryClient.invalidateQueries({
-          queryKey: [merchantId, "employee", id],
-        });
-        showToast({
-          message: "Employee modified successfully",
-          variant: "success",
-        });
-
-        router.history.back();
+    const response = await fetch(
+      `/api/v1/merchants/${merchantId}/team/${employee.id}`,
+      {
+        method: "PUT",
+        headers: {
+          Accept: "application/json",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify(employee),
       }
-    } catch (err) {
-      setServerError(err.message);
+    );
+
+    if (!response.ok) {
+      invalidateLocalStorageAuth(response.status);
+      const result = await response.json();
+      throw result.error;
     }
+
+    await queryClient.invalidateQueries({
+      queryKey: [merchantId, "employee", id],
+    });
+    showToast({
+      message: "Employee modified successfully",
+      variant: "success",
+    });
+
+    router.history.back();
   }
 
   if (isLoading) {
@@ -87,10 +81,5 @@ function RouteComponent() {
     return <ServerError error={error.message} />;
   }
 
-  return (
-    <>
-      <ServerError error={serverError} />
-      <EmployeePage employee={employee} onSave={saveEmployee} />
-    </>
-  );
+  return <EmployeePage employee={employee} onSave={saveEmployee} />;
 }

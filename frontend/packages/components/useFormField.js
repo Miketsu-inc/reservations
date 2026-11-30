@@ -1,0 +1,45 @@
+import { createContext, useContext, useEffect, useId } from "react";
+
+export const FormContext = createContext(null);
+
+// Fields without a native input, like Select, pass their type and required,
+// and the element with their id is the one that gets focus
+export function useFormField({
+  id,
+  name,
+  type,
+  required,
+  validate,
+  error,
+  getValue,
+}) {
+  const generatedId = useId();
+  const inputId = id ?? generatedId;
+  const errorId = `${inputId}-error`;
+  const form = useContext(FormContext);
+
+  useEffect(() => {
+    if (!form || !name) return;
+
+    return form.register(name, {
+      id: inputId,
+      type,
+      required,
+      validate,
+      error,
+      getValue,
+    });
+  });
+
+  const message = error || (name ? form?.getError(name) : undefined);
+
+  return {
+    inputId,
+    error: message,
+    errorId,
+    describedBy: message ? errorId : undefined,
+    onChange: (value) => {
+      if (form && name) form.onFieldChange(name, value);
+    },
+  };
+}

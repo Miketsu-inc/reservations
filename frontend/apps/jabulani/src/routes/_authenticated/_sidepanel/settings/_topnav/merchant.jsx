@@ -178,6 +178,7 @@ function MerchantPage() {
             placeholder="A short introduction to your business"
             name="introduction"
             required={false}
+            maxLength={150}
             labelText="Introduction"
             value={merchantInfo.introduction}
             inputData={handleInputData}
@@ -188,6 +189,7 @@ function MerchantPage() {
             placeholder="Share an important update with customers"
             name="announcement"
             required={false}
+            maxLength={200}
             labelText="Announcement"
             value={merchantInfo.announcement}
             inputData={handleInputData}

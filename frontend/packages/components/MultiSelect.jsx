@@ -3,12 +3,18 @@ import { useEffect, useRef, useState } from "react";
 import Avatar from "./Avatar.jsx";
 import AvatarStack from "./AvatarStack.jsx";
 import CheckBox from "./CheckBox.jsx";
+import { ErrorMessage } from "./Form.jsx";
 import Icon from "./Icon.jsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
+import { useFormField } from "./useFormField.js";
 
 const itemHeight = 36;
 
 export default function MultiSelect({
+  id,
+  name,
+  validate,
+  error,
   options = [],
   values = [],
   onSelect,
@@ -30,6 +36,16 @@ export default function MultiSelect({
   const containerRef = useRef(null);
   const dropDownListRef = useRef(null);
 
+  const field = useFormField({
+    id,
+    name,
+    type: "multiselect",
+    required: required !== false,
+    validate,
+    error,
+    getValue: () => values,
+  });
+
   const selectedValues = new Set(values);
   const allSelected =
     options.length > 0 &&
@@ -50,19 +66,24 @@ export default function MultiSelect({
     setIsOpen(false);
   }
 
+  function handleSelect(nextValues) {
+    onSelect(nextValues);
+    field.onChange(nextValues);
+  }
+
   function handleToggleAll() {
     if (allSelected) {
-      onSelect([]);
+      handleSelect([]);
     } else {
-      onSelect(options.map((option) => option.value));
+      handleSelect(options.map((option) => option.value));
     }
   }
 
   function handleToggleOption(optionValue) {
     if (selectedValues.has(optionValue)) {
-      onSelect(values.filter((id) => id !== optionValue));
+      handleSelect(values.filter((id) => id !== optionValue));
     } else {
-      onSelect([...values, optionValue]);
+      handleSelect([...values, optionValue]);
     }
   }
 
@@ -115,7 +136,10 @@ export default function MultiSelect({
     >
       <div className={`w-full min-w-0 ${styles}`}>
         {labelText && (
-          <span className="text-fg flex items-center gap-1 pb-1.5 text-sm">
+          <label
+            htmlFor={field.inputId}
+            className="text-fg flex items-center gap-1 pb-1.5 text-sm"
+          >
             {labelText}
             {required !== false && (
               <span
@@ -125,21 +149,25 @@ export default function MultiSelect({
                 *
               </span>
             )}
-          </span>
+          </label>
         )}
-        <PopoverTrigger asChild>
+        <PopoverTrigger id={field.inputId} asChild>
           <button
             className={`${styles} bg-bg-input border-border-strong
               hover:not-disabled:not-focus-visible:not-data-popup-open:border-border-hover
               focus-visible:border-primary focus-visible:ring-primary-focus
               data-popup-open:border-primary data-popup-open:ring-primary-focus
-              disabled:border-border disabled:bg-bg-sunken h-[38px] w-full
-              min-w-0 rounded-lg border px-3 text-left outline-hidden
+              disabled:border-border disabled:bg-bg-sunken
+              aria-invalid:border-danger!
+              aria-invalid:focus-visible:ring-danger-focus h-10.5 w-full min-w-0
+              rounded-lg border px-3 text-left outline-hidden
               transition-[border-color,box-shadow] duration-150
-              focus-visible:ring-3 data-popup-open:ring-3 md:text-sm`}
+              focus-visible:ring-3 data-popup-open:ring-3 md:h-9.5 md:text-sm`}
             type="button"
             ref={containerRef}
             disabled={disabled}
+            aria-invalid={field.error ? true : undefined}
+            aria-describedby={field.describedBy}
           >
             <div
               className="flex w-full min-w-0 items-center justify-between gap-2"
@@ -162,6 +190,7 @@ export default function MultiSelect({
             </div>
           </button>
         </PopoverTrigger>
+        <ErrorMessage field={field} />
       </div>
       <PopoverContent
         styles="p-0!"

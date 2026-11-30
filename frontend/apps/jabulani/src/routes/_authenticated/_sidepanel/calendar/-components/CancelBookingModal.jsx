@@ -1,6 +1,7 @@
 import {
   Button,
   CloseButton,
+  Form,
   ResponsiveDialog,
   ResponsiveDialogClose,
   ResponsiveDialogContent,
@@ -34,43 +35,34 @@ export default function CancelBookingModal({
   const { merchantId } = useAuth();
   const [selected, setSelected] = useState("this");
 
-  async function deleteBookingHandler(e) {
-    e.preventDefault();
-
-    const deletion_reason = e.target.elements.deletion_reason.value;
-    const cancelFuture = selected === "future";
-
-    try {
-      const response = await fetch(
-        `/api/v1/merchants/${merchantId}/bookings/${bookingId}`,
-        {
-          method: "DELETE",
-          headers: {
-            Accept: "application/json",
-            "content-type": "application/json",
-          },
-          body: JSON.stringify({
-            cancel_future: cancelFuture,
-            cancellation_reason: deletion_reason,
-          }),
-        }
-      );
-
-      if (!response.ok) {
-        const result = await response.json();
-        invalidateLocalStorageAuth(response.status);
-        showToast({ message: result.error.message, variant: "error" });
-      } else {
-        showToast({
-          message: "Booking deleted successfully",
-          variant: "success",
-        });
-
-        onDeleted();
+  async function deleteBookingHandler({ deletion_reason }) {
+    const response = await fetch(
+      `/api/v1/merchants/${merchantId}/bookings/${bookingId}`,
+      {
+        method: "DELETE",
+        headers: {
+          Accept: "application/json",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          cancel_future: selected === "future",
+          cancellation_reason: deletion_reason,
+        }),
       }
-    } catch (err) {
-      showToast({ message: err.message, variant: "error" });
+    );
+
+    if (!response.ok) {
+      const result = await response.json();
+      invalidateLocalStorageAuth(response.status);
+      throw result.error;
     }
+
+    showToast({
+      message: "Booking deleted successfully",
+      variant: "success",
+    });
+
+    onDeleted();
   }
 
   return (
@@ -81,7 +73,7 @@ export default function CancelBookingModal({
       }}
     >
       <ResponsiveDialogContent styles="w-full">
-        <form onSubmit={deleteBookingHandler} className="h-auto p-6 sm:w-130">
+        <Form onSubmit={deleteBookingHandler} className="h-auto p-6 sm:w-130">
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-5">
               <div className="flex items-center justify-between">
@@ -129,10 +121,10 @@ export default function CancelBookingModal({
             <Textarea
               styles="p-2 max-h-24 min-h-24 text-sm"
               id="deletion_reason"
-              name="deletion reason"
+              name="deletion_reason"
               labelText="Deletion reason"
               required={false}
-              placeholder="About this cutomer..."
+              placeholder="e.g. The salon is closed that day"
             />
           </div>
           <div className="flex justify-end pt-4">
@@ -143,7 +135,7 @@ export default function CancelBookingModal({
               type="submit"
             />
           </div>
-        </form>
+        </Form>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   );

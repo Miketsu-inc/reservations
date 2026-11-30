@@ -1,12 +1,13 @@
 import {
   Button,
+  Form,
   ResponsiveDialog,
   ResponsiveDialogClose,
   ResponsiveDialogContent,
   StarRating,
   Textarea,
 } from "@reservations/components";
-import { invalidateLocalStorageAuth, useToast } from "@reservations/lib";
+import { invalidateLocalStorageAuth } from "@reservations/lib";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -38,7 +39,6 @@ export default function ReviewModal({
 
 function ReviewForm({ booking, review, isUpdate, initialRating, onClose }) {
   const queryClient = useQueryClient();
-  const { showToast } = useToast();
 
   const [rating, setRating] = useState(
     isUpdate ? (review?.rating ?? 5) : initialRating
@@ -46,61 +46,42 @@ function ReviewForm({ booking, review, isUpdate, initialRating, onClose }) {
   const [comment, setComment] = useState(
     isUpdate ? (review?.comment ?? "") : ""
   );
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    if (!rating || isSubmitting) return;
+  async function handleSubmit() {
+    if (!rating) return;
 
-    setIsSubmitting(true);
-    try {
-      const url = isUpdate
-        ? `/api/v1/users/reviews/${review.id}`
-        : `/api/v1/users/bookings/${booking.id}/review`;
+    const url = isUpdate
+      ? `/api/v1/users/reviews/${review.id}`
+      : `/api/v1/users/bookings/${booking.id}/review`;
 
-      const method = isUpdate ? "PUT" : "POST";
-      const payload = {
+    const response = await fetch(url, {
+      method: isUpdate ? "PUT" : "POST",
+      headers: {
+        Accept: "application/json",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
         rating,
         comment: comment.trim(),
         ...(isUpdate && { booking_id: booking.id }),
-      };
+      }),
+    });
 
-      const response = await fetch(url, {
-        method,
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify(payload),
-      });
-
-      if (!response.ok) {
-        invalidateLocalStorageAuth(response.status);
-        const result = await response.json();
-        showToast({
-          message: result.error.message,
-          variant: "error",
-        });
-        return;
-      }
-
-      onClose();
-
-      await queryClient.invalidateQueries({
-        queryKey: ["user-booking-details", String(booking.id)],
-      });
-    } catch (err) {
-      showToast({
-        message: err.message,
-        variant: "error",
-      });
-    } finally {
-      setIsSubmitting(false);
+    if (!response.ok) {
+      invalidateLocalStorageAuth(response.status);
+      const result = await response.json();
+      throw result.error;
     }
+
+    onClose();
+
+    await queryClient.invalidateQueries({
+      queryKey: ["user-booking-details", String(booking.id)],
+    });
   }
 
   return (
-    <form
+    <Form
       onSubmit={handleSubmit}
       className="flex h-full w-full flex-col justify-between"
     >
@@ -142,7 +123,6 @@ function ReviewForm({ booking, review, isUpdate, initialRating, onClose }) {
             styles="px-4 py-1.5 text-sm"
             buttonText="Cancel"
             type="button"
-            disabled={isSubmitting}
           />
         </ResponsiveDialogClose>
 
@@ -151,10 +131,9 @@ function ReviewForm({ booking, review, isUpdate, initialRating, onClose }) {
           styles="px-4 py-1.5 text-sm"
           buttonText={isUpdate ? "Save changes" : "Submit"}
           type="submit"
-          isLoading={isSubmitting}
-          disabled={!rating || isSubmitting}
+          disabled={!rating}
         />
       </div>
-    </form>
+    </Form>
   );
 }

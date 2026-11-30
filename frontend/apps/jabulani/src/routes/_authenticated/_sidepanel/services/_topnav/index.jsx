@@ -256,7 +256,7 @@ function ServicesPage() {
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button
-                      styles="py-2 pr-2.5 pl-3.5 text-sm"
+                      styles="py-2.5 pr-2.5 pl-3.5 text-sm md:py-2"
                       childSide="right"
                       variant="primary"
                       buttonText="New"
@@ -287,7 +287,7 @@ function ServicesPage() {
                 <Link from={Route.fullPath} to="/services/new">
                   <Button
                     variant="primary"
-                    styles="py-2 pr-3 pl-2.5 text-sm w-fit"
+                    styles="py-2.5 pr-3 pl-2.5 text-sm w-fit md:py-2"
                     buttonText="New Service"
                   >
                     <Icon icon={PlusSignIcon} styles="size-4 mr-1.5" />

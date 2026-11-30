@@ -16,7 +16,8 @@ export {
   DrawerTrigger,
 } from "./Drawer.jsx";
 export { default as FloatingLabelInput } from "./FloatingLabelInput.jsx";
-export { default as Form, useFormField } from "./Form.jsx";
+export { ErrorMessage, default as Form } from "./Form.jsx";
+export { useFormField } from "./useFormField.js";
 export { default as Icon } from "./Icon.jsx";
 export { default as ImageCropDialog } from "./ImageCropDialog.jsx";
 export { default as Input } from "./Input.jsx";

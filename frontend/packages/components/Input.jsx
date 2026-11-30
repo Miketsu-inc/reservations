@@ -4,8 +4,9 @@ import {
   usePhoneInput,
 } from "react-international-phone";
 import ComboBox from "./ComboBox.jsx";
-import { useFormField } from "./Form.jsx";
+import { ErrorMessage } from "./Form.jsx";
 import { StyledInputBase } from "./InputBase.jsx";
+import { useFormField } from "./useFormField.js";
 
 const countryOptions = defaultCountries.map(([name, iso2, dialCode]) => ({
   value: iso2,
@@ -53,14 +54,13 @@ function StandardInput({
   required,
   children,
   childrenSide = "right",
-  description,
   validate,
   error,
   onChange,
   "aria-describedby": ariaDescribedBy,
   ...props
 }) {
-  const field = useFormField({ id, name, validate, error, description });
+  const field = useFormField({ id, name, validate, error });
 
   function handleChange(e) {
     inputData?.({
@@ -112,7 +112,6 @@ function PhoneInput({
   inputData,
   onOpenChange,
   disabled,
-  description,
   validate,
   error,
   "aria-describedby": ariaDescribedBy,
@@ -136,7 +135,6 @@ function PhoneInput({
     name,
     validate,
     error,
-    description,
     getValue: () => phone,
   });
 
@@ -144,7 +142,7 @@ function PhoneInput({
     <LabelWrapper labelText={labelText} required={required} field={field}>
       <div className={`${styles} flex w-full items-center`}>
         <ComboBox
-          styles={`w-fit! border-r-0 rounded-r-none py-1.5!
+          styles={`w-fit! border-r-0 rounded-r-none
             ${field.error ? "border-danger!" : ""}`}
           value={country.iso2}
           options={countryOptions}
@@ -157,7 +155,7 @@ function PhoneInput({
           disabled={disabled}
         />
         <StyledInputBase
-          styles="flex-1 rounded-l-none p-2"
+          styles="flex-1 rounded-l-none"
           id={field.inputId}
           name={name}
           type="tel"
@@ -195,17 +193,7 @@ function LabelWrapper({ labelText, required, field, children }) {
         </label>
       )}
       {children}
-      {field.error ? (
-        <p id={field.errorId} className="text-fg-danger mt-1.5 text-sm">
-          {field.error}
-        </p>
-      ) : (
-        field.description && (
-          <p id={field.descriptionId} className="text-fg-muted mt-1.5 text-sm">
-            {field.description}
-          </p>
-        )
-      )}
+      <ErrorMessage field={field} />
     </div>
   );
 }

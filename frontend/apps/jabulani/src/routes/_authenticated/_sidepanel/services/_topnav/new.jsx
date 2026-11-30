@@ -7,7 +7,6 @@ import {
 } from "@reservations/lib";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
 import ServicePage from "../-components/ServicePage";
 
 export const Route = createFileRoute(
@@ -30,7 +29,6 @@ export const Route = createFileRoute(
 });
 
 function RouteComponent() {
-  const [serverError, setServerError] = useState();
   const { showToast } = useToast();
   const { merchantId } = useAuth();
 
@@ -50,45 +48,34 @@ function RouteComponent() {
   }
 
   async function saveServiceHandler(service) {
-    try {
-      const response = await fetch(`/api/v1/merchants/${merchantId}/services`, {
-        method: "POST",
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify(service),
-      });
+    const response = await fetch(`/api/v1/merchants/${merchantId}/services`, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify(service),
+    });
 
-      if (!response.ok) {
-        invalidateLocalStorageAuth(response.status);
-        const result = await response.json();
-        setServerError(result.error.message);
-        return false;
-      } else {
-        showToast({
-          message: "Service added successfully",
-          variant: "success",
-        });
-        setServerError();
-        return true;
-      }
-    } catch (err) {
-      setServerError(err.message);
-      return false;
+    if (!response.ok) {
+      invalidateLocalStorageAuth(response.status);
+      const result = await response.json();
+      throw result.error;
     }
+
+    showToast({
+      message: "Service added successfully",
+      variant: "success",
+    });
   }
 
   return (
-    <>
-      <ServerError error={serverError} />
-      <ServicePage
-        key="new"
-        categories={formOptions.categories}
-        products={formOptions.products}
-        onSave={saveServiceHandler}
-        route={Route}
-      />
-    </>
+    <ServicePage
+      key="new"
+      categories={formOptions.categories}
+      products={formOptions.products}
+      onSave={saveServiceHandler}
+      route={Route}
+    />
   );
 }

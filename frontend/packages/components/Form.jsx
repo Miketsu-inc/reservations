@@ -1,20 +1,15 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import ServerError from "./ServerError.jsx";
-
-const FormContext = createContext(null);
+import { FormContext } from "./useFormField.js";
 
 const REQUIRED_MESSAGES = {
-  email: "Enter your email address",
-  password: "Enter your password",
-  tel: "Enter your phone number",
+  email: "Enter an email address",
+  password: "Enter a password",
+  tel: "Enter a phone number",
+  select: "Select an option",
+  multiselect: "Select at least one option",
+  date: "Pick a date",
 };
 
 const TYPE_MESSAGES = {
@@ -37,13 +32,20 @@ const NETWORK_ERROR =
 
 const EMPTY_ERRORS = { fieldErrors: {}, serverFieldErrors: {} };
 
-export default function Form({ onSubmit, serverErrors, children, ...props }) {
+export default function Form({
+  onSubmit,
+  onInvalid,
+  serverErrors,
+  children,
+  ...props
+}) {
   const formRef = useRef();
   const formErrorRef = useRef();
   const fieldsRef = useRef(new Map());
   const isSubmittingRef = useRef(false);
   const [errors, setErrors] = useState(EMPTY_ERRORS);
   const [formError, setFormError] = useState();
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   function getFields() {
     return [...fieldsRef.current.entries()]
@@ -64,10 +66,8 @@ export default function Form({ onSubmit, serverErrors, children, ...props }) {
   function getValues(fields) {
     const values = Object.fromEntries(new FormData(formRef.current));
 
-    // Fields can hold a different value than their input shows, like the
-    // phone input's E.164 number
     for (const field of fields) {
-      if (field.getValue && field.name in values)
+      if (field.getValue && !field.input.matches(":disabled"))
         values[field.name] = field.getValue();
     }
 
@@ -96,6 +96,10 @@ export default function Form({ onSubmit, serverErrors, children, ...props }) {
     setErrors((prev) => revalidateOnChange(prev, name, fields, values));
   }
 
+  function revealFields(names) {
+    if (onInvalid) flushSync(() => onInvalid(names));
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     if (isSubmittingRef.current) return;
@@ -111,15 +115,17 @@ export default function Form({ onSubmit, serverErrors, children, ...props }) {
       setFormError();
     });
 
-    const firstInvalid = fields.find(
+    const invalidFields = fields.filter(
       (field) => fieldErrors[field.name] || field.error
     );
-    if (firstInvalid) {
-      firstInvalid.input.focus();
+    if (invalidFields.length > 0) {
+      revealFields(invalidFields.map((field) => field.name));
+      invalidFields[0].input.focus();
       return;
     }
 
     isSubmittingRef.current = true;
+    setIsSubmitting(true);
     try {
       await onSubmit(values);
     } catch (err) {
@@ -136,21 +142,23 @@ export default function Form({ onSubmit, serverErrors, children, ...props }) {
             serverFieldErrors: { [field]: message },
           });
         });
+        revealFields([field]);
         fields.find((f) => f.name === field).input.focus();
       } else {
         if (!err?.code) console.error(err);
 
         flushSync(() => setFormError(message));
-        // Long forms and scrolled modals could leave it out of view
         formErrorRef.current?.scrollIntoView({ block: "nearest" });
         formErrorRef.current?.focus({ preventScroll: true });
       }
     } finally {
       isSubmittingRef.current = false;
+      setIsSubmitting(false);
     }
   }
 
   const context = {
+    isSubmitting,
     register,
     onFieldChange: handleFieldChange,
     getError: (name) =>
@@ -172,41 +180,38 @@ export default function Form({ onSubmit, serverErrors, children, ...props }) {
   );
 }
 
-// Wires an input into the surrounding Form, and works on its own outside of
-// one, where only the error prop can make it invalid
-export function useFormField({
-  id,
-  name,
-  validate,
-  error,
-  description,
-  getValue,
-}) {
-  const generatedId = useId();
-  const inputId = id ?? generatedId;
-  const errorId = `${inputId}-error`;
-  const descriptionId = `${inputId}-description`;
-  const form = useContext(FormContext);
+export function ErrorMessage({ field }) {
+  if (!field.error) return null;
 
-  useEffect(() => {
-    if (!form || !name) return;
+  return (
+    <p id={field.errorId} className="text-fg-danger mt-1 text-sm">
+      {field.error}
+    </p>
+  );
+}
 
-    return form.register(name, { id: inputId, validate, error, getValue });
-  });
+function isNativeControl(input) {
+  return (
+    input instanceof HTMLInputElement ||
+    input instanceof HTMLTextAreaElement ||
+    input instanceof HTMLSelectElement
+  );
+}
 
-  const message = error || (name ? form?.getError(name) : undefined);
+function isEmptyValue(value) {
+  return (
+    value == null ||
+    value === "" ||
+    (Array.isArray(value) && value.length === 0)
+  );
+}
 
-  return {
-    inputId,
-    error: message,
-    errorId,
-    description,
-    descriptionId,
-    describedBy: message ? errorId : description ? descriptionId : undefined,
-    onChange: (value) => {
-      if (form && name) form.onFieldChange(name, value);
-    },
-  };
+function getCustomFieldMessage(field, value) {
+  if (field.required && isEmptyValue(value)) {
+    return REQUIRED_MESSAGES[field.type] ?? "This field is required";
+  }
+
+  return undefined;
 }
 
 function getDefaultMessage(input, fieldValue) {
@@ -253,14 +258,22 @@ function getDefaultMessage(input, fieldValue) {
   return undefined;
 }
 
-// field: { name, input, validate }
 function getFieldError(field, values) {
-  // The browser skips disabled and readonly fields, so do we
-  if (field.input?.willValidate === false) return undefined;
+  const isNative = isNativeControl(field.input);
+
+  // Custom fields are buttons, which never take part in constraint
+  // validation, so they only check disabled
+  if (isNative ? !field.input.willValidate : field.input.matches(":disabled")) {
+    return undefined;
+  }
+
+  const value = values[field.name];
 
   return (
-    field.validate?.(values[field.name], values) ||
-    getDefaultMessage(field.input, values[field.name])
+    field.validate?.(value, values) ||
+    (isNative
+      ? getDefaultMessage(field.input, value)
+      : getCustomFieldMessage(field, value))
   );
 }
 
@@ -275,9 +288,6 @@ function validateOnSubmit(fields, values) {
   return fieldErrors;
 }
 
-// Only fields that already show an error are re-checked, so nothing appears
-// while the user types for the first time. Every shown field is re-checked,
-// not just the edited one, as validate can compare fields.
 function revalidateOnChange(state, name, fields, values) {
   const { [name]: serverError, ...serverFieldErrors } = state.serverFieldErrors;
   const shown = new Set(Object.keys(state.fieldErrors));
@@ -298,7 +308,6 @@ function resolveServerError(error, serverErrors = {}, fieldNames = []) {
   const mapped = error?.code ? serverErrors[error.code] : undefined;
 
   if (mapped) {
-    // A field that isn't in this form can't show it, so fall back to the top
     const field = fieldNames.includes(mapped.field) ? mapped.field : undefined;
     return { field, message: mapped.message };
   }
