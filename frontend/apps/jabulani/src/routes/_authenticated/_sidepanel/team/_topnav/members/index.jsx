@@ -104,12 +104,12 @@ function RouteComponent() {
         const result = await response.json();
         setServerError(result.error.message);
       } else {
+        await queryClient.invalidateQueries({
+          queryKey: [merchantId, "employees"],
+        });
         showToast({
           message: "Employee deleted successfully",
           variant: "success",
-        });
-        await queryClient.invalidateQueries({
-          queryKey: [merchantId, "employees"],
         });
       }
     } catch (err) {

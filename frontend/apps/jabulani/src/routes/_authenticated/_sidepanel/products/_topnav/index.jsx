@@ -124,17 +124,17 @@ function ProductsPage() {
         const result = await response.json();
         setServerError(result.error.message);
       } else {
+        await queryClient.invalidateQueries({
+          queryKey: [merchantId, "products"],
+        });
+
+        setServerError();
         showToast({
           message:
             method === "POST"
               ? "Product added successfully"
               : "Product modified successfully",
           variant: "success",
-        });
-        setServerError();
-
-        await queryClient.invalidateQueries({
-          queryKey: [merchantId, "products"],
         });
       }
     } catch (err) {

@@ -90,13 +90,12 @@ function RouteComponent() {
       const result = await response.json();
       showToast({ message: result.error.message, variant: "error" });
     } else {
+      await queryClient.invalidateQueries({
+        queryKey: [merchantId, "invitations"],
+      });
       showToast({
         message: "Team member invitation revoked successfully",
         variant: "success",
-      });
-
-      await queryClient.invalidateQueries({
-        queryKey: [merchantId, "invitations"],
       });
     }
   }
@@ -117,13 +116,12 @@ function RouteComponent() {
       const result = await response.json();
       showToast({ message: result.error.message, variant: "error" });
     } else {
+      await queryClient.invalidateQueries({
+        queryKey: [merchantId, "invitations"],
+      });
       showToast({
         message: "Team member invitation resent successfully",
         variant: "success",
-      });
-
-      await queryClient.invalidateQueries({
-        queryKey: [merchantId, "invitations"],
       });
     }
   }

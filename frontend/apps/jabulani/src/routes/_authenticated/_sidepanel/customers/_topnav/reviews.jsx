@@ -124,7 +124,6 @@ function MerchantReviewsPage() {
   }
 
   async function refreshReviews(success) {
-    showToast({ message: success, variant: "success" });
     await Promise.all([
       queryClient.invalidateQueries({
         queryKey: [merchantId, "merchant-reviews"],
@@ -133,6 +132,7 @@ function MerchantReviewsPage() {
         queryKey: [merchantId, "merchant-reviews-stats"],
       }),
     ]);
+    showToast({ message: success, variant: "success" });
   }
 
   async function handleReply(reviewId, comment) {

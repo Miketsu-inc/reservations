@@ -100,11 +100,11 @@ export default function CustomerProfile({ customerId }) {
         return;
       }
 
+      await queryClient.invalidateQueries(customersQueryOptions(merchantId));
       showToast({
         message: "Customer deleted successfully",
         variant: "success",
       });
-      await queryClient.invalidateQueries(customersQueryOptions(merchantId));
       navigate({ to: "/customers" });
     } catch (error) {
       setServerError(error.message);
@@ -136,6 +136,12 @@ export default function CustomerProfile({ customerId }) {
       throw result.error;
     }
 
+    await Promise.all([
+      queryClient.invalidateQueries(
+        customerProfileQueryOptions(merchantId, customerId)
+      ),
+      queryClient.invalidateQueries(customersQueryOptions(merchantId)),
+    ]);
     showToast({
       message:
         data.method === "PUT"
@@ -143,12 +149,6 @@ export default function CustomerProfile({ customerId }) {
           : "Customer removed from blacklist successfully",
       variant: "success",
     });
-    await Promise.all([
-      queryClient.invalidateQueries(
-        customerProfileQueryOptions(merchantId, customerId)
-      ),
-      queryClient.invalidateQueries(customersQueryOptions(merchantId)),
-    ]);
   }
 
   return (

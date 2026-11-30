@@ -88,11 +88,11 @@ function CustomersPage() {
         const result = await response.json();
         setServerError(result.error.message);
       } else {
+        await queryClient.invalidateQueries(customersQueryOptions(merchantId));
         showToast({
           message: "Customer deleted successfully",
           variant: "success",
         });
-        await queryClient.invalidateQueries(customersQueryOptions(merchantId));
         setServerError();
       }
     } catch (err) {
@@ -122,11 +122,11 @@ function CustomersPage() {
       throw result.error;
     }
 
+    await queryClient.invalidateQueries(customersQueryOptions(merchantId));
     showToast({
       message: "Customer blacklisted successfully",
       variant: "success",
     });
-    await queryClient.invalidateQueries(customersQueryOptions(merchantId));
   }
 
   return (

@@ -120,12 +120,12 @@ function BlacklistPage() {
       throw result.error;
     }
 
+    await queryClient.invalidateQueries({
+      queryKey: [merchantId, "blacklisted-customers"],
+    });
     showToast({
       message: "Customer removed from blacklist successfully",
       variant: "success",
-    });
-    await queryClient.invalidateQueries({
-      queryKey: [merchantId, "blacklisted-customers"],
     });
   }
 

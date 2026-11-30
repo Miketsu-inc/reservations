@@ -35,13 +35,12 @@ export default function NewInvitationDialog({ Route, isOpen, onClose }) {
       throw result.error;
     }
 
+    await queryClient.invalidateQueries({
+      queryKey: [merchantId, "invitations"],
+    });
     showToast({
       message: "Team member invited successfully",
       variant: "success",
-    });
-
-    await queryClient.invalidateQueries({
-      queryKey: [merchantId, "invitations"],
     });
     setRole("staff");
     onClose();
