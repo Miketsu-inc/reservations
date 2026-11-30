@@ -2,7 +2,7 @@ import { Location01Icon } from "@hugeicons/core-free-icons";
 import { SearchBox } from "@mapbox/search-js-react";
 import {
   Button,
-  FieldMessage,
+  ErrorMessage,
   Icon,
   useFormField,
 } from "@reservations/components";
@@ -165,7 +165,7 @@ export default function LocationEditor({
           onRetrieve={handleRetrieve}
           placeholder="Type your address..."
         />
-        <FieldMessage field={field} />
+        <ErrorMessage field={field} />
         <p className="text-fg-muted mt-2 text-xs leading-5">
           {compact && (
             <span className="lg:hidden">

@@ -4,9 +4,9 @@ import {
   usePhoneInput,
 } from "react-international-phone";
 import ComboBox from "./ComboBox.jsx";
-import { FieldMessage } from "./Form.jsx";
-import { useFormField } from "./useFormField.js";
+import { ErrorMessage } from "./Form.jsx";
 import { StyledInputBase } from "./InputBase.jsx";
+import { useFormField } from "./useFormField.js";
 
 const countryOptions = defaultCountries.map(([name, iso2, dialCode]) => ({
   value: iso2,
@@ -54,14 +54,13 @@ function StandardInput({
   required,
   children,
   childrenSide = "right",
-  description,
   validate,
   error,
   onChange,
   "aria-describedby": ariaDescribedBy,
   ...props
 }) {
-  const field = useFormField({ id, name, validate, error, description });
+  const field = useFormField({ id, name, validate, error });
 
   function handleChange(e) {
     inputData?.({
@@ -113,7 +112,6 @@ function PhoneInput({
   inputData,
   onOpenChange,
   disabled,
-  description,
   validate,
   error,
   "aria-describedby": ariaDescribedBy,
@@ -137,7 +135,6 @@ function PhoneInput({
     name,
     validate,
     error,
-    description,
     getValue: () => phone,
   });
 
@@ -145,7 +142,7 @@ function PhoneInput({
     <LabelWrapper labelText={labelText} required={required} field={field}>
       <div className={`${styles} flex w-full items-center`}>
         <ComboBox
-          styles={`w-fit! border-r-0 rounded-r-none py-1.5!
+          styles={`w-fit! border-r-0 rounded-r-none
             ${field.error ? "border-danger!" : ""}`}
           value={country.iso2}
           options={countryOptions}
@@ -158,7 +155,7 @@ function PhoneInput({
           disabled={disabled}
         />
         <StyledInputBase
-          styles="flex-1 rounded-l-none p-2"
+          styles="flex-1 rounded-l-none"
           id={field.inputId}
           name={name}
           type="tel"
@@ -196,7 +193,7 @@ function LabelWrapper({ labelText, required, field, children }) {
         </label>
       )}
       {children}
-      <FieldMessage field={field} />
+      <ErrorMessage field={field} />
     </div>
   );
 }

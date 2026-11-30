@@ -180,24 +180,14 @@ export default function Form({
   );
 }
 
-export function FieldMessage({ field }) {
-  if (field.error) {
-    return (
-      <p id={field.errorId} className="text-fg-danger mt-1 text-sm">
-        {field.error}
-      </p>
-    );
-  }
+export function ErrorMessage({ field }) {
+  if (!field.error) return null;
 
-  if (field.description) {
-    return (
-      <p id={field.descriptionId} className="text-fg-muted mt-1 text-sm">
-        {field.description}
-      </p>
-    );
-  }
-
-  return null;
+  return (
+    <p id={field.errorId} className="text-fg-danger mt-1 text-sm">
+      {field.error}
+    </p>
+  );
 }
 
 function isNativeControl(input) {
@@ -298,8 +288,6 @@ function validateOnSubmit(fields, values) {
   return fieldErrors;
 }
 
-// Every shown field is re-checked, not just the edited one, as validate can
-// compare fields
 function revalidateOnChange(state, name, fields, values) {
   const { [name]: serverError, ...serverFieldErrors } = state.serverFieldErrors;
   const shown = new Set(Object.keys(state.fieldErrors));

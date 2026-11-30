@@ -3,10 +3,10 @@ import { useEffect, useRef, useState } from "react";
 import Avatar from "./Avatar.jsx";
 import AvatarStack from "./AvatarStack.jsx";
 import CheckBox from "./CheckBox.jsx";
-import { FieldMessage } from "./Form.jsx";
-import { useFormField } from "./useFormField.js";
+import { ErrorMessage } from "./Form.jsx";
 import Icon from "./Icon.jsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
+import { useFormField } from "./useFormField.js";
 
 const itemHeight = 36;
 
@@ -15,7 +15,6 @@ export default function MultiSelect({
   name,
   validate,
   error,
-  description,
   options = [],
   values = [],
   onSelect,
@@ -44,7 +43,6 @@ export default function MultiSelect({
     required: required !== false,
     validate,
     error,
-    description,
     getValue: () => values,
   });
 
@@ -153,7 +151,7 @@ export default function MultiSelect({
             )}
           </label>
         )}
-        <PopoverTrigger asChild id={field.inputId}>
+        <PopoverTrigger id={field.inputId} asChild>
           <button
             className={`${styles} bg-bg-input border-border-strong
               hover:not-disabled:not-focus-visible:not-data-popup-open:border-border-hover
@@ -161,10 +159,10 @@ export default function MultiSelect({
               data-popup-open:border-primary data-popup-open:ring-primary-focus
               disabled:border-border disabled:bg-bg-sunken
               aria-invalid:border-danger!
-              aria-invalid:focus-visible:ring-danger-focus h-[38px] w-full
-              min-w-0 rounded-lg border px-3 text-left outline-hidden
+              aria-invalid:focus-visible:ring-danger-focus h-10.5 w-full min-w-0
+              rounded-lg border px-3 text-left outline-hidden
               transition-[border-color,box-shadow] duration-150
-              focus-visible:ring-3 data-popup-open:ring-3 md:text-sm`}
+              focus-visible:ring-3 data-popup-open:ring-3 md:h-9.5 md:text-sm`}
             type="button"
             ref={containerRef}
             disabled={disabled}
@@ -192,7 +190,7 @@ export default function MultiSelect({
             </div>
           </button>
         </PopoverTrigger>
-        <FieldMessage field={field} />
+        <ErrorMessage field={field} />
       </div>
       <PopoverContent
         styles="p-0!"

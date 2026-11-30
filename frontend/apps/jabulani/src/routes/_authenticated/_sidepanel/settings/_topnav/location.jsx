@@ -314,8 +314,6 @@ function LocationPage() {
               <Form
                 className="contents"
                 onSubmit={() => updateMutation.mutateAsync(draftLocation)}
-                // The closed mobile tab is hidden, not unmounted, so Form still
-                // checks its fields and this opens it before focusing one
                 onInvalid={([first]) =>
                   setEditorSection(first === "location" ? "address" : "details")
                 }
@@ -335,6 +333,8 @@ function LocationPage() {
                     lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.35fr)] lg:gap-6
                     lg:pt-0"
                 >
+                  {/* The closed mobile tab is hidden, not unmounted, so Form still
+                  checks its fields and this opens it before focusing one */}
                   <section
                     className={`${editorSection === "details" ? "flex" : "hidden lg:flex"}
                     lg:border-border min-h-0 flex-col gap-4 lg:border-r lg:pr-6`}

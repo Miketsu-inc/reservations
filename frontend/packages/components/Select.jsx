@@ -1,9 +1,9 @@
 import { ArrowLeft01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { memo, useEffect, useRef, useState } from "react";
-import { FieldMessage } from "./Form.jsx";
-import { useFormField } from "./useFormField.js";
+import { ErrorMessage } from "./Form.jsx";
 import Icon from "./Icon.jsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
+import { useFormField } from "./useFormField.js";
 
 const itemHeight = 34;
 
@@ -12,7 +12,6 @@ export default function Select({
   name,
   validate,
   error,
-  description,
   options = [],
   allOptions,
   value,
@@ -45,7 +44,6 @@ export default function Select({
     required: required !== false,
     validate,
     error,
-    description,
     getValue: () => value,
   });
 
@@ -149,7 +147,7 @@ export default function Select({
             )}
           </label>
         )}
-        <PopoverTrigger asChild id={field.inputId}>
+        <PopoverTrigger id={field.inputId} asChild>
           <button
             className={`${styles} bg-bg-input border-border-strong
               hover:not-disabled:not-focus-visible:not-data-popup-open:border-border-hover
@@ -157,10 +155,10 @@ export default function Select({
               data-popup-open:border-primary data-popup-open:ring-primary-focus
               disabled:border-border disabled:bg-bg-sunken
               aria-invalid:border-danger!
-              aria-invalid:focus-visible:ring-danger-focus w-full min-w-fit
-              rounded-lg border py-2 pr-2 pl-3 text-left outline-hidden
+              aria-invalid:focus-visible:ring-danger-focus h-10.5 w-full min-w-0
+              rounded-lg border pr-2 pl-3 text-left outline-hidden
               transition-[border-color,box-shadow] duration-150
-              focus-visible:ring-3 data-popup-open:ring-3 md:text-sm`}
+              focus-visible:ring-3 data-popup-open:ring-3 md:h-9.5 md:text-sm`}
             type="button"
             ref={containerRef}
             disabled={disabled}
@@ -170,12 +168,12 @@ export default function Select({
             <div className="flex items-center justify-between gap-2">
               <span
                 className={`${selectedOption ? "text-fg" : "text-fg-muted"}
-                  ${disabled ? "text-fg-disabled" : ""}`}
+                  ${disabled ? "text-fg-disabled" : ""} truncate`}
               >
                 {!selectedOption ? (
                   placeholder
                 ) : selectedOption.icon ? (
-                  <span className="flex items-center gap-2">
+                  <span className="flex min-w-0 items-center gap-2">
                     <span className={"shrink-0"}>{selectedOption.icon}</span>
                     {!showOnlyIcon && (
                       <span className="truncate">{selectedOption.label}</span>
@@ -193,7 +191,7 @@ export default function Select({
             </div>
           </button>
         </PopoverTrigger>
-        <FieldMessage field={field} />
+        <ErrorMessage field={field} />
       </div>
       <PopoverContent
         styles="p-0!"

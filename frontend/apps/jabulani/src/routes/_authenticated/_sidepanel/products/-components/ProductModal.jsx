@@ -142,7 +142,8 @@ export default function ProductModal({ data, isOpen, onClose, onSubmit }) {
                 }
               >
                 <p
-                  className="border-border-strong rounded-r-lg border px-4 py-2"
+                  className="border-border-strong rounded-r-lg border px-4 py-2
+                    md:py-1.5"
                 >
                   {productData.price?.currency || "HUF"}
                 </p>

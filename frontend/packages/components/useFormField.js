@@ -11,13 +11,11 @@ export function useFormField({
   required,
   validate,
   error,
-  description,
   getValue,
 }) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
   const errorId = `${inputId}-error`;
-  const descriptionId = `${inputId}-description`;
   const form = useContext(FormContext);
 
   useEffect(() => {
@@ -39,9 +37,7 @@ export function useFormField({
     inputId,
     error: message,
     errorId,
-    description,
-    descriptionId,
-    describedBy: message ? errorId : description ? descriptionId : undefined,
+    describedBy: message ? errorId : undefined,
     onChange: (value) => {
       if (form && name) form.onFieldChange(name, value);
     },

@@ -1,10 +1,10 @@
 import { Calendar04Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
-import { FieldMessage } from "./Form.jsx";
-import { useFormField } from "./useFormField.js";
+import { ErrorMessage } from "./Form.jsx";
 import Icon from "./Icon.jsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
 import SmallCalendar from "./SmallCalendar";
+import { useFormField } from "./useFormField.js";
 
 function formatDate(date) {
   return date.toLocaleDateString([], {
@@ -19,7 +19,6 @@ export default function DatePicker({
   name,
   validate,
   error,
-  description,
   styles = "",
   value,
   placeholderText,
@@ -52,7 +51,6 @@ export default function DatePicker({
     required: required !== false,
     validate,
     error,
-    description,
     getValue: () => selectedDate,
   });
 
@@ -97,16 +95,16 @@ export default function DatePicker({
             </label>
           )}
           <div className="relative">
-            <PopoverTrigger disabled={disabled} asChild id={field.inputId}>
+            <PopoverTrigger id={field.inputId} disabled={disabled} asChild>
               <button
                 className={`${styles} ${disabled ? "outline-none" : ""}
                   bg-bg-input border-border-strong
                   hover:not-disabled:not-focus-visible:not-data-popup-open:border-border-hover
                   focus-visible:border-primary focus-visible:ring-primary-focus
                   aria-invalid:border-danger!
-                  aria-invalid:focus-visible:ring-danger-focus w-full rounded-lg
-                  border px-3 py-2 text-left outline-hidden focus-visible:ring-2
-                  md:text-sm`}
+                  aria-invalid:focus-visible:ring-danger-focus h-10.5 w-full
+                  rounded-lg border px-3 text-left outline-hidden
+                  focus-visible:ring-2 md:h-9.5 md:text-sm`}
                 type="button"
                 disabled={disabled}
                 aria-invalid={field.error ? true : undefined}
@@ -150,7 +148,7 @@ export default function DatePicker({
               </button>
             )}
           </div>
-          <FieldMessage field={field} />
+          <ErrorMessage field={field} />
         </div>
         <PopoverContent styles="w-fit p-0!">
           <SmallCalendar

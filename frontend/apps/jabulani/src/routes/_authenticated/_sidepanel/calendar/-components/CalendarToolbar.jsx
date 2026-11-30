@@ -64,8 +64,8 @@ function CalendarTitle({ visibleDates, firstDayOfWeek, onSelect }) {
           type="button"
           aria-label={`${visibleDates?.title}, pick a date`}
           className="hover:bg-hover data-popup-open:bg-hover -mx-2 flex
-            cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1 text-xl
-            font-semibold whitespace-nowrap md:text-2xl"
+            cursor-pointer items-center gap-1.5 rounded-lg px-2 py-0.75 text-2xl
+            font-semibold whitespace-nowrap"
         >
           {visibleDates?.title}
           <Icon
@@ -106,31 +106,31 @@ export default function CalendarToolbar({
   children,
 }) {
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 pb-4">
+    <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 pb-3">
       <div className="flex flex-row items-center gap-1">
         <button
           className="text-fg-muted hover:bg-hover hover:text-fg cursor-pointer
-            rounded-lg p-2"
+            rounded-lg p-2.25 md:p-1.75"
           type="button"
           aria-label={visibleDates?.buttons.prev.hint}
           onClick={onPrev}
         >
-          <Icon icon={ArrowLeft01Icon} styles="size-5" />
+          <Icon icon={ArrowLeft01Icon} styles="size-6" />
         </button>
         <Button
           variant="secondary"
-          styles="px-3 py-2 text-sm"
+          styles="px-3 md:py-2 p-2.5 text-sm"
           buttonText="Today"
           onClick={onToday}
         />
         <button
           className="text-fg-muted hover:bg-hover hover:text-fg cursor-pointer
-            rounded-lg p-2"
+            rounded-lg p-2.25 md:p-1.75"
           type="button"
           aria-label={visibleDates?.buttons.next.hint}
           onClick={onNext}
         >
-          <Icon icon={ArrowLeft01Icon} styles="size-5 rotate-180" />
+          <Icon icon={ArrowLeft01Icon} styles="size-6 rotate-180" />
         </button>
       </div>
       <div className="order-first w-full md:order-0 md:w-auto">

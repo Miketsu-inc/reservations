@@ -379,7 +379,7 @@ function TeamMemberSettingsForm({ data, merchantId, serviceId, queryClient }) {
             <Button
               type="button"
               variant="secondary"
-              styles="px-4 py-2 w-full sm:w-auto"
+              styles="px-4 py-2 w-full sm:w-auto md:py-1.5"
               buttonText="Reset all"
               disabled={!hasOverrides}
               onClick={resetAll}
@@ -414,7 +414,6 @@ function TeamMemberSettingsForm({ data, merchantId, serviceId, queryClient }) {
             <span />
           </div>
 
-          {/* The search stays outside, so Enter in it doesn't save */}
           <Form id={SETTINGS_FORM_ID} onSubmit={saveSettings}>
             {filteredEmployees.length === 0 ? (
               <div className="text-fg-muted px-6 py-14 text-center">
@@ -514,8 +513,6 @@ function EmployeeSettingsRow({
   return (
     <li className={employee.is_assigned ? "" : "bg-bg"}>
       <fieldset disabled={!isEditable} className="contents">
-        {/* Top aligned so an error under one field doesn't shift the others,
-        the columns' top padding lines them up with the avatar */}
         <div
           className="grid grid-cols-1 gap-4 p-5
             xl:grid-cols-[minmax(12.5rem,1.3fr)_minmax(12.5rem,1fr)_minmax(10rem,1fr)_minmax(11rem,1fr)_8rem]
@@ -642,7 +639,7 @@ function EmployeeSettingsRow({
               <span
                 className="border-border-strong peer-disabled:text-fg-muted
                   peer-disabled:border-border peer-disabled:bg-bg-sunken
-                  bg-bg-input rounded-r-lg border px-4 py-1.5"
+                  bg-bg-input rounded-r-lg border px-4 py-2 md:py-1.5"
               >
                 {currency}
               </span>

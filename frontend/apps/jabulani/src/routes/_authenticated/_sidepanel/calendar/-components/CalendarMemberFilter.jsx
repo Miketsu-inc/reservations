@@ -140,9 +140,8 @@ export default function CalendarMemberFilter({
             focus-visible:border-primary focus-visible:ring-primary-focus
             data-popup-open:border-primary data-popup-open:ring-primary-focus
             flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border
-            py-1.5 pr-1.5 pl-2 outline-hidden
-            transition-[border-color,box-shadow] duration-150
-            focus-visible:ring-3 data-popup-open:ring-3"
+            p-2 pr-1.5 pl-2 outline-hidden transition-[border-color,box-shadow]
+            duration-150 focus-visible:ring-3 data-popup-open:ring-3 md:py-1.5"
         >
           {selectedMembers.length > 0 ? (
             <AvatarStack

@@ -71,7 +71,6 @@ export default function CustomerPage({ customer, onSave }) {
       changes.id = customerData.id;
     }
 
-    // Set before saving, so the navigation after a successful save isn't blocked
     setLastSavedData(customerData);
     try {
       await onSave(changes);

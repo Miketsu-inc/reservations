@@ -208,7 +208,10 @@ function ProductForm({
             }
           >
             {productData.unit && (
-              <p className="border-border-strong rounded-r-lg border px-4 py-2">
+              <p
+                className="border-border-strong rounded-r-lg border px-4 py-2
+                  md:py-1.5"
+              >
                 {productData.unit}
               </p>
             )}

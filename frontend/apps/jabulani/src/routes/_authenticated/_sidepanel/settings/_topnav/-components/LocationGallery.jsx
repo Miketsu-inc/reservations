@@ -13,13 +13,13 @@ import {
   DeleteModal,
   Form,
   Icon,
-  Input,
   Popover,
   PopoverContent,
   PopoverTrigger,
   ResponsiveDialog,
   ResponsiveDialogClose,
   ResponsiveDialogContent,
+  Textarea,
 } from "@reservations/components";
 import {
   ACCEPTED_IMAGE_TYPES,
@@ -554,22 +554,18 @@ function DescriptionDialog({ image, onClose, onSave }) {
               className="bg-bg-sunken aspect-video w-full rounded-lg
                 object-cover"
             />
-            <div>
-              <Input
-                type="text"
-                id="location_image_alt_text"
-                name="alt_text"
-                labelText="Description"
-                placeholder="e.g. Reception area with waiting chairs"
-                required={false}
-                maxLength={ALT_TEXT_MAX_LENGTH}
-                value={altText}
-                inputData={({ value }) => setAltText(value)}
-              />
-              <p className="text-fg-muted mt-1 text-right text-xs tabular-nums">
-                {altText.length} / {ALT_TEXT_MAX_LENGTH}
-              </p>
-            </div>
+            <Textarea
+              id="location_image_alt_text"
+              name="alt_text"
+              labelText="Description"
+              placeholder="e.g. Reception area with waiting chairs"
+              required={false}
+              rows={3}
+              styles="p-2.5 text-sm"
+              maxLength={ALT_TEXT_MAX_LENGTH}
+              value={altText}
+              inputData={({ value }) => setAltText(value)}
+            />
             <div className="flex flex-row items-center justify-end gap-3">
               <ResponsiveDialogClose asChild>
                 <Button

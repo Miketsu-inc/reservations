@@ -82,7 +82,8 @@ export default function Table({
           </div>
           <Button
             variant="secondary"
-            styles="p-2 md:py-2 md:pr-3 md:pl-2.5 text-sm w-fit text-nowrap"
+            styles="shrink-0 p-3 md:py-2 md:pr-3 md:pl-2.5 text-sm w-fit
+              text-nowrap"
             buttonText={windowSize !== "sm" ? "Export" : ""}
             onClick={onBtnExport}
           >
@@ -97,7 +98,7 @@ export default function Table({
             <Button
               variant="primary"
               onClick={onNewItem}
-              styles="py-2 pr-3 pl-2.5 text-sm w-fit"
+              styles="py-2.5 pr-3 pl-2.5 text-sm w-fit md:py-2"
               buttonText={`New ${itemName}`}
             >
               <Icon icon={PlusSignIcon} styles="size-4 mr-1.5" />

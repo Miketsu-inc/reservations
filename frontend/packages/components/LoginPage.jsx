@@ -246,7 +246,7 @@ export default function LoginPage({
               inputMode="email"
               autoCapitalize="none"
               spellCheck={false}
-              styles="py-2.5"
+              styles="leading-11! md:leading-10!"
             />
 
             <div>
@@ -259,7 +259,7 @@ export default function LoginPage({
                 onKeyDown={handleCapsLock}
                 onKeyUp={handleCapsLock}
                 onBlur={() => setIsCapsLockOn(false)}
-                styles="py-2.5"
+                styles="leading-11! md:leading-10!"
               />
               {isCapsLockOn && (
                 <p
