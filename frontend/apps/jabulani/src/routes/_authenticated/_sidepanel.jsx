@@ -352,50 +352,41 @@ function SidePanelLayout() {
                   </div>
                 </div>
               </PopoverTrigger>
-              <PopoverContent align="start">
+              <PopoverContent styles="w-fit!" align="start">
                 <div
-                  className="*:hover:bg-hover space-y-1 text-sm *:cursor-pointer
-                    *:rounded-lg *:p-2"
+                  className="*:hover:bg-hover space-y-1 text-sm *:w-full
+                    *:cursor-pointer *:rounded-lg *:p-2"
                 >
-                  <div>
-                    <PopoverClose asChild>
-                      <button
-                        className="flex cursor-pointer flex-row items-center
-                          gap-2"
-                        onClick={() => {
-                          localStorage.setItem(
-                            "sidepanel_collapsed",
-                            !isCollapsed
-                          );
-                          setIsCollapsed(!isCollapsed);
-                        }}
-                      >
-                        <Icon icon={LayoutLeftIcon} styles="size-5" />
-                        {isCollapsed
-                          ? "Expand sidepanel"
-                          : "Collapse sidepanel"}
-                      </button>
-                    </PopoverClose>
-                  </div>
-                  <div>
-                    <a
-                      className="flex flex-row items-center gap-2"
-                      href={`${TANGO_URL}/home`}
-                    >
-                      <Icon icon={RepeatIcon} styles="size-5" />
-                      Switch to customer account
-                    </a>
-                  </div>
-                  <div>
+                  <PopoverClose asChild>
                     <button
                       className="flex cursor-pointer flex-row items-center
                         gap-2"
-                      onClick={handleLogout}
+                      onClick={() => {
+                        localStorage.setItem(
+                          "sidepanel_collapsed",
+                          !isCollapsed
+                        );
+                        setIsCollapsed(!isCollapsed);
+                      }}
                     >
-                      <Icon icon={Logout05Icon} styles="size-5" />
-                      Sign out
+                      <Icon icon={LayoutLeftIcon} styles="size-5" />
+                      {isCollapsed ? "Expand sidepanel" : "Collapse sidepanel"}
                     </button>
-                  </div>
+                  </PopoverClose>
+                  <a
+                    className="flex flex-row items-center gap-2"
+                    href={`${TANGO_URL}/home`}
+                  >
+                    <Icon icon={RepeatIcon} styles="size-5" />
+                    Switch to customer account
+                  </a>
+                  <button
+                    className="flex cursor-pointer flex-row items-center gap-2"
+                    onClick={handleLogout}
+                  >
+                    <Icon icon={Logout05Icon} styles="size-5" />
+                    Sign out
+                  </button>
                 </div>
               </PopoverContent>
             </Popover>

@@ -243,36 +243,32 @@ function NavLayout() {
                 </PopoverTrigger>
                 <PopoverContent align="start">
                   <div
-                    className="*:hover:bg-hover space-y-1 text-sm
+                    className="*:hover:bg-hover space-y-1 text-sm *:w-full
                       *:cursor-pointer *:rounded-lg *:p-2"
                   >
                     {user.memberships?.length > 0 && (
-                      <div>
-                        <a
-                          className="flex flex-row items-center gap-2"
-                          href={JABULANI_URL}
-                        >
-                          <Icon
-                            icon={Store01Icon}
-                            styles="size-4.5 text-fg-muted"
-                          />
-                          Business dashboard
-                        </a>
-                      </div>
-                    )}
-                    <div>
-                      <button
-                        className="flex cursor-pointer flex-row items-center
-                          gap-2"
-                        onClick={handleLogout}
+                      <a
+                        className="flex flex-row items-center gap-2"
+                        href={JABULANI_URL}
                       >
                         <Icon
-                          icon={Logout05Icon}
+                          icon={Store01Icon}
                           styles="size-4.5 text-fg-muted"
                         />
-                        Sign out
-                      </button>
-                    </div>
+                        Business dashboard
+                      </a>
+                    )}
+                    <button
+                      className="flex cursor-pointer flex-row items-center
+                        gap-2"
+                      onClick={handleLogout}
+                    >
+                      <Icon
+                        icon={Logout05Icon}
+                        styles="size-4.5 text-fg-muted"
+                      />
+                      Sign out
+                    </button>
                   </div>
                 </PopoverContent>
               </Popover>
