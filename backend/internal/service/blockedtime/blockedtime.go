@@ -12,6 +12,7 @@ import (
 	"github.com/miketsu-inc/reservations/backend/internal/jobs/args"
 	"github.com/miketsu-inc/reservations/backend/internal/permission"
 	"github.com/miketsu-inc/reservations/backend/internal/service/team"
+	"github.com/miketsu-inc/reservations/backend/internal/types"
 	"github.com/miketsu-inc/reservations/backend/internal/utils"
 	"github.com/miketsu-inc/reservations/backend/pkg/db"
 	"github.com/miketsu-inc/reservations/backend/pkg/queue"
@@ -152,6 +153,7 @@ func (s *Service) New(ctx context.Context, input NewInput) error {
 			ToDate:        input.ToDate,
 			BlockedDay:    input.BlockedDay,
 			IsAllDay:      input.IsAllDay,
+			Source:        &types.EventSourceInternal,
 		}})
 		if err != nil {
 			return err
