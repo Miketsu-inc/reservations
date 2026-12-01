@@ -1,9 +1,6 @@
 -- When modifying this always modify structs in the backend/database as well
 
-alter database reservations set timezone to 'UTC';
-select pg_reload_conf();
-
-create extension postgis;
+create extension if not exists postgis;
 
 create type price as (
     number                   numeric,

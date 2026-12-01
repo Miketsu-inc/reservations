@@ -33,7 +33,7 @@ func New(ctx context.Context, afterConnect AfterConnectFunc) *pgxpool.Pool {
 		Host:   net.JoinHostPort(cfg.DB_HOST, cfg.DB_PORT),
 		Path:   "/" + cfg.DB_DATABASE,
 		// pgx follows libpq and treats "+" in query values literally, so spaces must be "%20"
-		RawQuery: strings.ReplaceAll(url.Values{"sslmode": {"disable"}, "search_path": {cfg.DB_SCHEMA}}.Encode(), "+", "%20"),
+		RawQuery: strings.ReplaceAll(url.Values{"sslmode": {"disable"}, "search_path": {cfg.DB_SCHEMA}, "timezone": {"UTC"}}.Encode(), "+", "%20"),
 	}
 
 	poolConfig, err := pgxpool.ParseConfig(connURL.String())
