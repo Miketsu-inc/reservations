@@ -183,10 +183,10 @@ func (r *bookingRepository) NewBookingPhases(ctx context.Context, bookingPhases 
 	return nil
 }
 
-func (r *bookingRepository) NewBookingParticipants(ctx context.Context, bookingParticipants []domain.BookingParticipant) error {
+func (r *bookingRepository) NewBookingParticipants(ctx context.Context, merchantId uuid.UUID, bookingParticipants []domain.BookingParticipant) error {
 	query := `
-	insert into "BookingParticipant" (status, booking_id, customer_id, customer_note)
-	select unnest($1::text[]), unnest($2::int[]), unnest($3::uuid[]), unnest($4::text[])
+	insert into "BookingParticipant" (merchant_id, status, booking_id, customer_id, customer_note)
+	select $1, unnest($2::text[]), unnest($3::int[]), unnest($4::uuid[]), unnest($5::text[])
 	`
 
 	statuses := make([]string, len(bookingParticipants))
@@ -209,7 +209,7 @@ func (r *bookingRepository) NewBookingParticipants(ctx context.Context, bookingP
 		}
 	}
 
-	_, err := r.db.Exec(ctx, query, statuses, bookingIds, customerIds, customerNotes)
+	_, err := r.db.Exec(ctx, query, merchantId, statuses, bookingIds, customerIds, customerNotes)
 	if err != nil {
 		return fmt.Errorf("NewBookingParticipants: %w", err)
 	}
@@ -393,15 +393,15 @@ func (r *bookingRepository) UpdateBookingOccurrencesBatch(ctx context.Context, b
 	return nil
 }
 
-func (r *bookingRepository) UpdateBookingParticipants(ctx context.Context, participants []domain.BookingParticipant, updateStatusOnConflict bool) error {
+func (r *bookingRepository) UpdateBookingParticipants(ctx context.Context, merchantId uuid.UUID, participants []domain.BookingParticipant, updateStatusOnConflict bool) error {
 	query := `
-	insert into "BookingParticipant" (booking_id, customer_id, status)
-	select unnest($1::int[]), unnest($2::uuid[]), unnest($3::text[])
+	insert into "BookingParticipant" (merchant_id, booking_id, customer_id, status)
+	select $1, unnest($2::int[]), unnest($3::uuid[]), unnest($4::text[])
 	on conflict (booking_id, customer_id)
 	do update
 	set cancelled_on = NULL, cancellation_reason = NULL,
 		status = case
-			when $4 then excluded.status
+			when $5 then excluded.status
 			else "BookingParticipant".status
 		end
 	`
@@ -420,7 +420,7 @@ func (r *bookingRepository) UpdateBookingParticipants(ctx context.Context, parti
 		}
 	}
 
-	_, err := r.db.Exec(ctx, query, bookingIds, customerIds, statuses, updateStatusOnConflict)
+	_, err := r.db.Exec(ctx, query, merchantId, bookingIds, customerIds, statuses, updateStatusOnConflict)
 	if err != nil {
 		return fmt.Errorf("UpdateBookingParticipants: %w", err)
 	}
@@ -1258,10 +1258,10 @@ func (r *bookingRepository) NewBookingSeries(ctx context.Context, bs domain.Book
 	return bookingSeries, nil
 }
 
-func (r *bookingRepository) NewBookingSeriesParticipants(ctx context.Context, bookingSeriesParticipants []domain.BookingSeriesParticipant) ([]domain.BookingSeriesParticipant, error) {
+func (r *bookingRepository) NewBookingSeriesParticipants(ctx context.Context, merchantId uuid.UUID, bookingSeriesParticipants []domain.BookingSeriesParticipant) ([]domain.BookingSeriesParticipant, error) {
 	query := `
-	insert into "BookingSeriesParticipant" (booking_series_id, customer_id, is_active)
-	select unnest($1::int[]), unnest($2::uuid[]), unnest($3::boolean[])
+	insert into "BookingSeriesParticipant" (merchant_id, booking_series_id, customer_id, is_active)
+	select $1, unnest($2::int[]), unnest($3::uuid[]), unnest($4::boolean[])
 	returning *
 	`
 
@@ -1279,7 +1279,7 @@ func (r *bookingRepository) NewBookingSeriesParticipants(ctx context.Context, bo
 		isActives[i] = bsp.IsActive
 	}
 
-	rows, _ := r.db.Query(ctx, query, seriesIds, customerIds, isActives)
+	rows, _ := r.db.Query(ctx, query, merchantId, seriesIds, customerIds, isActives)
 	bookingSeriesParticipants, err := pgx.CollectRows(rows, pgx.RowToStructByName[domain.BookingSeriesParticipant])
 	if err != nil {
 		return []domain.BookingSeriesParticipant{}, fmt.Errorf("NewBookingSeriesParticipants: %w", err)

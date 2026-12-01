@@ -80,13 +80,13 @@ func (r *blockedTimeRepository) BulkInsertBlockedTime(ctx context.Context, bt []
 	return btIds, nil
 }
 
-func (r *blockedTimeRepository) BulkInsertEmployeeBlockedTime(ctx context.Context, blockedTimeIds []int, employeeIds []int) error {
+func (r *blockedTimeRepository) BulkInsertEmployeeBlockedTime(ctx context.Context, merchantId uuid.UUID, blockedTimeIds []int, employeeIds []int) error {
 	query := `
-	insert into "EmployeeBlockedTime" (blocked_time_id, employee_id)
-	select unnest($1::int[]), unnest($2::int[])
+	insert into "EmployeeBlockedTime" (merchant_id, blocked_time_id, employee_id)
+	select $1, unnest($2::int[]), unnest($3::int[])
 	`
 
-	_, err := r.db.Exec(ctx, query, blockedTimeIds, employeeIds)
+	_, err := r.db.Exec(ctx, query, merchantId, blockedTimeIds, employeeIds)
 	if err != nil {
 		return err
 	}

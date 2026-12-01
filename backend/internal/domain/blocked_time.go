@@ -13,7 +13,7 @@ type BlockedTimeRepository interface {
 	WithTx(db.DBTX) BlockedTimeRepository
 
 	BulkInsertBlockedTime(ctx context.Context, blockedTimes []BlockedTime) ([]int, error)
-	BulkInsertEmployeeBlockedTime(ctx context.Context, blockedTimeIds []int, employeeIds []int) error
+	BulkInsertEmployeeBlockedTime(ctx context.Context, merchantId uuid.UUID, blockedTimeIds []int, employeeIds []int) error
 	UpdateBlockedTime(ctx context.Context, blockedTime BlockedTime) error
 	BulkUpdateBlockedTime(ctx context.Context, blockedTime []BlockedTime) error
 	BulkDeleteBlockedTime(ctx context.Context, blockedTimeIds []int) error

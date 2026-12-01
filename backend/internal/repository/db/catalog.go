@@ -997,11 +997,11 @@ func (r *catalogRepository) ReorderServiceCategories(ctx context.Context, mercha
 
 func (r *catalogRepository) NewServiceProduct(ctx context.Context, merchantId uuid.UUID, connectedProducts []domain.ConnectedProducts) error {
 	query := `
-	insert into "ServiceProduct" (service_id, product_id, amount_used)
-	select $1, p.id, u.amount_used
-	from unnest($2::int[], $3::int[]) as u(product_id, amount_used)
+	insert into "ServiceProduct" (merchant_id, service_id, product_id, amount_used)
+	select $1, $2, p.id, u.amount_used
+	from unnest($3::int[], $4::int[]) as u(product_id, amount_used)
 	join "Product" p on p.id = u.product_id
-	where p.merchant_id = $4
+	where p.merchant_id = $1
 	`
 
 	productIds := make([]int, len(connectedProducts))
@@ -1012,7 +1012,7 @@ func (r *catalogRepository) NewServiceProduct(ctx context.Context, merchantId uu
 		amountUseds[i] = cp.AmountUsed
 	}
 
-	_, err := r.db.Exec(ctx, query, connectedProducts[0].ServiceId, productIds, amountUseds, merchantId)
+	_, err := r.db.Exec(ctx, query, merchantId, connectedProducts[0].ServiceId, productIds, amountUseds)
 	if err != nil {
 		return fmt.Errorf("NewServiceProduct: %w", err)
 	}
@@ -1020,11 +1020,11 @@ func (r *catalogRepository) NewServiceProduct(ctx context.Context, merchantId uu
 	return nil
 }
 
-func (r *catalogRepository) UpdateServiceProducts(ctx context.Context, serviceId int, connectedProducts []domain.ConnectedProducts) error {
+func (r *catalogRepository) UpdateServiceProducts(ctx context.Context, merchantId uuid.UUID, serviceId int, connectedProducts []domain.ConnectedProducts) error {
 	query := `
-	insert into "ServiceProduct" (service_id, product_id, amount_used)
-	select $1, u.product_id, u.amount_used
-	from unnest($2::int[], $3::int[]) as u(product_id, amount_used)
+	insert into "ServiceProduct" (merchant_id, service_id, product_id, amount_used)
+	select $1, $2, u.product_id, u.amount_used
+	from unnest($3::int[], $4::int[]) as u(product_id, amount_used)
 	on conflict (service_id, product_id) do update
 	set amount_used = excluded.amount_used
 	`
@@ -1037,7 +1037,7 @@ func (r *catalogRepository) UpdateServiceProducts(ctx context.Context, serviceId
 		amountUseds[i] = cp.AmountUsed
 	}
 
-	_, err := r.db.Exec(ctx, query, serviceId, productIds, amountUseds)
+	_, err := r.db.Exec(ctx, query, merchantId, serviceId, productIds, amountUseds)
 	if err != nil {
 		return fmt.Errorf("UpdateServiceProducts: %w", err)
 	}
@@ -1074,10 +1074,10 @@ func (r *catalogRepository) GetServiceProducts(ctx context.Context, serviceId in
 	return connectedProducts, nil
 }
 
-func (r *catalogRepository) BulkInsertEmployeeService(ctx context.Context, employeeServices []domain.EmployeeService) error {
+func (r *catalogRepository) BulkInsertEmployeeService(ctx context.Context, merchantId uuid.UUID, employeeServices []domain.EmployeeService) error {
 	query := `
-	insert into "EmployeeService" (employee_id, service_id, total_duration, price_per_person, price_type, min_participants, max_participants, buffer_time)
-	select unnest($1::int[]), unnest($2::int[]), unnest($3::int[]), unnest($4::price[]), unnest($5::text[]), unnest($6::int[]), unnest($7::int[]), unnest($8::int[])
+	insert into "EmployeeService" (merchant_id, employee_id, service_id, total_duration, price_per_person, price_type, min_participants, max_participants, buffer_time)
+	select $1, unnest($2::int[]), unnest($3::int[]), unnest($4::int[]), unnest($5::price[]), unnest($6::text[]), unnest($7::int[]), unnest($8::int[]), unnest($9::int[])
 	`
 
 	employeeServiceCount := len(employeeServices)
@@ -1122,7 +1122,7 @@ func (r *catalogRepository) BulkInsertEmployeeService(ctx context.Context, emplo
 		}
 	}
 
-	_, err := r.db.Exec(ctx, query, employeeIds, serviceIds, totalDurations, pricePerPersons, priceTypes, minParticipants, maxParticipants, bufferTimes)
+	_, err := r.db.Exec(ctx, query, merchantId, employeeIds, serviceIds, totalDurations, pricePerPersons, priceTypes, minParticipants, maxParticipants, bufferTimes)
 	if err != nil {
 		return fmt.Errorf("BulkInsertEmployeeService: %w", err)
 	}
@@ -1144,11 +1144,11 @@ func (r *catalogRepository) BulkDeleteEmployeeService(ctx context.Context, servi
 	return nil
 }
 
-func (r *catalogRepository) BulkUpsertEmployeeServiceSettings(ctx context.Context, employeeServices []domain.EmployeeService) error {
+func (r *catalogRepository) BulkUpsertEmployeeServiceSettings(ctx context.Context, merchantId uuid.UUID, employeeServices []domain.EmployeeService) error {
 	query := `
-	insert into "EmployeeService" (employee_id, service_id, total_duration, price_per_person, price_type, min_participants, max_participants, buffer_time)
-	select unnest($1::int[]), unnest($2::int[]), unnest($3::int[]), unnest($4::price[]),
-		unnest($5::text[]), unnest($6::int[]), unnest($7::int[]), unnest($8::int[])
+	insert into "EmployeeService" (merchant_id, employee_id, service_id, total_duration, price_per_person, price_type, min_participants, max_participants, buffer_time)
+	select $1, unnest($2::int[]), unnest($3::int[]), unnest($4::int[]), unnest($5::price[]),
+		unnest($6::text[]), unnest($7::int[]), unnest($8::int[]), unnest($9::int[])
 	on conflict (employee_id, service_id) do update
 	set total_duration = excluded.total_duration,
 		price_per_person = excluded.price_per_person,
@@ -1188,7 +1188,7 @@ func (r *catalogRepository) BulkUpsertEmployeeServiceSettings(ctx context.Contex
 		}
 	}
 
-	_, err := r.db.Exec(ctx, query, employeeIds, serviceIds, totalDurations, prices, priceTypes, minParticipants, maxParticipants, bufferTimes)
+	_, err := r.db.Exec(ctx, query, merchantId, employeeIds, serviceIds, totalDurations, prices, priceTypes, minParticipants, maxParticipants, bufferTimes)
 	if err != nil {
 		return fmt.Errorf("BulkUpsertEmployeeServiceSettings: %w", err)
 	}

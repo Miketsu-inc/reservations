@@ -158,8 +158,9 @@ create table if not exists "Service" (
 );
 
 create table if not exists "EmployeeService" (
-    employee_id              integer         references "Employee" (ID) on delete cascade not null,
-    service_id               integer         references "Service" (ID) on delete cascade not null,
+    merchant_id              uuid            not null,
+    employee_id              integer         not null,
+    service_id               integer         not null,
     total_duration           integer         check (total_duration > 0),
     price_per_person         price,
     price_type               text            check (price_type in ('fixed', 'free', 'from')),
@@ -168,7 +169,9 @@ create table if not exists "EmployeeService" (
     buffer_time              integer         check (buffer_time >= 0),
 
     primary key (employee_id, service_id),
-    constraint employee_service_participants check (min_participants <= max_participants)
+    constraint employee_service_participants check (min_participants <= max_participants),
+    constraint employee_service_employee_fk foreign key (merchant_id, employee_id) references "Employee" (merchant_id, ID) on delete cascade,
+    constraint employee_service_service_fk foreign key (merchant_id, service_id) references "Service" (merchant_id, ID) on delete cascade
 );
 
 create table if not exists "ServicePhase" (
@@ -209,7 +212,8 @@ create table if not exists "Customer" (
     blacklist_reason        text,
 
     constraint unique_merchant_user unique (merchant_id, user_id),
-    constraint customer_has_name check (user_id is not null or (first_name is not null and last_name is not null))
+    constraint customer_has_name check (user_id is not null or (first_name is not null and last_name is not null)),
+    constraint unique_customer_merchant_id unique (merchant_id, ID)
 );
 
 create table if not exists "BookingSeries" (
@@ -246,13 +250,16 @@ create table if not exists "BookingSeries" (
 
 create table if not exists "BookingSeriesParticipant" (
     ID                       serial          primary key unique not null,
-    booking_series_id        integer         references "BookingSeries" (ID) on delete cascade not null,
-    customer_id              uuid            references "Customer" (ID) on delete cascade,
+    merchant_id              uuid            not null,
+    booking_series_id        integer         not null,
+    customer_id              uuid,
     is_active                boolean         not null default true,
     dropped_out_on           timestamptz,
 
     constraint unique_booking_series_participant unique (booking_series_id, customer_id),
-    constraint booking_series_participant_dropped_out check (is_active = (dropped_out_on is null))
+    constraint booking_series_participant_dropped_out check (is_active = (dropped_out_on is null)),
+    constraint booking_series_participant_series_fk foreign key (merchant_id, booking_series_id) references "BookingSeries" (merchant_id, ID) on delete cascade,
+    constraint booking_series_participant_customer_fk foreign key (merchant_id, customer_id) references "Customer" (merchant_id, ID) on delete cascade
 );
 
 create table if not exists "BookingSeriesPhase" (
@@ -324,13 +331,16 @@ create table if not exists "BookingPhase" (
 
 create table if not exists "BookingParticipant" (
     ID                       serial           primary key unique not null,
+    merchant_id              uuid             not null,
     status                   text             default 'booked' check (status in ('booked', 'confirmed', 'completed', 'cancelled', 'no-show')) not null,
-    booking_id               integer          references "Booking" (ID) on delete cascade not null,
-    customer_id              uuid             references "Customer" (ID) on delete cascade,
+    booking_id               integer          not null,
+    customer_id              uuid,
     customer_note            text,
     cancelled_on             timestamptz,
     cancellation_reason      text,
-    constraint unique_booking_participant unique (booking_id, customer_id)
+    constraint unique_booking_participant unique (booking_id, customer_id),
+    constraint booking_participant_booking_fk foreign key (merchant_id, booking_id) references "Booking" (merchant_id, ID) on delete cascade,
+    constraint booking_participant_customer_fk foreign key (merchant_id, customer_id) references "Customer" (merchant_id, ID) on delete cascade
 );
 
 create table if not exists "EmployeePreferences" (
@@ -350,14 +360,19 @@ create table if not exists "Product" (
     unit                     varchar(10)     check (unit in ('ml', 'g', 'pcs')) not null,
     max_amount               bigint          not null check (max_amount >= 0),
     current_amount           bigint          not null check (current_amount >= 0),
-    deleted_on               timestamptz
+    deleted_on               timestamptz,
+
+    constraint unique_product_merchant_id unique (merchant_id, ID)
 );
 
 create table if not exists "ServiceProduct" (
-    service_id               integer references "Service" (ID) on delete cascade not null,
-    product_id               integer references "Product" (ID) not null,
+    merchant_id              uuid    not null,
+    service_id               integer not null,
+    product_id               integer not null,
     amount_used              bigint  not null check (amount_used >= 0),
-    primary key (service_id, product_id)
+    primary key (service_id, product_id),
+    constraint service_product_service_fk foreign key (merchant_id, service_id) references "Service" (merchant_id, ID) on delete cascade,
+    constraint service_product_product_fk foreign key (merchant_id, product_id) references "Product" (merchant_id, ID)
 );
 
 create table if not exists "BusinessHours" (
@@ -398,13 +413,17 @@ create table if not exists "BlockedTime" (
         (not is_all_day and blocked_day is null and from_date is not null and to_date is not null
             and from_date < to_date and to_date - from_date <= interval '24 hours')
     ),
+    constraint unique_blocked_time_merchant_id unique (merchant_id, ID),
     constraint blocked_time_type_fk foreign key (merchant_id, blocked_type_id) references "BlockedTimeType" (merchant_id, ID) on delete set null (blocked_type_id)
 );
 
 create table if not exists "EmployeeBlockedTime" (
-    employee_id              integer         references "Employee" (ID) on delete cascade not null,
-    blocked_time_id          integer         references "BlockedTime" (ID) on delete cascade not null,
-    primary key (employee_id, blocked_time_id)
+    merchant_id              uuid            not null,
+    employee_id              integer         not null,
+    blocked_time_id          integer         not null,
+    primary key (employee_id, blocked_time_id),
+    constraint employee_blocked_time_employee_fk foreign key (merchant_id, employee_id) references "Employee" (merchant_id, ID) on delete cascade,
+    constraint employee_blocked_time_blocked_time_fk foreign key (merchant_id, blocked_time_id) references "BlockedTime" (merchant_id, ID) on delete cascade
 );
 
 create table if not exists "ExternalCalendar" (
@@ -517,6 +536,7 @@ create table if not exists "Review" (
 
     check (status <> 'removed' or moderated_at is not null),
     constraint review_reported_has_reason check (status <> 'reported' or report_reason is not null),
+    constraint unique_review_merchant_id unique (merchant_id, ID),
     constraint review_booking_fk foreign key (merchant_id, booking_id) references "Booking" (merchant_id, ID) on delete set null (booking_id),
     constraint review_location_fk foreign key (merchant_id, location_id) references "Location" (merchant_id, ID) on delete cascade,
     constraint review_employee_fk foreign key (merchant_id, employee_id) references "Employee" (merchant_id, ID) on delete set null (employee_id),
@@ -528,9 +548,13 @@ create unique index if not exists unique_review on "Review"
     where status <> 'removed';
 
 create table if not exists "ReviewReply" (
-    review_id           integer      primary key references "Review" (ID) on delete cascade,
-    employee_id         integer      references "Employee" (ID) on delete set null,
+    review_id           integer      primary key,
+    merchant_id         uuid         not null,
+    employee_id         integer,
     comment             text         not null,
     created_at          timestamptz  not null default now(),
-    updated_at          timestamptz  not null default now()
+    updated_at          timestamptz  not null default now(),
+
+    constraint review_reply_review_fk foreign key (merchant_id, review_id) references "Review" (merchant_id, ID) on delete cascade,
+    constraint review_reply_employee_fk foreign key (merchant_id, employee_id) references "Employee" (merchant_id, ID) on delete set null (employee_id)
 );

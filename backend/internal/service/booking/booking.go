@@ -150,7 +150,7 @@ func (s *Service) newBooking(ctx context.Context, tx pgx.Tx, booking domain.Book
 		return 0, err
 	}
 
-	err = s.bookingRepo.WithTx(tx).NewBookingParticipants(ctx, participants)
+	err = s.bookingRepo.WithTx(tx).NewBookingParticipants(ctx, booking.MerchantId, participants)
 	if err != nil {
 		return 0, err
 	}
@@ -373,7 +373,7 @@ func (s *Service) CreateByCustomer(ctx context.Context, input CreateByCustomerIn
 				CustomerNote: &input.CustomerNote,
 			}}
 
-			err = s.bookingRepo.WithTx(tx).NewBookingParticipants(ctx, participants)
+			err = s.bookingRepo.WithTx(tx).NewBookingParticipants(ctx, merchantId, participants)
 			if err != nil {
 				return err
 			}
@@ -841,7 +841,7 @@ func (s *Service) CreateByMerchant(ctx context.Context, input CreateByMerchantIn
 				}
 			}
 
-			_, err = s.bookingRepo.WithTx(tx).NewBookingSeriesParticipants(ctx, seriesParticipants)
+			_, err = s.bookingRepo.WithTx(tx).NewBookingSeriesParticipants(ctx, actor.MerchantId, seriesParticipants)
 			if err != nil {
 				return err
 			}
@@ -1329,7 +1329,7 @@ func (s *Service) UpdateByMerchant(ctx context.Context, bookingId int, input Upd
 						})
 					}
 
-					_, err = s.bookingRepo.WithTx(tx).NewBookingSeriesParticipants(ctx, seriesParticipantsInsert)
+					_, err = s.bookingRepo.WithTx(tx).NewBookingSeriesParticipants(ctx, actor.MerchantId, seriesParticipantsInsert)
 					if err != nil {
 						return err
 					}
@@ -1432,7 +1432,7 @@ func (s *Service) UpdateByMerchant(ctx context.Context, bookingId int, input Upd
 
 		if participantsChanged || (!isGroupBooking && statusChanged) {
 			if len(participantsToUpsert) > 0 {
-				err := s.bookingRepo.WithTx(tx).UpdateBookingParticipants(ctx, participantsToUpsert, true)
+				err := s.bookingRepo.WithTx(tx).UpdateBookingParticipants(ctx, actor.MerchantId, participantsToUpsert, true)
 				if err != nil {
 					return err
 				}

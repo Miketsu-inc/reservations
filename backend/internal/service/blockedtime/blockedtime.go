@@ -159,7 +159,7 @@ func (s *Service) New(ctx context.Context, input NewInput) error {
 			return err
 		}
 
-		err = s.blockedTimeRepo.WithTx(tx).BulkInsertEmployeeBlockedTime(ctx, utils.RepeatEach(ids, len(input.EmployeeIds)), input.EmployeeIds)
+		err = s.blockedTimeRepo.WithTx(tx).BulkInsertEmployeeBlockedTime(ctx, actor.MerchantId, utils.RepeatEach(ids, len(input.EmployeeIds)), input.EmployeeIds)
 		if err != nil {
 			return err
 		}
@@ -236,7 +236,7 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) error {
 		if len(employeeChanges.ToInsert) > 0 {
 			btIds := utils.RepeatSlice([]int{input.BlockedTimeId}, len(employeeChanges.ToInsert))
 
-			err = s.blockedTimeRepo.WithTx(tx).BulkInsertEmployeeBlockedTime(ctx, btIds, employeeChanges.ToInsert)
+			err = s.blockedTimeRepo.WithTx(tx).BulkInsertEmployeeBlockedTime(ctx, actor.MerchantId, btIds, employeeChanges.ToInsert)
 			if err != nil {
 				return err
 			}

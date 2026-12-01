@@ -49,13 +49,13 @@ type CatalogRepository interface {
 	ReorderServiceCategories(ctx context.Context, merchantId uuid.UUID, categoryIds []int) error
 
 	NewServiceProduct(ctx context.Context, merchantId uuid.UUID, connectedProducts []ConnectedProducts) error
-	UpdateServiceProducts(ctx context.Context, serviceId int, connectedProducts []ConnectedProducts) error
+	UpdateServiceProducts(ctx context.Context, merchantId uuid.UUID, serviceId int, connectedProducts []ConnectedProducts) error
 	DeleteServiceProducts(ctx context.Context, serviceId int, productIds []int) error
 	GetServiceProducts(ctx context.Context, serviceId int) ([]ConnectedProducts, error)
 
-	BulkInsertEmployeeService(ctx context.Context, employeeServices []EmployeeService) error
+	BulkInsertEmployeeService(ctx context.Context, merchantId uuid.UUID, employeeServices []EmployeeService) error
 	BulkDeleteEmployeeService(ctx context.Context, serviceId int, employeeIds []int) error
-	BulkUpsertEmployeeServiceSettings(ctx context.Context, employeeServices []EmployeeService) error
+	BulkUpsertEmployeeServiceSettings(ctx context.Context, merchantId uuid.UUID, employeeServices []EmployeeService) error
 	BulkUpdateEmployeeServiceDurations(ctx context.Context, employeeServices []EmployeeService) error
 	BulkDeleteEmployeeServicePhases(ctx context.Context, serviceId int, employeeIds []int) error
 	BulkInsertEmployeeServicePhases(ctx context.Context, phases []EmployeeServicePhase) error
@@ -276,6 +276,7 @@ type CalendarService struct {
 }
 
 type EmployeeService struct {
+	MerchantId      uuid.UUID
 	EmployeeId      int
 	ServiceId       int
 	TotalDuration   *int

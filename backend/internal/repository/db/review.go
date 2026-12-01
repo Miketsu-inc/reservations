@@ -179,8 +179,8 @@ func (r *reviewRepository) DeleteReply(ctx context.Context, merchantId uuid.UUID
 
 func (r *reviewRepository) UpsertReply(ctx context.Context, merchantId uuid.UUID, reviewId int, employeeId int, comment string) error {
 	query := `
-	insert into "ReviewReply" (review_id, employee_id, comment, created_at, updated_at) 
-	select r.id, $3, $4, now(), now()
+	insert into "ReviewReply" (review_id, merchant_id, employee_id, comment, created_at, updated_at) 
+	select r.id, $2, $3, $4, now(), now()
 	from "Review" r
 	where r.id = $1 and r.merchant_id = $2
 	on conflict (review_id) do update 

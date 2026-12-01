@@ -208,7 +208,7 @@ func (s *Service) New(ctx context.Context, input NewInput) error {
 			}
 		}
 
-		err = s.catalogRepo.WithTx(tx).BulkInsertEmployeeService(ctx, employeeServices)
+		err = s.catalogRepo.WithTx(tx).BulkInsertEmployeeService(ctx, actor.MerchantId, employeeServices)
 		if err != nil {
 			return err
 		}
@@ -508,7 +508,7 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) error {
 				}
 			}
 
-			err = s.catalogRepo.WithTx(tx).BulkInsertEmployeeService(ctx, employeeServices)
+			err = s.catalogRepo.WithTx(tx).BulkInsertEmployeeService(ctx, actor.MerchantId, employeeServices)
 			if err != nil {
 				return err
 			}
@@ -877,7 +877,7 @@ func (s *Service) UpdateTeamMemberSettings(ctx context.Context, serviceId int, i
 		}
 
 		if len(changes.employeeServices) > 0 {
-			if err := s.catalogRepo.WithTx(tx).BulkUpsertEmployeeServiceSettings(ctx, changes.employeeServices); err != nil {
+			if err := s.catalogRepo.WithTx(tx).BulkUpsertEmployeeServiceSettings(ctx, actor.MerchantId, changes.employeeServices); err != nil {
 				return err
 			}
 		}
@@ -954,7 +954,7 @@ func (s *Service) UpdateServiceProduct(ctx context.Context, serviceId int, input
 			}
 		}
 
-		err = s.catalogRepo.WithTx(tx).UpdateServiceProducts(ctx, serviceId, products)
+		err = s.catalogRepo.WithTx(tx).UpdateServiceProducts(ctx, actor.MerchantId, serviceId, products)
 		if err != nil {
 			return err
 		}

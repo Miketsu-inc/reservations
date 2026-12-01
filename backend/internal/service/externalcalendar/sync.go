@@ -160,7 +160,7 @@ func (s *Service) initialCalendarSyncToDB(ctx context.Context, employeeId int, b
 				return err
 			}
 
-			err := s.blockedTimeRepo.WithTx(tx).BulkInsertEmployeeBlockedTime(ctx, btIds, utils.RepeatEach([]int{employeeId}, len(btIds)))
+			err := s.blockedTimeRepo.WithTx(tx).BulkInsertEmployeeBlockedTime(ctx, blockedTimes[0].MerchantId, btIds, utils.RepeatEach([]int{employeeId}, len(btIds)))
 			if err != nil {
 				return err
 			}
@@ -311,7 +311,7 @@ func (s *Service) incrementalCalendarSyncToDB(ctx context.Context, employeeId in
 				return err
 			}
 
-			err := s.blockedTimeRepo.WithTx(tx).BulkInsertEmployeeBlockedTime(ctx, btIds, utils.RepeatEach([]int{employeeId}, len(btIds)))
+			err := s.blockedTimeRepo.WithTx(tx).BulkInsertEmployeeBlockedTime(ctx, newBlockedTimes[0].MerchantId, btIds, utils.RepeatEach([]int{employeeId}, len(btIds)))
 			if err != nil {
 				return err
 			}

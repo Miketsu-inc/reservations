@@ -50,6 +50,7 @@ type Review struct {
 
 type ReviewReply struct {
 	ReviewId   int
+	MerchantId uuid.UUID
 	EmployeeId *int
 	Comment    string
 	CreatedAt  time.Time
