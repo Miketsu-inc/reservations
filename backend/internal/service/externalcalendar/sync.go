@@ -226,6 +226,8 @@ func (s *Service) initialCalendarSync(ctx context.Context, service *calendar.Ser
 
 				blockingEventsIdxs = append(blockingEventsIdxs, len(externalEvents))
 				blockedTimes = append(blockedTimes, bt)
+
+				ece.InternalType = &types.EventInternalTypeBlockedTime
 			}
 
 			externalEvents = append(externalEvents, ece)
