@@ -14,12 +14,13 @@ create table if not exists "User" (
     email                    varchar(320)    not null,
     phone_number             varchar(30),
     password_hash            varchar(72),
-    jwt_refresh_version      integer,
+    jwt_refresh_version      integer         not null default 0,
     language                 varchar(10)     not null,
     auth_provider            text            check (auth_provider in ('facebook', 'google')),
     provider_id              text,
     avatar_image_id          uuid,
-    constraint user_auth_provider_complete check ((auth_provider is null) = (provider_id is null))
+    constraint user_auth_provider_complete check ((auth_provider is null) = (provider_id is null)),
+    constraint user_has_login_method check (password_hash is not null or auth_provider is not null)
 );
 
 create unique index if not exists user_email_lower_unique on "User" (lower(email));
@@ -29,19 +30,19 @@ where auth_provider is not null and provider_id is not null;
 create table if not exists "Merchant" (
     ID                       uuid            primary key unique not null,
     name                     varchar(30)     not null,
-    url_name                 varchar(30)     unique not null,
+    url_name                 varchar(30)     unique not null check (url_name ~ '^[a-z0-9-]+$'),
     contact_email            varchar(320)    not null,
-    introduction             varchar(150),
-    announcement             varchar(200),
-    about_us                 text,
-    payment_info             text,
-    cancel_deadline          integer         not null default 0,
-    booking_window_min       integer         not null default 0,
-    booking_window_max       integer         not null default 5, --  in months
-    buffer_time              integer         not null default 0,
+    introduction             varchar(150)    not null default '',
+    announcement             varchar(200)    not null default '',
+    about_us                 text            not null default '',
+    payment_info             text            not null default '',
+    cancel_deadline          integer         not null default 0 check (cancel_deadline >= 0),
+    booking_window_min       integer         not null default 0 check (booking_window_min >= 0),
+    booking_window_max       integer         not null default 5 check (booking_window_max > 0), --  in months
+    buffer_time              integer         not null default 0 check (buffer_time >= 0),
     approval_policy          text            default 'auto' check (approval_policy in ('auto', 'manual', 'manual_for_new')) not null,
-    timezone                 text,
-    currency_code            char(3)         not null,
+    timezone                 text            not null,
+    currency_code            char(3)         not null check (currency_code ~ '^[A-Z]{3}$'),
     subscription_tier        text            check (subscription_tier in ('free', 'pro', 'enterprise')) not null,
     logo_image_id            uuid
 );
@@ -87,7 +88,8 @@ create table if not exists "Employee" (
     is_active                boolean         not null default true,
     avatar_image_id          uuid,
 
-    constraint unique_merchant_user_employee unique (merchant_id, user_id)
+    constraint unique_merchant_user_employee unique (merchant_id, user_id),
+    constraint employee_has_name check (user_id is not null or (first_name is not null and last_name is not null))
 );
 
 create table if not exists "EmployeeInvitation" (
@@ -102,7 +104,14 @@ create table if not exists "EmployeeInvitation" (
     expires_at               timestamptz     not null,
     accepted_at              timestamptz,
     revoked_at               timestamptz,
-    declined_at              timestamptz
+    declined_at              timestamptz,
+
+    constraint employee_invitation_expiry check (invited_at < expires_at),
+    constraint employee_invitation_status_timestamp check (
+        (status <> 'accepted' or accepted_at is not null) and
+        (status <> 'revoked' or revoked_at is not null) and
+        (status <> 'declined' or declined_at is not null)
+    )
 );
 
 create table if not exists "ServiceCategory" (
@@ -120,32 +129,35 @@ create table if not exists "Service" (
     booking_type             text            check (booking_type in ('appointment', 'event', 'class')) not null,
     name                     varchar(30)     not null,
     description              varchar(200),
-    color                    char(7)         not null,
-    total_duration           integer         not null,
+    color                    char(7)         not null check (color ~ '^#[0-9a-fA-F]{6}$'),
+    total_duration           integer         not null check (total_duration > 0),
     price_per_person         price,
     price_type               text            default 'fixed' check (price_type in ('fixed', 'free', 'from')) not null,
-    is_active                boolean         not null,
+    is_active                boolean         not null default true,
     sequence                 integer         not null default 0,
     min_participants         integer         not null,
     max_participants         integer         not null,
-    cancel_deadline          integer,
-    booking_window_min       integer,
-    booking_window_max       integer,
-    buffer_time              integer,
-    approval_policy          text            check (approval_policy in ('auto', 'manual', 'manual_for_new'))
+    cancel_deadline          integer         check (cancel_deadline >= 0),
+    booking_window_min       integer         check (booking_window_min >= 0),
+    booking_window_max       integer         check (booking_window_max > 0),
+    buffer_time              integer         check (buffer_time >= 0),
+    approval_policy          text            check (approval_policy in ('auto', 'manual', 'manual_for_new')),
+
+    constraint service_participants check (min_participants >= 0 and max_participants >= 1 and min_participants <= max_participants)
 );
 
 create table if not exists "EmployeeService" (
     employee_id              integer         references "Employee" (ID) on delete cascade not null,
     service_id               integer         references "Service" (ID) on delete cascade not null,
-    total_duration           integer,
+    total_duration           integer         check (total_duration > 0),
     price_per_person         price,
     price_type               text            check (price_type in ('fixed', 'free', 'from')),
-    min_participants         integer,
-    max_participants         integer,
-    buffer_time              integer,
+    min_participants         integer         check (min_participants >= 0),
+    max_participants         integer         check (max_participants >= 1),
+    buffer_time              integer         check (buffer_time >= 0),
 
-    primary key (employee_id, service_id)
+    primary key (employee_id, service_id),
+    constraint employee_service_participants check (min_participants <= max_participants)
 );
 
 create table if not exists "ServicePhase" (
@@ -153,7 +165,7 @@ create table if not exists "ServicePhase" (
     service_id               integer                references "Service" (ID) on delete cascade not null,
     name                     varchar(30)            not null,
     sequence                 integer                not null,
-    duration                 integer                not null,
+    duration                 integer                not null check (duration > 0),
     phase_type               text                   check (phase_type in ('active', 'wait')) not null,
 
     constraint unique_service_phase_id_service unique (ID, service_id),
@@ -164,7 +176,7 @@ create table if not exists "EmployeeServicePhase" (
     employee_id              integer                 not null,
     service_id               integer                 not null,
     service_phase_id         integer                 not null,
-    duration                 integer,
+    duration                 integer                 check (duration > 0),
 
     foreign key (employee_id, service_id) references "EmployeeService" (employee_id, service_id) on delete cascade,
     foreign key (service_phase_id, service_id) references "ServicePhase" (ID, service_id) on delete cascade,
@@ -185,7 +197,8 @@ create table if not exists "Customer" (
     is_blacklisted          boolean default false not null,
     blacklist_reason        text,
 
-    constraint unique_merchant_user unique (merchant_id, user_id)
+    constraint unique_merchant_user unique (merchant_id, user_id),
+    constraint customer_has_name check (user_id is not null or (first_name is not null and last_name is not null))
 );
 
 create table if not exists "BookingSeries" (
@@ -208,7 +221,12 @@ create table if not exists "BookingSeries" (
     min_participants         integer         not null,
     max_participants         integer         not null,
     current_participants     integer         not null,
-    version                  integer         default 1 not null
+    version                  integer         default 1 not null,
+
+    constraint booking_series_participants check (
+        min_participants >= 0 and max_participants >= 1 and min_participants <= max_participants
+        and current_participants between 0 and max_participants
+    )
 );
 
 create table if not exists "BookingSeriesParticipant" (
@@ -218,7 +236,8 @@ create table if not exists "BookingSeriesParticipant" (
     is_active                boolean         not null default true,
     dropped_out_on           timestamptz,
 
-    constraint unique_booking_series_participant unique (booking_series_id, customer_id)
+    constraint unique_booking_series_participant unique (booking_series_id, customer_id),
+    constraint booking_series_participant_dropped_out check (is_active = (dropped_out_on is null))
 );
 
 create table if not exists "BookingSeriesPhase" (
@@ -227,7 +246,7 @@ create table if not exists "BookingSeriesPhase" (
     service_phase_id         integer         references "ServicePhase" (ID) on delete set null,
     name                     text            not null,
     sequence                 integer         not null,
-    duration                 integer         not null,
+    duration                 integer         not null check (duration > 0),
     phase_type               text            check (phase_type in ('active', 'wait')) not null,
 
     constraint unique_booking_series_phase_sequence unique (booking_series_id, sequence)
@@ -242,7 +261,7 @@ create table if not exists "Booking" (
     employee_id              integer         references "Employee" (ID) on delete set null,
     service_id               integer         references "Service" (ID) on delete set null,
     location_id              integer         references "Location" (ID) not null,
-    booking_series_id        integer         references "BookingSeries" (ID) on delete set null,
+    booking_series_id        integer         references "BookingSeries" (ID),
     series_original_date     timestamptz,
     from_date                timestamptz     not null,
     to_date                  timestamptz     not null,
@@ -258,7 +277,17 @@ create table if not exists "Booking" (
     cancelled_by_merchant_on timestamptz,
     cancellation_reason      text,
     occurrence_index         integer,
-    series_version           integer
+    series_version           integer,
+
+    constraint booking_date_range check (from_date < to_date),
+    constraint booking_participants check (
+        min_participants >= 0 and max_participants >= 1 and min_participants <= max_participants
+        and current_participants between 0 and max_participants
+    ),
+    constraint booking_series_complete check (
+        is_recurring = (booking_series_id is not null)
+        and num_nulls(booking_series_id, series_original_date, occurrence_index, series_version) in (0, 4)
+    )
 );
 
 create table if not exists "BookingPhase" (
@@ -267,7 +296,9 @@ create table if not exists "BookingPhase" (
     service_phase_id         integer          references "ServicePhase" (ID) on delete set null,
     from_date                timestamptz      not null,
     to_date                  timestamptz      not null,
-    phase_type               text             check (phase_type in ('active', 'wait')) not null
+    phase_type               text             check (phase_type in ('active', 'wait')) not null,
+
+    constraint booking_phase_date_range check (from_date < to_date)
 );
 
 create table if not exists "BookingParticipant" (
@@ -293,18 +324,18 @@ create table if not exists "Product" (
     ID                       serial          primary key unique not null,
     merchant_id              uuid            references "Merchant" (ID) on delete cascade not null,
     name                     varchar(50)     not null,
-    description              text,
+    description              text            not null default '',
     price                    price,
     unit                     varchar(10)     check (unit in ('ml', 'g', 'pcs')) not null,
-    max_amount               bigint          not null,
-    current_amount           bigint          not null,
+    max_amount               bigint          not null check (max_amount >= 0),
+    current_amount           bigint          not null check (current_amount >= 0),
     deleted_on               timestamptz
 );
 
 create table if not exists "ServiceProduct" (
     service_id               integer references "Service" (ID) on delete cascade not null,
     product_id               integer references "Product" (ID) not null,
-    amount_used              bigint  not null,
+    amount_used              bigint  not null check (amount_used >= 0),
     primary key (service_id, product_id)
 );
 
@@ -315,15 +346,16 @@ create table if not exists "BusinessHours" (
     start_time               time(0)         not null,
     end_time                 time(0)         not null,
 
-    constraint unique_business_hours unique (location_id, day_of_week, start_time, end_time)
+    constraint unique_business_hours unique (location_id, day_of_week, start_time, end_time),
+    constraint business_hours_range check (start_time < end_time)
 );
 
 create table if not exists "BlockedTimeType" (
     ID                       serial          primary key unique not null,
-    merchant_id              uuid            references "Merchant" (ID) on delete cascade,
+    merchant_id              uuid            references "Merchant" (ID) on delete cascade not null,
     name                     varchar(50)     not null,
-    duration                 integer         not null,
-    icon                     varchar(10)
+    duration                 integer         not null check (duration > 0),
+    icon                     varchar(10)     not null default ''
 );
 
 create table if not exists "BlockedTime" (
@@ -335,7 +367,7 @@ create table if not exists "BlockedTime" (
     to_date                  timestamptz,
     blocked_day              date,
     is_all_day               boolean         not null,
-    source                   text            check (source in ('internal', 'google')),
+    source                   text            not null default 'internal' check (source in ('internal', 'google')),
 
     constraint blocked_time_value_shape check (
         (is_all_day and blocked_day is not null and from_date is null and to_date is null)
@@ -362,7 +394,9 @@ create table if not exists "ExternalCalendar" (
     channel_id               text,
     resource_id              text,
     channel_expiry           timestamptz,
-    timezone                 text             not null
+    timezone                 text             not null,
+
+    constraint external_calendar_channel_complete check (num_nulls(channel_id, resource_id, channel_expiry) in (0, 3))
 );
 
 create table if not exists "ExternalCalendarEvent" (
@@ -382,7 +416,9 @@ create table if not exists "ExternalCalendarEvent" (
     source                   text                check (source in ('internal', 'google')) not null,
     last_synced_at           timestamptz         not null default now(),
 
-    unique (external_calendar_id, external_event_id)
+    unique (external_calendar_id, external_event_id),
+    constraint external_calendar_event_date_range check (from_date <= to_date),
+    constraint external_calendar_event_internal_complete check ((internal_id is null) = (internal_type is null))
 );
 
 create table if not exists "Favorite" (
@@ -401,9 +437,9 @@ create table if not exists "Image" (
     merchant_id              uuid            references "Merchant" (ID) on delete set null,
     employee_id              integer         references "Employee" (ID) on delete set null,
     location_id              integer         references "Location" (ID) on delete set null,
-    byte_size                bigint          not null,
-    width                    integer,
-    height                   integer,
+    byte_size                bigint          not null check (byte_size > 0),
+    width                    integer         check (width > 0),
+    height                   integer         check (height > 0),
     created_by               uuid            references "User" (ID) on delete set null,
     created_at               timestamptz     not null default now(),
 
@@ -449,7 +485,8 @@ create table if not exists "Review" (
     created_at               timestamptz     not null default now(),
     updated_at               timestamptz,
 
-    check (status <> 'removed' or moderated_at is not null)
+    check (status <> 'removed' or moderated_at is not null),
+    constraint review_reported_has_reason check (status <> 'reported' or report_reason is not null)
 );
 
 create unique index if not exists unique_review on "Review"
