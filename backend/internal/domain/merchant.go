@@ -47,17 +47,23 @@ type MerchantRepository interface {
 }
 
 type Merchant struct {
-	Id               uuid.UUID     `json:"ID"`
-	Name             string        `json:"name"`
-	UrlName          string        `json:"url_name"`
-	ContactEmail     string        `json:"contact_email"`
-	Introduction     string        `json:"introduction"`
-	Announcement     string        `json:"announcement"`
-	AboutUs          string        `json:"about_us"`
-	PaymentInfo      string        `json:"payment_info"`
-	Timezone         string        `json:"timezone"`
-	CurrencyCode     string        `json:"currency_code"`
-	SubscriptionTier types.SubTier `json:"subscription_tier"`
+	Id               uuid.UUID          `json:"ID"`
+	Name             string             `json:"name"`
+	UrlName          string             `json:"url_name"`
+	ContactEmail     string             `json:"contact_email"`
+	Introduction     string             `json:"introduction"`
+	Announcement     string             `json:"announcement"`
+	AboutUs          string             `json:"about_us"`
+	PaymentInfo      string             `json:"payment_info"`
+	CancelDeadline   int                `json:"cancel_deadline"`
+	BookingWindowMin int                `json:"booking_window_min"`
+	BookingWindowMax int                `json:"booking_window_max"`
+	BufferTime       int                `json:"buffer_time"`
+	ApprovalPolicy   types.ApprovalType `json:"approval_policy"`
+	Timezone         string             `json:"timezone"`
+	CurrencyCode     string             `json:"currency_code"`
+	SubscriptionTier types.SubTier      `json:"subscription_tier"`
+	LogoImageId      *uuid.UUID         `json:"logo_image_id"`
 }
 
 type TimeSlot struct {
