@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"strconv"
 	"time"
 
@@ -391,7 +392,7 @@ func (r *merchantRepository) GetDashboardStats(ctx context.Context, merchantId u
 	var stats domain.DashboardStatistics
 
 	var (
-		currRevenue, prevRevenue             int
+		currRevenue, prevRevenue             string
 		currBookings, prevBookings           int
 		currCancellations, prevCancellations int
 		currAvgDuration, prevAvgDuration     int
@@ -415,7 +416,7 @@ func (r *merchantRepository) GetDashboardStats(ctx context.Context, merchantId u
 
 	// if no rows are returned
 	if curr != "" {
-		amount, err := currency.NewAmount(strconv.Itoa(currRevenue), curr)
+		amount, err := currency.NewAmount(currRevenue, curr)
 		if err != nil {
 			return domain.DashboardStatistics{}, fmt.Errorf("GetDashboardStats: %w", err)
 		}
@@ -433,12 +434,21 @@ func (r *merchantRepository) GetDashboardStats(ctx context.Context, merchantId u
 	stats.Cancellations = currCancellations
 	stats.AverageDuration = currAvgDuration
 
-	stats.RevenueChange = utils.CalculatePercentChange(prevRevenue, currRevenue)
+	stats.RevenueChange = utils.CalculatePercentChange(hundredths(prevRevenue), hundredths(currRevenue))
 	stats.BookingsChange = utils.CalculatePercentChange(prevBookings, currBookings)
 	stats.CancellationsChange = utils.CalculatePercentChange(prevCancellations, currCancellations) * -1
 	stats.AverageDurationChange = utils.CalculatePercentChange(prevAvgDuration, currAvgDuration)
 
 	return stats, nil
+}
+
+func hundredths(amount string) int {
+	f, err := strconv.ParseFloat(amount, 64)
+	if err != nil {
+		return 0
+	}
+
+	return int(math.Round(f * 100))
 }
 
 // TODO: in the future only completed bookings should count towards revenue
