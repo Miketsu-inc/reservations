@@ -92,13 +92,15 @@ create table if not exists "Employee" (
     constraint employee_has_name check (user_id is not null or (first_name is not null and last_name is not null))
 );
 
+create unique index if not exists unique_merchant_owner on "Employee" (merchant_id) where role = 'owner';
+
 create table if not exists "EmployeeInvitation" (
     id                       serial          primary key unique not null,
     status                   text            check (status in ('pending', 'accepted', 'revoked', 'declined', 'expired')) not null,
     merchant_id              uuid            references "Merchant" (ID) on delete cascade not null,
     email                    text            not null,
     role                     text            check (role in ('admin', 'staff')) not null,
-    token                    text            not null,
+    token                    text            unique not null,
     invited_by               integer         references "Employee" (ID) on delete set null,
     invited_at               timestamptz     not null,
     expires_at               timestamptz     not null,
@@ -106,6 +108,7 @@ create table if not exists "EmployeeInvitation" (
     revoked_at               timestamptz,
     declined_at              timestamptz,
 
+    constraint unique_merchant_invitation_email unique (merchant_id, email),
     constraint employee_invitation_expiry check (invited_at < expires_at),
     constraint employee_invitation_status_timestamp check (
         (status <> 'accepted' or accepted_at is not null) and
@@ -279,6 +282,7 @@ create table if not exists "Booking" (
     occurrence_index         integer,
     series_version           integer,
 
+    constraint unique_booking_series_occurrence unique (booking_series_id, occurrence_index),
     constraint booking_date_range check (from_date < to_date),
     constraint booking_participants check (
         min_participants >= 0 and max_participants >= 1 and min_participants <= max_participants
@@ -385,13 +389,13 @@ create table if not exists "EmployeeBlockedTime" (
 
 create table if not exists "ExternalCalendar" (
     ID                       serial           primary key unique not null,
-    employee_id              integer          references "Employee" (ID) on delete cascade not null,
+    employee_id              integer          unique references "Employee" (ID) on delete cascade not null,
     calendar_id              text             not null,
     access_token             text             not null,
     refresh_token            text             not null,
     token_expiry             timestamptz      not null,
     sync_token               text,
-    channel_id               text,
+    channel_id               text             unique,
     resource_id              text,
     channel_expiry           timestamptz,
     timezone                 text             not null,
@@ -417,6 +421,7 @@ create table if not exists "ExternalCalendarEvent" (
     last_synced_at           timestamptz         not null default now(),
 
     unique (external_calendar_id, external_event_id),
+    constraint unique_external_calendar_event_internal unique (external_calendar_id, internal_type, internal_id),
     constraint external_calendar_event_date_range check (from_date <= to_date),
     constraint external_calendar_event_internal_complete check ((internal_id is null) = (internal_type is null))
 );
