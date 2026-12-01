@@ -51,7 +51,7 @@ type newReq struct {
 	BookingType     types.BookingType      `json:"booking_type" validate:"required"`
 	Name            string                 `json:"name" validate:"required"`
 	Description     *string                `json:"description" validate:"omitempty,max=200"`
-	Color           string                 `json:"color" validate:"required,hexcolor"`
+	Color           string                 `json:"color" validate:"required,hexcolor,len=7"`
 	Price           *currencyx.Price       `json:"price"`
 	PriceType       types.PriceType        `json:"price_type" validate:"required"`
 	CategoryId      *int                   `json:"category_id"`
@@ -106,7 +106,7 @@ type updateReq struct {
 	BookingType     types.BookingType  `json:"booking_type" validate:"required"`
 	Name            string             `json:"name" validate:"required"`
 	Description     *string            `json:"description" validate:"omitempty,max=200"`
-	Color           string             `json:"color" validate:"required,hexcolor"`
+	Color           string             `json:"color" validate:"required,hexcolor,len=7"`
 	Price           *currencyx.Price   `json:"price"`
 	PriceType       types.PriceType    `json:"price_type" validate:"required"`
 	CategoryId      *int               `json:"category_id"`
