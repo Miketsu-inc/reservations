@@ -43,7 +43,7 @@ func (r *reviewRepository) UpdateReview(ctx context.Context, reviewId int, userI
 	query := `
 	with updated as (
 		update "Review"
-		set rating = $1, comment = $2, booking_id = coalesce($3, booking_id), updated_at = now()
+		set rating = $1, comment = $2, booking_id = coalesce($3, booking_id), edited_at = now()
 		where id = $4 and user_id = $5 and status = 'published'
 		returning id
 	)
@@ -101,7 +101,7 @@ func (r *reviewRepository) RemoveReview(ctx context.Context, reviewId int, moder
 
 func (r *reviewRepository) GetReviewById(ctx context.Context, reviewId int) (domain.Review, error) {
 	query := `
-	select id, booking_id, user_id, merchant_id, location_id, employee_id, service_id, service_name, rating, comment, status, report_reason, moderated_at, created_at, updated_at
+	select id, booking_id, user_id, merchant_id, location_id, employee_id, service_id, service_name, rating, comment, status, report_reason, moderated_at, created_at, edited_at
 	from "Review"
 	where id = $1
 	`
@@ -117,7 +117,7 @@ func (r *reviewRepository) GetReviewById(ctx context.Context, reviewId int) (dom
 
 func (r *reviewRepository) GetExistingReviewCombination(ctx context.Context, userId uuid.UUID, merchantId uuid.UUID, locationId int, employeeId int, serviceId int) (*domain.Review, error) {
 	query := `
-	select id, booking_id, user_id, merchant_id, location_id, employee_id, service_id, service_name, rating, comment, status, report_reason, moderated_at, created_at, updated_at
+	select id, booking_id, user_id, merchant_id, location_id, employee_id, service_id, service_name, rating, comment, status, report_reason, moderated_at, created_at, edited_at
 	from "Review"
 	where user_id = $1 and merchant_id = $2 and location_id = $3 and employee_id = $4 and service_id = $5
 	order by created_at desc
@@ -136,7 +136,7 @@ func (r *reviewRepository) GetExistingReviewCombination(ctx context.Context, use
 func (r *reviewRepository) GetReviewForBooking(ctx context.Context, userId uuid.UUID, bookingId int) (*domain.Review, error) {
 	query := `
 	select r.id, r.booking_id, r.user_id, r.merchant_id, r.location_id, r.employee_id, r.service_id, r.service_name, r.rating, 
-	r.comment, r.status, r.report_reason, r.moderated_at, r.created_at, r.updated_at
+	r.comment, r.status, r.report_reason, r.moderated_at, r.created_at, r.edited_at
 	from "Booking" b
 	join "Review" r on (
 		r.user_id = $1
@@ -276,11 +276,11 @@ func (r *reviewRepository) GetEmployeeRatings(ctx context.Context, merchantId uu
 }
 
 var reviewOrderBy = map[string]string{
-	"newest":        "coalesce(r.updated_at, r.created_at) desc, r.id desc",
-	"oldest":        "coalesce(r.updated_at, r.created_at) asc, r.id asc",
-	"highest":       "r.rating desc, coalesce(r.updated_at, r.created_at) desc, r.id desc",
-	"lowest":        "r.rating asc, coalesce(r.updated_at, r.created_at) desc, r.id desc",
-	"most_relevant": "length(coalesce(r.comment, '')) desc, coalesce(r.updated_at, r.created_at) desc, r.id desc",
+	"newest":        "coalesce(r.edited_at, r.created_at) desc, r.id desc",
+	"oldest":        "coalesce(r.edited_at, r.created_at) asc, r.id asc",
+	"highest":       "r.rating desc, coalesce(r.edited_at, r.created_at) desc, r.id desc",
+	"lowest":        "r.rating asc, coalesce(r.edited_at, r.created_at) desc, r.id desc",
+	"most_relevant": "length(coalesce(r.comment, '')) desc, coalesce(r.edited_at, r.created_at) desc, r.id desc",
 }
 
 func (r *reviewRepository) GetReviews(ctx context.Context, filter domain.ReviewFilter) ([]domain.ReviewDetails, error) {
@@ -357,7 +357,7 @@ func (r *reviewRepository) GetReviews(ctx context.Context, filter domain.ReviewF
 	query := fmt.Sprintf(`
 	SELECT 
 		r.id, r.booking_id, r.user_id, r.merchant_id, r.location_id, r.employee_id, r.service_id, r.service_name, r.rating, r.comment, r.status, 
-		r.report_reason, r.moderated_at, r.created_at, r.updated_at,
+		r.report_reason, r.moderated_at, r.created_at, r.edited_at,
 		jsonb_build_object(
 			'id', u.id,
 			'first_name', u.first_name,

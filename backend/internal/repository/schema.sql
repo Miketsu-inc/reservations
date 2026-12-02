@@ -529,7 +529,7 @@ create table if not exists "Review" (
     report_reason            text,
     moderated_at             timestamptz,
     created_at               timestamptz     not null default now(),
-    updated_at               timestamptz,
+    edited_at                timestamptz,
 
     check (status <> 'removed' or moderated_at is not null),
     constraint review_reported_has_reason check (status <> 'reported' or report_reason is not null),

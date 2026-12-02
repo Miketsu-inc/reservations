@@ -42,7 +42,7 @@ export default function ReviewItem({ review, merchantInfo }) {
             </div>
 
             <span className="text-fg-muted shrink-0 text-sm">
-              {formatRelativeDate(review.updated_at ?? review.created_at)}
+              {formatRelativeDate(review.edited_at ?? review.created_at)}
             </span>
           </div>
 
