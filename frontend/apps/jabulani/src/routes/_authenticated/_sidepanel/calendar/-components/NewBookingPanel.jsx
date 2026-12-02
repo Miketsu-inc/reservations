@@ -185,8 +185,8 @@ export default function NewBookingPanel({
       const payload = {
         first_name: c.first_name,
         last_name: c.last_name,
-        email: c.email,
-        phone_number: c.phone_number,
+        email: c.email || null,
+        phone_number: c.phone_number || null,
       };
 
       if (!c.isNewCustomer) {
