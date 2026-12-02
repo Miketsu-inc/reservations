@@ -169,7 +169,7 @@ func (s *Service) UserSignup(ctx context.Context, lang language.Tag, input UserS
 		Language:          lang.String(),
 	})
 	if err != nil {
-		if db.IsUniqueConstraintViolation(err, repository.UserEmailLowerUniqueConstraint) {
+		if db.IsUniqueConstraintViolation(err, repository.UserEmailUniqueConstraint) {
 			return jwt.TokenPair{}, domain.ErrEmailNotUnique
 		}
 

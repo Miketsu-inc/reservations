@@ -308,7 +308,7 @@ func (r *teamRepository) GetEmployeeInvitationByEmail(ctx context.Context, merch
 	query := `
 	select *
 	from "EmployeeInvitation"
-	where merchant_id = $1 and email = $2
+	where merchant_id = $1 and email = lower($2)
 	`
 
 	rows, _ := r.db.Query(ctx, query, merchantId, email)

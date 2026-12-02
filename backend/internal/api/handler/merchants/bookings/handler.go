@@ -89,7 +89,7 @@ func (h *Handler) GetByMerchant(w http.ResponseWriter, r *http.Request) error {
 }
 
 type createByMerchantReq struct {
-	Customers    []customerReq     `json:"customers"`
+	Customers    []customerReq     `json:"customers" validate:"dive"`
 	ServiceId    int               `json:"service_id" validate:"required"`
 	EmployeeId   int               `json:"employee_id" validate:"required"`
 	TimeStamp    string            `json:"timestamp" validate:"required"`
@@ -102,7 +102,7 @@ type customerReq struct {
 	CustomerId  *uuid.UUID `json:"id"`
 	FirstName   *string    `json:"first_name"`
 	LastName    *string    `json:"last_name"`
-	Email       *string    `json:"email"`
+	Email       *string    `json:"email" validate:"omitzero,email,max=320"`
 	PhoneNumber *string    `json:"phone_number"`
 }
 
@@ -138,7 +138,7 @@ func (h *Handler) CreateByMerchant(w http.ResponseWriter, r *http.Request) error
 // validate:"required" on MerchantNote would fail
 // if an empty string arrives as a note
 type updateByMerchantReq struct {
-	Customers       []customerReq       `json:"customers"`
+	Customers       []customerReq       `json:"customers" validate:"dive"`
 	TimeStamp       string              `json:"timestamp" validate:"required"`
 	MerchantNote    *string             `json:"merchant_note"`
 	EmployeeId      int                 `json:"employee_id" validate:"required"`

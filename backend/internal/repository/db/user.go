@@ -63,7 +63,7 @@ func (r *userRepository) GetUserByEmail(ctx context.Context, email string) (doma
 	query := `
 	select *
 	from "User"
-	where lower(email) = lower($1)
+	where email = lower($1)
 	`
 
 	rows, _ := r.db.Query(ctx, query, email)
@@ -199,7 +199,7 @@ func (r *userRepository) DeleteUser(ctx context.Context, userId uuid.UUID) error
 func (r *userRepository) IsEmailUnique(ctx context.Context, email string) (bool, error) {
 	query := `
 	select 1 from "User"
-	where lower(email) = lower($1)
+	where email = lower($1)
 	`
 
 	var exists *int

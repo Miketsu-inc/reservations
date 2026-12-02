@@ -1,9 +1,12 @@
 package customers
 
 import (
+	"strings"
+
 	"github.com/miketsu-inc/reservations/backend/internal/domain"
 	customerServ "github.com/miketsu-inc/reservations/backend/internal/service/customer"
 	mediaServ "github.com/miketsu-inc/reservations/backend/internal/service/media"
+	"github.com/miketsu-inc/reservations/backend/internal/utils"
 	"github.com/miketsu-inc/reservations/backend/pkg/currencyx"
 )
 
@@ -11,7 +14,7 @@ func mapToNewInput(in newReq) customerServ.NewInput {
 	return customerServ.NewInput{
 		FirstName:   in.FirstName,
 		LastName:    in.LastName,
-		Email:       in.Email,
+		Email:       utils.MapPtr(in.Email, strings.ToLower),
 		PhoneNumber: in.PhoneNumber,
 		Birthday:    in.Birthday,
 		Note:        in.Note,
@@ -23,7 +26,7 @@ func mapToUpdateInput(in updateReq) customerServ.UpdateInput {
 		Id:          in.Id,
 		FirstName:   in.FirstName,
 		LastName:    in.LastName,
-		Email:       in.Email,
+		Email:       utils.MapPtr(in.Email, strings.ToLower),
 		PhoneNumber: in.PhoneNumber,
 		Birthday:    in.Birthday,
 		Note:        in.Note,

@@ -183,7 +183,7 @@ func fetchOauthProfile(ctx context.Context, code, verifier string, provider oaut
 	}
 
 	profile.ProviderId = strings.TrimSpace(profile.ProviderId)
-	profile.Email = strings.TrimSpace(profile.Email)
+	profile.Email = strings.ToLower(strings.TrimSpace(profile.Email))
 
 	if profile.ProviderId == "" {
 		return oauthProfile{}, fmt.Errorf("%s user profile did not contain a provider id", provider.authProvider)
@@ -239,7 +239,7 @@ func (s *Service) findOrCreateOauthUser(ctx context.Context, lang language.Tag, 
 		ProviderId:        &profile.ProviderId,
 	})
 	if err != nil {
-		if db.IsUniqueConstraintViolation(err, repository.UserEmailLowerUniqueConstraint) {
+		if db.IsUniqueConstraintViolation(err, repository.UserEmailUniqueConstraint) {
 			return uuid.Nil, 0, ErrOauthAccountAlreadyExists
 		}
 

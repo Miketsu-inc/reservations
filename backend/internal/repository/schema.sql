@@ -6,7 +6,7 @@ create table if not exists "User" (
     id                       uuid            primary key,
     first_name               varchar(30)     not null,
     last_name                varchar(30)     not null,
-    email                    varchar(320)    not null,
+    email                    varchar(320)    not null check (email = lower(email)),
     phone_number             varchar(30),
     password_hash            varchar(72),
     jwt_refresh_version      integer         not null default 0,
@@ -14,11 +14,11 @@ create table if not exists "User" (
     auth_provider            text            check (auth_provider in ('facebook', 'google')),
     provider_id              text,
     avatar_image_id          uuid,
+    constraint user_email_unique unique (email),
     constraint user_auth_provider_complete check ((auth_provider is null) = (provider_id is null)),
     constraint user_has_login_method check (password_hash is not null or auth_provider is not null)
 );
 
-create unique index if not exists user_email_lower_unique on "User" (lower(email));
 create unique index if not exists user_oauth_identity_unique on "User" (auth_provider, provider_id)
 where auth_provider is not null and provider_id is not null;
 
@@ -26,7 +26,7 @@ create table if not exists "Merchant" (
     id                       uuid            primary key,
     name                     varchar(30)     not null,
     url_name                 varchar(30)     unique not null check (url_name ~ '^[a-z0-9-]+$'),
-    contact_email            varchar(320)    not null,
+    contact_email            varchar(320)    not null check (contact_email = lower(contact_email)),
     introduction             varchar(150)    not null default '',
     announcement             varchar(200)    not null default '',
     about_us                 text            not null default '',
@@ -57,7 +57,7 @@ create table if not exists "Location" (
     geocoding_provider       text,
     provider_place_id        text,
     formatted_location       text             not null,
-    contact_email            text,
+    contact_email            varchar(320)    check (contact_email = lower(contact_email)),
     phone_number             text,
     parking_info             text             not null default '',
     arrival_info             text             not null default '',
@@ -79,7 +79,7 @@ create table if not exists "Employee" (
     role                     text            default 'staff' check (role in ('owner', 'admin', 'staff')) not null,
     first_name               varchar(30),
     last_name                varchar(30),
-    email                    varchar(320),
+    email                    varchar(320)    check (email = lower(email)),
     phone_number             varchar(30),
     is_active                boolean         not null default true,
     avatar_image_id          uuid,
@@ -95,7 +95,7 @@ create table if not exists "EmployeeInvitation" (
     id                       bigint           generated always as identity primary key,
     status                   text            check (status in ('pending', 'accepted', 'revoked', 'declined', 'expired')) not null,
     merchant_id              uuid            references "Merchant" (id) on delete cascade not null,
-    email                    text            not null,
+    email                    varchar(320)    not null check (email = lower(email)),
     role                     text            check (role in ('admin', 'staff')) not null,
     token                    text            unique not null,
     invited_by               bigint ,
@@ -199,7 +199,7 @@ create table if not exists "Customer" (
     user_id                 uuid            references "User" (id) on delete set null,
     first_name              varchar(30),
     last_name               varchar(30),
-    email                   varchar(320),
+    email                   varchar(320)    check (email = lower(email)),
     phone_number            varchar(30),
     birthday                date,
     note                    text,

@@ -3,6 +3,7 @@ package team
 import (
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -61,7 +62,7 @@ type newMemberReq struct {
 	Role        types.EmployeeRole `json:"role" validate:"required"`
 	FirstName   string             `json:"first_name" validate:"required"`
 	LastName    string             `json:"last_name" validate:"required"`
-	Email       *string            `json:"email"`
+	Email       *string            `json:"email" validate:"omitzero,email,max=320"`
 	PhoneNumber *string            `json:"phone_number"`
 	IsActive    bool               `json:"is_active"`
 }
@@ -87,7 +88,7 @@ type updateMemberReq struct {
 	Role        types.EmployeeRole `json:"role" validate:"required"`
 	FirstName   *string            `json:"first_name"`
 	LastName    *string            `json:"last_name"`
-	Email       *string            `json:"email"`
+	Email       *string            `json:"email" validate:"omitzero,email,max=320"`
 	PhoneNumber *string            `json:"phone_number"`
 	IsActive    bool               `json:"is_active"`
 }
@@ -206,7 +207,7 @@ func (h *Handler) InviteMember(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
-	err := h.service.InviteMember(r.Context(), req.Email, req.Role)
+	err := h.service.InviteMember(r.Context(), strings.ToLower(req.Email), req.Role)
 	if err != nil {
 		return teamServ.ErrStatus.Resolve(err, "InviteMember")
 	}

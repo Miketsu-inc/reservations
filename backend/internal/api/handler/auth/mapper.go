@@ -1,6 +1,8 @@
 package auth
 
 import (
+	"strings"
+
 	"github.com/miketsu-inc/reservations/backend/internal/permission"
 	authServ "github.com/miketsu-inc/reservations/backend/internal/service/auth"
 	mediaServ "github.com/miketsu-inc/reservations/backend/internal/service/media"
@@ -10,14 +12,14 @@ import (
 
 func mapToLoginInput(in loginReq) authServ.LoginInput {
 	return authServ.LoginInput{
-		Email:    in.Email,
+		Email:    strings.ToLower(in.Email),
 		Password: in.Password,
 	}
 }
 
 func mapToForgotPasswordInput(in forgotPasswordReq) authServ.ForgotPasswordInput {
 	return authServ.ForgotPasswordInput{
-		Email: in.Email,
+		Email: strings.ToLower(in.Email),
 	}
 }
 
@@ -32,7 +34,7 @@ func mapToUserSignupInput(in userSignupReq) authServ.UserSignupInput {
 	return authServ.UserSignupInput{
 		FirstName:   in.FirstName,
 		LastName:    in.LastName,
-		Email:       in.Email,
+		Email:       strings.ToLower(in.Email),
 		PhoneNumber: in.PhoneNumber,
 		Password:    in.Password,
 	}
@@ -41,7 +43,7 @@ func mapToUserSignupInput(in userSignupReq) authServ.UserSignupInput {
 func mapToMerchantSignupInput(in merchantSignupReq) authServ.MerchantSignupInput {
 	return authServ.MerchantSignupInput{
 		Name:         in.Name,
-		ContactEmail: in.ContactEmail,
+		ContactEmail: strings.ToLower(in.ContactEmail),
 		Timezone:     in.Timezone,
 	}
 }

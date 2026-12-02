@@ -1,9 +1,12 @@
 package locations
 
 import (
+	"strings"
+
 	"github.com/miketsu-inc/reservations/backend/internal/domain"
 	locationServ "github.com/miketsu-inc/reservations/backend/internal/service/location"
 	mediaServ "github.com/miketsu-inc/reservations/backend/internal/service/media"
+	"github.com/miketsu-inc/reservations/backend/internal/utils"
 )
 
 func mapToNewInput(in newReq) locationServ.NewInput {
@@ -24,7 +27,7 @@ func mapToNewInput(in newReq) locationServ.NewInput {
 func mapToUpdateInput(in updateReq) locationServ.UpdateInput {
 	return locationServ.UpdateInput{
 		Name:              in.Name,
-		ContactEmail:      in.ContactEmail,
+		ContactEmail:      utils.MapPtr(in.ContactEmail, strings.ToLower),
 		PhoneNumber:       in.PhoneNumber,
 		Country:           in.Country,
 		CountryCode:       in.CountryCode,

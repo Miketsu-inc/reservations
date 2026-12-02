@@ -1,11 +1,13 @@
 package team
 
 import (
+	"strings"
 	"time"
 
 	"github.com/miketsu-inc/reservations/backend/internal/domain"
 	mediaServ "github.com/miketsu-inc/reservations/backend/internal/service/media"
 	teamServ "github.com/miketsu-inc/reservations/backend/internal/service/team"
+	"github.com/miketsu-inc/reservations/backend/internal/utils"
 )
 
 func mapToNewMemberInput(in newMemberReq) teamServ.NewMemberInput {
@@ -13,7 +15,7 @@ func mapToNewMemberInput(in newMemberReq) teamServ.NewMemberInput {
 		Role:        in.Role,
 		FirstName:   in.FirstName,
 		LastName:    in.LastName,
-		Email:       in.Email,
+		Email:       utils.MapPtr(in.Email, strings.ToLower),
 		PhoneNumber: in.PhoneNumber,
 		IsActive:    in.IsActive,
 	}
@@ -24,7 +26,7 @@ func mapToUpdateMemberInput(in updateMemberReq) teamServ.UpdateMemberInput {
 		Role:        in.Role,
 		FirstName:   in.FirstName,
 		LastName:    in.LastName,
-		Email:       in.Email,
+		Email:       utils.MapPtr(in.Email, strings.ToLower),
 		PhoneNumber: in.PhoneNumber,
 		IsActive:    in.IsActive,
 	}

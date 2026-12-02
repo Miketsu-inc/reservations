@@ -1,6 +1,8 @@
 package users
 
 import (
+	"strings"
+
 	"github.com/google/uuid"
 	"github.com/miketsu-inc/reservations/backend/internal/domain"
 	authServ "github.com/miketsu-inc/reservations/backend/internal/service/auth"
@@ -14,7 +16,7 @@ func mapToEditInput(in editReq) userServ.EditInput {
 		FirstName:   in.FirstName,
 		LastName:    in.LastName,
 		PhoneNumber: in.PhoneNumber,
-		Email:       in.Email,
+		Email:       strings.ToLower(in.Email),
 	}
 }
 
