@@ -159,7 +159,7 @@ func (r *customerRepository) GetCustomerInfo(ctx context.Context, merchantId uui
 func (r *customerRepository) GetCustomerStats(ctx context.Context, merchantId uuid.UUID, customerId uuid.UUID, employeeId *int) (domain.CustomerStatistics, error) {
 	query := `
 	with customer_bookings as (
-		select b.id, b.from_date, b.to_date, b.service_name, b.price_per_person,
+		select b.id, b.from_date, b.to_date, b.service_name, b.price_per_person, b.currency_code,
 			case
 				when b.booking_type = 'appointment' then b.status
 				else bp.status
@@ -177,16 +177,13 @@ func (r *customerRepository) GetCustomerStats(ctx context.Context, merchantId uu
 		min(cb.from_date) as first_booking,
 		case
 			when count(cb.id) filter (where cb.status = 'completed') = 0 then
-				array[row(0, m.currency_code)::price]
+				array[row(0::numeric, m.currency_code)]
 			else array(
-				select row(
-					sum((completed.price_per_person).number),
-					(completed.price_per_person).currency
-				)::price
+				select row(sum(completed.price_per_person), completed.currency_code)
 				from customer_bookings completed
 				where completed.status = 'completed'
-				group by (completed.price_per_person).currency
-				order by (completed.price_per_person).currency
+				group by completed.currency_code
+				order by completed.currency_code
 			)
 		end as completed_values,
 		(

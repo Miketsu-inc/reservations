@@ -76,7 +76,7 @@ func (r *productRepository) DeleteProduct(ctx context.Context, merchantId uuid.U
 // TODO: this should use pgx helpers
 func (r *productRepository) GetProducts(ctx context.Context, merchantId uuid.UUID) ([]domain.ProductInfo, error) {
 	query := `
-	select p.id, p.name, p.description, p.price, p.unit, p.max_amount, p.current_amount,
+	select p.id, p.name, p.description, case when p.price is not null then row(p.price, m.currency_code) end as price, p.unit, p.max_amount, p.current_amount,
 	coalesce(
         json_agg(
 		    json_build_object(
@@ -87,10 +87,11 @@ func (r *productRepository) GetProducts(ctx context.Context, merchantId uuid.UUI
 	    ) filter (where s.id is not null),
 	'[]'::json) as services
 	from "Product" p
+	join "Merchant" m on m.id = p.merchant_id
 	left join "ServiceProduct" sp on p.id = sp.product_id
 	left join "Service" s on sp.service_id = s.id
 	where p.merchant_id = $1 and p.deleted_on is null
-	group by p.id`
+	group by p.id, m.currency_code`
 
 	rows, _ := r.db.Query(ctx, query, merchantId)
 	products, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (domain.ProductInfo, error) {

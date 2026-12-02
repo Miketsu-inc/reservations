@@ -251,7 +251,7 @@ func (r *catalogRepository) GetServicesForCalendar(ctx context.Context, merchant
 			'id', s.id,
 			'name', s.name,
 			'duration', s.duration,
-			'price', s.price_per_person,
+			'price', case when s.price_per_person is not null then jsonb_build_object('number', s.price_per_person, 'currency', m.currency_code) end,
 			'price_type', s.price_type,
 			'color', s.color,
 			'booking_type', s.booking_type,
@@ -260,6 +260,7 @@ func (r *catalogRepository) GetServicesForCalendar(ctx context.Context, merchant
 		) order by s.sequence
 	) as services
 	from "Service" s
+	join "Merchant" m on m.id = s.merchant_id
 	left join "ServiceCategory" sc on s.category_id = sc.id
 	left join employee_ids ei on ei.service_id = s.id
 	where s.merchant_id = $1 and s.is_active = true
@@ -308,8 +309,8 @@ func (r *catalogRepository) GetServicesForCalendar(ctx context.Context, merchant
 
 func (r *catalogRepository) GetServiceWithPhases(ctx context.Context, serviceID int, merchantId uuid.UUID) (domain.Service, error) {
 	query := `
-	select s.id, s.merchant_id, s.category_id, s.booking_type, s.name, s.description, s.color, s.duration, s.price_per_person, s.price_type,
-		s.is_active, s.sequence, s.min_participants, s.max_participants, s.cancel_deadline, s.booking_window_min, s.booking_window_max,
+	select s.id, s.merchant_id, s.category_id, s.booking_type, s.name, s.description, s.color, s.duration,
+		case when s.price_per_person is not null then row(s.price_per_person, m.currency_code) end as price_per_person, s.price_type, s.is_active, s.sequence, s.min_participants, s.max_participants, s.cancel_deadline, s.booking_window_min, s.booking_window_max,
 		s.buffer_time, s.approval_policy,
 	coalesce (
 		jsonb_agg(
@@ -324,9 +325,10 @@ func (r *catalogRepository) GetServiceWithPhases(ctx context.Context, serviceID 
 		) filter (where sp.id is not null),
 	'[]'::jsonb) as phases
 	from "Service" s
+	join "Merchant" m on m.id = s.merchant_id
 	left join "ServicePhase" sp on s.id = sp.service_id
 	where s.id = $1 and s.merchant_id = $2
-	group by s.id
+	group by s.id, m.currency_code
 	`
 
 	var s domain.Service
@@ -362,7 +364,7 @@ func (r *catalogRepository) GetServicesForMerchantPage(ctx context.Context, merc
 			coalesce(
 				jsonb_agg(
 					jsonb_build_object(
-						'price_per_person', es.price_per_person,
+						'price_per_person', case when es.price_per_person is not null then jsonb_build_object('number', es.price_per_person, 'currency', m.currency_code) end,
 						'price_type', es.price_type
 					)
 				) filter (where es.employee_id is not null),
@@ -371,6 +373,7 @@ func (r *catalogRepository) GetServicesForMerchantPage(ctx context.Context, merc
 		from "EmployeeService" es
 		join "Employee" e on e.id = es.employee_id and e.merchant_id = $1 and e.is_active = true
 		join "Service" s on s.id = es.service_id
+		join "Merchant" m on m.id = es.merchant_id
 		where ($2::bigint is null or es.employee_id = $2)
 		group by es.service_id
 	)
@@ -385,7 +388,7 @@ func (r *catalogRepository) GetServicesForMerchantPage(ctx context.Context, merc
 				'duration', coalesce(eo.min_duration, s.duration),
 				'min_duration', coalesce(eo.min_duration, s.duration),
 				'max_duration', coalesce(eo.max_duration, s.duration),
-				'price', s.price_per_person,
+				'price', case when s.price_per_person is not null then jsonb_build_object('number', s.price_per_person, 'currency', m.currency_code) end,
 				'price_type', s.price_type,
 				'max_participants', coalesce(eo.max_participants, s.max_participants),
 				'booking_type', s.booking_type,
@@ -453,7 +456,7 @@ func (r *catalogRepository) GetServicesForMerchantPage(ctx context.Context, merc
 
 func (r *catalogRepository) GetServiceDetailsForMerchantPage(ctx context.Context, merchantId uuid.UUID, serviceId int, locationId int) (domain.PublicServiceDetails, error) {
 	query := `
-	select s.id, s.name, s.description, s.duration, s.price_per_person as price, s.price_type, l.formatted_location, l.geo_point,
+	select s.id, s.name, s.description, s.duration, case when s.price_per_person is not null then row(s.price_per_person, m.currency_code) end as price, s.price_type, l.formatted_location, l.geo_point,
 	coalesce(
 		jsonb_agg(
 			jsonb_build_object(
@@ -468,10 +471,11 @@ func (r *catalogRepository) GetServiceDetailsForMerchantPage(ctx context.Context
 		'[]'::jsonb
 	) as phases
 	from "Service" s
+	join "Merchant" m on m.id = s.merchant_id
 	left join "ServicePhase" sp on s.id = sp.service_id
 	left join "Location" l on l.merchant_id = $2 and l.id = $3
 	where s.id = $1 and s.merchant_id = $2
-	group by s.id, l.formatted_location, l.geo_point`
+	group by s.id, m.currency_code, l.formatted_location, l.geo_point`
 
 	var data domain.PublicServiceDetails
 	var phaseJson []byte
@@ -525,7 +529,8 @@ func (r *catalogRepository) GetAllServicePageData(ctx context.Context, serviceId
 		join "Product" p on sprod.product_id = p.id
 		group by sprod.service_id
 	)
-	select s.id, s.name, s.booking_type, s.category_id, s.description, s.color, s.duration, s.price_per_person, s.price_type, s.is_active, s.sequence,
+	select s.id, s.name, s.booking_type, s.category_id, s.description, s.color, s.duration, case when s.price_per_person is not null then row(s.price_per_person, m.currency_code) end as price_per_person,
+		s.price_type, s.is_active, s.sequence,
 		min_participants, max_participants,
 		jsonb_build_object(
 		 	'cancel_deadline', s.cancel_deadline,
@@ -543,6 +548,7 @@ func (r *catalogRepository) GetAllServicePageData(ctx context.Context, serviceId
 		), '{}'::bigint[]) as employee_ids,
 		coalesce(products.products, '[]'::jsonb) as products
 	from "Service" s
+	join "Merchant" m on m.id = s.merchant_id
 	left join phases on s.id = phases.service_id
 	left join products on s.id = products.service_id
 	where s.id = $1 and s.merchant_id = $2
@@ -639,7 +645,7 @@ func (r *catalogRepository) GetMinimalServiceInfo(ctx context.Context, merchantI
 			coalesce(
 				jsonb_agg(
 					jsonb_build_object(
-						'price_per_person', es.price_per_person,
+						'price_per_person', case when es.price_per_person is not null then jsonb_build_object('number', es.price_per_person, 'currency', m.currency_code) end,
 						'price_type', es.price_type
 					)
 				) filter (where es.employee_id is not null),
@@ -648,6 +654,7 @@ func (r *catalogRepository) GetMinimalServiceInfo(ctx context.Context, merchantI
 		from "EmployeeService" es
 		join "Employee" e on e.id = es.employee_id and e.merchant_id = $1 and e.is_active = true
 		join "Service" s on s.id = es.service_id
+		join "Merchant" m on m.id = es.merchant_id
 		where es.service_id = $2 and ($4::bigint is null or es.employee_id = $4)
 	)
 	select
@@ -655,11 +662,12 @@ func (r *catalogRepository) GetMinimalServiceInfo(ctx context.Context, merchantI
         case when $4::bigint is null then s.duration else eo.min_duration end as duration,
         coalesce(eo.min_duration, s.duration) as min_duration,
         coalesce(eo.max_duration, s.duration) as max_duration,
-        s.price_per_person,
+        case when s.price_per_person is not null then row(s.price_per_person, m.currency_code) end as price_per_person,
         s.price_type,
         l.formatted_location,
         coalesce(eo.price_overrides, '[]'::jsonb) as price_overrides
     from "Service" s
+    join "Merchant" m on m.id = s.merchant_id
     inner join "Location" l on l.merchant_id = $1 and l.id = $3
     left join emp_overrides eo on true
     where s.merchant_id = $1 and s.id = $2 and s.is_active = true and ($4::bigint is null or eo.min_duration is not null)
@@ -689,7 +697,7 @@ func (r *catalogRepository) GetServiceWithPhasesForEmployees(ctx context.Context
 	select es.employee_id,
 		s.id, s.merchant_id, s.category_id, s.booking_type, s.name, s.description, s.color,
 		coalesce(es.duration, s.duration) as duration,
-		coalesce(es.price_per_person, s.price_per_person) as price_per_person,
+		case when coalesce(es.price_per_person, s.price_per_person) is not null then row(coalesce(es.price_per_person, s.price_per_person), m.currency_code) end as price_per_person,
 		coalesce(es.price_type, s.price_type) as price_type,
 		s.is_active, s.sequence,
 		coalesce(es.min_participants, s.min_participants) as min_participants,
@@ -709,11 +717,12 @@ func (r *catalogRepository) GetServiceWithPhasesForEmployees(ctx context.Context
 			) filter (where sp.id is not null),
 		'[]'::jsonb) as phases
 	from "Service" s
+	join "Merchant" m on m.id = s.merchant_id
 	join "EmployeeService" es on es.service_id = s.id and es.employee_id = any($2::bigint[])
 	left join "ServicePhase" sp on s.id = sp.service_id
 	left join "EmployeeServicePhase" esp on esp.service_phase_id = sp.id and esp.employee_id = es.employee_id
 	where s.id = $1
-	group by s.id, es.employee_id, es.service_id`
+	group by s.id, m.currency_code, es.employee_id, es.service_id`
 
 	result := make(map[int]domain.Service, len(employeeIds))
 
@@ -779,12 +788,13 @@ func (r *catalogRepository) GetEmployeeServiceSettings(ctx context.Context, merc
 		coalesce(e.avatar_image_id, u.avatar_image_id) as avatar_image_id,
 		(es.employee_id is not null) as is_assigned,
 		es.duration,
-		es.price_per_person,
+		case when es.price_per_person is not null then row(es.price_per_person, m.currency_code) end as price_per_person,
 		es.price_type,
 		es.min_participants,
 		es.max_participants,
 		es.buffer_time
 	from "Employee" e
+	join "Merchant" m on m.id = e.merchant_id
 	left join "EmployeeService" es on es.employee_id = e.id and es.service_id = $1
 	left join "User" u on u.id = e.user_id
 	where e.merchant_id = $2 and e.is_active is true
@@ -1077,7 +1087,7 @@ func (r *catalogRepository) GetServiceProducts(ctx context.Context, serviceId in
 func (r *catalogRepository) BulkInsertEmployeeService(ctx context.Context, merchantId uuid.UUID, employeeServices []domain.EmployeeService) error {
 	query := `
 	insert into "EmployeeService" (merchant_id, employee_id, service_id, duration, price_per_person, price_type, min_participants, max_participants, buffer_time)
-	select $1, unnest($2::bigint[]), unnest($3::bigint[]), unnest($4::int[]), unnest($5::price[]), unnest($6::text[]), unnest($7::int[]), unnest($8::int[]), unnest($9::int[])
+	select $1, unnest($2::bigint[]), unnest($3::bigint[]), unnest($4::int[]), unnest($5::numeric[]), unnest($6::text[]), unnest($7::int[]), unnest($8::int[]), unnest($9::int[])
 	`
 
 	employeeServiceCount := len(employeeServices)
@@ -1147,7 +1157,7 @@ func (r *catalogRepository) BulkDeleteEmployeeService(ctx context.Context, servi
 func (r *catalogRepository) BulkUpsertEmployeeServiceSettings(ctx context.Context, merchantId uuid.UUID, employeeServices []domain.EmployeeService) error {
 	query := `
 	insert into "EmployeeService" (merchant_id, employee_id, service_id, duration, price_per_person, price_type, min_participants, max_participants, buffer_time)
-	select $1, unnest($2::bigint[]), unnest($3::bigint[]), unnest($4::int[]), unnest($5::price[]),
+	select $1, unnest($2::bigint[]), unnest($3::bigint[]), unnest($4::int[]), unnest($5::numeric[]),
 		unnest($6::text[]), unnest($7::int[]), unnest($8::int[]), unnest($9::int[])
 	on conflict (employee_id, service_id) do update
 	set duration = excluded.duration,

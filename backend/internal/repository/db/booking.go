@@ -30,9 +30,9 @@ func (r *bookingRepository) WithTx(tx db.DBTX) domain.BookingRepository {
 func (r *bookingRepository) NewBooking(ctx context.Context, booking domain.Booking) (int, error) {
 	query := `
 	insert into "Booking" (status, booking_type, is_recurring, merchant_id, employee_id, service_id, location_id, booking_series_id, series_original_date, from_date, to_date,
-		service_name, price_per_person, total_price, price_type, formatted_location, merchant_note, min_participants, max_participants, current_participants,
+		service_name, price_per_person, total_price, currency_code, price_type, formatted_location, merchant_note, min_participants, max_participants, current_participants,
 		occurrence_index, series_version)
-	values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)
+	values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)
 	returning id
 	`
 
@@ -40,7 +40,7 @@ func (r *bookingRepository) NewBooking(ctx context.Context, booking domain.Booki
 
 	err := r.db.QueryRow(ctx, query, booking.Status, booking.BookingType, booking.IsRecurring, booking.MerchantId, booking.EmployeeId, booking.ServiceId, booking.LocationId,
 		booking.BookingSeriesId, booking.SeriesOriginalDate, booking.FromDate, booking.ToDate, booking.ServiceName, booking.PricePerPerson, booking.TotalPrice,
-		booking.PriceType, booking.FormattedLocation, booking.MerchantNote, booking.MinParticipants, booking.MaxParticipants, booking.CurrentParticipants,
+		booking.PricePerPerson.CurrencyCode(), booking.PriceType, booking.FormattedLocation, booking.MerchantNote, booking.MinParticipants, booking.MaxParticipants, booking.CurrentParticipants,
 		booking.OccurrenceIndex, booking.SeriesVersion).Scan(&bookingId)
 	if err != nil {
 		return 0, fmt.Errorf("NewBooking: %w", err)
@@ -52,11 +52,12 @@ func (r *bookingRepository) NewBooking(ctx context.Context, booking domain.Booki
 func (r *bookingRepository) NewBookings(ctx context.Context, bookings []domain.Booking) ([]int, error) {
 	query := `
 	insert into "Booking" (status, booking_type, is_recurring, merchant_id, employee_id, service_id, location_id, booking_series_id, series_original_date, from_date, to_date,
-		service_name, price_per_person, total_price, price_type, formatted_location, merchant_note, min_participants, max_participants, current_participants, occurrence_index, series_version)
+		service_name, price_per_person, total_price, currency_code, price_type, formatted_location, merchant_note, min_participants, max_participants, current_participants,
+		occurrence_index, series_version)
 	select unnest($1::text[]), unnest($2::text[]), unnest($3::boolean[]), unnest($4::uuid[]), unnest($5::bigint[]), unnest($6::bigint[]), unnest($7::bigint[]),
-		unnest($8::bigint[]), unnest($9::timestamptz[]), unnest($10::timestamptz[]), unnest($11::timestamptz[]), unnest($12::text[]), unnest($13::price[]),
-		unnest($14::price[]), unnest($15::text[]), unnest($16::text[]), unnest($17::text[]), unnest($18::int[]), unnest($19::int[]), unnest($20::int[]),
-		unnest($21::int[]), unnest($22::int[])
+		unnest($8::bigint[]), unnest($9::timestamptz[]), unnest($10::timestamptz[]), unnest($11::timestamptz[]), unnest($12::text[]), unnest($13::numeric[]),
+		unnest($14::numeric[]), unnest($15::text[]), unnest($16::text[]), unnest($17::text[]), unnest($18::text[]), unnest($19::int[]), unnest($20::int[]),
+		unnest($21::int[]), unnest($22::int[]), unnest($23::int[])
 	returning id
 	`
 
@@ -78,6 +79,7 @@ func (r *bookingRepository) NewBookings(ctx context.Context, bookings []domain.B
 	serviceNames := make([]string, bookingsCount)
 	pricePerPersons := make([]currencyx.Price, bookingsCount)
 	totalPrices := make([]currencyx.Price, bookingsCount)
+	currencyCodes := make([]string, bookingsCount)
 	priceTypes := make([]string, bookingsCount)
 	formattedLocations := make([]string, bookingsCount)
 	merchantNotes := make([]pgtype.Text, bookingsCount)
@@ -118,6 +120,7 @@ func (r *bookingRepository) NewBookings(ctx context.Context, bookings []domain.B
 		serviceNames[i] = b.ServiceName
 		pricePerPersons[i] = b.PricePerPerson
 		totalPrices[i] = b.TotalPrice
+		currencyCodes[i] = b.PricePerPerson.CurrencyCode()
 		priceTypes[i] = b.PriceType.String()
 		formattedLocations[i] = b.FormattedLocation
 		if b.MerchantNote == nil {
@@ -141,7 +144,7 @@ func (r *bookingRepository) NewBookings(ctx context.Context, bookings []domain.B
 	}
 
 	rows, _ := r.db.Query(ctx, query, statuses, types, isRecurrings, merchantIds, employeeIds, serviceIds, locationIds, seriesIds, seriesOriginalDates,
-		fromDates, toDates, serviceNames, pricePerPersons, totalPrices, priceTypes, formattedLocations, merchantNotes, minParicipants, maxParicipants, currentParicipants,
+		fromDates, toDates, serviceNames, pricePerPersons, totalPrices, currencyCodes, priceTypes, formattedLocations, merchantNotes, minParicipants, maxParicipants, currentParicipants,
 		occurrenceIndexes, seriesVersions)
 	bookingIds, err := pgx.CollectRows(rows, pgx.RowTo[int])
 	if err != nil {
@@ -313,7 +316,7 @@ func (r *bookingRepository) UpdateBookingTotalPriceBatch(ctx context.Context, bo
 	update "Booking" b
 	set total_price = u.total_price
 	from (
-		select unnest($1::bigint[]) as id, unnest($2::price[]) as total_price
+		select unnest($1::bigint[]) as id, unnest($2::numeric[]) as total_price
 		) as u
 	where b.id = u.id and b.status not in ('cancelled', 'completed', 'no-show')
 	`
@@ -332,7 +335,7 @@ func (r *bookingRepository) UpdateBookingDetailsBatch(ctx context.Context, merch
 	set price_per_person = u.price_per_person, total_price = u.total_price, min_participants = u.min_participants,
 		max_participants = u.max_participants, current_participants = u.current_participants
 	from (
-		select unnest($2::bigint[]) as id, unnest($3::price[]) as price_per_person, unnest($4::price[]) as total_price,
+		select unnest($2::bigint[]) as id, unnest($3::numeric[]) as price_per_person, unnest($4::numeric[]) as total_price,
 			unnest($5::int[]) as min_participants, unnest($6::int[]) as max_participants, unnest($7::int[]) as current_participants
 		) as u
 	where b.id = u.id and b.merchant_id = $1 and b.status not in ('cancelled', 'completed', 'no-show')
@@ -622,7 +625,11 @@ func (r *bookingRepository) DeleteParticipantByCustomer(ctx context.Context, cus
 
 func (r *bookingRepository) GetBooking(ctx context.Context, bookingId int) (domain.Booking, error) {
 	query := `
-	select * from "Booking"
+	select id, status, booking_type, is_recurring, merchant_id, employee_id, service_id, location_id, booking_series_id, series_original_date, from_date, to_date,
+		service_name, row(price_per_person, currency_code) as price_per_person, row(total_price, currency_code) as total_price, price_type,
+		formatted_location, merchant_note, min_participants, max_participants, current_participants, cancelled_by_merchant_at, cancellation_reason,
+		occurrence_index, series_version
+	from "Booking"
 	where id = $1
 	`
 
@@ -657,7 +664,7 @@ func (r *bookingRepository) GetUpcomingBookings(ctx context.Context, merchantId 
 func (r *bookingRepository) getDashboardBookings(ctx context.Context, merchantId uuid.UUID, employeeId *int, afterDate time.Time, rowLimit int, orderBy string) ([]domain.PublicBookingDetails, error) {
 	query := fmt.Sprintf(`
 	select b.id, b.booking_type, b.status as booking_status, b.is_recurring, b.from_date, b.to_date, b.merchant_note,
-		b.price_per_person, b.price_type, b.service_name, s.color as service_color, b.current_participants, b.max_participants,
+		row(b.price_per_person, b.currency_code) as price_per_person, b.price_type, b.service_name, s.color as service_color, b.current_participants, b.max_participants,
 		coalesce(p.participants, '[]'::jsonb) as participants, coalesce(p.has_customer_note, false) as has_customer_note,
 		b.employee_id, coalesce(e.first_name, eu.first_name) as employee_first_name, coalesce(e.last_name, eu.last_name) as employee_last_name,
 		coalesce(e.avatar_image_id, eu.avatar_image_id) as employee_avatar_image_id
@@ -697,7 +704,7 @@ func (r *bookingRepository) getDashboardBookings(ctx context.Context, merchantId
 func (r *bookingRepository) GetBookingsForCalendar(ctx context.Context, merchantId uuid.UUID, employeeId *int, startTime, endTime time.Time) ([]domain.BookingForCalendar, error) {
 	query := `
 	select b.id, b.booking_type, b.status as booking_status, b.is_recurring, b.from_date, b.to_date, b.merchant_note,
-		b.price_per_person, b.price_type, b.employee_id, coalesce(not e.is_active, true) as is_unassigned,
+		row(b.price_per_person, b.currency_code) as price_per_person, b.price_type, b.employee_id, coalesce(not e.is_active, true) as is_unassigned,
 		b.service_id, b.service_name, s.color as service_color, b.max_participants,
 		coalesce(p.participants, '[]'::jsonb) as participants,
 		coalesce(ph.phases, '[]'::jsonb) as phases
@@ -749,7 +756,7 @@ func (r *bookingRepository) GetBookingsForCalendar(ctx context.Context, merchant
 func (r *bookingRepository) GetBookingForCalendar(ctx context.Context, merchantId uuid.UUID, employeeId *int, bookingId int) (domain.BookingForCalendar, error) {
 	query := `
 	select b.id, b.booking_type, b.status as booking_status, b.is_recurring, b.from_date, b.to_date, b.merchant_note,
-		b.price_per_person, b.price_type, b.employee_id, coalesce(not e.is_active, true) as is_unassigned,
+		row(b.price_per_person, b.currency_code) as price_per_person, b.price_type, b.employee_id, coalesce(not e.is_active, true) as is_unassigned,
 		b.service_id, b.service_name, s.color as service_color, b.max_participants,
 		coalesce(p.participants, '[]'::jsonb) as participants,
 		coalesce(ph.phases, '[]'::jsonb) as phases
@@ -800,7 +807,7 @@ func (r *bookingRepository) GetBookingForCalendar(ctx context.Context, merchantI
 func (r *bookingRepository) GetBookingForExternalCalendar(ctx context.Context, bookingId int) (domain.BookingForExternalCalendar, error) {
 	query := `
 	select b.id, b.status, b.booking_type, b.employee_id, b.service_name, s.description as service_description, b.price_type,
-		b.formatted_location, b.from_date, b.to_date, b.total_price, b.merchant_note, b.current_participants
+		b.formatted_location, b.from_date, b.to_date, row(b.total_price, b.currency_code) as total_price, b.merchant_note, b.current_participants
 	from "Booking" b
 	join "Service" s on b.service_id = s.id
 	where b.id = $1
@@ -915,7 +922,7 @@ func (r *bookingRepository) GetParticipantCustomerIdsForBookings(ctx context.Con
 
 func (r *bookingRepository) GetUpcomingBookingsForUser(ctx context.Context, userId uuid.UUID, limit int, cursorStart time.Time, cursorId int) ([]domain.BookingForUser, error) {
 	query := `
-	select b.id, b.status, b.booking_type, b.is_recurring, b.from_date, b.to_date, b.price_per_person, m.name as merchant_name,
+	select b.id, b.status, b.booking_type, b.is_recurring, b.from_date, b.to_date, row(b.price_per_person, b.currency_code) as price_per_person, m.name as merchant_name,
 		m.url_name as merchant_url, m.logo_image_id as merchant_logo_image_id, b.formatted_location, b.service_name, b.employee_id,
 		coalesce(e.first_name, eu.first_name) as employee_first_name, coalesce(e.last_name, eu.last_name) as employee_last_name,
 		coalesce(e.avatar_image_id, eu.avatar_image_id) as employee_avatar_image_id
@@ -943,7 +950,7 @@ func (r *bookingRepository) GetUpcomingBookingsForUser(ctx context.Context, user
 
 func (r *bookingRepository) GetCompletedBookingsForUser(ctx context.Context, userId uuid.UUID, limit int, cursorStart time.Time, cursorId int) ([]domain.BookingForUser, error) {
 	query := `
-	select b.id, b.status, b.booking_type, b.is_recurring, b.from_date, b.to_date, b.price_per_person, m.name as merchant_name,
+	select b.id, b.status, b.booking_type, b.is_recurring, b.from_date, b.to_date, row(b.price_per_person, b.currency_code) as price_per_person, m.name as merchant_name,
 		m.url_name as merchant_url, m.logo_image_id as merchant_logo_image_id, b.formatted_location, b.service_name, b.employee_id,
 		coalesce(e.first_name, eu.first_name) as employee_first_name, coalesce(e.last_name, eu.last_name) as employee_last_name,
 		coalesce(e.avatar_image_id, eu.avatar_image_id) as employee_avatar_image_id
@@ -972,7 +979,7 @@ func (r *bookingRepository) GetCompletedBookingsForUser(ctx context.Context, use
 // TODO: order by updated_at desc
 func (r *bookingRepository) GetCancelledBookingsForUser(ctx context.Context, userId uuid.UUID, limit int, cursorStart time.Time, cursorId int) ([]domain.BookingForUser, error) {
 	query := `
-	select b.id, b.status, b.booking_type, b.is_recurring, b.from_date, b.to_date, b.price_per_person, m.name as merchant_name,
+	select b.id, b.status, b.booking_type, b.is_recurring, b.from_date, b.to_date, row(b.price_per_person, b.currency_code) as price_per_person, m.name as merchant_name,
 		m.url_name as merchant_url, m.logo_image_id as merchant_logo_image_id, b.formatted_location, b.service_name, b.employee_id,
 		coalesce(e.first_name, eu.first_name) as employee_first_name, coalesce(e.last_name, eu.last_name) as employee_last_name,
 		coalesce(e.avatar_image_id, eu.avatar_image_id) as employee_avatar_image_id
@@ -999,7 +1006,7 @@ func (r *bookingRepository) GetCancelledBookingsForUser(ctx context.Context, use
 
 func (r *bookingRepository) GetBookingDetailsForUser(ctx context.Context, bookingId int, userId uuid.UUID) (domain.BookingDetailsForUser, error) {
 	query := `
-	select b.id, b.status, bp.status as participant_status, b.booking_type, b.is_recurring, b.from_date, b.to_date, b.price_per_person, b.price_type,
+	select b.id, b.status, bp.status as participant_status, b.booking_type, b.is_recurring, b.from_date, b.to_date, row(b.price_per_person, b.currency_code) as price_per_person, b.price_type,
 		b.service_name, b.merchant_id, m.name as merchant_name, m.url_name as merchant_url,
 		coalesce(s.cancel_deadline, m.cancel_deadline) as cancel_deadline,
 		b.location_id, coalesce(l.formatted_location, b.formatted_location) as formatted_location,
@@ -1098,7 +1105,7 @@ func (r *bookingRepository) GetBookingCancelDeadline(ctx context.Context, bookin
 func (r *bookingRepository) GetBookingsForCustomer(ctx context.Context, merchantId, customerId uuid.UUID, employeeId *int, statuses []types.BookingStatus, limit int, cursorStart time.Time, cursorId int) ([]domain.BookingListItem, error) {
 	query := `
 	select b.id, b.booking_type, b.is_recurring, b.from_date, b.to_date, b.service_name, s.color as service_color,
-		b.formatted_location, b.price_per_person as price, b.price_type,
+		b.formatted_location, row(b.price_per_person, b.currency_code) as price, b.price_type,
 		b.status as booking_status, bp.status as participant_status, b.employee_id,
 		coalesce(e.first_name, eu.first_name) as employee_first_name, coalesce(e.last_name, eu.last_name) as employee_last_name,
 		coalesce(e.avatar_image_id, eu.avatar_image_id) as employee_avatar_image_id
@@ -1135,7 +1142,7 @@ func (r *bookingRepository) GetBookingsForCustomer(ctx context.Context, merchant
 func (r *bookingRepository) GetBookingsForEmployee(ctx context.Context, merchantId uuid.UUID, employeeId int, statuses []types.BookingStatus, limit int, cursorStart time.Time, cursorId int) ([]domain.BookingListItem, error) {
 	query := `
 	select b.id, b.booking_type, b.is_recurring, b.from_date, b.to_date, b.service_name, s.color as service_color,
-		b.formatted_location, b.price_per_person as price, b.price_type,
+		b.formatted_location, row(b.price_per_person, b.currency_code) as price, b.price_type,
 		b.status as booking_status, null::text as participant_status, b.employee_id,
 		coalesce(e.first_name, eu.first_name) as employee_first_name, coalesce(e.last_name, eu.last_name) as employee_last_name,
 		coalesce(e.avatar_image_id, eu.avatar_image_id) as employee_avatar_image_id
@@ -1198,7 +1205,7 @@ func (r *bookingRepository) GetReservedTimesByEmployees(ctx context.Context, mer
 
 func (r *bookingRepository) GetAvailableGroupBookings(ctx context.Context, merchantId uuid.UUID, serviceId int, locationId int, employeeIds []int, startDate time.Time, endDate time.Time) ([]domain.AvailableGroupBooking, error) {
 	query := `
-	select b.id, b.from_date, b.to_date, b.price_per_person as price, b.price_type,
+	select b.id, b.from_date, b.to_date, row(b.price_per_person, b.currency_code) as price, b.price_type,
 		b.employee_id, coalesce(e.first_name, eu.first_name) as employee_first_name, coalesce(e.last_name, eu.last_name) as employee_last_name,
 		coalesce(e.avatar_image_id, eu.avatar_image_id) as employee_avatar_image_id,
 		b.current_participants, b.max_participants
@@ -1225,7 +1232,10 @@ func (r *bookingRepository) GetAvailableGroupBookings(ctx context.Context, merch
 
 func (r *bookingRepository) GetClosestAvailableGroupBooking(ctx context.Context, merchantId uuid.UUID, serviceId, locationId int, searchStart, searchEnd time.Time) (domain.Booking, error) {
 	query := `
-	select *
+	select id, status, booking_type, is_recurring, merchant_id, employee_id, service_id, location_id, booking_series_id, series_original_date, from_date, to_date,
+		service_name, row(price_per_person, currency_code) as price_per_person, row(total_price, currency_code) as total_price, price_type,
+		formatted_location, merchant_note, min_participants, max_participants, current_participants, cancelled_by_merchant_at, cancellation_reason,
+		occurrence_index, series_version
 	from "Booking"
 	where merchant_id = $1 and service_id = $2 and location_id = $3 and from_date >= $4 and to_date <= $5 and current_participants < max_participants and status not in ('cancelled', 'completed', 'no-show')
 	order by from_date asc
@@ -1243,13 +1253,15 @@ func (r *bookingRepository) GetClosestAvailableGroupBooking(ctx context.Context,
 func (r *bookingRepository) NewBookingSeries(ctx context.Context, bs domain.BookingSeries) (domain.BookingSeries, error) {
 	query := `
 	insert into "BookingSeries" (booking_type, merchant_id, employee_id, service_id, location_id, rrule, dstart, timezone, is_active, generated_until,
-		service_name, price_per_person, total_price, price_type, formatted_location, min_participants, max_participants, current_participants)
-	values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
-	returning *
+		service_name, price_per_person, total_price, currency_code, price_type, formatted_location, min_participants, max_participants, current_participants)
+	values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19)
+	returning id, booking_type, merchant_id, employee_id, service_id, location_id, rrule, dstart, timezone, is_active, generated_until, service_name,
+		row(price_per_person, currency_code) as price_per_person, row(total_price, currency_code) as total_price, price_type, formatted_location,
+		min_participants, max_participants, current_participants, version
 	`
 
 	rows, _ := r.db.Query(ctx, query, bs.BookingType, bs.MerchantId, bs.EmployeeId, bs.ServiceId, bs.LocationId, bs.Rrule, bs.Dstart, bs.Timezone, true, bs.GeneratedUntil,
-		bs.ServiceName, bs.PricePerPerson, bs.TotalPrice, bs.PriceType, bs.FormattedLocation, bs.MinParticipants, bs.MaxParticipants, bs.CurrentParticipants)
+		bs.ServiceName, bs.PricePerPerson, bs.TotalPrice, bs.PricePerPerson.CurrencyCode(), bs.PriceType, bs.FormattedLocation, bs.MinParticipants, bs.MaxParticipants, bs.CurrentParticipants)
 	bookingSeries, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[domain.BookingSeries])
 	if err != nil {
 		return domain.BookingSeries{}, fmt.Errorf("NewBookingSeries: %w", err)
@@ -1417,7 +1429,11 @@ func (r *bookingRepository) DeleteBookingSeriesParticipants(ctx context.Context,
 
 func (r *bookingRepository) GetFutureSeriesBookingsWithLock(ctx context.Context, seriesId, fromOccurrenceIndex, limit int) ([]domain.Booking, error) {
 	query := `
-	select * from "Booking"
+	select id, status, booking_type, is_recurring, merchant_id, employee_id, service_id, location_id, booking_series_id, series_original_date, from_date, to_date,
+		service_name, row(price_per_person, currency_code) as price_per_person, row(total_price, currency_code) as total_price, price_type,
+		formatted_location, merchant_note, min_participants, max_participants, current_participants, cancelled_by_merchant_at, cancellation_reason,
+		occurrence_index, series_version
+	from "Booking"
 	where booking_series_id = $1 and occurrence_index > $2
 	order by occurrence_index asc
 	limit $3
@@ -1435,7 +1451,9 @@ func (r *bookingRepository) GetFutureSeriesBookingsWithLock(ctx context.Context,
 
 func (r *bookingRepository) GetBookingSeries(ctx context.Context, seriesId int) (domain.BookingSeries, error) {
 	query := `
-	select *
+	select id, booking_type, merchant_id, employee_id, service_id, location_id, rrule, dstart, timezone, is_active, generated_until, service_name,
+		row(price_per_person, currency_code) as price_per_person, row(total_price, currency_code) as total_price, price_type, formatted_location,
+		min_participants, max_participants, current_participants, version
 	from "BookingSeries"
 	where id = $1
 	`

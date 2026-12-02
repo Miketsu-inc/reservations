@@ -335,8 +335,8 @@ func (r *merchantRepository) GetDashboardStats(ctx context.Context, merchantId u
 	base AS (
 		SELECT
 			to_date,
-			(total_price).number as price,
-			(total_price).currency as currency,
+			total_price as price,
+			currency_code as currency,
 			EXTRACT(EPOCH FROM (to_date - from_date)) / 60 AS duration,
 			COALESCE(bp.cancelled_by_user, FALSE) as cancelled_by_user,
 			(b.status in ('cancelled')) as cancelled
@@ -457,17 +457,14 @@ func (r *merchantRepository) GetRevenueStats(ctx context.Context, merchantId uui
 	query := `
 	SELECT
 		DATE(b.from_date AT TIME ZONE $4::text) AS day,
-		ROW(
-			SUM((b.total_price).number),
-			(b.total_price).currency
-		)::price AS value
+		ROW(SUM(b.total_price), b.currency_code) AS value
 	FROM "Booking" b
 	WHERE b.merchant_id = $1
 		AND b.from_date >= $2
 		AND b.from_date < $3
 		AND b.status NOT IN ('cancelled')
 		AND ($5::bigint IS NULL OR b.employee_id = $5)
-	GROUP BY DATE(b.from_date AT TIME ZONE $4::text), (b.total_price).currency
+	GROUP BY DATE(b.from_date AT TIME ZONE $4::text), b.currency_code
 	ORDER BY day
 	`
 

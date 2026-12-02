@@ -2,11 +2,6 @@
 
 create extension if not exists postgis;
 
-create type price as (
-    number                   numeric,
-    currency                 char(3)
-);
-
 create table if not exists "User" (
     id                       uuid            primary key,
     first_name               varchar(30)     not null,
@@ -140,7 +135,7 @@ create table if not exists "Service" (
     description              varchar(200),
     color                    char(7)         not null check (color ~ '^#[0-9a-fA-F]{6}$'),
     duration                 integer         not null check (duration > 0),
-    price_per_person         price,
+    price_per_person         numeric         check (price_per_person >= 0),
     price_type               text            default 'fixed' check (price_type in ('fixed', 'free', 'from')) not null,
     is_active                boolean         not null default true,
     sequence                 integer         not null default 0,
@@ -162,7 +157,7 @@ create table if not exists "EmployeeService" (
     employee_id              bigint          not null,
     service_id               bigint          not null,
     duration                 integer         check (duration > 0),
-    price_per_person         price,
+    price_per_person         numeric         check (price_per_person >= 0),
     price_type               text            check (price_type in ('fixed', 'free', 'from')),
     min_participants         integer         check (min_participants >= 0),
     max_participants         integer         check (max_participants >= 1),
@@ -229,8 +224,9 @@ create table if not exists "BookingSeries" (
     is_active                boolean         not null default true,
     generated_until          timestamptz,
     service_name             text            not null,
-    price_per_person         price           not null,
-    total_price              price           not null,
+    price_per_person         numeric         not null check (price_per_person >= 0),
+    total_price              numeric         not null check (total_price >= 0),
+    currency_code            char(3)         not null check (currency_code ~ '^[A-Z]{3}$'),
     price_type               text            default 'fixed' check (price_type in ('fixed', 'free', 'from')) not null,
     formatted_location       text            not null,
     min_participants         integer         not null,
@@ -288,8 +284,9 @@ create table if not exists "Booking" (
     from_date                timestamptz     not null,
     to_date                  timestamptz     not null,
     service_name             text            not null,
-    price_per_person         price           not null,
-    total_price              price           not null,
+    price_per_person         numeric         not null check (price_per_person >= 0),
+    total_price              numeric         not null check (total_price >= 0),
+    currency_code            char(3)         not null check (currency_code ~ '^[A-Z]{3}$'),
     price_type               text            default 'fixed' check (price_type in ('fixed', 'free', 'from')) not null,
     formatted_location       text            not null,
     merchant_note            text,
@@ -356,7 +353,7 @@ create table if not exists "Product" (
     merchant_id              uuid            references "Merchant" (id) on delete cascade not null,
     name                     varchar(50)     not null,
     description              text            not null default '',
-    price                    price,
+    price                    numeric         check (price >= 0),
     unit                     varchar(10)     check (unit in ('ml', 'g', 'pcs')) not null,
     max_amount               bigint          not null check (max_amount >= 0),
     current_amount           bigint          not null check (current_amount >= 0),
