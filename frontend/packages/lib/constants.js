@@ -18,7 +18,7 @@ export const CANCEL_DEADLINE_OPTIONS = [
   { value: 720, label: "12 hours" },
   { value: 1440, label: "1 day" },
   { value: 2880, label: "2 days" },
-  { value: 5760, label: "3 days" },
+  { value: 4320, label: "3 days" },
 ];
 
 export const BOOKING_WINDOW_MIN_OPTIONS = [
