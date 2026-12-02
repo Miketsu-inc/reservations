@@ -50,7 +50,7 @@ func (h *Handler) Routes() *httputil.Router {
 type newReq struct {
 	FirstName   *string    `json:"first_name" validate:"required"`
 	LastName    *string    `json:"last_name" validate:"required"`
-	Email       *string    `json:"email" validate:"omitzero,email,max=320"`
+	Email       *string    `json:"email" validate:"omitempty,email,max=320"`
 	PhoneNumber *string    `json:"phone_number"`
 	Birthday    *time.Time `json:"birthday"`
 	Note        *string    `json:"note"`
@@ -77,7 +77,7 @@ type updateReq struct {
 	Id          uuid.UUID  `json:"id" validate:"required"`
 	FirstName   *string    `json:"first_name"`
 	LastName    *string    `json:"last_name"`
-	Email       *string    `json:"email" validate:"omitzero,email,max=320"`
+	Email       *string    `json:"email" validate:"omitempty,email,max=320"`
 	PhoneNumber *string    `json:"phone_number"`
 	Birthday    *time.Time `json:"birthday"`
 	Note        *string    `json:"note"`

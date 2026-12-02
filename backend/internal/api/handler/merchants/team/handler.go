@@ -62,7 +62,7 @@ type newMemberReq struct {
 	Role        types.EmployeeRole `json:"role" validate:"required"`
 	FirstName   string             `json:"first_name" validate:"required"`
 	LastName    string             `json:"last_name" validate:"required"`
-	Email       *string            `json:"email" validate:"omitzero,email,max=320"`
+	Email       *string            `json:"email" validate:"omitempty,email,max=320"`
 	PhoneNumber *string            `json:"phone_number"`
 	IsActive    bool               `json:"is_active"`
 }
@@ -88,7 +88,7 @@ type updateMemberReq struct {
 	Role        types.EmployeeRole `json:"role" validate:"required"`
 	FirstName   *string            `json:"first_name"`
 	LastName    *string            `json:"last_name"`
-	Email       *string            `json:"email" validate:"omitzero,email,max=320"`
+	Email       *string            `json:"email" validate:"omitempty,email,max=320"`
 	PhoneNumber *string            `json:"phone_number"`
 	IsActive    bool               `json:"is_active"`
 }

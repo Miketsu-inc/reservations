@@ -102,7 +102,7 @@ type customerReq struct {
 	CustomerId  *uuid.UUID `json:"id"`
 	FirstName   *string    `json:"first_name"`
 	LastName    *string    `json:"last_name"`
-	Email       *string    `json:"email" validate:"omitzero,email,max=320"`
+	Email       *string    `json:"email" validate:"omitempty,email,max=320"`
 	PhoneNumber *string    `json:"phone_number"`
 }
 
