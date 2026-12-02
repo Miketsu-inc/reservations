@@ -128,9 +128,9 @@ func (r *catalogRepository) ReorderServices(ctx context.Context, merchantId uuid
 	query := `
 	update "Service" s
 	set sequence = x.seq
-	from unnest($1::int[]) with ordinality as x(id, seq)
+	from unnest($1::bigint[]) with ordinality as x(id, seq)
 	where s.id = x.id and s.merchant_id = $2 and (
-		($3::int is null and s.category_id is null) or s.category_id = $3
+		($3::bigint is null and s.category_id is null) or s.category_id = $3
 	)
 	`
 
@@ -147,7 +147,7 @@ func (r *catalogRepository) ReorderServicesAfterUpdate(ctx context.Context, cate
 	with reordered as (
 		select id, row_number() over (order by sequence) as new_sequence
 		from "Service"
-		where category_id is not distinct from $1 and merchant_id = $2 and ($3::int is null or id != $3)
+		where category_id is not distinct from $1 and merchant_id = $2 and ($3::bigint is null or id != $3)
 	)
 	update "Service" s
 	set sequence = r.new_sequence
@@ -183,7 +183,7 @@ func (r *catalogRepository) GetServicesGroupedByCategory(ctx context.Context, me
 				'booking_type', s.booking_type,
 				'is_active', s.is_active,
 				'sequence', s.sequence,
-				'employee_ids', coalesce(ei.ids, '{}'::int[])
+				'employee_ids', coalesce(ei.ids, '{}'::bigint[])
 			) order by s.sequence
 		) as services
 		from "Service" s
@@ -256,14 +256,14 @@ func (r *catalogRepository) GetServicesForCalendar(ctx context.Context, merchant
 			'color', s.color,
 			'booking_type', s.booking_type,
 			'max_participants', s.max_participants,
-			'employee_ids', coalesce(ei.ids, '{}'::int[])
+			'employee_ids', coalesce(ei.ids, '{}'::bigint[])
 		) order by s.sequence
 	) as services
 	from "Service" s
 	left join "ServiceCategory" sc on s.category_id = sc.id
 	left join employee_ids ei on ei.service_id = s.id
 	where s.merchant_id = $1 and s.is_active = true
-		and ($2::int is null or exists (
+		and ($2::bigint is null or exists (
 			select 1
 			from "EmployeeService" es
 			where es.service_id = s.id and es.employee_id = $2
@@ -371,7 +371,7 @@ func (r *catalogRepository) GetServicesForMerchantPage(ctx context.Context, merc
 		from "EmployeeService" es
 		join "Employee" e on e.id = es.employee_id and e.merchant_id = $1 and e.is_active = true
 		join "Service" s on s.id = es.service_id
-		where ($2::int is null or es.employee_id = $2)
+		where ($2::bigint is null or es.employee_id = $2)
 		group by es.service_id
 	)
 	select sc.id, sc.name, sc.sequence,
@@ -399,7 +399,7 @@ func (r *catalogRepository) GetServicesForMerchantPage(ctx context.Context, merc
 	left join "ServiceCategory" sc on s.category_id = sc.id
 	left join emp_overrides eo on eo.service_id = s.id
 	where s.merchant_id = $1 and s.is_active = true
-		and ($2::int is null or eo.service_id is not null)
+		and ($2::bigint is null or eo.service_id is not null)
 		and (
 			s.booking_type = 'appointment'
 			or exists (
@@ -407,7 +407,7 @@ func (r *catalogRepository) GetServicesForMerchantPage(ctx context.Context, merc
 				from "Booking" b
 				where b.service_id = s.id
 					and b.status in ('booked', 'confirmed')
-					and ($2::int is null or b.employee_id = $2)
+					and ($2::bigint is null or b.employee_id = $2)
 					and b.current_participants < b.max_participants
 					and b.from_date >= now() + make_interval(mins => coalesce(s.booking_window_min, m.booking_window_min))
 					and b.from_date <= now() + make_interval(months => coalesce(s.booking_window_max, m.booking_window_max))
@@ -540,7 +540,7 @@ func (r *catalogRepository) GetAllServicePageData(ctx context.Context, serviceId
 			from "EmployeeService" es
 			join "Employee" e on e.id = es.employee_id and e.is_active
 			where es.service_id = s.id
-		), '{}'::int[]) as employee_ids,
+		), '{}'::bigint[]) as employee_ids,
 		coalesce(products.products, '[]'::jsonb) as products
 	from "Service" s
 	left join phases on s.id = phases.service_id
@@ -648,11 +648,11 @@ func (r *catalogRepository) GetMinimalServiceInfo(ctx context.Context, merchantI
 		from "EmployeeService" es
 		join "Employee" e on e.id = es.employee_id and e.merchant_id = $1 and e.is_active = true
 		join "Service" s on s.id = es.service_id
-		where es.service_id = $2 and ($4::int is null or es.employee_id = $4)
+		where es.service_id = $2 and ($4::bigint is null or es.employee_id = $4)
 	)
 	select
         s.name,
-        case when $4::int is null then s.duration else eo.min_duration end as duration,
+        case when $4::bigint is null then s.duration else eo.min_duration end as duration,
         coalesce(eo.min_duration, s.duration) as min_duration,
         coalesce(eo.max_duration, s.duration) as max_duration,
         s.price_per_person,
@@ -662,7 +662,7 @@ func (r *catalogRepository) GetMinimalServiceInfo(ctx context.Context, merchantI
     from "Service" s
     inner join "Location" l on l.merchant_id = $1 and l.id = $3
     left join emp_overrides eo on true
-    where s.merchant_id = $1 and s.id = $2 and s.is_active = true and ($4::int is null or eo.min_duration is not null)
+    where s.merchant_id = $1 and s.id = $2 and s.is_active = true and ($4::bigint is null or eo.min_duration is not null)
 	`
 
 	var msi domain.MinimalServiceInfo
@@ -709,7 +709,7 @@ func (r *catalogRepository) GetServiceWithPhasesForEmployees(ctx context.Context
 			) filter (where sp.id is not null),
 		'[]'::jsonb) as phases
 	from "Service" s
-	join "EmployeeService" es on es.service_id = s.id and es.employee_id = any($2::int[])
+	join "EmployeeService" es on es.service_id = s.id and es.employee_id = any($2::bigint[])
 	left join "ServicePhase" sp on s.id = sp.service_id
 	left join "EmployeeServicePhase" esp on esp.service_phase_id = sp.id and esp.employee_id = es.employee_id
 	where s.id = $1
@@ -752,7 +752,7 @@ func (r *catalogRepository) GetEmployeeIdsForService(ctx context.Context, mercha
 	query := `
 	select coalesce(
 		array_agg(e.id order by e.id) filter (where e.id is not null),
-		'{}'::int[]
+		'{}'::bigint[]
 		)
 	from "Service" s
 	left join "EmployeeService" es on es.service_id = s.id
@@ -848,7 +848,7 @@ func (r *catalogRepository) UpdateServicePhases(ctx context.Context, phases []do
 	query := `
 	update "ServicePhase" sp
 	set name = u.name, sequence = u.sequence, duration = u.duration, phase_type = u.phase_type
-	from unnest($1::int[], $2::text[], $3::int[], $4::int[], $5::text[]) as u(id, name, sequence, duration, phase_type)
+	from unnest($1::bigint[], $2::text[], $3::int[], $4::int[], $5::text[]) as u(id, name, sequence, duration, phase_type)
 	where sp.id = u.id
 	`
 
@@ -892,7 +892,7 @@ func (r *catalogRepository) UpdateServicePhaseDuration(ctx context.Context, serv
 func (r *catalogRepository) DeleteServicePhases(ctx context.Context, phaseIds []int) error {
 	query := `
 	delete from "ServicePhase"
-	where id = any($1::int[])
+	where id = any($1::bigint[])
 	`
 
 	_, err := r.db.Exec(ctx, query, phaseIds)
@@ -983,7 +983,7 @@ func (r *catalogRepository) ReorderServiceCategories(ctx context.Context, mercha
 	query := `
 	update "ServiceCategory" sc
 	set sequence = x.seq
-	from unnest($1::int[]) with ordinality as x(id, seq)
+	from unnest($1::bigint[]) with ordinality as x(id, seq)
 	where sc.id = x.id and sc.merchant_id = $2
 	`
 
@@ -999,7 +999,7 @@ func (r *catalogRepository) NewServiceProduct(ctx context.Context, merchantId uu
 	query := `
 	insert into "ServiceProduct" (merchant_id, service_id, product_id, amount_used)
 	select $1, $2, p.id, u.amount_used
-	from unnest($3::int[], $4::int[]) as u(product_id, amount_used)
+	from unnest($3::bigint[], $4::int[]) as u(product_id, amount_used)
 	join "Product" p on p.id = u.product_id
 	where p.merchant_id = $1
 	`
@@ -1024,7 +1024,7 @@ func (r *catalogRepository) UpdateServiceProducts(ctx context.Context, merchantI
 	query := `
 	insert into "ServiceProduct" (merchant_id, service_id, product_id, amount_used)
 	select $1, $2, u.product_id, u.amount_used
-	from unnest($3::int[], $4::int[]) as u(product_id, amount_used)
+	from unnest($3::bigint[], $4::int[]) as u(product_id, amount_used)
 	on conflict (service_id, product_id) do update
 	set amount_used = excluded.amount_used
 	`
@@ -1048,7 +1048,7 @@ func (r *catalogRepository) UpdateServiceProducts(ctx context.Context, merchantI
 func (r *catalogRepository) DeleteServiceProducts(ctx context.Context, serviceId int, productIds []int) error {
 	query := `
 	delete from "ServiceProduct"
-	where service_id = $1 and product_id = any($2::int[])
+	where service_id = $1 and product_id = any($2::bigint[])
 	`
 
 	_, err := r.db.Exec(ctx, query, serviceId, productIds)
@@ -1077,7 +1077,7 @@ func (r *catalogRepository) GetServiceProducts(ctx context.Context, serviceId in
 func (r *catalogRepository) BulkInsertEmployeeService(ctx context.Context, merchantId uuid.UUID, employeeServices []domain.EmployeeService) error {
 	query := `
 	insert into "EmployeeService" (merchant_id, employee_id, service_id, duration, price_per_person, price_type, min_participants, max_participants, buffer_time)
-	select $1, unnest($2::int[]), unnest($3::int[]), unnest($4::int[]), unnest($5::price[]), unnest($6::text[]), unnest($7::int[]), unnest($8::int[]), unnest($9::int[])
+	select $1, unnest($2::bigint[]), unnest($3::bigint[]), unnest($4::int[]), unnest($5::price[]), unnest($6::text[]), unnest($7::int[]), unnest($8::int[]), unnest($9::int[])
 	`
 
 	employeeServiceCount := len(employeeServices)
@@ -1133,7 +1133,7 @@ func (r *catalogRepository) BulkInsertEmployeeService(ctx context.Context, merch
 func (r *catalogRepository) BulkDeleteEmployeeService(ctx context.Context, serviceId int, employeeIds []int) error {
 	query := `
 	delete from "EmployeeService"
-	where service_id = $1 and employee_id = any($2::int[])
+	where service_id = $1 and employee_id = any($2::bigint[])
 	`
 
 	_, err := r.db.Exec(ctx, query, serviceId, employeeIds)
@@ -1147,7 +1147,7 @@ func (r *catalogRepository) BulkDeleteEmployeeService(ctx context.Context, servi
 func (r *catalogRepository) BulkUpsertEmployeeServiceSettings(ctx context.Context, merchantId uuid.UUID, employeeServices []domain.EmployeeService) error {
 	query := `
 	insert into "EmployeeService" (merchant_id, employee_id, service_id, duration, price_per_person, price_type, min_participants, max_participants, buffer_time)
-	select $1, unnest($2::int[]), unnest($3::int[]), unnest($4::int[]), unnest($5::price[]),
+	select $1, unnest($2::bigint[]), unnest($3::bigint[]), unnest($4::int[]), unnest($5::price[]),
 		unnest($6::text[]), unnest($7::int[]), unnest($8::int[]), unnest($9::int[])
 	on conflict (employee_id, service_id) do update
 	set duration = excluded.duration,
@@ -1200,7 +1200,7 @@ func (r *catalogRepository) BulkUpdateEmployeeServiceDurations(ctx context.Conte
 	query := `
 	update "EmployeeService" es
 	set duration = updates.duration
-	from unnest($1::int[], $2::int[], $3::int[])
+	from unnest($1::bigint[], $2::bigint[], $3::int[])
 		as updates(employee_id, service_id, duration)
 	where es.employee_id = updates.employee_id and es.service_id = updates.service_id
 	`
@@ -1227,7 +1227,7 @@ func (r *catalogRepository) BulkUpdateEmployeeServiceDurations(ctx context.Conte
 func (r *catalogRepository) BulkDeleteEmployeeServicePhases(ctx context.Context, serviceId int, employeeIds []int) error {
 	query := `
 	delete from "EmployeeServicePhase"
-	where service_id = $1 and employee_id = any($2::int[])
+	where service_id = $1 and employee_id = any($2::bigint[])
 	`
 
 	_, err := r.db.Exec(ctx, query, serviceId, employeeIds)
@@ -1241,7 +1241,7 @@ func (r *catalogRepository) BulkDeleteEmployeeServicePhases(ctx context.Context,
 func (r *catalogRepository) BulkInsertEmployeeServicePhases(ctx context.Context, phases []domain.EmployeeServicePhase) error {
 	query := `
 	insert into "EmployeeServicePhase" (employee_id, service_id, service_phase_id, duration)
-	select unnest($1::int[]), unnest($2::int[]), unnest($3::int[]), unnest($4::int[])
+	select unnest($1::bigint[]), unnest($2::bigint[]), unnest($3::bigint[]), unnest($4::int[])
 	`
 
 	employeeIds := make([]int, len(phases))

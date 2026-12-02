@@ -53,8 +53,8 @@ func (r *bookingRepository) NewBookings(ctx context.Context, bookings []domain.B
 	query := `
 	insert into "Booking" (status, booking_type, is_recurring, merchant_id, employee_id, service_id, location_id, booking_series_id, series_original_date, from_date, to_date,
 		service_name, price_per_person, total_price, price_type, formatted_location, merchant_note, min_participants, max_participants, current_participants, occurrence_index, series_version)
-	select unnest($1::text[]), unnest($2::text[]), unnest($3::boolean[]), unnest($4::uuid[]), unnest($5::int[]), unnest($6::int[]), unnest($7::int[]),
-		unnest($8::int[]), unnest($9::timestamptz[]), unnest($10::timestamptz[]), unnest($11::timestamptz[]), unnest($12::text[]), unnest($13::price[]),
+	select unnest($1::text[]), unnest($2::text[]), unnest($3::boolean[]), unnest($4::uuid[]), unnest($5::bigint[]), unnest($6::bigint[]), unnest($7::bigint[]),
+		unnest($8::bigint[]), unnest($9::timestamptz[]), unnest($10::timestamptz[]), unnest($11::timestamptz[]), unnest($12::text[]), unnest($13::price[]),
 		unnest($14::price[]), unnest($15::text[]), unnest($16::text[]), unnest($17::text[]), unnest($18::int[]), unnest($19::int[]), unnest($20::int[]),
 		unnest($21::int[]), unnest($22::int[])
 	returning id
@@ -68,10 +68,10 @@ func (r *bookingRepository) NewBookings(ctx context.Context, bookings []domain.B
 	types := make([]string, bookingsCount)
 	isRecurrings := make([]bool, bookingsCount)
 	merchantIds := make([]uuid.UUID, bookingsCount)
-	employeeIds := make([]pgtype.Int4, bookingsCount)
-	serviceIds := make([]pgtype.Int4, bookingsCount)
+	employeeIds := make([]pgtype.Int8, bookingsCount)
+	serviceIds := make([]pgtype.Int8, bookingsCount)
 	locationIds := make([]int, bookingsCount)
-	seriesIds := make([]pgtype.Int4, bookingsCount)
+	seriesIds := make([]pgtype.Int8, bookingsCount)
 	seriesOriginalDates := make([]pgtype.Timestamptz, bookingsCount)
 	fromDates := make([]time.Time, bookingsCount)
 	toDates := make([]time.Time, bookingsCount)
@@ -93,20 +93,20 @@ func (r *bookingRepository) NewBookings(ctx context.Context, bookings []domain.B
 		isRecurrings[i] = b.IsRecurring
 		merchantIds[i] = b.MerchantId
 		if b.EmployeeId == nil {
-			employeeIds[i] = pgtype.Int4{Valid: false}
+			employeeIds[i] = pgtype.Int8{Valid: false}
 		} else {
-			employeeIds[i] = pgtype.Int4{Int32: int32(*b.EmployeeId), Valid: true}
+			employeeIds[i] = pgtype.Int8{Int64: int64(*b.EmployeeId), Valid: true}
 		}
 		if b.ServiceId == nil {
-			serviceIds[i] = pgtype.Int4{Valid: false}
+			serviceIds[i] = pgtype.Int8{Valid: false}
 		} else {
-			serviceIds[i] = pgtype.Int4{Int32: int32(*b.ServiceId), Valid: true}
+			serviceIds[i] = pgtype.Int8{Int64: int64(*b.ServiceId), Valid: true}
 		}
 		locationIds[i] = b.LocationId
 		if b.BookingSeriesId == nil {
-			seriesIds[i] = pgtype.Int4{Valid: false}
+			seriesIds[i] = pgtype.Int8{Valid: false}
 		} else {
-			seriesIds[i] = pgtype.Int4{Int32: int32(*b.BookingSeriesId), Valid: true}
+			seriesIds[i] = pgtype.Int8{Int64: int64(*b.BookingSeriesId), Valid: true}
 		}
 		if b.IsRecurring {
 			seriesOriginalDates[i] = pgtype.Timestamptz{Time: b.FromDate, Valid: true}
@@ -154,11 +154,11 @@ func (r *bookingRepository) NewBookings(ctx context.Context, bookings []domain.B
 func (r *bookingRepository) NewBookingPhases(ctx context.Context, bookingPhases []domain.BookingPhase) error {
 	query := `
 	insert into "BookingPhase" (booking_id, service_phase_id, from_date, to_date, phase_type)
-	select unnest($1::int[]), unnest($2::int[]), unnest($3::timestamptz[]), unnest($4::timestamptz[]), unnest($5::text[])
+	select unnest($1::bigint[]), unnest($2::bigint[]), unnest($3::timestamptz[]), unnest($4::timestamptz[]), unnest($5::text[])
 	`
 
 	bookingIds := make([]int, len(bookingPhases))
-	servicePhaseIds := make([]pgtype.Int4, len(bookingPhases))
+	servicePhaseIds := make([]pgtype.Int8, len(bookingPhases))
 	fromDates := make([]time.Time, len(bookingPhases))
 	toDates := make([]time.Time, len(bookingPhases))
 	phaseTypes := make([]string, len(bookingPhases))
@@ -166,9 +166,9 @@ func (r *bookingRepository) NewBookingPhases(ctx context.Context, bookingPhases 
 	for i, bp := range bookingPhases {
 		bookingIds[i] = bp.BookingId
 		if bp.ServicePhaseId == nil {
-			servicePhaseIds[i] = pgtype.Int4{Valid: false}
+			servicePhaseIds[i] = pgtype.Int8{Valid: false}
 		} else {
-			servicePhaseIds[i] = pgtype.Int4{Int32: int32(*bp.ServicePhaseId), Valid: true}
+			servicePhaseIds[i] = pgtype.Int8{Int64: int64(*bp.ServicePhaseId), Valid: true}
 		}
 		fromDates[i] = bp.FromDate
 		toDates[i] = bp.ToDate
@@ -186,7 +186,7 @@ func (r *bookingRepository) NewBookingPhases(ctx context.Context, bookingPhases 
 func (r *bookingRepository) NewBookingParticipants(ctx context.Context, merchantId uuid.UUID, bookingParticipants []domain.BookingParticipant) error {
 	query := `
 	insert into "BookingParticipant" (merchant_id, status, booking_id, customer_id, customer_note)
-	select $1, unnest($2::text[]), unnest($3::int[]), unnest($4::uuid[]), unnest($5::text[])
+	select $1, unnest($2::text[]), unnest($3::bigint[]), unnest($4::uuid[]), unnest($5::text[])
 	`
 
 	statuses := make([]string, len(bookingParticipants))
@@ -218,7 +218,7 @@ func (r *bookingRepository) NewBookingParticipants(ctx context.Context, merchant
 }
 
 func (r *bookingRepository) DeleteBookingPhasesBatch(ctx context.Context, bookingIds []int) error {
-	query := `delete from "BookingPhase" where booking_id = any($1::int[])`
+	query := `delete from "BookingPhase" where booking_id = any($1::bigint[])`
 
 	_, err := r.db.Exec(ctx, query, bookingIds)
 	if err != nil {
@@ -230,7 +230,7 @@ func (r *bookingRepository) DeleteBookingPhasesBatch(ctx context.Context, bookin
 
 func (r *bookingRepository) DeleteBookingParticipantsBatch(ctx context.Context, bookingIds []int, participantIds []uuid.UUID) error {
 	query := `delete from "BookingParticipant"
-	where booking_id = any($1::int[]) and customer_id = any($2::uuid[])`
+	where booking_id = any($1::bigint[]) and customer_id = any($2::uuid[])`
 
 	_, err := r.db.Exec(ctx, query, bookingIds, participantIds)
 	if err != nil {
@@ -266,7 +266,7 @@ func (r *bookingRepository) UpdateBookingCoreBatch(ctx context.Context, merchant
 	    status = $4,
 		merchant_note = $8,
 		employee_id = $9
-	from (select unnest($1::int[]) as id, unnest($5::timestamptz[]) as new_from_dates, unnest($6::timestamptz[]) as new_to_dates) as data
+	from (select unnest($1::bigint[]) as id, unnest($5::timestamptz[]) as new_from_dates, unnest($6::timestamptz[]) as new_to_dates) as data
 	where b.id = data.id and b.merchant_id = $7 and b.status not in ('cancelled', 'completed')
 	`
 
@@ -297,7 +297,7 @@ func (r *bookingRepository) UpdateBookingPricePerPersonBatch(ctx context.Context
 	query := `
 	update "Booking"
 	set price_per_person = $2
-	where id = any($1::int[]) and status not in ('cancelled', 'completed', 'no-show')
+	where id = any($1::bigint[]) and status not in ('cancelled', 'completed', 'no-show')
 	`
 
 	_, err := r.db.Exec(ctx, query, bookingIds, price)
@@ -313,7 +313,7 @@ func (r *bookingRepository) UpdateBookingTotalPriceBatch(ctx context.Context, bo
 	update "Booking" b
 	set total_price = u.total_price
 	from (
-		select unnest($1::int[]) as id, unnest($2::price[]) as total_price
+		select unnest($1::bigint[]) as id, unnest($2::price[]) as total_price
 		) as u
 	where b.id = u.id and b.status not in ('cancelled', 'completed', 'no-show')
 	`
@@ -332,7 +332,7 @@ func (r *bookingRepository) UpdateBookingDetailsBatch(ctx context.Context, merch
 	set price_per_person = u.price_per_person, total_price = u.total_price, min_participants = u.min_participants,
 		max_participants = u.max_participants, current_participants = u.current_participants
 	from (
-		select unnest($2::int[]) as id, unnest($3::price[]) as price_per_person, unnest($4::price[]) as total_price,
+		select unnest($2::bigint[]) as id, unnest($3::price[]) as price_per_person, unnest($4::price[]) as total_price,
 			unnest($5::int[]) as min_participants, unnest($6::int[]) as max_participants, unnest($7::int[]) as current_participants
 		) as u
 	where b.id = u.id and b.merchant_id = $1 and b.status not in ('cancelled', 'completed', 'no-show')
@@ -365,7 +365,7 @@ func (r *bookingRepository) UpdateBookingEmployeeBatch(ctx context.Context, book
 	query := `
 	update "Booking"
 	set employee_id = $2
-	where id = any($1::int[]) and status not in ('cancelled', 'completed', 'no-show')
+	where id = any($1::bigint[]) and status not in ('cancelled', 'completed', 'no-show')
 	`
 
 	_, err := r.db.Exec(ctx, query, bookingIds, employeeId)
@@ -380,7 +380,7 @@ func (r *bookingRepository) UpdateBookingOccurrencesBatch(ctx context.Context, b
 	query := `
 	update "Booking" b
 	set from_date = u.from_date, to_date = u.to_date, booking_series_id = $4, series_original_date = u.from_date, series_version = $5
-	from unnest($1::int[], $2::timestamptz[], $3::timestamptz[])
+	from unnest($1::bigint[], $2::timestamptz[], $3::timestamptz[])
 		as u(id, from_date, to_date)
 	where b.id = u.id and b.from_date > now() and b.status not in ('cancelled', 'completed', 'no-show')
 	`
@@ -396,7 +396,7 @@ func (r *bookingRepository) UpdateBookingOccurrencesBatch(ctx context.Context, b
 func (r *bookingRepository) UpdateBookingParticipants(ctx context.Context, merchantId uuid.UUID, participants []domain.BookingParticipant, updateStatusOnConflict bool) error {
 	query := `
 	insert into "BookingParticipant" (merchant_id, booking_id, customer_id, status)
-	select $1, unnest($2::int[]), unnest($3::uuid[]), unnest($4::text[])
+	select $1, unnest($2::bigint[]), unnest($3::uuid[]), unnest($4::text[])
 	on conflict (booking_id, customer_id)
 	do update
 	set cancelled_at = NULL, cancellation_reason = NULL,
@@ -454,7 +454,7 @@ func (r *bookingRepository) UpdateParticipantCountBatch(ctx context.Context, boo
 	query := `
 	update "Booking" b
 	set current_participants = b.current_participants + u.delta
-	from unnest($1::int[], $2::int[]) as u(id, delta)
+	from unnest($1::bigint[], $2::int[]) as u(id, delta)
 	where b.id = u.id and b.booking_type in ('event', 'class') and b.status not in ('cancelled', 'completed')
 		and b.current_participants + u.delta <= b.max_participants and b.current_participants + u.delta >= 0
 	returning b.id
@@ -525,7 +525,7 @@ func (r *bookingRepository) UpdateBookingPhasesBatch(ctx context.Context, bookin
 	query := `
 	update "BookingPhase" bp
 	set booking_id = u.booking_id, service_phase_id = u.service_phase_id, from_date = u.from_date, to_date = u.to_date, phase_type = u.phase_type
-	from unnest($1::int[], $2::int[], $3::int[], $4::timestamptz[], $5::timestamptz[], $6::text[])
+	from unnest($1::bigint[], $2::bigint[], $3::bigint[], $4::timestamptz[], $5::timestamptz[], $6::text[])
 		as u(id, booking_id, service_phase_id, from_date, to_date, phase_type)
 	where bp.id = u.id
 	`
@@ -534,7 +534,7 @@ func (r *bookingRepository) UpdateBookingPhasesBatch(ctx context.Context, bookin
 
 	ids := make([]int, bookingPhasesCount)
 	bookingIds := make([]int, bookingPhasesCount)
-	servicePhaseIds := make([]pgtype.Int4, bookingPhasesCount)
+	servicePhaseIds := make([]pgtype.Int8, bookingPhasesCount)
 	fromDates := make([]time.Time, bookingPhasesCount)
 	toDates := make([]time.Time, bookingPhasesCount)
 	phaseTypes := make([]string, bookingPhasesCount)
@@ -543,9 +543,9 @@ func (r *bookingRepository) UpdateBookingPhasesBatch(ctx context.Context, bookin
 		ids[i] = bp.Id
 		bookingIds[i] = bp.BookingId
 		if bp.ServicePhaseId == nil {
-			servicePhaseIds[i] = pgtype.Int4{Valid: false}
+			servicePhaseIds[i] = pgtype.Int8{Valid: false}
 		} else {
-			servicePhaseIds[i] = pgtype.Int4{Int32: int32(*bp.ServicePhaseId), Valid: true}
+			servicePhaseIds[i] = pgtype.Int8{Int64: int64(*bp.ServicePhaseId), Valid: true}
 		}
 		fromDates[i] = bp.FromDate
 		toDates[i] = bp.ToDate
@@ -579,7 +579,7 @@ func (r *bookingRepository) CancelBookingByMerchantBatch(ctx context.Context, bo
 	query := `
 	update "Booking"
 	set status = 'cancelled', cancelled_by_merchant_at = $2
-	where id = any($1::int[]) and status not in ('cancelled', 'completed', 'no-show') and from_date > now()
+	where id = any($1::bigint[]) and status not in ('cancelled', 'completed', 'no-show') and from_date > now()
 	`
 
 	_, err := r.db.Exec(ctx, query, bookingIds, time.Now().UTC())
@@ -664,7 +664,7 @@ func (r *bookingRepository) getDashboardBookings(ctx context.Context, merchantId
 	from (
 		select * from "Booking" b
 		where b.merchant_id = $1 and b.from_date >= $2 and b.status not in ('completed', 'cancelled')
-			and ($4::int is null or b.employee_id = $4)
+			and ($4::bigint is null or b.employee_id = $4)
 		order by %[1]s
 		limit $3
 	) b
@@ -733,7 +733,7 @@ func (r *bookingRepository) GetBookingsForCalendar(ctx context.Context, merchant
 		where bp.booking_id = b.id
 	) ph on true
 	where b.merchant_id = $1 and b.from_date < $3 and b.to_date > $2 and b.status not in ('cancelled')
-		and ($4::int is null or b.employee_id = $4)
+		and ($4::bigint is null or b.employee_id = $4)
 	order by b.id
 	`
 
@@ -785,7 +785,7 @@ func (r *bookingRepository) GetBookingForCalendar(ctx context.Context, merchantI
 		where bp.booking_id = b.id
 	) ph on true
 	where b.merchant_id = $1 and b.id = $2 and b.status not in ('cancelled')
-		and ($3::int is null or b.employee_id = $3)
+		and ($3::bigint is null or b.employee_id = $3)
 	`
 
 	rows, _ := r.db.Query(ctx, query, merchantId, bookingId, employeeId)
@@ -890,7 +890,7 @@ func (r *bookingRepository) GetParticipantCustomerIdsForBookings(ctx context.Con
 	query := `
 	select booking_id, array_agg(customer_id) as customer_ids
 	from "BookingParticipant"
-	where booking_id = any($1::int[])
+	where booking_id = any($1::bigint[])
 	group by booking_id
 	`
 
@@ -1113,7 +1113,7 @@ func (r *bookingRepository) GetBookingsForCustomer(ctx context.Context, merchant
 			or (b.booking_type != 'appointment' and bp.status = any($3::text[]))
 		)
 		and (b.from_date, b.id) < ($5, $6)
-		and ($7::int is null or b.employee_id = $7)
+		and ($7::bigint is null or b.employee_id = $7)
 	order by b.from_date desc, b.id desc
 	limit $4
 	`
@@ -1171,7 +1171,7 @@ func (r *bookingRepository) GetReservedTimesByEmployees(ctx context.Context, mer
 	from "BookingPhase" bp
 	join "Booking" b on bp.booking_id = b.id
 	where b.merchant_id = $1 and b.location_id = $2
-		and b.employee_id = any($3::int[])
+		and b.employee_id = any($3::bigint[])
 		and bp.from_date < $5 and bp.to_date > $4
 		and b.status not in ('cancelled', 'completed') and bp.phase_type = 'active'
 	order by b.employee_id, bp.from_date`
@@ -1206,7 +1206,7 @@ func (r *bookingRepository) GetAvailableGroupBookings(ctx context.Context, merch
 	left join "Employee" e on e.id = b.employee_id
 	left join "User" eu on eu.id = e.user_id
 	where b.merchant_id = $1 and b.service_id = $2 and b.location_id = $3
-		and b.employee_id = any($4::int[])
+		and b.employee_id = any($4::bigint[])
 		and b.booking_type in ('event', 'class')
 		and b.status in ('booked', 'confirmed')
 		and b.current_participants < b.max_participants
@@ -1261,7 +1261,7 @@ func (r *bookingRepository) NewBookingSeries(ctx context.Context, bs domain.Book
 func (r *bookingRepository) NewBookingSeriesParticipants(ctx context.Context, merchantId uuid.UUID, bookingSeriesParticipants []domain.BookingSeriesParticipant) ([]domain.BookingSeriesParticipant, error) {
 	query := `
 	insert into "BookingSeriesParticipant" (merchant_id, booking_series_id, customer_id, is_active)
-	select $1, unnest($2::int[]), unnest($3::uuid[]), unnest($4::boolean[])
+	select $1, unnest($2::bigint[]), unnest($3::uuid[]), unnest($4::boolean[])
 	returning *
 	`
 
@@ -1291,13 +1291,13 @@ func (r *bookingRepository) NewBookingSeriesParticipants(ctx context.Context, me
 func (r *bookingRepository) NewBookingSeriesPhases(ctx context.Context, bookingSeriesPhases []domain.BookingSeriesPhase) error {
 	query := `
 	insert into "BookingSeriesPhase" (booking_series_id, service_phase_id, name, sequence, duration, phase_type)
-	select unnest($1::int[]), unnest($2::int[]), unnest($3::text[]), unnest($4::int[]), unnest($5::int[]), unnest($6::text[])
+	select unnest($1::bigint[]), unnest($2::bigint[]), unnest($3::text[]), unnest($4::int[]), unnest($5::int[]), unnest($6::text[])
 	`
 
 	bookingSeriesPhaseCount := len(bookingSeriesPhases)
 
 	bookingSeriesIds := make([]int, bookingSeriesPhaseCount)
-	servicePhaseIds := make([]pgtype.Int4, bookingSeriesPhaseCount)
+	servicePhaseIds := make([]pgtype.Int8, bookingSeriesPhaseCount)
 	names := make([]string, bookingSeriesPhaseCount)
 	sequences := make([]int, bookingSeriesPhaseCount)
 	durations := make([]int, bookingSeriesPhaseCount)
@@ -1306,9 +1306,9 @@ func (r *bookingRepository) NewBookingSeriesPhases(ctx context.Context, bookingS
 	for i, bsp := range bookingSeriesPhases {
 		bookingSeriesIds[i] = bsp.BookingSeriesId
 		if bsp.ServicePhaseId == nil {
-			servicePhaseIds[i] = pgtype.Int4{Valid: false}
+			servicePhaseIds[i] = pgtype.Int8{Valid: false}
 		} else {
-			servicePhaseIds[i] = pgtype.Int4{Int32: int32(*bsp.ServicePhaseId), Valid: true}
+			servicePhaseIds[i] = pgtype.Int8{Int64: int64(*bsp.ServicePhaseId), Valid: true}
 		}
 		names[i] = bsp.Name
 		sequences[i] = bsp.Sequence

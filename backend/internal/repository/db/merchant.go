@@ -342,7 +342,7 @@ func (r *merchantRepository) GetDashboardStats(ctx context.Context, merchantId u
 			(b.status in ('cancelled')) as cancelled
 		FROM "Booking" b
 		left join participant bp on bp.booking_id = b.id
-		WHERE merchant_id = $1 and ($6::int is null or b.employee_id = $6)
+		WHERE merchant_id = $1 and ($6::bigint is null or b.employee_id = $6)
 		order by b.id
 	),
 	current AS (
@@ -466,7 +466,7 @@ func (r *merchantRepository) GetRevenueStats(ctx context.Context, merchantId uui
 		AND b.from_date >= $2
 		AND b.from_date < $3
 		AND b.status NOT IN ('cancelled')
-		AND ($5::int IS NULL OR b.employee_id = $5)
+		AND ($5::bigint IS NULL OR b.employee_id = $5)
 	GROUP BY DATE(b.from_date AT TIME ZONE $4::text), (b.total_price).currency
 	ORDER BY day
 	`

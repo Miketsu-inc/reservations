@@ -207,8 +207,8 @@ func (r *reviewRepository) GetReviewStats(ctx context.Context, merchantId uuid.U
 		count(*) filter (where r.rating = 1)::int as count_1_star
 	from "Review" r
 	where r.merchant_id = $1 and r.status <> 'removed'
-	  and ($2::int is null or r.location_id = $2)
-	  and ($3::int is null or r.employee_id = $3)
+	  and ($2::bigint is null or r.location_id = $2)
+	  and ($3::bigint is null or r.employee_id = $3)
 	`
 
 	rows, err := r.db.Query(ctx, query, merchantId, locationId, employeeId)
@@ -230,8 +230,8 @@ func (r *reviewRepository) GetReviewCountsByService(ctx context.Context, merchan
 	select service_id, count(*)::int
 	from "Review"
 	where merchant_id = $1 and status <> 'removed' and service_id is not null
-	  and ($2::int is null or location_id = $2)
-	  and ($3::int is null or employee_id = $3)
+	  and ($2::bigint is null or location_id = $2)
+	  and ($3::bigint is null or employee_id = $3)
 	group by service_id
 	`
 
@@ -255,7 +255,7 @@ func (r *reviewRepository) GetEmployeeRatings(ctx context.Context, merchantId uu
 	select employee_id, round(avg(rating), 1)::float8, count(*)::int
 	from "Review"
 	where merchant_id = $1 and status <> 'removed' and employee_id is not null
-	  and ($2::int is null or location_id = $2)
+	  and ($2::bigint is null or location_id = $2)
 	group by employee_id
 	`
 

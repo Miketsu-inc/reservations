@@ -167,7 +167,7 @@ func (r *customerRepository) GetCustomerStats(ctx context.Context, merchantId uu
 		from "BookingParticipant" bp
 		join "Booking" b on b.id = bp.booking_id and b.merchant_id = $1
 		where bp.customer_id = $2 and b.cancelled_by_merchant_at is null
-			and ($3::int is null or b.employee_id = $3)
+			and ($3::bigint is null or b.employee_id = $3)
 	)
 	select count(cb.id) filter (where cb.status = 'booked') as times_booked,
 		count(cb.id) filter (where cb.status = 'confirmed') as times_confirmed,

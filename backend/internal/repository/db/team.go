@@ -232,7 +232,7 @@ func (r *teamRepository) UpdateEmployeeInvitationsStatus(ctx context.Context, in
 	query := `
 	update "EmployeeInvitation"
 	set status = $2
-	where id = any($1::int[])
+	where id = any($1::bigint[])
 	`
 
 	_, err := r.db.Exec(ctx, query, invitationIds, status)

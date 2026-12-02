@@ -48,7 +48,7 @@ create table if not exists "Merchant" (
 );
 
 create table if not exists "Location" (
-    id                       integer           generated always as identity primary key,
+    id                       bigint            generated always as identity primary key,
     merchant_id              uuid             references "Merchant" (id) on delete cascade not null,
     name                     text             not null default 'Main location',
     sequence                 integer          not null default 0,
@@ -78,7 +78,7 @@ create table if not exists "Location" (
 );
 
 create table if not exists "Employee" (
-    id                       integer          generated always as identity primary key,
+    id                       bigint           generated always as identity primary key,
     user_id                  uuid            references "User" (id) on delete set null,
     merchant_id              uuid            references "Merchant" (id) on delete cascade not null,
     role                     text            default 'staff' check (role in ('owner', 'admin', 'staff')) not null,
@@ -97,13 +97,13 @@ create table if not exists "Employee" (
 create unique index if not exists unique_merchant_owner on "Employee" (merchant_id) where role = 'owner';
 
 create table if not exists "EmployeeInvitation" (
-    id                       integer          generated always as identity primary key,
+    id                       bigint           generated always as identity primary key,
     status                   text            check (status in ('pending', 'accepted', 'revoked', 'declined', 'expired')) not null,
     merchant_id              uuid            references "Merchant" (id) on delete cascade not null,
     email                    text            not null,
     role                     text            check (role in ('admin', 'staff')) not null,
     token                    text            unique not null,
-    invited_by               integer,
+    invited_by               bigint ,
     invited_at               timestamptz     not null,
     expires_at               timestamptz     not null,
     accepted_at              timestamptz,
@@ -121,9 +121,9 @@ create table if not exists "EmployeeInvitation" (
 );
 
 create table if not exists "ServiceCategory" (
-    id                       integer          generated always as identity primary key,
+    id                       bigint           generated always as identity primary key,
     merchant_id              uuid            references "Merchant" (id) on delete cascade not null,
-    location_id              integer,
+    location_id              bigint ,
     name                     varchar(30)     not null,
     sequence                 integer         not null default 0,
 
@@ -132,9 +132,9 @@ create table if not exists "ServiceCategory" (
 );
 
 create table if not exists "Service" (
-    id                       integer          generated always as identity primary key,
+    id                       bigint           generated always as identity primary key,
     merchant_id              uuid            references "Merchant" (id) on delete cascade not null,
-    category_id              integer,
+    category_id              bigint ,
     booking_type             text            check (booking_type in ('appointment', 'event', 'class')) not null,
     name                     varchar(30)     not null,
     description              varchar(200),
@@ -159,8 +159,8 @@ create table if not exists "Service" (
 
 create table if not exists "EmployeeService" (
     merchant_id              uuid            not null,
-    employee_id              integer         not null,
-    service_id               integer         not null,
+    employee_id              bigint          not null,
+    service_id               bigint          not null,
     duration                 integer         check (duration > 0),
     price_per_person         price,
     price_type               text            check (price_type in ('fixed', 'free', 'from')),
@@ -175,8 +175,8 @@ create table if not exists "EmployeeService" (
 );
 
 create table if not exists "ServicePhase" (
-    id                       integer                 generated always as identity primary key,
-    service_id               integer                references "Service" (id) on delete cascade not null,
+    id                       bigint                  generated always as identity primary key,
+    service_id               bigint                 references "Service" (id) on delete cascade not null,
     name                     varchar(30)            not null,
     sequence                 integer                not null,
     duration                 integer                not null check (duration > 0),
@@ -187,9 +187,9 @@ create table if not exists "ServicePhase" (
 );
 
 create table if not exists "EmployeeServicePhase" (
-    employee_id              integer                 not null,
-    service_id               integer                 not null,
-    service_phase_id         integer                 not null,
+    employee_id              bigint                  not null,
+    service_id               bigint                  not null,
+    service_phase_id         bigint                  not null,
     duration                 integer                 check (duration > 0),
 
     foreign key (employee_id, service_id) references "EmployeeService" (employee_id, service_id) on delete cascade,
@@ -217,12 +217,12 @@ create table if not exists "Customer" (
 );
 
 create table if not exists "BookingSeries" (
-    id                       integer          generated always as identity primary key,
+    id                       bigint           generated always as identity primary key,
     booking_type             text            check (booking_type in ('appointment', 'event', 'class')) not null,
     merchant_id              uuid            references "Merchant" (id) on delete cascade not null,
-    employee_id              integer,
-    service_id               integer,
-    location_id              integer         not null,
+    employee_id              bigint ,
+    service_id               bigint ,
+    location_id              bigint          not null,
     rrule                    text            not null,
     dstart                   timestamptz     not null,
     timezone                 text            not null,
@@ -249,9 +249,9 @@ create table if not exists "BookingSeries" (
 );
 
 create table if not exists "BookingSeriesParticipant" (
-    id                       integer          generated always as identity primary key,
+    id                       bigint           generated always as identity primary key,
     merchant_id              uuid            not null,
-    booking_series_id        integer         not null,
+    booking_series_id        bigint          not null,
     customer_id              uuid,
     is_active                boolean         not null default true,
     dropped_out_at           timestamptz,
@@ -263,9 +263,9 @@ create table if not exists "BookingSeriesParticipant" (
 );
 
 create table if not exists "BookingSeriesPhase" (
-    id                       integer          generated always as identity primary key,
-    booking_series_id        integer         references "BookingSeries" (id) on delete cascade not null,
-    service_phase_id         integer         references "ServicePhase" (id) on delete set null,
+    id                       bigint           generated always as identity primary key,
+    booking_series_id        bigint          references "BookingSeries" (id) on delete cascade not null,
+    service_phase_id         bigint          references "ServicePhase" (id) on delete set null,
     name                     text            not null,
     sequence                 integer         not null,
     duration                 integer         not null check (duration > 0),
@@ -275,15 +275,15 @@ create table if not exists "BookingSeriesPhase" (
 );
 
 create table if not exists "Booking" (
-    id                       integer          generated always as identity primary key,
+    id                       bigint           generated always as identity primary key,
     status                   text            default 'booked' check (status in ('booked', 'confirmed', 'completed', 'cancelled', 'no-show')) not null,
     booking_type             text            check (booking_type in ('appointment', 'event', 'class')) not null,
     is_recurring             boolean         not null default false,
     merchant_id              uuid            references "Merchant" (id) on delete cascade not null,
-    employee_id              integer,
-    service_id               integer,
-    location_id              integer         not null,
-    booking_series_id        integer,
+    employee_id              bigint ,
+    service_id               bigint ,
+    location_id              bigint          not null,
+    booking_series_id        bigint ,
     series_original_date     timestamptz,
     from_date                timestamptz     not null,
     to_date                  timestamptz     not null,
@@ -319,9 +319,9 @@ create table if not exists "Booking" (
 );
 
 create table if not exists "BookingPhase" (
-    id                       integer           generated always as identity primary key,
-    booking_id               integer          references "Booking" (id) on delete cascade not null,
-    service_phase_id         integer          references "ServicePhase" (id) on delete set null,
+    id                       bigint            generated always as identity primary key,
+    booking_id               bigint           references "Booking" (id) on delete cascade not null,
+    service_phase_id         bigint           references "ServicePhase" (id) on delete set null,
     from_date                timestamptz      not null,
     to_date                  timestamptz      not null,
     phase_type               text             check (phase_type in ('active', 'wait')) not null,
@@ -330,10 +330,10 @@ create table if not exists "BookingPhase" (
 );
 
 create table if not exists "BookingParticipant" (
-    id                       integer           generated always as identity primary key,
+    id                       bigint            generated always as identity primary key,
     merchant_id              uuid             not null,
     status                   text             default 'booked' check (status in ('booked', 'confirmed', 'completed', 'cancelled', 'no-show')) not null,
-    booking_id               integer          not null,
+    booking_id               bigint           not null,
     customer_id              uuid,
     customer_note            text,
     cancelled_at             timestamptz,
@@ -344,7 +344,7 @@ create table if not exists "BookingParticipant" (
 );
 
 create table if not exists "EmployeePreferences" (
-    employee_id              integer          primary key references "Employee" (id) on delete cascade,
+    employee_id              bigint           primary key references "Employee" (id) on delete cascade,
     first_day_of_week        varchar(10)      default 'Monday' check (first_day_of_week in ('Monday', 'Sunday')) not null,
     time_format              varchar(10)      default '24-hour' check (time_format in ('12-hour', '24-hour')) not null,
     calendar_view            varchar(10)      default 'week' check (calendar_view in ('day', '2day', 'week')) not null,
@@ -352,7 +352,7 @@ create table if not exists "EmployeePreferences" (
 );
 
 create table if not exists "Product" (
-    id                       integer          generated always as identity primary key,
+    id                       bigint           generated always as identity primary key,
     merchant_id              uuid            references "Merchant" (id) on delete cascade not null,
     name                     varchar(50)     not null,
     description              text            not null default '',
@@ -367,8 +367,8 @@ create table if not exists "Product" (
 
 create table if not exists "ServiceProduct" (
     merchant_id              uuid    not null,
-    service_id               integer not null,
-    product_id               integer not null,
+    service_id               bigint  not null,
+    product_id               bigint  not null,
     amount_used              bigint  not null check (amount_used >= 0),
     primary key (service_id, product_id),
     constraint service_product_service_fk foreign key (merchant_id, service_id) references "Service" (merchant_id, id) on delete cascade,
@@ -376,8 +376,8 @@ create table if not exists "ServiceProduct" (
 );
 
 create table if not exists "BusinessHours" (
-    id                       integer          generated always as identity primary key,
-    location_id              integer         references "Location" (id) on delete cascade not null,
+    id                       bigint           generated always as identity primary key,
+    location_id              bigint          references "Location" (id) on delete cascade not null,
     day_of_week              smallint        check (day_of_week BETWEEN 0 AND 6) not null,
     start_time               time(0)         not null,
     end_time                 time(0)         not null,
@@ -387,7 +387,7 @@ create table if not exists "BusinessHours" (
 );
 
 create table if not exists "BlockedTimeType" (
-    id                       integer          generated always as identity primary key,
+    id                       bigint           generated always as identity primary key,
     merchant_id              uuid            references "Merchant" (id) on delete cascade not null,
     name                     varchar(50)     not null,
     duration                 integer         not null check (duration > 0),
@@ -397,9 +397,9 @@ create table if not exists "BlockedTimeType" (
 );
 
 create table if not exists "BlockedTime" (
-    id                       integer          generated always as identity primary key,
+    id                       bigint           generated always as identity primary key,
     merchant_id              uuid            references "Merchant" (id) on delete cascade not null,
-    blocked_time_type_id     integer,
+    blocked_time_type_id     bigint ,
     name                     varchar(50)     not null,
     from_date                timestamptz,
     to_date                  timestamptz,
@@ -419,16 +419,16 @@ create table if not exists "BlockedTime" (
 
 create table if not exists "EmployeeBlockedTime" (
     merchant_id              uuid            not null,
-    employee_id              integer         not null,
-    blocked_time_id          integer         not null,
+    employee_id              bigint          not null,
+    blocked_time_id          bigint          not null,
     primary key (employee_id, blocked_time_id),
     constraint employee_blocked_time_employee_fk foreign key (merchant_id, employee_id) references "Employee" (merchant_id, id) on delete cascade,
     constraint employee_blocked_time_blocked_time_fk foreign key (merchant_id, blocked_time_id) references "BlockedTime" (merchant_id, id) on delete cascade
 );
 
 create table if not exists "ExternalCalendar" (
-    id                       integer           generated always as identity primary key,
-    employee_id              integer          unique references "Employee" (id) on delete cascade not null,
+    id                       bigint            generated always as identity primary key,
+    employee_id              bigint           unique references "Employee" (id) on delete cascade not null,
     calendar_id              text             not null,
     access_token             text             not null,
     refresh_token            text             not null,
@@ -443,8 +443,8 @@ create table if not exists "ExternalCalendar" (
 );
 
 create table if not exists "ExternalCalendarEvent" (
-    id                       integer              generated always as identity primary key,
-    external_calendar_id     integer             references "ExternalCalendar" (id) on delete cascade not null,
+    id                       bigint               generated always as identity primary key,
+    external_calendar_id     bigint              references "ExternalCalendar" (id) on delete cascade not null,
     external_event_id        text                not null,
     etag                     text                not null,
     status                   text                not null,
@@ -453,7 +453,7 @@ create table if not exists "ExternalCalendarEvent" (
     from_date                timestamptz         not null,
     to_date                  timestamptz         not null,
     is_all_day               boolean             not null,
-    internal_id              integer,
+    internal_id              bigint ,
     internal_type            text                check (internal_type in ('booking', 'blocked_time')),
     is_blocking              boolean             not null,
     source                   text                check (source in ('internal', 'google')) not null,
@@ -468,7 +468,7 @@ create table if not exists "ExternalCalendarEvent" (
 create table if not exists "Favorite" (
     user_id                  uuid                references "User" (id) on delete cascade not null,
     merchant_id              uuid                references "Merchant" (id) on delete cascade not null,
-    location_id              integer             not null,
+    location_id              bigint              not null,
     created_at               timestamptz         not null default now(),
     primary key (user_id, location_id),
     constraint favorite_location_fk foreign key (merchant_id, location_id) references "Location" (merchant_id, id) on delete cascade
@@ -480,8 +480,8 @@ create table if not exists "Image" (
     status                   text            check (status in ('pending', 'processing', 'ready', 'failed')) not null,
     user_id                  uuid            references "User" (id) on delete set null,
     merchant_id              uuid            references "Merchant" (id) on delete set null,
-    employee_id              integer,
-    location_id              integer,
+    employee_id              bigint ,
+    location_id              bigint ,
     byte_size                bigint          not null check (byte_size > 0),
     width                    integer         check (width > 0),
     height                   integer         check (height > 0),
@@ -503,7 +503,7 @@ create table if not exists "Image" (
 
 create table if not exists "LocationImage" (
     image_id                 uuid            primary key references "Image" (id) on delete cascade,
-    location_id              integer         references "Location" (id) on delete cascade not null,
+    location_id              bigint          references "Location" (id) on delete cascade not null,
     sequence                 integer         not null default 0,
     alt_text                 text            not null default '',
 
@@ -518,13 +518,13 @@ alter table "Merchant" add constraint merchant_logo_image_fk foreign key (logo_i
 alter table "Employee" add constraint employee_avatar_image_fk foreign key (avatar_image_id) references "Image" (id) on delete set null;
 
 create table if not exists "Review" (
-    id                       integer          generated always as identity primary key,
-    booking_id               integer,
+    id                       bigint           generated always as identity primary key,
+    booking_id               bigint ,
     user_id                  uuid            references "User" (id) on delete cascade not null,
     merchant_id              uuid            references "Merchant" (id) on delete cascade not null,
-    location_id              integer         not null,
-    employee_id              integer,
-    service_id               integer,
+    location_id              bigint          not null,
+    employee_id              bigint ,
+    service_id               bigint ,
     service_name             text            not null,
     rating                   smallint        check (rating between 1 and 5) not null,
     comment                  text,
@@ -548,9 +548,9 @@ create unique index if not exists unique_review on "Review"
     where status <> 'removed';
 
 create table if not exists "ReviewReply" (
-    review_id           integer      primary key,
+    review_id           bigint       primary key,
     merchant_id         uuid         not null,
-    employee_id         integer,
+    employee_id         bigint ,
     comment             text         not null,
     created_at          timestamptz  not null default now(),
     updated_at          timestamptz  not null default now(),
