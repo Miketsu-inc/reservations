@@ -99,7 +99,7 @@ type EmployeeWithServiceOverrides struct {
 	Email           *string            `db:"email"`
 	PhoneNumber     *string            `db:"phone_number"`
 	AvatarImageId   *uuid.UUID         `db:"avatar_image_id"`
-	TotalDuration   *int               `db:"total_duration"`
+	Duration        *int               `db:"duration"`
 	Price           *currencyx.Price   `db:"price_per_person"`
 	PriceType       *types.PriceType   `db:"price_type"`
 	MaxParticipants *int               `db:"max_participants"`

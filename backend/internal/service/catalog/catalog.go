@@ -170,17 +170,17 @@ func (s *Service) New(ctx context.Context, input NewInput) error {
 
 	err := s.txManager.WithTransaction(ctx, func(tx pgx.Tx) error {
 		serviceId, err := s.catalogRepo.WithTx(tx).NewService(ctx, domain.Service{
-			Id:            0,
-			MerchantId:    actor.MerchantId,
-			CategoryId:    input.CategoryId,
-			BookingType:   input.BookingType,
-			Name:          input.Name,
-			Description:   input.Description,
-			Color:         input.Color,
-			TotalDuration: totalDuration,
-			Price:         input.Price,
-			PriceType:     input.PriceType,
-			IsActive:      input.IsActive,
+			Id:          0,
+			MerchantId:  actor.MerchantId,
+			CategoryId:  input.CategoryId,
+			BookingType: input.BookingType,
+			Name:        input.Name,
+			Description: input.Description,
+			Color:       input.Color,
+			Duration:    totalDuration,
+			Price:       input.Price,
+			PriceType:   input.PriceType,
+			IsActive:    input.IsActive,
 			// sequence get's calculated in the query
 			Sequence:         0,
 			MinParticipants:  minParticipants,
@@ -309,9 +309,9 @@ func buildEmployeeTotalDurationUpdate(serviceId int, phases []domain.ServicePhas
 	updates := make([]domain.EmployeeService, 0, len(employeeIds))
 	for _, employeeId := range employeeIds {
 		updates = append(updates, domain.EmployeeService{
-			EmployeeId:    employeeId,
-			ServiceId:     serviceId,
-			TotalDuration: calculateTotalDurationWithOverrides(phases, overridesByEmployee[employeeId]),
+			EmployeeId: employeeId,
+			ServiceId:  serviceId,
+			Duration:   calculateTotalDurationWithOverrides(phases, overridesByEmployee[employeeId]),
 		})
 	}
 
@@ -458,16 +458,16 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) error {
 		}
 
 		oldCategoryId, err := s.catalogRepo.WithTx(tx).UpdateService(ctx, domain.Service{
-			Id:            input.Id,
-			MerchantId:    actor.MerchantId,
-			CategoryId:    input.CategoryId,
-			Name:          input.Name,
-			Description:   input.Description,
-			Color:         input.Color,
-			TotalDuration: totalDuration,
-			Price:         input.Price,
-			PriceType:     input.PriceType,
-			IsActive:      input.IsActive,
+			Id:          input.Id,
+			MerchantId:  actor.MerchantId,
+			CategoryId:  input.CategoryId,
+			Name:        input.Name,
+			Description: input.Description,
+			Color:       input.Color,
+			Duration:    totalDuration,
+			Price:       input.Price,
+			PriceType:   input.PriceType,
+			IsActive:    input.IsActive,
 			// sequence get's calculated in the query
 			Sequence:         0,
 			MinParticipants:  minParticipants,
@@ -579,7 +579,7 @@ type GetTeamMemberSettingsResult struct {
 	ServiceName        string
 	CurrencyCode       string
 	BookingType        types.BookingType
-	TotalDuration      int
+	Duration           int
 	PricePerPerson     *currencyx.Price
 	PriceType          types.PriceType
 	MinParticipants    int
@@ -628,7 +628,7 @@ func (s *Service) GetTeamMemberSettings(ctx context.Context, serviceId int) (Get
 		ServiceName:        service.Name,
 		CurrencyCode:       currencyCode,
 		BookingType:        service.BookingType,
-		TotalDuration:      service.TotalDuration,
+		Duration:           service.Duration,
 		PricePerPerson:     service.Price,
 		PriceType:          service.PriceType,
 		MinParticipants:    service.MinParticipants,
@@ -827,7 +827,7 @@ func buildTeamMemberSettingsChanges(service domain.Service, settings []domain.Em
 		changes.employeeServices = append(changes.employeeServices, domain.EmployeeService{
 			EmployeeId:      input.EmployeeId,
 			ServiceId:       service.Id,
-			TotalDuration:   calculateTotalDurationWithOverrides(service.Phases, phaseOverrides),
+			Duration:        calculateTotalDurationWithOverrides(service.Phases, phaseOverrides),
 			PricePerPerson:  input.PricePerPerson,
 			PriceType:       input.PriceType,
 			MinParticipants: minParticipants,

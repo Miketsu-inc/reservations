@@ -34,15 +34,15 @@ type BlockedTimeRepository interface {
 }
 
 type BlockedTime struct {
-	Id            int                `json:"id" db:"id"`
-	MerchantId    uuid.UUID          `json:"merchant_id" db:"merchant_id"`
-	BlockedTypeId *int               `json:"blocked_type_id" db:"blocked_type_id"`
-	Name          string             `json:"name" db:"name"`
-	FromDate      *time.Time         `json:"from_date" db:"from_date"`
-	ToDate        *time.Time         `json:"to_date" db:"to_date"`
-	BlockedDay    *time.Time         `json:"blocked_day" db:"blocked_day"`
-	IsAllDay      bool               `json:"is_all_day" db:"is_all_day"`
-	Source        *types.EventSource `json:"source" db:"source"`
+	Id                int                `json:"id" db:"id"`
+	MerchantId        uuid.UUID          `json:"merchant_id" db:"merchant_id"`
+	BlockedTimeTypeId *int               `json:"blocked_time_type_id" db:"blocked_time_type_id"`
+	Name              string             `json:"name" db:"name"`
+	FromDate          *time.Time         `json:"from_date" db:"from_date"`
+	ToDate            *time.Time         `json:"to_date" db:"to_date"`
+	BlockedDay        *time.Time         `json:"blocked_day" db:"blocked_day"`
+	IsAllDay          bool               `json:"is_all_day" db:"is_all_day"`
+	Source            *types.EventSource `json:"source" db:"source"`
 }
 
 type BlockedTimeEmployees struct {
@@ -65,13 +65,13 @@ type BlockedTimeType struct {
 }
 
 type BlockedTimeEvent struct {
-	ID            int        `json:"id" db:"id"`
-	EmployeeIds   []int      `json:"employee_ids" db:"employee_ids"`
-	Name          string     `json:"name" db:"name"`
-	FromDate      *time.Time `json:"from_date" db:"from_date"`
-	ToDate        *time.Time `json:"to_date" db:"to_date"`
-	BlockedDay    *time.Time `json:"blocked_day" db:"blocked_day"`
-	IsAllDay      bool       `json:"is_all_day" db:"is_all_day"`
-	Icon          *string    `json:"icon" db:"icon"`
-	BlockedTypeId *int       `json:"blocked_type_id" db:"blocked_type_id"`
+	ID                int        `json:"id" db:"id"`
+	EmployeeIds       []int      `json:"employee_ids" db:"employee_ids"`
+	Name              string     `json:"name" db:"name"`
+	FromDate          *time.Time `json:"from_date" db:"from_date"`
+	ToDate            *time.Time `json:"to_date" db:"to_date"`
+	BlockedDay        *time.Time `json:"blocked_day" db:"blocked_day"`
+	IsAllDay          bool       `json:"is_all_day" db:"is_all_day"`
+	Icon              *string    `json:"icon" db:"icon"`
+	BlockedTimeTypeId *int       `json:"blocked_time_type_id" db:"blocked_time_type_id"`
 }

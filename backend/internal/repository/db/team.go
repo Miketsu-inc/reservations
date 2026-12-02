@@ -148,7 +148,7 @@ func (r *teamRepository) GetActiveEmployeesForService(ctx context.Context, merch
 	select e.id, e.role, coalesce(e.first_name, u.first_name) as first_name, coalesce(e.last_name, u.last_name) as last_name,
 		coalesce(e.email, u.email) as email, coalesce(e.phone_number, u.phone_number) as phone_number,
 		coalesce(e.avatar_image_id, u.avatar_image_id) as avatar_image_id,
-		coalesce(es.total_duration, s.total_duration) as total_duration, coalesce(es.price_type, s.price_type) as price_type, 
+		coalesce(es.duration, s.duration) as duration, coalesce(es.price_type, s.price_type) as price_type, 
 		coalesce(es.price_per_person, s.price_per_person) as price_per_person, coalesce(es.max_participants, s.max_participants) as max_participants
 	from "Employee" e
 	join "EmployeeService" es on es.employee_id = e.id and es.service_id = $2

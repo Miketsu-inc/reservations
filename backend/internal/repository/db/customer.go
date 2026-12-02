@@ -116,7 +116,7 @@ func (r *customerRepository) GetCustomers(ctx context.Context, merchantId uuid.U
 	left join "User" u on c.user_id = u.id
 	left join "BookingParticipant" bp on c.id = bp.customer_id
 	left join "Booking" b on bp.booking_id = b.id and b.merchant_id = $1
-		and b.cancelled_by_merchant_on is null
+		and b.cancelled_by_merchant_at is null
 	where c.merchant_id = $1 and c.is_blacklisted = $2
 	group by c.id, u.first_name, u.last_name, u.email, u.phone_number, u.avatar_image_id
 	`
@@ -166,7 +166,7 @@ func (r *customerRepository) GetCustomerStats(ctx context.Context, merchantId uu
 			end as status
 		from "BookingParticipant" bp
 		join "Booking" b on b.id = bp.booking_id and b.merchant_id = $1
-		where bp.customer_id = $2 and b.cancelled_by_merchant_on is null
+		where bp.customer_id = $2 and b.cancelled_by_merchant_at is null
 			and ($3::int is null or b.employee_id = $3)
 	)
 	select count(cb.id) filter (where cb.status = 'booked') as times_booked,

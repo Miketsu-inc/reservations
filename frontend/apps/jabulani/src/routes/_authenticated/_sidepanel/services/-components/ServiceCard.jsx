@@ -90,7 +90,7 @@ export default function ServiceCard({
                     gap-1.5 text-sm"
                 >
                   <Icon icon={Clock01Icon} styles="size-3.5 text-fg-muted" />
-                  <p>{formatDuration(service.total_duration)}</p>
+                  <p>{formatDuration(service.duration)}</p>
                   {service.booking_type !== "appointment" && (
                     <div
                       className="bg-hover text-fg-muted ml-2 flex w-fit flex-row

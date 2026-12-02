@@ -135,7 +135,7 @@ type serviceResp struct {
 	CategoryId      *int                      `json:"category_id"`
 	Name            string                    `json:"name"`
 	Description     *string                   `json:"description"`
-	TotalDuration   int                       `json:"total_duration"`
+	Duration        int                       `json:"duration"`
 	MinDuration     int                       `json:"min_duration"`
 	MaxDuration     int                       `json:"max_duration"`
 	Price           *currencyx.FormattedPrice `json:"price"`
@@ -203,7 +203,7 @@ func (h *Handler) GetTeam(w http.ResponseWriter, r *http.Request) error {
 
 type serviceTeamResponse struct {
 	teamResponse
-	TotalDuration   *int                      `json:"total_duration"`
+	Duration        *int                      `json:"duration"`
 	Price           *currencyx.FormattedPrice `json:"price"`
 	PriceType       *types.PriceType          `json:"price_type"`
 	MaxParticipants *int                      `json:"max_participants"`
@@ -264,7 +264,7 @@ type getServiceDetailsResp struct {
 	Id                int                       `json:"id"`
 	Name              string                    `json:"name"`
 	Description       *string                   `json:"description"`
-	TotalDuration     int                       `json:"total_duration"`
+	Duration          int                       `json:"duration"`
 	Price             *currencyx.FormattedPrice `json:"price"`
 	PriceType         types.PriceType           `json:"price_type"`
 	FormattedLocation string                    `json:"formatted_location"`
@@ -315,7 +315,7 @@ type getSummaryResp struct {
 	ServiceName       *string                   `json:"service_name"`
 	Price             *currencyx.FormattedPrice `json:"price"`
 	PriceType         *types.PriceType          `json:"price_type"`
-	TotalDuration     *int                      `json:"total_duration"`
+	Duration          *int                      `json:"duration"`
 	MinDuration       *int                      `json:"min_duration,omitempty"`
 	MaxDuration       *int                      `json:"max_duration,omitempty"`
 	Employee          *employeeResp             `json:"employee"`

@@ -121,7 +121,7 @@ func mapToGetResp(in domain.ServicePageData) getResp {
 		Name:            in.Name,
 		Description:     in.Description,
 		Color:           in.Color,
-		TotalDuration:   in.TotalDuration,
+		Duration:        in.Duration,
 		Price:           in.Price,
 		PriceType:       in.PriceType,
 		IsActive:        in.IsActive,
@@ -172,7 +172,7 @@ func mapToGetTeamMemberSettingsResp(in catalogServ.GetTeamMemberSettingsResult) 
 		ServiceName:            in.ServiceName,
 		CurrencyCode:           in.CurrencyCode,
 		BookingType:            in.BookingType,
-		DefaultDuration:        in.TotalDuration,
+		DefaultDuration:        in.Duration,
 		DefaultPrice:           in.PricePerPerson,
 		DefaultPriceType:       in.PriceType,
 		DefaultMinParticipants: in.MinParticipants,
@@ -231,14 +231,14 @@ func mapToGetAllResp(in []domain.ServicesGroupedByCategory) []getAllResp {
 
 		for j, s := range c.Services {
 			services[j] = serviceResp{
-				Id:            s.Id,
-				Name:          s.Name,
-				Color:         s.Color,
-				TotalDuration: s.TotalDuration,
-				BookingType:   s.BookingType,
-				IsActive:      s.IsActive,
-				Sequence:      s.Sequence,
-				EmployeeIds:   s.EmployeeIds,
+				Id:          s.Id,
+				Name:        s.Name,
+				Color:       s.Color,
+				Duration:    s.Duration,
+				BookingType: s.BookingType,
+				IsActive:    s.IsActive,
+				Sequence:    s.Sequence,
+				EmployeeIds: s.EmployeeIds,
 			}
 		}
 

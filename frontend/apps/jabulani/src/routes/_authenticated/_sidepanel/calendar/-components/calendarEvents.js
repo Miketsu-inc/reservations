@@ -114,7 +114,7 @@ export function formatBlockedTimes(data, can) {
         type: "blocked",
         name: blockedTime.name,
         icon: blockedTime.icon,
-        blocked_type_id: blockedTime.blocked_type_id,
+        blocked_time_type_id: blockedTime.blocked_time_type_id,
         employee_ids: blockedTime.employee_ids,
         is_unassigned: blockedTime.is_unassigned,
         allDay: blockedTime.is_all_day,

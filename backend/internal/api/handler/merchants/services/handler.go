@@ -171,7 +171,7 @@ type getResp struct {
 	Name            string             `json:"name"`
 	Description     *string            `json:"description"`
 	Color           string             `json:"color"`
-	TotalDuration   int                `json:"total_duration"`
+	Duration        int                `json:"duration"`
 	Price           *currencyx.Price   `json:"price"`
 	PriceType       types.PriceType    `json:"price_type"`
 	IsActive        bool               `json:"is_active"`
@@ -357,14 +357,14 @@ type getAllResp struct {
 }
 
 type serviceResp struct {
-	Id            int               `json:"id"`
-	Name          string            `json:"name"`
-	Color         string            `json:"color"`
-	TotalDuration int               `json:"total_duration"`
-	BookingType   types.BookingType `json:"booking_type"`
-	IsActive      bool              `json:"is_active"`
-	Sequence      int               `json:"sequence"`
-	EmployeeIds   []int             `json:"employee_ids"`
+	Id          int               `json:"id"`
+	Name        string            `json:"name"`
+	Color       string            `json:"color"`
+	Duration    int               `json:"duration"`
+	BookingType types.BookingType `json:"booking_type"`
+	IsActive    bool              `json:"is_active"`
+	Sequence    int               `json:"sequence"`
+	EmployeeIds []int             `json:"employee_ids"`
 }
 
 func (h *Handler) GetAll(w http.ResponseWriter, r *http.Request) error {

@@ -115,7 +115,7 @@ type Booking struct {
 	MinParticipants       int                 `db:"min_participants"`
 	MaxParticipants       int                 `db:"max_participants"`
 	CurrentParticipants   int                 `db:"current_participants"`
-	CancelledByMerchantOn *time.Time          `db:"cancelled_by_merchant_on"`
+	CancelledByMerchantAt *time.Time          `db:"cancelled_by_merchant_at"`
 	CancellationReason    *string             `db:"cancellation_reason"`
 	OccurrenceIndex       *int                `db:"occurrence_index"`
 	SeriesVersion         *int                `db:"series_version"`
@@ -268,7 +268,7 @@ type BookingParticipant struct {
 	BookingId          int
 	CustomerId         *uuid.UUID
 	CustomerNote       *string
-	CancelledOn        *time.Time
+	CancelledAt        *time.Time
 	CancellationReason *string
 }
 
@@ -426,7 +426,7 @@ type BookingSeriesParticipant struct {
 	BookingSeriesId int        `db:"booking_series_id"`
 	CustomerId      *uuid.UUID `db:"customer_id"`
 	IsActive        bool       `db:"is_active"`
-	DroppedOutOn    *time.Time `db:"dropped_out_on"`
+	DroppedOutAt    *time.Time `db:"dropped_out_at"`
 }
 
 type BookingSeriesPhase struct {

@@ -61,7 +61,7 @@ export default function ServicePage({
       price_type: service?.price_type || "fixed",
       category_id: service?.category_id || null,
       is_active: service?.is_active ?? true,
-      duration: service?.total_duration || "",
+      duration: service?.duration || "",
       duration_unit: service?.duration_unit || "min",
       min_participants: service?.min_participants || undefined,
       max_participants: service?.max_participants || undefined,

@@ -399,7 +399,7 @@ func (r *bookingRepository) UpdateBookingParticipants(ctx context.Context, merch
 	select $1, unnest($2::int[]), unnest($3::uuid[]), unnest($4::text[])
 	on conflict (booking_id, customer_id)
 	do update
-	set cancelled_on = NULL, cancellation_reason = NULL,
+	set cancelled_at = NULL, cancellation_reason = NULL,
 		status = case
 			when $5 then excluded.status
 			else "BookingParticipant".status
@@ -432,10 +432,10 @@ func (r *bookingRepository) UpdateParticipantStatus(ctx context.Context, booking
 	query := `
 	update "BookingParticipant"
 	set status = $3,
-		cancelled_on = case
+		cancelled_at = case
 			when $3 = 'cancelled'
-			then coalesce(cancelled_on, now())
-			else cancelled_on
+			then coalesce(cancelled_at, now())
+			else cancelled_at
 		end
 	where booking_id = $1 and id = $2
 	`
@@ -563,7 +563,7 @@ func (r *bookingRepository) UpdateBookingPhasesBatch(ctx context.Context, bookin
 func (r *bookingRepository) CancelBookingByMerchant(ctx context.Context, merchantId uuid.UUID, bookingId int, cancellationReason string) error {
 	query := `
 	update "Booking"
-	set status = 'cancelled', cancelled_by_merchant_on = $1, cancellation_reason = $2
+	set status = 'cancelled', cancelled_by_merchant_at = $1, cancellation_reason = $2
 	where id = $4 and merchant_id = $3
 	`
 
@@ -578,7 +578,7 @@ func (r *bookingRepository) CancelBookingByMerchant(ctx context.Context, merchan
 func (r *bookingRepository) CancelBookingByMerchantBatch(ctx context.Context, bookingIds []int) error {
 	query := `
 	update "Booking"
-	set status = 'cancelled', cancelled_by_merchant_on = $2
+	set status = 'cancelled', cancelled_by_merchant_at = $2
 	where id = any($1::int[]) and status not in ('cancelled', 'completed', 'no-show') and from_date > now()
 	`
 
@@ -1107,7 +1107,7 @@ func (r *bookingRepository) GetBookingsForCustomer(ctx context.Context, merchant
 	left join "Service" s on s.id = b.service_id
 	left join "Employee" e on e.id = b.employee_id
 	left join "User" eu on eu.id = e.user_id
-	where b.merchant_id = $1 and b.cancelled_by_merchant_on is null
+	where b.merchant_id = $1 and b.cancelled_by_merchant_at is null
 		and (
 			(b.booking_type = 'appointment' and b.status = any($3::text[]))
 			or (b.booking_type != 'appointment' and bp.status = any($3::text[]))

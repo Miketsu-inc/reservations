@@ -85,7 +85,7 @@ func mapToGetServicesGroupedByCategories(in []domain.MerchantPageServicesGrouped
 				CategoryId:      s.CategoryId,
 				Name:            s.Name,
 				Description:     s.Description,
-				TotalDuration:   s.TotalDuration,
+				Duration:        s.Duration,
 				MinDuration:     s.MinDuration,
 				MaxDuration:     s.MaxDuration,
 				Price:           currencyx.FormatPrice(s.Price),
@@ -139,7 +139,7 @@ func mapToGetServiceTeam(in []teamServ.RatedServiceEmployee) []serviceTeamRespon
 				AverageRating: emp.Rating.AverageRating,
 				ReviewCount:   emp.Rating.ReviewCount,
 			},
-			TotalDuration:   emp.TotalDuration,
+			Duration:        emp.Duration,
 			Price:           currencyx.FormatPrice(emp.Price),
 			PriceType:       emp.PriceType,
 			MaxParticipants: emp.MaxParticipants,
@@ -179,7 +179,7 @@ func mapToGetServiceDetailsResp(in domain.PublicServiceDetails) getServiceDetail
 		Id:                in.Id,
 		Name:              in.Name,
 		Description:       in.Description,
-		TotalDuration:     in.TotalDuration,
+		Duration:          in.Duration,
 		Price:             currencyx.FormatPrice(in.Price),
 		PriceType:         in.PriceType,
 		FormattedLocation: in.FormattedLocation,
@@ -199,7 +199,7 @@ func mapToGetSummaryResp(in merchantServ.BookingSummary) getSummaryResp {
 		resp.ServiceName = &in.Service.Name
 		resp.Price = currencyx.FormatPrice(in.Service.Price)
 		resp.PriceType = &in.Service.PriceType
-		resp.TotalDuration = &in.Service.TotalDuration
+		resp.Duration = &in.Service.Duration
 		resp.MinDuration = &in.Service.MinDuration
 		resp.MaxDuration = &in.Service.MaxDuration
 	}

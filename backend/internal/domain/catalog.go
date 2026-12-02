@@ -69,7 +69,7 @@ type Service struct {
 	Name             string              `db:"name" json:"name"`
 	Description      *string             `db:"description" json:"description"`
 	Color            string              `db:"color" json:"color"`
-	TotalDuration    int                 `db:"total_duration" json:"total_duration"`
+	Duration         int                 `db:"duration" json:"duration"`
 	Price            *currencyx.Price    `db:"price_per_person" json:"price_per_person"`
 	PriceType        types.PriceType     `db:"price_type" json:"price_type"`
 	IsActive         bool                `db:"is_active" json:"is_active"`
@@ -90,7 +90,7 @@ func (s *Service) IsGroupService() bool {
 }
 
 func (s *Service) GetTotalDuration() time.Duration {
-	return time.Duration(s.TotalDuration) * time.Minute
+	return time.Duration(s.Duration) * time.Minute
 }
 
 func (s *Service) CalculateNewBookingPhases(bookingId int, startTime time.Time) []BookingPhase {
@@ -157,14 +157,14 @@ type ServiceSettings struct {
 }
 
 type ServiceEmployees struct {
-	Id            int               `json:"id"`
-	Name          string            `json:"name"`
-	Color         string            `json:"color"`
-	TotalDuration int               `json:"total_duration"`
-	BookingType   types.BookingType `json:"booking_type"`
-	IsActive      bool              `json:"is_active"`
-	Sequence      int               `json:"sequence"`
-	EmployeeIds   []int             `json:"employee_ids"`
+	Id          int               `json:"id"`
+	Name        string            `json:"name"`
+	Color       string            `json:"color"`
+	Duration    int               `json:"duration"`
+	BookingType types.BookingType `json:"booking_type"`
+	IsActive    bool              `json:"is_active"`
+	Sequence    int               `json:"sequence"`
+	EmployeeIds []int             `json:"employee_ids"`
 }
 
 type ServicesGroupedByCategory struct {
@@ -179,7 +179,7 @@ type MerchantPageService struct {
 	CategoryId      *int                   `json:"category_id"`
 	Name            string                 `json:"name"`
 	Description     *string                `json:"description"`
-	TotalDuration   int                    `json:"total_duration"`
+	Duration        int                    `json:"duration"`
 	MinDuration     int                    `json:"min_duration"`
 	MaxDuration     int                    `json:"max_duration"`
 	Price           *currencyx.Price       `json:"price"`
@@ -204,7 +204,7 @@ type ServicePageData struct {
 	Name            string                        `db:"name"`
 	Description     *string                       `db:"description"`
 	Color           string                        `db:"color"`
-	TotalDuration   int                           `db:"total_duration"`
+	Duration        int                           `db:"duration"`
 	Price           *currencyx.Price              `db:"price_per_person"`
 	PriceType       types.PriceType               `db:"price_type"`
 	IsActive        bool                          `db:"is_active"`
@@ -238,7 +238,7 @@ type PublicServiceDetails struct {
 	Id                int              `json:"id"`
 	Name              string           `json:"name"`
 	Description       *string          `json:"description"`
-	TotalDuration     int              `json:"total_duration"`
+	Duration          int              `json:"duration"`
 	Price             *currencyx.Price `json:"price"`
 	PriceType         types.PriceType  `json:"price_type"`
 	FormattedLocation string           `json:"formatted_location"`
@@ -248,7 +248,7 @@ type PublicServiceDetails struct {
 
 type MinimalServiceInfo struct {
 	Name              string
-	TotalDuration     int
+	Duration          int
 	MinDuration       int
 	MaxDuration       int
 	Price             *currencyx.Price
@@ -279,7 +279,7 @@ type EmployeeService struct {
 	MerchantId      uuid.UUID
 	EmployeeId      int
 	ServiceId       int
-	TotalDuration   *int
+	Duration        *int
 	PricePerPerson  *currencyx.Price
 	PriceType       *types.PriceType
 	MinParticipants *int
@@ -294,7 +294,7 @@ type EmployeeServiceSettings struct {
 	Role            types.EmployeeRole     `db:"role"`
 	AvatarImageId   *uuid.UUID             `db:"avatar_image_id"`
 	IsAssigned      bool                   `db:"is_assigned"`
-	TotalDuration   *int                   `db:"total_duration"`
+	Duration        *int                   `db:"duration"`
 	PricePerPerson  *currencyx.Price       `db:"price_per_person"`
 	PriceType       *types.PriceType       `db:"price_type"`
 	MinParticipants *int                   `db:"min_participants"`

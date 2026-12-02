@@ -487,16 +487,16 @@ type bookingParticipantForCalendar struct {
 }
 
 type blockedTime struct {
-	ID            int        `json:"id"`
-	EmployeeIds   []int      `json:"employee_ids"`
-	IsUnassigned  bool       `json:"is_unassigned"`
-	Name          string     `json:"name"`
-	FromDate      *time.Time `json:"from_date"`
-	ToDate        *time.Time `json:"to_date"`
-	BlockedDay    *string    `json:"blocked_day"`
-	IsAllDay      bool       `json:"is_all_day"`
-	Icon          *string    `json:"icon"`
-	BlockedTypeId *int       `json:"blocked_type_id"`
+	ID                int        `json:"id"`
+	EmployeeIds       []int      `json:"employee_ids"`
+	IsUnassigned      bool       `json:"is_unassigned"`
+	Name              string     `json:"name"`
+	FromDate          *time.Time `json:"from_date"`
+	ToDate            *time.Time `json:"to_date"`
+	BlockedDay        *string    `json:"blocked_day"`
+	IsAllDay          bool       `json:"is_all_day"`
+	Icon              *string    `json:"icon"`
+	BlockedTimeTypeId *int       `json:"blocked_time_type_id"`
 }
 
 const maxCalendarRange = 7 * 24 * time.Hour

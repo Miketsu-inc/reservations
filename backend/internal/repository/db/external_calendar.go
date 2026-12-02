@@ -25,14 +25,14 @@ func (r *externalCalendarRepository) WithTx(tx db.DBTX) domain.ExternalCalendarR
 
 func (r *externalCalendarRepository) NewExternalCalendar(ctx context.Context, ec domain.ExternalCalendar) (int, error) {
 	query := `
-	insert into "ExternalCalendar" (employee_id, calendar_id, access_token, refresh_token, token_expiry, channel_id, resource_id, channel_expiry, timezone)
+	insert into "ExternalCalendar" (employee_id, calendar_id, access_token, refresh_token, token_expires_at, channel_id, resource_id, channel_expires_at, timezone)
 	values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 	returning id
 	`
 
 	var extCalendarId int
-	err := r.db.QueryRow(ctx, query, ec.EmployeeId, ec.CalendarId, ec.AccessToken, ec.RefreshToken, ec.TokenExpiry, ec.ChannelId,
-		ec.ResourceId, ec.ChannelExpiry, ec.Timezone).Scan(&extCalendarId)
+	err := r.db.QueryRow(ctx, query, ec.EmployeeId, ec.CalendarId, ec.AccessToken, ec.RefreshToken, ec.TokenExpiresAt, ec.ChannelId,
+		ec.ResourceId, ec.ChannelExpiresAt, ec.Timezone).Scan(&extCalendarId)
 	if err != nil {
 		return 0, fmt.Errorf("NewExternalCalendar: %w", err)
 	}
@@ -58,7 +58,7 @@ func (r *externalCalendarRepository) UpdateExternalCalendarSyncToken(ctx context
 func (r *externalCalendarRepository) UpdateExternalCalendarAuthTokens(ctx context.Context, extCalendarId int, accessToken, refreshToken string, tokenExpiry time.Time) error {
 	query := `
 	update "ExternalCalendar"
-	set access_token = $2, refresh_token = $3, token_expiry = $4
+	set access_token = $2, refresh_token = $3, token_expires_at = $4
 	where id = $1
 	`
 
@@ -73,7 +73,7 @@ func (r *externalCalendarRepository) UpdateExternalCalendarAuthTokens(ctx contex
 func (r *externalCalendarRepository) UpdateExternalCalendarChannel(ctx context.Context, calendarId int, channelId string, resourceId string, channelExpiry time.Time) error {
 	query := `
 	update "ExternalCalendar"
-	set channel_id = $2, resource_id = $3, channel_expiry = $4
+	set channel_id = $2, resource_id = $3, channel_expires_at = $4
 	where id = $1
 	`
 
@@ -88,7 +88,7 @@ func (r *externalCalendarRepository) UpdateExternalCalendarChannel(ctx context.C
 func (r *externalCalendarRepository) ResetExternalCalendarSyncState(ctx context.Context, extCalendarId int) error {
 	query := `
 	update "ExternalCalendar"
-	set sync_token = null, channel_id = null, resource_id = null, channel_expiry = null
+	set sync_token = null, channel_id = null, resource_id = null, channel_expires_at = null
 	where id = $1
 	`
 
@@ -372,7 +372,7 @@ func (r *externalCalendarRepository) GetExpiringExternalCalendars(ctx context.Co
 	query := `
 	select *
 	from "ExternalCalendar"
-	where channel_expiry < $1
+	where channel_expires_at < $1
 	`
 
 	rows, _ := r.db.Query(ctx, query, timeLeft)

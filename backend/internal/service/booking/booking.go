@@ -242,7 +242,7 @@ func (s *Service) assignEmployee(ctx context.Context, tx pgx.Tx, merchantId uuid
 
 		// TODO: decide what to do with isValidBookingSlot as it was replaced here
 		// due to it not being able to validate if the booking slot even existed
-		availableStarts := merchant.CalculateAvailableTimes(reserved, blocked, empService.Phases, empService.TotalDuration,
+		availableStarts := merchant.CalculateAvailableTimes(reserved, blocked, empService.Phases, empService.Duration,
 			empBufferTime, bookingSettings.BookingWindowMin, bookingSettings.BookingWindowMax, bookingDay, bookingDayBusinessHours, now, merchantTz)
 
 		for _, availableStart := range availableStarts {
@@ -385,7 +385,7 @@ func (s *Service) CreateByCustomer(ctx context.Context, input CreateByCustomerIn
 				return err
 			}
 
-			duration := time.Duration(assignedService.TotalDuration) * time.Minute
+			duration := time.Duration(assignedService.Duration) * time.Minute
 			toDate := fromDate.Add(duration)
 
 			price, err := s.preventNilBookingPrice(ctx, merchantId, assignedService.Price)

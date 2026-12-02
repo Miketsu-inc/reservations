@@ -306,16 +306,16 @@ func mapToGetCalendarEventsResp(in domain.CalendarEvents) getCalendarEventsResp 
 		}
 
 		blockedTimes[i] = blockedTime{
-			ID:            b.ID,
-			EmployeeIds:   b.EmployeeIds,
-			IsUnassigned:  len(b.EmployeeIds) == 0,
-			Name:          b.Name,
-			FromDate:      b.FromDate,
-			ToDate:        b.ToDate,
-			BlockedDay:    blockedDay,
-			IsAllDay:      b.IsAllDay,
-			Icon:          b.Icon,
-			BlockedTypeId: b.BlockedTypeId,
+			ID:                b.ID,
+			EmployeeIds:       b.EmployeeIds,
+			IsUnassigned:      len(b.EmployeeIds) == 0,
+			Name:              b.Name,
+			FromDate:          b.FromDate,
+			ToDate:            b.ToDate,
+			BlockedDay:        blockedDay,
+			IsAllDay:          b.IsAllDay,
+			Icon:              b.Icon,
+			BlockedTimeTypeId: b.BlockedTimeTypeId,
 		}
 	}
 

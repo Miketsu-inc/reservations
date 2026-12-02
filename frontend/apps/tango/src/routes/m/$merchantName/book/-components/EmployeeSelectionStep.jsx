@@ -144,10 +144,10 @@ export function EmployeeItem({
             <span className="text-fg-muted text-sm">Maximal availability</span>
           ) : (
             <div className="flex items-center gap-2">
-              {employee.total_duration && (
+              {employee.duration && (
                 <div className="text-fg-muted flex items-center gap-1 text-sm">
                   <Icon icon={Clock01Icon} styles="size-3.5" />
-                  <span>{formatDuration(employee.total_duration)}</span>
+                  <span>{formatDuration(employee.duration)}</span>
                 </div>
               )}
               <span className="bg-fg-muted size-1 rounded-full"></span>
