@@ -155,7 +155,7 @@ func (r *userRepository) GetEmployeesByUser(ctx context.Context, userId uuid.UUI
 func (r *userRepository) UpdateUser(ctx context.Context, user domain.UserCore) error {
 	query := `
 	update "User"
-	set first_name = $2, last_name = $3, phone_number = $4, email = $5
+	set first_name = $2, last_name = $3, phone_number = $4, email = $5, updated_at = now()
 	where id = $1
 	`
 
@@ -170,7 +170,7 @@ func (r *userRepository) UpdateUser(ctx context.Context, user domain.UserCore) e
 func (r *userRepository) UpdatePassword(ctx context.Context, userId uuid.UUID, passwordHash string) error {
 	query := `
 	update "User"
-	set password_hash = $2
+	set password_hash = $2, updated_at = now()
 	where id = $1
 	`
 
@@ -235,7 +235,7 @@ func (r *userRepository) IsPhoneNumberUnique(ctx context.Context, phoneNumber st
 func (r *userRepository) IncrementUserJwtRefreshVersion(ctx context.Context, userID uuid.UUID) (int, error) {
 	query := `
 	update "User"
-	set jwt_refresh_version = jwt_refresh_version + 1
+	set jwt_refresh_version = jwt_refresh_version + 1, updated_at = now()
 	where id = $1
 	returning jwt_refresh_version
 	`
@@ -267,7 +267,7 @@ func (r *userRepository) FindOauthUser(ctx context.Context, provider types.AuthP
 
 func (r *userRepository) SetUserAvatar(ctx context.Context, userId uuid.UUID, imageId *uuid.UUID) (*uuid.UUID, error) {
 	query := `
-	update "User" u set avatar_image_id = $2
+	update "User" u set avatar_image_id = $2, updated_at = now()
 	from (select id, avatar_image_id from "User" where id = $1 for update) old
 	where u.id = old.id
 	returning old.avatar_image_id

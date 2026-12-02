@@ -246,7 +246,7 @@ func (r *bookingRepository) DeleteBookingParticipantsBatch(ctx context.Context, 
 func (r *bookingRepository) UpdateBookingStatus(ctx context.Context, merchantId uuid.UUID, bookingId int, status types.BookingStatus) error {
 	query := `
 	update "Booking"
-	set status = $3
+	set status = $3, updated_at = now()
 	where id = $1 and merchant_id = $2
 	`
 
@@ -268,7 +268,8 @@ func (r *bookingRepository) UpdateBookingCoreBatch(ctx context.Context, merchant
 	    booking_type = $3,
 	    status = $4,
 		merchant_note = $8,
-		employee_id = $9
+		employee_id = $9,
+		updated_at = now()
 	from (select unnest($1::bigint[]) as id, unnest($5::timestamptz[]) as new_from_dates, unnest($6::timestamptz[]) as new_to_dates) as data
 	where b.id = data.id and b.merchant_id = $7 and b.status not in ('cancelled', 'completed')
 	`
@@ -284,7 +285,7 @@ func (r *bookingRepository) UpdateBookingCoreBatch(ctx context.Context, merchant
 func (r *bookingRepository) UpdateBookingSeriesOriginalDateAndVersion(ctx context.Context, bookingId int, seriesOriginalDate time.Time, seriesVersion int) error {
 	query := `
 	update "Booking"
-	set series_original_date = $2, series_version = $3
+	set series_original_date = $2, series_version = $3, updated_at = now()
 	where id = $1 and status not in ('cancelled', 'completed', 'no-show')
 	`
 
@@ -299,7 +300,7 @@ func (r *bookingRepository) UpdateBookingSeriesOriginalDateAndVersion(ctx contex
 func (r *bookingRepository) UpdateBookingPricePerPersonBatch(ctx context.Context, bookingIds []int, price currencyx.Price) error {
 	query := `
 	update "Booking"
-	set price_per_person = $2
+	set price_per_person = $2, updated_at = now()
 	where id = any($1::bigint[]) and status not in ('cancelled', 'completed', 'no-show')
 	`
 
@@ -314,7 +315,7 @@ func (r *bookingRepository) UpdateBookingPricePerPersonBatch(ctx context.Context
 func (r *bookingRepository) UpdateBookingTotalPriceBatch(ctx context.Context, bookingIds []int, prices []currencyx.Price) error {
 	query := `
 	update "Booking" b
-	set total_price = u.total_price
+	set total_price = u.total_price, updated_at = now()
 	from (
 		select unnest($1::bigint[]) as id, unnest($2::numeric[]) as total_price
 		) as u
@@ -333,7 +334,7 @@ func (r *bookingRepository) UpdateBookingDetailsBatch(ctx context.Context, merch
 	query := `
 	update "Booking" b
 	set price_per_person = u.price_per_person, total_price = u.total_price, min_participants = u.min_participants,
-		max_participants = u.max_participants, current_participants = u.current_participants
+		max_participants = u.max_participants, current_participants = u.current_participants, updated_at = now()
 	from (
 		select unnest($2::bigint[]) as id, unnest($3::numeric[]) as price_per_person, unnest($4::numeric[]) as total_price,
 			unnest($5::int[]) as min_participants, unnest($6::int[]) as max_participants, unnest($7::int[]) as current_participants
@@ -367,7 +368,7 @@ func (r *bookingRepository) UpdateBookingDetailsBatch(ctx context.Context, merch
 func (r *bookingRepository) UpdateBookingEmployeeBatch(ctx context.Context, bookingIds []int, employeeId *int) error {
 	query := `
 	update "Booking"
-	set employee_id = $2
+	set employee_id = $2, updated_at = now()
 	where id = any($1::bigint[]) and status not in ('cancelled', 'completed', 'no-show')
 	`
 
@@ -382,7 +383,7 @@ func (r *bookingRepository) UpdateBookingEmployeeBatch(ctx context.Context, book
 func (r *bookingRepository) UpdateBookingOccurrencesBatch(ctx context.Context, bookingIds []int, fromDates, toDates []time.Time, seriesId int, seriesVersion int) error {
 	query := `
 	update "Booking" b
-	set from_date = u.from_date, to_date = u.to_date, booking_series_id = $4, series_original_date = u.from_date, series_version = $5
+	set from_date = u.from_date, to_date = u.to_date, booking_series_id = $4, series_original_date = u.from_date, series_version = $5, updated_at = now()
 	from unnest($1::bigint[], $2::timestamptz[], $3::timestamptz[])
 		as u(id, from_date, to_date)
 	where b.id = u.id and b.from_date > now() and b.status not in ('cancelled', 'completed', 'no-show')
@@ -406,7 +407,8 @@ func (r *bookingRepository) UpdateBookingParticipants(ctx context.Context, merch
 		status = case
 			when $5 then excluded.status
 			else "BookingParticipant".status
-		end
+		end,
+		updated_at = now()
 	`
 
 	statuses := make([]string, len(participants))
@@ -439,7 +441,8 @@ func (r *bookingRepository) UpdateParticipantStatus(ctx context.Context, booking
 			when $3 = 'cancelled'
 			then coalesce(cancelled_at, now())
 			else cancelled_at
-		end
+		end,
+		updated_at = now()
 	where booking_id = $1 and id = $2
 	`
 
@@ -456,7 +459,7 @@ func (r *bookingRepository) UpdateParticipantCountBatch(ctx context.Context, boo
 
 	query := `
 	update "Booking" b
-	set current_participants = b.current_participants + u.delta
+	set current_participants = b.current_participants + u.delta, updated_at = now()
 	from unnest($1::bigint[], $2::int[]) as u(id, delta)
 	where b.id = u.id and b.booking_type in ('event', 'class') and b.status not in ('cancelled', 'completed')
 		and b.current_participants + u.delta <= b.max_participants and b.current_participants + u.delta >= 0
@@ -475,7 +478,7 @@ func (r *bookingRepository) UpdateParticipantCountBatch(ctx context.Context, boo
 func (r *bookingRepository) DecrementEveryParticipantCountForCustomer(ctx context.Context, customerId uuid.UUID, merchantId uuid.UUID) error {
 	query := `
 	update "Booking" b
-	set current_participants = current_participants - 1
+	set current_participants = current_participants - 1, updated_at = now()
 	from "BookingParticipant" bp
 	where b.id = bp.booking_id and bp.customer_id = $1 and b.merchant_id = $2 and b.booking_type in ('event', 'class')
 	`
@@ -491,7 +494,7 @@ func (r *bookingRepository) DecrementEveryParticipantCountForCustomer(ctx contex
 func (r *bookingRepository) TransferBookingParticipants(ctx context.Context, merchantId uuid.UUID, fromCustomer uuid.UUID, toCustomer uuid.UUID) error {
 	query := `
 	update "BookingParticipant" bp
-	set customer_id = $3
+	set customer_id = $3, updated_at = now()
 	from "Booking" b, "Customer" source_customer, "Customer" target_customer
 	where b.merchant_id = $1 and bp.booking_id = b.id and bp.customer_id = $2
 		and source_customer.id = bp.customer_id and source_customer.merchant_id = $1 and source_customer.user_id is null
@@ -509,7 +512,7 @@ func (r *bookingRepository) TransferBookingParticipants(ctx context.Context, mer
 func (r *bookingRepository) TransferBookingSeriesParticipants(ctx context.Context, merchantId uuid.UUID, fromCustomer uuid.UUID, toCustomer uuid.UUID) error {
 	query := `
 	update "BookingSeriesParticipant" bsp
-	set customer_id = $3
+	set customer_id = $3, updated_at = now()
 	from "BookingSeries" bs, "Customer" source_customer, "Customer" target_customer
 	where bs.merchant_id = $1 and bsp.booking_series_id = bs.id and bsp.customer_id = $2
 		and source_customer.id = bsp.customer_id and source_customer.merchant_id = $1 and source_customer.user_id is null
@@ -527,7 +530,7 @@ func (r *bookingRepository) TransferBookingSeriesParticipants(ctx context.Contex
 func (r *bookingRepository) UpdateBookingPhasesBatch(ctx context.Context, bookingPhases []domain.BookingPhase) error {
 	query := `
 	update "BookingPhase" bp
-	set booking_id = u.booking_id, service_phase_id = u.service_phase_id, from_date = u.from_date, to_date = u.to_date, phase_type = u.phase_type
+	set booking_id = u.booking_id, service_phase_id = u.service_phase_id, from_date = u.from_date, to_date = u.to_date, phase_type = u.phase_type, updated_at = now()
 	from unnest($1::bigint[], $2::bigint[], $3::bigint[], $4::timestamptz[], $5::timestamptz[], $6::text[])
 		as u(id, booking_id, service_phase_id, from_date, to_date, phase_type)
 	where bp.id = u.id
@@ -566,7 +569,7 @@ func (r *bookingRepository) UpdateBookingPhasesBatch(ctx context.Context, bookin
 func (r *bookingRepository) CancelBookingByMerchant(ctx context.Context, merchantId uuid.UUID, bookingId int, cancellationReason string) error {
 	query := `
 	update "Booking"
-	set status = 'cancelled', cancelled_by_merchant_at = $1, cancellation_reason = $2
+	set status = 'cancelled', cancelled_by_merchant_at = $1, cancellation_reason = $2, updated_at = now()
 	where id = $4 and merchant_id = $3
 	`
 
@@ -581,7 +584,7 @@ func (r *bookingRepository) CancelBookingByMerchant(ctx context.Context, merchan
 func (r *bookingRepository) CancelBookingByMerchantBatch(ctx context.Context, bookingIds []int) error {
 	query := `
 	update "Booking"
-	set status = 'cancelled', cancelled_by_merchant_at = $2
+	set status = 'cancelled', cancelled_by_merchant_at = $2, updated_at = now()
 	where id = any($1::bigint[]) and status not in ('cancelled', 'completed', 'no-show') and from_date > now()
 	`
 
@@ -1339,7 +1342,7 @@ func (r *bookingRepository) NewBookingSeriesPhases(ctx context.Context, bookingS
 func (r *bookingRepository) UpdateBookingSeriesRrule(ctx context.Context, seriesId int, rrule string, dstart time.Time) (int, error) {
 	query := `
 	update "BookingSeries"
-	set rrule = $2, dstart = $3, version = version + 1
+	set rrule = $2, dstart = $3, version = version + 1, updated_at = now()
 	where id = $1
 	returning version
 	`
@@ -1357,7 +1360,7 @@ func (r *bookingRepository) UpdateBookingSeriesRrule(ctx context.Context, series
 func (r *bookingRepository) UpdateBookingSeriesGeneratedUntil(ctx context.Context, seriesId int, generatedUntil time.Time) error {
 	query := `
 	update "BookingSeries"
-	set generated_until = $2
+	set generated_until = $2, updated_at = now()
 	where id = $1
 	`
 
@@ -1372,7 +1375,7 @@ func (r *bookingRepository) UpdateBookingSeriesGeneratedUntil(ctx context.Contex
 func (r *bookingRepository) DeactivateBookingSeries(ctx context.Context, seriesId int) error {
 	query := `
 	update "BookingSeries"
-	set is_active = false
+	set is_active = false, updated_at = now()
 	where id = $1
 	`
 
@@ -1387,7 +1390,7 @@ func (r *bookingRepository) DeactivateBookingSeries(ctx context.Context, seriesI
 func (r *bookingRepository) UpdateBookingSeriesDetails(ctx context.Context, seriesId int, details domain.BookingDetails) error {
 	query := `
 	update "BookingSeries"
-	set price_per_person = $2, total_price = $3, min_participants = $4, max_participants = $5, current_participants = $6
+	set price_per_person = $2, total_price = $3, min_participants = $4, max_participants = $5, current_participants = $6, updated_at = now()
 	where id = $1
 	`
 
@@ -1403,7 +1406,7 @@ func (r *bookingRepository) UpdateBookingSeriesDetails(ctx context.Context, seri
 func (r *bookingRepository) UpdateBookingSeriesEmployee(ctx context.Context, seriesId int, employeeId *int) error {
 	query := `
 	update "BookingSeries"
-	set employee_id = $2
+	set employee_id = $2, updated_at = now()
 	where id = $1
 	`
 

@@ -259,6 +259,8 @@ type BookingPhase struct {
 	FromDate       time.Time
 	ToDate         time.Time
 	PhaseType      types.ServicePhaseType
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
 }
 
 type BookingParticipant struct {
@@ -270,6 +272,8 @@ type BookingParticipant struct {
 	CustomerNote       *string
 	CancelledAt        *time.Time
 	CancellationReason *string
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
 }
 
 func (bp BookingParticipant) IsCancelled() bool {
@@ -427,6 +431,8 @@ type BookingSeriesParticipant struct {
 	CustomerId      *uuid.UUID `db:"customer_id"`
 	IsActive        bool       `db:"is_active"`
 	DroppedOutAt    *time.Time `db:"dropped_out_at"`
+	CreatedAt       time.Time  `db:"created_at"`
+	UpdatedAt       time.Time  `db:"updated_at"`
 }
 
 type BookingSeriesPhase struct {
@@ -437,6 +443,8 @@ type BookingSeriesPhase struct {
 	Sequence        int                    `db:"sequence"`
 	Duration        int                    `db:"duration"`
 	PhaseType       types.ServicePhaseType `db:"phase_type"`
+	CreatedAt       time.Time              `db:"created_at"`
+	UpdatedAt       time.Time              `db:"updated_at"`
 }
 
 type BookingForExternalCalendar struct {

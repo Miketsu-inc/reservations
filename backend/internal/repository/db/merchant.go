@@ -65,7 +65,7 @@ func (r *merchantRepository) DeleteMerchant(ctx context.Context, employeeId int,
 func (r *merchantRepository) ChangeMerchantNameAndURL(ctx context.Context, merchantId uuid.UUID, MerchantName, urlName string) error {
 	query := `
 	update "Merchant"
-	set name = $2, url_name = $3
+	set name = $2, url_name = $3, updated_at = now()
 	where id = $1`
 
 	_, err := r.db.Exec(ctx, query, merchantId, MerchantName, urlName)
@@ -79,7 +79,7 @@ func (r *merchantRepository) ChangeMerchantNameAndURL(ctx context.Context, merch
 func (r *merchantRepository) UpdateMerchantProfileSettings(ctx context.Context, merchantId uuid.UUID, settings domain.MerchantProfileSettings) error {
 	query := `
 	update "Merchant"
-	set introduction = $2, announcement = $3, about_us = $4, payment_info = $5
+	set introduction = $2, announcement = $3, about_us = $4, payment_info = $5, updated_at = now()
 	where id = $1;`
 
 	_, err := r.db.Exec(ctx, query, merchantId, settings.Introduction, settings.Announcement, settings.AboutUs,
@@ -94,7 +94,7 @@ func (r *merchantRepository) UpdateMerchantProfileSettings(ctx context.Context, 
 func (r *merchantRepository) UpdateSchedulingSettings(ctx context.Context, merchantId uuid.UUID, settings domain.SchedulingSettings) error {
 	query := `
 	update "Merchant"
-	set cancel_deadline = $2, booking_window_min = $3, booking_window_max = $4, buffer_time = $5, approval_policy = $6
+	set cancel_deadline = $2, booking_window_min = $3, booking_window_max = $4, buffer_time = $5, approval_policy = $6, updated_at = now()
 	where id = $1;`
 
 	_, err := r.db.Exec(ctx, query, merchantId, settings.CancelDeadline, settings.BookingWindowMin,
@@ -622,7 +622,7 @@ func (r *merchantRepository) GetNormalizedBusinessHours(ctx context.Context, mer
 
 func (r *merchantRepository) SetMerchantLogo(ctx context.Context, merchantId uuid.UUID, imageId *uuid.UUID) (*uuid.UUID, error) {
 	query := `
-	update "Merchant" m set logo_image_id = $2
+	update "Merchant" m set logo_image_id = $2, updated_at = now()
 	from (select id, logo_image_id from "Merchant" where id = $1 for update) old
 	where m.id = old.id
 	returning old.logo_image_id

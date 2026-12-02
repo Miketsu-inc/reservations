@@ -14,6 +14,8 @@ create table if not exists "User" (
     auth_provider            text            check (auth_provider in ('facebook', 'google')),
     provider_id              text,
     avatar_image_id          uuid,
+    created_at               timestamptz     not null default now(),
+    updated_at               timestamptz     not null default now(),
     constraint user_email_unique unique (email),
     constraint user_auth_provider_complete check ((auth_provider is null) = (provider_id is null)),
     constraint user_has_login_method check (password_hash is not null or auth_provider is not null)
@@ -39,7 +41,9 @@ create table if not exists "Merchant" (
     timezone                 text            not null,
     currency_code            char(3)         not null check (currency_code ~ '^[A-Z]{3}$'),
     subscription_tier        text            check (subscription_tier in ('free', 'pro', 'enterprise')) not null,
-    logo_image_id            uuid
+    logo_image_id            uuid,
+    created_at               timestamptz     not null default now(),
+    updated_at               timestamptz     not null default now()
 );
 
 create table if not exists "Location" (
@@ -62,6 +66,8 @@ create table if not exists "Location" (
     parking_info             text             not null default '',
     arrival_info             text             not null default '',
     is_active                boolean          not null default true,
+    created_at               timestamptz      not null default now(),
+    updated_at               timestamptz      not null default now(),
 
     constraint location_country_code_length check (
         country_code is null or char_length(country_code) = 2
@@ -83,6 +89,8 @@ create table if not exists "Employee" (
     phone_number             varchar(30),
     is_active                boolean         not null default true,
     avatar_image_id          uuid,
+    created_at               timestamptz     not null default now(),
+    updated_at               timestamptz     not null default now(),
 
     constraint unique_merchant_user_employee unique (merchant_id, user_id),
     constraint unique_employee_merchant_id unique (merchant_id, id),
@@ -104,6 +112,8 @@ create table if not exists "EmployeeInvitation" (
     accepted_at              timestamptz,
     revoked_at               timestamptz,
     declined_at              timestamptz,
+    created_at               timestamptz     not null default now(),
+    updated_at               timestamptz     not null default now(),
 
     constraint unique_merchant_invitation_email unique (merchant_id, email),
     constraint employee_invitation_invited_by_fk foreign key (merchant_id, invited_by) references "Employee" (merchant_id, id) on delete set null (invited_by),
@@ -121,6 +131,8 @@ create table if not exists "ServiceCategory" (
     location_id              bigint ,
     name                     varchar(30)     not null,
     sequence                 integer         not null default 0,
+    created_at               timestamptz     not null default now(),
+    updated_at               timestamptz     not null default now(),
 
     constraint unique_service_category_merchant_id unique (merchant_id, id),
     constraint service_category_location_fk foreign key (merchant_id, location_id) references "Location" (merchant_id, id) on delete cascade
@@ -146,6 +158,8 @@ create table if not exists "Service" (
     booking_window_max       integer         check (booking_window_max > 0),
     buffer_time              integer         check (buffer_time >= 0),
     approval_policy          text            check (approval_policy in ('auto', 'manual', 'manual_for_new')),
+    created_at               timestamptz     not null default now(),
+    updated_at               timestamptz     not null default now(),
 
     constraint service_participants check (min_participants >= 0 and max_participants >= 1 and min_participants <= max_participants),
     constraint unique_service_merchant_id unique (merchant_id, id),
@@ -162,6 +176,8 @@ create table if not exists "EmployeeService" (
     min_participants         integer         check (min_participants >= 0),
     max_participants         integer         check (max_participants >= 1),
     buffer_time              integer         check (buffer_time >= 0),
+    created_at               timestamptz     not null default now(),
+    updated_at               timestamptz     not null default now(),
 
     primary key (employee_id, service_id),
     constraint employee_service_participants check (min_participants <= max_participants),
@@ -176,6 +192,8 @@ create table if not exists "ServicePhase" (
     sequence                 integer                not null,
     duration                 integer                not null check (duration > 0),
     phase_type               text                   check (phase_type in ('active', 'wait')) not null,
+    created_at               timestamptz            not null default now(),
+    updated_at               timestamptz            not null default now(),
 
     constraint unique_service_phase_id_service unique (id, service_id),
     constraint unique_service_phase_sequence unique (service_id, sequence)
@@ -186,6 +204,8 @@ create table if not exists "EmployeeServicePhase" (
     service_id               bigint                  not null,
     service_phase_id         bigint                  not null,
     duration                 integer                 check (duration > 0),
+    created_at               timestamptz             not null default now(),
+    updated_at               timestamptz             not null default now(),
 
     foreign key (employee_id, service_id) references "EmployeeService" (employee_id, service_id) on delete cascade,
     foreign key (service_phase_id, service_id) references "ServicePhase" (id, service_id) on delete cascade,
@@ -205,6 +225,8 @@ create table if not exists "Customer" (
     note                    text,
     is_blacklisted          boolean default false not null,
     blacklist_reason        text,
+    created_at              timestamptz     not null default now(),
+    updated_at              timestamptz     not null default now(),
 
     constraint unique_merchant_user unique (merchant_id, user_id),
     constraint customer_has_name check (user_id is not null or (first_name is not null and last_name is not null)),
@@ -233,6 +255,8 @@ create table if not exists "BookingSeries" (
     max_participants         integer         not null,
     current_participants     integer         not null,
     version                  integer         default 1 not null,
+    created_at               timestamptz     not null default now(),
+    updated_at               timestamptz     not null default now(),
 
     constraint booking_series_participants check (
         min_participants >= 0 and max_participants >= 1 and min_participants <= max_participants
@@ -251,6 +275,8 @@ create table if not exists "BookingSeriesParticipant" (
     customer_id              uuid,
     is_active                boolean         not null default true,
     dropped_out_at           timestamptz,
+    created_at               timestamptz     not null default now(),
+    updated_at               timestamptz     not null default now(),
 
     constraint unique_booking_series_participant unique (booking_series_id, customer_id),
     constraint booking_series_participant_dropped_out check (is_active = (dropped_out_at is null)),
@@ -266,6 +292,8 @@ create table if not exists "BookingSeriesPhase" (
     sequence                 integer         not null,
     duration                 integer         not null check (duration > 0),
     phase_type               text            check (phase_type in ('active', 'wait')) not null,
+    created_at               timestamptz     not null default now(),
+    updated_at               timestamptz     not null default now(),
 
     constraint unique_booking_series_phase_sequence unique (booking_series_id, sequence)
 );
@@ -297,6 +325,8 @@ create table if not exists "Booking" (
     cancellation_reason      text,
     occurrence_index         integer,
     series_version           integer,
+    created_at               timestamptz     not null default now(),
+    updated_at               timestamptz     not null default now(),
 
     constraint unique_booking_series_occurrence unique (booking_series_id, occurrence_index),
     constraint booking_date_range check (from_date < to_date),
@@ -322,6 +352,8 @@ create table if not exists "BookingPhase" (
     from_date                timestamptz      not null,
     to_date                  timestamptz      not null,
     phase_type               text             check (phase_type in ('active', 'wait')) not null,
+    created_at               timestamptz      not null default now(),
+    updated_at               timestamptz      not null default now(),
 
     constraint booking_phase_date_range check (from_date < to_date)
 );
@@ -335,6 +367,8 @@ create table if not exists "BookingParticipant" (
     customer_note            text,
     cancelled_at             timestamptz,
     cancellation_reason      text,
+    created_at               timestamptz      not null default now(),
+    updated_at               timestamptz      not null default now(),
     constraint unique_booking_participant unique (booking_id, customer_id),
     constraint booking_participant_booking_fk foreign key (merchant_id, booking_id) references "Booking" (merchant_id, id) on delete cascade,
     constraint booking_participant_customer_fk foreign key (merchant_id, customer_id) references "Customer" (merchant_id, id) on delete cascade
@@ -345,7 +379,9 @@ create table if not exists "EmployeePreferences" (
     first_day_of_week        varchar(10)      default 'Monday' check (first_day_of_week in ('Monday', 'Sunday')) not null,
     time_format              varchar(10)      default '24-hour' check (time_format in ('12-hour', '24-hour')) not null,
     calendar_view            varchar(10)      default 'week' check (calendar_view in ('day', '2day', 'week')) not null,
-    time_frequency           time(0)          default '00:15:00' not null
+    time_frequency           time(0)          default '00:15:00' not null,
+    created_at               timestamptz      not null default now(),
+    updated_at               timestamptz      not null default now()
 );
 
 create table if not exists "Product" (
@@ -358,6 +394,8 @@ create table if not exists "Product" (
     max_amount               bigint          not null check (max_amount >= 0),
     current_amount           bigint          not null check (current_amount >= 0),
     deleted_on               timestamptz,
+    created_at               timestamptz     not null default now(),
+    updated_at               timestamptz     not null default now(),
 
     constraint unique_product_merchant_id unique (merchant_id, id)
 );
@@ -367,6 +405,8 @@ create table if not exists "ServiceProduct" (
     service_id               bigint  not null,
     product_id               bigint  not null,
     amount_used              bigint  not null check (amount_used >= 0),
+    created_at               timestamptz not null default now(),
+    updated_at               timestamptz not null default now(),
     primary key (service_id, product_id),
     constraint service_product_service_fk foreign key (merchant_id, service_id) references "Service" (merchant_id, id) on delete cascade,
     constraint service_product_product_fk foreign key (merchant_id, product_id) references "Product" (merchant_id, id)
@@ -378,6 +418,8 @@ create table if not exists "BusinessHours" (
     day_of_week              smallint        check (day_of_week BETWEEN 0 AND 6) not null,
     start_time               time(0)         not null,
     end_time                 time(0)         not null,
+    created_at               timestamptz     not null default now(),
+    updated_at               timestamptz     not null default now(),
 
     constraint unique_business_hours unique (location_id, day_of_week, start_time, end_time),
     constraint business_hours_range check (start_time < end_time)
@@ -389,6 +431,8 @@ create table if not exists "BlockedTimeType" (
     name                     varchar(50)     not null,
     duration                 integer         not null check (duration > 0),
     icon                     varchar(10)     not null default '',
+    created_at               timestamptz     not null default now(),
+    updated_at               timestamptz     not null default now(),
 
     constraint unique_blocked_time_type_merchant_id unique (merchant_id, id)
 );
@@ -403,6 +447,8 @@ create table if not exists "BlockedTime" (
     blocked_day              date,
     is_all_day               boolean         not null,
     source                   text            not null default 'internal' check (source in ('internal', 'google')),
+    created_at               timestamptz     not null default now(),
+    updated_at               timestamptz     not null default now(),
 
     constraint blocked_time_value_shape check (
         (is_all_day and blocked_day is not null and from_date is null and to_date is null)
@@ -418,6 +464,8 @@ create table if not exists "EmployeeBlockedTime" (
     merchant_id              uuid            not null,
     employee_id              bigint          not null,
     blocked_time_id          bigint          not null,
+    created_at               timestamptz     not null default now(),
+    updated_at               timestamptz     not null default now(),
     primary key (employee_id, blocked_time_id),
     constraint employee_blocked_time_employee_fk foreign key (merchant_id, employee_id) references "Employee" (merchant_id, id) on delete cascade,
     constraint employee_blocked_time_blocked_time_fk foreign key (merchant_id, blocked_time_id) references "BlockedTime" (merchant_id, id) on delete cascade
@@ -435,6 +483,8 @@ create table if not exists "ExternalCalendar" (
     resource_id              text,
     channel_expires_at       timestamptz,
     timezone                 text             not null,
+    created_at               timestamptz      not null default now(),
+    updated_at               timestamptz      not null default now(),
 
     constraint external_calendar_channel_complete check (num_nulls(channel_id, resource_id, channel_expires_at) in (0, 3))
 );
@@ -455,6 +505,8 @@ create table if not exists "ExternalCalendarEvent" (
     is_blocking              boolean             not null,
     source                   text                check (source in ('internal', 'google')) not null,
     last_synced_at           timestamptz         not null default now(),
+    created_at               timestamptz         not null default now(),
+    updated_at               timestamptz         not null default now(),
 
     unique (external_calendar_id, external_event_id),
     constraint unique_external_calendar_event_internal unique (external_calendar_id, internal_type, internal_id),
@@ -467,6 +519,7 @@ create table if not exists "Favorite" (
     merchant_id              uuid                references "Merchant" (id) on delete cascade not null,
     location_id              bigint              not null,
     created_at               timestamptz         not null default now(),
+    updated_at               timestamptz         not null default now(),
     primary key (user_id, location_id),
     constraint favorite_location_fk foreign key (merchant_id, location_id) references "Location" (merchant_id, id) on delete cascade
 );
@@ -484,6 +537,7 @@ create table if not exists "Image" (
     height                   integer         check (height > 0),
     created_by               uuid            references "User" (id) on delete set null,
     created_at               timestamptz     not null default now(),
+    updated_at               timestamptz     not null default now(),
 
     constraint image_target_matches_purpose check (
         case purpose
@@ -503,6 +557,8 @@ create table if not exists "LocationImage" (
     location_id              bigint          references "Location" (id) on delete cascade not null,
     sequence                 integer         not null default 0,
     alt_text                 text            not null default '',
+    created_at               timestamptz     not null default now(),
+    updated_at               timestamptz     not null default now(),
 
     constraint unique_location_image_sequence unique (location_id, sequence) deferrable initially deferred,
     constraint location_image_alt_text_length check (char_length(alt_text) <= 150),
@@ -528,8 +584,9 @@ create table if not exists "Review" (
     status                   text            not null default 'published' check (status in ('published', 'reported', 'removed')),
     report_reason            text,
     moderated_at             timestamptz,
-    created_at               timestamptz     not null default now(),
     edited_at                timestamptz,
+    created_at               timestamptz     not null default now(),
+    updated_at               timestamptz     not null default now(),
 
     check (status <> 'removed' or moderated_at is not null),
     constraint review_reported_has_reason check (status <> 'reported' or report_reason is not null),

@@ -43,6 +43,8 @@ type BlockedTime struct {
 	BlockedDay        *time.Time         `json:"blocked_day" db:"blocked_day"`
 	IsAllDay          bool               `json:"is_all_day" db:"is_all_day"`
 	Source            *types.EventSource `json:"source" db:"source"`
+	CreatedAt         time.Time          `json:"created_at" db:"created_at"`
+	UpdatedAt         time.Time          `json:"updated_at" db:"updated_at"`
 }
 
 type BlockedTimeEmployees struct {

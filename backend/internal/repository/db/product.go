@@ -42,7 +42,7 @@ func (r *productRepository) UpdateProduct(ctx context.Context, newProduct domain
 
 	query := `
 	update "Product"
-	set name = $3, description = $4, price = $5, unit = $6, max_amount = $7, current_amount = $8
+	set name = $3, description = $4, price = $5, unit = $6, max_amount = $7, current_amount = $8, updated_at = now()
 	where merchant_id = $1 and id = $2 and deleted_on is null
 	`
 	_, err := r.db.Exec(ctx, query, newProduct.MerchantId, newProduct.Id, newProduct.Name, newProduct.Description, newProduct.Price, newProduct.Unit, newProduct.MaxAmount, newProduct.CurrentAmount)
@@ -57,7 +57,7 @@ func (r *productRepository) DeleteProduct(ctx context.Context, merchantId uuid.U
 	query := `
 		with deleted as (
 			update "Product"
-			set deleted_on = $1
+			set deleted_on = $1, updated_at = now()
 			where merchant_id = $2 AND id = $3
 			returning id
 		)

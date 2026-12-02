@@ -97,7 +97,7 @@ func (r *blockedTimeRepository) BulkInsertEmployeeBlockedTime(ctx context.Contex
 func (r *blockedTimeRepository) UpdateBlockedTime(ctx context.Context, bt domain.BlockedTime) error {
 	query := `
 	update "BlockedTime"
-	set blocked_time_type_id = $3, name = $4, from_date = $5, to_date = $6, blocked_day = $7, is_all_day = $8
+	set blocked_time_type_id = $3, name = $4, from_date = $5, to_date = $6, blocked_day = $7, is_all_day = $8, updated_at = now()
 	where merchant_id = $1 and ID = $2`
 
 	_, err := r.db.Exec(ctx, query, bt.MerchantId, bt.Id, bt.BlockedTimeTypeId, bt.Name, bt.FromDate, bt.ToDate, bt.BlockedDay, bt.IsAllDay)
@@ -111,7 +111,7 @@ func (r *blockedTimeRepository) UpdateBlockedTime(ctx context.Context, bt domain
 func (r *blockedTimeRepository) BulkUpdateBlockedTime(ctx context.Context, bt []domain.BlockedTime) error {
 	query := `
 	update "BlockedTime" b
-	set name = u.name, from_date = u.from_date, to_date = u.to_date, blocked_day = u.blocked_day, is_all_day = u.is_all_day
+	set name = u.name, from_date = u.from_date, to_date = u.to_date, blocked_day = u.blocked_day, is_all_day = u.is_all_day, updated_at = now()
 	from unnest($1::bigint[], $2::text[], $3::timestamptz[], $4::timestamptz[], $5::date[], $6::boolean[])
 	as u(id, name, from_date, to_date, blocked_day, is_all_day)
 	where b.id = u.id
@@ -339,7 +339,7 @@ func (r *blockedTimeRepository) NewBlockedTimeType(ctx context.Context, merchant
 func (r *blockedTimeRepository) UpdateBlockedTimeType(ctx context.Context, merchantId uuid.UUID, btt domain.BlockedTimeType) error {
 	query := `
 	update "BlockedTimeType"
-	set name = $3, duration = $4, icon = $5
+	set name = $3, duration = $4, icon = $5, updated_at = now()
 	where merchant_id = $1 and id = $2
 	`
 	_, err := r.db.Exec(ctx, query, merchantId, btt.Id, btt.Name, btt.Duration, btt.Icon)

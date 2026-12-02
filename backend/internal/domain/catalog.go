@@ -125,6 +125,8 @@ type ServicePhase struct {
 	Sequence  int                    `db:"sequence" json:"sequence"`
 	Duration  int                    `db:"duration" json:"duration"`
 	PhaseType types.ServicePhaseType `db:"phase_type" json:"phase_type"`
+	CreatedAt time.Time              `db:"created_at" json:"created_at"`
+	UpdatedAt time.Time              `db:"updated_at" json:"updated_at"`
 }
 
 func (sp *ServicePhase) IsEqual(phase ServicePhase) bool {

@@ -64,6 +64,8 @@ type Merchant struct {
 	CurrencyCode     string             `json:"currency_code"`
 	SubscriptionTier types.SubTier      `json:"subscription_tier"`
 	LogoImageId      *uuid.UUID         `json:"logo_image_id"`
+	CreatedAt        time.Time          `json:"created_at"`
+	UpdatedAt        time.Time          `json:"updated_at"`
 }
 
 type TimeSlot struct {

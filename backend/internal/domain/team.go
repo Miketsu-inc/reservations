@@ -73,6 +73,8 @@ type EmployeeInvitation struct {
 	AcceptedAt *time.Time                     `db:"accepted_at"`
 	RevokedAt  *time.Time                     `db:"revoked_at"`
 	DeclinedAt *time.Time                     `db:"declined_at"`
+	CreatedAt  time.Time                      `db:"created_at"`
+	UpdatedAt  time.Time                      `db:"updated_at"`
 }
 
 func (e EmployeeInvitation) IsExpired() bool {

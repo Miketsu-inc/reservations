@@ -63,7 +63,8 @@ func (r *catalogRepository) UpdateService(ctx context.Context, s domain.Service)
 				), 1)
 			)
 			else sequence
-		end
+		end,
+		updated_at = now()
 	from old
 	where "Service".id = old.id
 	returning old.category_id
@@ -97,7 +98,7 @@ func (r *catalogRepository) DeleteService(ctx context.Context, merchantId uuid.U
 func (r *catalogRepository) DeactivateService(ctx context.Context, merchantId uuid.UUID, serviceId int) error {
 	query := `
 	update "Service"
-	set is_active = false
+	set is_active = false, updated_at = now()
 	where id = $1 and merchant_id = $2
 	`
 
@@ -112,7 +113,7 @@ func (r *catalogRepository) DeactivateService(ctx context.Context, merchantId uu
 func (r *catalogRepository) ActivateService(ctx context.Context, merchantId uuid.UUID, serviceId int) error {
 	query := `
 	update "Service"
-	set is_active = true
+	set is_active = true, updated_at = now()
 	where id = $1 and merchant_id = $2
 	`
 
@@ -127,7 +128,7 @@ func (r *catalogRepository) ActivateService(ctx context.Context, merchantId uuid
 func (r *catalogRepository) ReorderServices(ctx context.Context, merchantId uuid.UUID, categoryId *int, serviceIds []int) error {
 	query := `
 	update "Service" s
-	set sequence = x.seq
+	set sequence = x.seq, updated_at = now()
 	from unnest($1::bigint[]) with ordinality as x(id, seq)
 	where s.id = x.id and s.merchant_id = $2 and (
 		($3::bigint is null and s.category_id is null) or s.category_id = $3
@@ -150,7 +151,7 @@ func (r *catalogRepository) ReorderServicesAfterUpdate(ctx context.Context, cate
 		where category_id is not distinct from $1 and merchant_id = $2 and ($3::bigint is null or id != $3)
 	)
 	update "Service" s
-	set sequence = r.new_sequence
+	set sequence = r.new_sequence, updated_at = now()
 	from reordered r
 	where s.id = r.id
 	`
@@ -857,7 +858,7 @@ func (r *catalogRepository) NewServicePhases(ctx context.Context, serviceId int,
 func (r *catalogRepository) UpdateServicePhases(ctx context.Context, phases []domain.ServicePhase) error {
 	query := `
 	update "ServicePhase" sp
-	set name = u.name, sequence = u.sequence, duration = u.duration, phase_type = u.phase_type
+	set name = u.name, sequence = u.sequence, duration = u.duration, phase_type = u.phase_type, updated_at = now()
 	from unnest($1::bigint[], $2::text[], $3::int[], $4::int[], $5::text[]) as u(id, name, sequence, duration, phase_type)
 	where sp.id = u.id
 	`
@@ -887,7 +888,7 @@ func (r *catalogRepository) UpdateServicePhases(ctx context.Context, phases []do
 func (r *catalogRepository) UpdateServicePhaseDuration(ctx context.Context, serviceId int, duration int) error {
 	query := `
 	update "ServicePhase"
-	set duration = $2
+	set duration = $2, updated_at = now()
 	where service_id = $1
 	`
 
@@ -963,7 +964,7 @@ func (r *catalogRepository) NewServiceCategory(ctx context.Context, merchantId u
 func (r *catalogRepository) UpdateServiceCategory(ctx context.Context, merchantId uuid.UUID, sc domain.ServiceCategory) error {
 	query := `
 	update "ServiceCategory"
-	set name = $3
+	set name = $3, updated_at = now()
 	where id = $1 and merchant_id = $2
 	`
 
@@ -992,7 +993,7 @@ func (r *catalogRepository) DeleteServiceCategory(ctx context.Context, merchantI
 func (r *catalogRepository) ReorderServiceCategories(ctx context.Context, merchantId uuid.UUID, categoryIds []int) error {
 	query := `
 	update "ServiceCategory" sc
-	set sequence = x.seq
+	set sequence = x.seq, updated_at = now()
 	from unnest($1::bigint[]) with ordinality as x(id, seq)
 	where sc.id = x.id and sc.merchant_id = $2
 	`
@@ -1036,7 +1037,7 @@ func (r *catalogRepository) UpdateServiceProducts(ctx context.Context, merchantI
 	select $1, $2, u.product_id, u.amount_used
 	from unnest($3::bigint[], $4::int[]) as u(product_id, amount_used)
 	on conflict (service_id, product_id) do update
-	set amount_used = excluded.amount_used
+	set amount_used = excluded.amount_used, updated_at = now()
 	`
 
 	productIds := make([]int, len(connectedProducts))
@@ -1165,7 +1166,8 @@ func (r *catalogRepository) BulkUpsertEmployeeServiceSettings(ctx context.Contex
 		price_type = excluded.price_type,
 		min_participants = excluded.min_participants,
 		max_participants = excluded.max_participants,
-		buffer_time = excluded.buffer_time
+		buffer_time = excluded.buffer_time,
+		updated_at = now()
 	`
 
 	employeeIds := make([]int, len(employeeServices))
@@ -1209,7 +1211,7 @@ func (r *catalogRepository) BulkUpsertEmployeeServiceSettings(ctx context.Contex
 func (r *catalogRepository) BulkUpdateEmployeeServiceDurations(ctx context.Context, employeeServices []domain.EmployeeService) error {
 	query := `
 	update "EmployeeService" es
-	set duration = updates.duration
+	set duration = updates.duration, updated_at = now()
 	from unnest($1::bigint[], $2::bigint[], $3::int[])
 		as updates(employee_id, service_id, duration)
 	where es.employee_id = updates.employee_id and es.service_id = updates.service_id

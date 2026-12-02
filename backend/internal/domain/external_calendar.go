@@ -47,6 +47,8 @@ type ExternalCalendar struct {
 	ResourceId       *string    `json:"resource_id" db:"resource_id"`
 	ChannelExpiresAt *time.Time `json:"channel_expires_at" db:"channel_expires_at"`
 	Timezone         string     `json:"timezone" db:"timezone"`
+	CreatedAt        time.Time  `json:"created_at" db:"created_at"`
+	UpdatedAt        time.Time  `json:"updated_at" db:"updated_at"`
 }
 
 type ExternalCalendarEvent struct {
@@ -65,4 +67,6 @@ type ExternalCalendarEvent struct {
 	IsBlocking         bool                     `json:"is_blocking" db:"is_blocking"`
 	Source             types.EventSource        `json:"source" db:"source"`
 	LastSyncedAt       time.Time                `json:"last_synced_at" db:"last_synced_at"`
+	CreatedAt          time.Time                `json:"created_at" db:"created_at"`
+	UpdatedAt          time.Time                `json:"updated_at" db:"updated_at"`
 }

@@ -48,6 +48,8 @@ type User struct {
 	AuthProvider      *types.AuthProviderType `db:"auth_provider"`
 	ProviderId        *string                 `db:"provider_id"`
 	AvatarImageId     *uuid.UUID              `db:"avatar_image_id"`
+	CreatedAt         time.Time               `db:"created_at"`
+	UpdatedAt         time.Time               `db:"updated_at"`
 }
 
 func (u User) IsOauthUser() bool {

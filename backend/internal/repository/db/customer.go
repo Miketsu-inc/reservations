@@ -60,7 +60,7 @@ func (r *customerRepository) UpdateCustomer(ctx context.Context, merchantId uuid
 	query := `
 	update "Customer" c
 	set first_name = nullif($3, u.first_name), last_name = nullif($4, u.last_name), email = nullif($5, u.email),
-		phone_number = nullif($6, u.phone_number), birthday = $7, note = $8
+		phone_number = nullif($6, u.phone_number), birthday = $7, note = $8, updated_at = now()
 	from "Customer" c2
 	left join "User" u on u.id = c2.user_id
 	where c2.id = c.id and c.merchant_id = $1 and c.id = $2
@@ -78,7 +78,7 @@ func (r *customerRepository) UpdateCustomer(ctx context.Context, merchantId uuid
 func (r *customerRepository) CopyUserNameToCustomer(ctx context.Context, userId uuid.UUID) error {
 	query := `
 	update "Customer" c
-	set first_name = coalesce(c.first_name, u.first_name), last_name = coalesce(c.last_name, u.last_name)
+	set first_name = coalesce(c.first_name, u.first_name), last_name = coalesce(c.last_name, u.last_name), updated_at = now()
 	from "User" u
 	where u.id = c.user_id and c.user_id = $1
 	`
@@ -242,7 +242,7 @@ func (r *customerRepository) GetCustomersForCalendar(ctx context.Context, mercha
 
 func (r *customerRepository) SetBlacklistStatusForCustomer(ctx context.Context, merchantId uuid.UUID, customerId uuid.UUID, isBlacklisted bool, blacklistReason *string) error {
 	query := `
-	update "Customer" set is_blacklisted = $3, blacklist_reason = $4
+	update "Customer" set is_blacklisted = $3, blacklist_reason = $4, updated_at = now()
 	where merchant_id = $1 and id = $2`
 
 	_, err := r.db.Exec(ctx, query, merchantId, customerId, isBlacklisted, blacklistReason)

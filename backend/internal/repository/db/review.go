@@ -43,7 +43,7 @@ func (r *reviewRepository) UpdateReview(ctx context.Context, reviewId int, userI
 	query := `
 	with updated as (
 		update "Review"
-		set rating = $1, comment = $2, booking_id = coalesce($3, booking_id), edited_at = now()
+		set rating = $1, comment = $2, booking_id = coalesce($3, booking_id), edited_at = now(), updated_at = now()
 		where id = $4 and user_id = $5 and status = 'published'
 		returning id
 	)
@@ -73,7 +73,7 @@ func (r *reviewRepository) DeleteReview(ctx context.Context, reviewId int, userI
 
 func (r *reviewRepository) ReportReview(ctx context.Context, reviewId int, merchantId uuid.UUID, reportReason string) error {
 	query := `
-	update "Review" set status = 'reported', report_reason = $1
+	update "Review" set status = 'reported', report_reason = $1, updated_at = now()
 	where id = $2 and merchant_id = $3
 	`
 
@@ -87,7 +87,7 @@ func (r *reviewRepository) ReportReview(ctx context.Context, reviewId int, merch
 
 func (r *reviewRepository) RemoveReview(ctx context.Context, reviewId int, moderatedAt time.Time) error {
 	query := `
-	update "Review" set status = 'removed', moderated_at = $1
+	update "Review" set status = 'removed', moderated_at = $1, updated_at = now()
 	where id = $2
 	`
 
