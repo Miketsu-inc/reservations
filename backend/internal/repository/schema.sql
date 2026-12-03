@@ -323,22 +323,28 @@ create table if not exists "Booking" (
     currency_code            text            not null check (currency_code ~ '^[A-Z]{3}$'),
     price_type               text            default 'fixed' check (price_type in ('fixed', 'free', 'from')) not null,
     formatted_location       text            not null,
-    merchant_note            text,
+    merchant_note            text            check (char_length(merchant_note) <= 300),
     min_participants         integer         not null,
     max_participants         integer         not null,
     current_participants     integer         not null,
     cancelled_by_merchant_at timestamptz,
-    cancellation_reason      text,
-    occurrence_index         integer,
-    series_version           integer,
+    cancellation_reason      text            check (char_length(cancellation_reason) <= 300),
+    occurrence_index         integer         check (occurrence_index >= 0),
+    series_version           integer         check (series_version >= 1),
     created_at               timestamptz     not null default now(),
     updated_at               timestamptz     not null default now(),
 
     constraint unique_booking_series_occurrence unique (booking_series_id, occurrence_index),
     constraint booking_date_range check (from_date < to_date),
     constraint booking_participants check (
-        min_participants >= 0 and max_participants >= 1 and min_participants <= max_participants
+        min_participants >= 1 and min_participants <= max_participants
         and current_participants between 0 and max_participants
+    ),
+    constraint booking_appointment_single_participant check (booking_type <> 'appointment' or (min_participants = 1 and max_participants = 1)),
+    constraint booking_free_has_no_price check (price_type <> 'free' or (price_per_person = 0 and total_price = 0)),
+    constraint booking_merchant_cancellation check (
+        (cancelled_by_merchant_at is null or status = 'cancelled')
+        and (cancellation_reason is null or cancelled_by_merchant_at is not null)
     ),
     constraint booking_series_complete check (
         is_recurring = (booking_series_id is not null)

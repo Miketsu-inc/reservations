@@ -495,6 +495,7 @@ export default function EditBookingPanel({
               <Textarea
                 styles="p-2 text-sm h-24"
                 name="merchantNote"
+                maxLength={300}
                 labelText="Merchant Note"
                 required={false}
                 placeholder="Add notes about this appointment..."

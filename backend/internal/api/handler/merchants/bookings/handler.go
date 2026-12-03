@@ -93,7 +93,7 @@ type createByMerchantReq struct {
 	ServiceId    int               `json:"service_id" validate:"required"`
 	EmployeeId   int               `json:"employee_id" validate:"required"`
 	TimeStamp    string            `json:"timestamp" validate:"required"`
-	MerchantNote *string           `json:"merchant_note"`
+	MerchantNote *string           `json:"merchant_note" validate:"omitempty,max=300"`
 	IsRecurring  bool              `json:"is_recurring"`
 	Rrule        *recurringRuleReq `json:"recurrence_rule"`
 }
@@ -140,7 +140,7 @@ func (h *Handler) CreateByMerchant(w http.ResponseWriter, r *http.Request) error
 type updateByMerchantReq struct {
 	Customers       []customerReq       `json:"customers" validate:"dive"`
 	TimeStamp       string              `json:"timestamp" validate:"required"`
-	MerchantNote    *string             `json:"merchant_note"`
+	MerchantNote    *string             `json:"merchant_note" validate:"omitempty,max=300"`
 	EmployeeId      int                 `json:"employee_id" validate:"required"`
 	BookingStatus   types.BookingStatus `json:"booking_status" validate:"required"`
 	UpdateAllFuture bool                `json:"update_all_future"`
@@ -172,7 +172,7 @@ func (h *Handler) UpdateByMerchant(w http.ResponseWriter, r *http.Request) error
 }
 
 type cancelByMerchantReq struct {
-	CancellationReason string `json:"cancellation_reason"`
+	CancellationReason string `json:"cancellation_reason" validate:"max=300"`
 	CancelFuture       bool   `json:"cancel_future"`
 }
 
