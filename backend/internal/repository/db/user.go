@@ -267,9 +267,8 @@ func (r *userRepository) FindOauthUser(ctx context.Context, provider types.AuthP
 
 func (r *userRepository) SetUserAvatar(ctx context.Context, userId uuid.UUID, imageId *uuid.UUID) (*uuid.UUID, error) {
 	query := `
-	update "User" u set avatar_image_id = $2, updated_at = now()
-	from (select id, avatar_image_id from "User" where id = $1 for update) old
-	where u.id = old.id
+	update "User" set avatar_image_id = $2, updated_at = now()
+	where id = $1
 	returning old.avatar_image_id
 	`
 

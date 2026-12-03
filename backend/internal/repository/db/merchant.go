@@ -622,9 +622,8 @@ func (r *merchantRepository) GetNormalizedBusinessHours(ctx context.Context, mer
 
 func (r *merchantRepository) SetMerchantLogo(ctx context.Context, merchantId uuid.UUID, imageId *uuid.UUID) (*uuid.UUID, error) {
 	query := `
-	update "Merchant" m set logo_image_id = $2, updated_at = now()
-	from (select id, logo_image_id from "Merchant" where id = $1 for update) old
-	where m.id = old.id
+	update "Merchant" set logo_image_id = $2, updated_at = now()
+	where id = $1
 	returning old.logo_image_id
 	`
 

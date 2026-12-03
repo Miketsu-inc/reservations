@@ -415,9 +415,8 @@ func (r *teamRepository) GetEmployeePreferences(ctx context.Context, employeeId 
 
 func (r *teamRepository) SetEmployeeAvatar(ctx context.Context, merchantId uuid.UUID, employeeId int, imageId *uuid.UUID) (*uuid.UUID, error) {
 	query := `
-	update "Employee" e set avatar_image_id = $3, updated_at = now()
-	from (select id, avatar_image_id from "Employee" where merchant_id = $1 and id = $2 for update) old
-	where e.id = old.id
+	update "Employee" set avatar_image_id = $3, updated_at = now()
+	where merchant_id = $1 and id = $2
 	returning old.avatar_image_id
 	`
 
