@@ -269,6 +269,7 @@ func (s *Service) GetBusinessHoursSettings(ctx context.Context) (domain.Business
 	return businessHours, nil
 }
 
+// TODO: reject overlapping time slots on the same day
 func (s *Service) UpdateBusinessHoursSettings(ctx context.Context, businessHours domain.BusinessHours) error {
 	actor := actor.MustGetFromContext(ctx)
 	location, err := s.locationRepo.GetDefaultLocation(ctx, actor.MerchantId)
