@@ -209,7 +209,7 @@ async function fetchMe() {
   const result = await response.json();
 
   if (!response.ok) {
-    throw { status: response.status, message: result.error };
+    throw result.error;
   } else {
     return result.data;
   }
