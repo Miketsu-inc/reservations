@@ -41,6 +41,7 @@ create table if not exists "Merchant" (
     timezone                 text            not null,
     currency_code            text            not null check (currency_code ~ '^[A-Z]{3}$'),
     subscription_tier        text            check (subscription_tier in ('free', 'pro', 'enterprise')) not null,
+    is_listed                boolean         not null default true,
     logo_image_id            uuid,
     created_at               timestamptz     not null default now(),
     updated_at               timestamptz     not null default now()
