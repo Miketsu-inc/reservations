@@ -1,7 +1,7 @@
 create extension if not exists postgis;
 
 create table if not exists "User" (
-    id                       uuid            primary key,
+    id                       uuid            primary key default uuidv7(),
     first_name               text            not null check (char_length(first_name) <= 100),
     last_name                text            not null check (char_length(last_name) <= 100),
     email                    text            not null check (char_length(email) <= 254 and email = lower(email)),
@@ -25,7 +25,7 @@ create unique index if not exists unique_user_oauth_identity on "User" (auth_pro
 where auth_provider is not null and provider_id is not null;
 
 create table if not exists "Merchant" (
-    id                       uuid            primary key,
+    id                       uuid            primary key default uuidv7(),
     name                     text            not null check (char_length(name) <= 100),
     url_name                 text            unique not null check (char_length(url_name) between 4 and 50 and url_name ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
     contact_email            text            not null check (char_length(contact_email) <= 254 and contact_email = lower(contact_email)),
@@ -219,7 +219,7 @@ create table if not exists "EmployeeServicePhase" (
 );
 
 create table if not exists "Customer" (
-    id                       uuid            primary key,
+    id                       uuid            primary key default uuidv7(),
     merchant_id              uuid            references "Merchant" (id) on delete cascade not null,
     user_id                  uuid            references "User" (id) on delete set null,
     first_name               text            check (char_length(first_name) <= 100 and btrim(first_name) <> ''),
@@ -551,7 +551,7 @@ create table if not exists "Favorite" (
 );
 
 create table if not exists "Image" (
-    id                       uuid            primary key,
+    id                       uuid            primary key default uuidv7(),
     purpose                  text            check (purpose in ('user_avatar', 'employee_avatar', 'merchant_logo', 'location_image')) not null,
     status                   text            check (status in ('pending', 'processing', 'ready', 'failed')) not null,
     user_id                  uuid            references "User" (id) on delete set null,
