@@ -41,7 +41,7 @@ func (r *imageRepository) NewImage(ctx context.Context, image domain.Image) erro
 
 func (r *imageRepository) GetImage(ctx context.Context, imageId uuid.UUID) (domain.Image, error) {
 	query := `
-	select id, purpose, status, user_id, merchant_id, employee_id, location_id, byte_size, width, height, created_by, created_at
+	select id, purpose, status, user_id, merchant_id, employee_id, location_id, byte_size, width, height, created_by, created_at, updated_at
 	from "Image"
 	where id = $1
 	`

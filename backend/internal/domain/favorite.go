@@ -22,6 +22,7 @@ type Favorite struct {
 	LocationId int
 	UserId     uuid.UUID
 	CreatedAt  time.Time
+	UpdatedAt  time.Time
 }
 
 type FavoriteLocation struct {
