@@ -156,7 +156,7 @@ func (r *imageRepository) GetUnusedImageIds(ctx context.Context, createdBefore t
 func (r *imageRepository) NewLocationImage(ctx context.Context, locationId int, imageId uuid.UUID) error {
 	query := `
 	insert into "LocationImage" (image_id, location_id, sequence)
-	select $2, $1, coalesce(max(sequence) + 1, 0)
+	select $2, $1, coalesce(max(sequence) + 1, 1)
 	from "LocationImage"
 	where location_id = $1
 	`
@@ -261,7 +261,7 @@ func (r *imageRepository) DeleteLocationImage(ctx context.Context, merchantId uu
 
 func (r *imageRepository) ReorderLocationImages(ctx context.Context, merchantId uuid.UUID, locationId int, imageIds []uuid.UUID) error {
 	query := `
-	update "LocationImage" li set sequence = new_order.sequence - 1, updated_at = now()
+	update "LocationImage" li set sequence = new_order.sequence, updated_at = now()
 	from unnest($3::uuid[]) with ordinality as new_order(image_id, sequence), "Location" l
 	where li.image_id = new_order.image_id and l.id = li.location_id and l.merchant_id = $1 and li.location_id = $2
 	`

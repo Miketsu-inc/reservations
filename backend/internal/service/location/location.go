@@ -69,7 +69,7 @@ func (s *Service) New(ctx context.Context, input NewInput) error {
 		locationId, err := s.locationRepo.WithTx(tx).NewLocation(ctx, domain.Location{
 			MerchantId:        actor.MerchantId,
 			Name:              "Main location",
-			Sequence:          0,
+			Sequence:          1,
 			Country:           input.Country,
 			CountryCode:       input.CountryCode,
 			Region:            input.Region,
