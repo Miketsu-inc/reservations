@@ -195,7 +195,7 @@ create table if not exists "ServicePhase" (
     updated_at               timestamptz     not null default now(),
 
     constraint unique_service_phase_id_service unique (id, service_id),
-    constraint unique_service_phase_sequence unique (service_id, sequence)
+    constraint unique_service_phase_sequence unique (service_id, sequence) deferrable initially deferred
 );
 
 create table if not exists "EmployeeServicePhase" (
