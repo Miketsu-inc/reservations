@@ -2,9 +2,9 @@ create extension if not exists postgis;
 
 create table if not exists "User" (
     id                       uuid            primary key,
-    first_name               text            not null check (char_length(first_name) <= 30),
-    last_name                text            not null check (char_length(last_name) <= 30),
-    email                    text            not null check (char_length(email) <= 320 and email = lower(email)),
+    first_name               text            not null check (char_length(first_name) <= 100),
+    last_name                text            not null check (char_length(last_name) <= 100),
+    email                    text            not null check (char_length(email) <= 254 and email = lower(email)),
     phone_number             text            check (phone_number ~ '^\+[1-9][0-9]{1,14}$'),
     password_hash            text,
     jwt_refresh_version      integer         not null default 0 check (jwt_refresh_version >= 0),

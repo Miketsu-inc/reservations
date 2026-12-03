@@ -59,10 +59,10 @@ func (h *Handler) Routes() *httputil.Router {
 }
 
 type editReq struct {
-	FirstName   string `json:"first_name" validate:"required"`
-	LastName    string `json:"last_name" validate:"required"`
+	FirstName   string `json:"first_name" validate:"required,max=100"`
+	LastName    string `json:"last_name" validate:"required,max=100"`
 	PhoneNumber string `json:"phone_number" validate:"required,e164"`
-	Email       string `json:"email" validate:"required,email"`
+	Email       string `json:"email" validate:"required,email,max=254"`
 }
 
 func (h *Handler) Edit(w http.ResponseWriter, r *http.Request) error {
