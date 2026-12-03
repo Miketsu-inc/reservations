@@ -62,6 +62,7 @@ func (s *Service) invitationLanguage(ctx context.Context, tx pgx.Tx, inviteeEmai
 	return s.userRepo.WithTx(tx).GetUserLanguage(ctx, inviterId)
 }
 
+// TODO: switch invitations to a history model
 func (s *Service) InviteMember(ctx context.Context, email string, role types.EmployeeInvitationRole) error {
 	actor := actor.MustGetFromContext(ctx)
 	can := permission.For(actor)
