@@ -33,7 +33,7 @@ export default forwardRef(function FloatingLabelInput(
     }
     let valid = isValid;
 
-    if (inputValidation?.(e.target.value)) {
+    if (!inputValidation || inputValidation(e.target.value)) {
       valid = true;
       setErrorTriggered(false);
     } else {
