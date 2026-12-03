@@ -26,13 +26,13 @@ where auth_provider is not null and provider_id is not null;
 
 create table if not exists "Merchant" (
     id                       uuid            primary key,
-    name                     text            not null check (char_length(name) <= 30),
-    url_name                 text            unique not null check (char_length(url_name) <= 30 and url_name ~ '^[a-z0-9-]+$'),
-    contact_email            text            not null check (char_length(contact_email) <= 320 and contact_email = lower(contact_email)),
-    introduction             text            not null default '' check (char_length(introduction) <= 150),
+    name                     text            not null check (char_length(name) <= 100),
+    url_name                 text            unique not null check (char_length(url_name) between 4 and 50 and url_name ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+    contact_email            text            not null check (char_length(contact_email) <= 254 and contact_email = lower(contact_email)),
+    introduction             text            not null default '' check (char_length(introduction) <= 200),
     announcement             text            not null default '' check (char_length(announcement) <= 200),
-    about_us                 text            not null default '',
-    payment_info             text            not null default '',
+    about_us                 text            not null default '' check (char_length(about_us) <= 1000),
+    payment_info             text            not null default '' check (char_length(payment_info) <= 500),
     cancel_deadline          integer         not null default 0 check (cancel_deadline >= 0),
     booking_window_min       integer         not null default 0 check (booking_window_min >= 0),
     booking_window_max       integer         not null default 5 check (booking_window_max > 0), --  in months

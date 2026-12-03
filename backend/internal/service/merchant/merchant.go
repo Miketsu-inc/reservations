@@ -65,7 +65,7 @@ func (s *Service) UpdateName(ctx context.Context, input UpdateNameInput) error {
 
 	urlName, err := validate.MerchantNameToUrlName(input.Name)
 	if err != nil {
-		return fmt.Errorf("unexpected error during merchant url name conversion: %s", err.Error())
+		return apperr.Wrap(ErrInvalidMerchantUrl, err).With("merchant_url", urlName)
 	}
 
 	currentURL, err := s.merchantRepo.GetMerchantUrlName(ctx, actor.MerchantId)
@@ -189,7 +189,7 @@ type CheckUrlInput struct {
 func (s *Service) CheckUrl(ctx context.Context, input CheckUrlInput) (string, error) {
 	urlName, err := validate.MerchantNameToUrlName(input.Name)
 	if err != nil {
-		return "", fmt.Errorf("unexpected error during merchant url name conversion: %w", err)
+		return "", apperr.Wrap(ErrInvalidMerchantUrl, err).With("merchant_url", urlName)
 	}
 
 	unique, err := s.merchantRepo.IsMerchantUrlUnique(ctx, urlName)

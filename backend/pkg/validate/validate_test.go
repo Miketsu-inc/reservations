@@ -1,6 +1,7 @@
 package validate_test
 
 import (
+	"strings"
 	"testing"
 
 	. "github.com/miketsu-inc/reservations/backend/pkg/validate"
@@ -22,4 +23,18 @@ func TestMerchantNameToUrlName(t *testing.T) {
 
 	_, err := MerchantNameToUrlName("*(^&)")
 	assert.NotNil(err)
+
+	_, err = MerchantNameToUrlName("Bob")
+	assert.NotNil(err)
+
+	_, err = MerchantNameToUrlName(strings.Repeat("a", 51))
+	assert.NotNil(err)
+
+	result, err := MerchantNameToUrlName("Bobs")
+	assert.Nil(err)
+	assert.Equal("bobs", result)
+
+	result, err = MerchantNameToUrlName(strings.Repeat("a", 50))
+	assert.Nil(err)
+	assert.Equal(strings.Repeat("a", 50), result)
 }

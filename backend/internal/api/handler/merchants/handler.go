@@ -67,7 +67,7 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) error {
 }
 
 type updateNameReq struct {
-	Name string `json:"name" validate:"required"`
+	Name string `json:"name" validate:"required,max=100"`
 }
 
 func (h *Handler) UpdateName(w http.ResponseWriter, r *http.Request) error {
@@ -215,7 +215,7 @@ func (h *Handler) GetDashboardRevenue(w http.ResponseWriter, r *http.Request) er
 }
 
 type checkUrlReq struct {
-	Name string `json:"merchant_name" validate:"required"`
+	Name string `json:"merchant_name" validate:"required,max=100"`
 }
 
 type checkUrlResp struct {
@@ -260,11 +260,11 @@ func (h *Handler) GetMerchantProfileSettings(w http.ResponseWriter, r *http.Requ
 }
 
 type merchantProfileSettingsReq struct {
-	Introduction string `json:"introduction" validate:"max=150"`
+	Introduction string `json:"introduction" validate:"max=200"`
 	Announcement string `json:"announcement" validate:"max=200"`
-	AboutUs      string `json:"about_us"`
+	AboutUs      string `json:"about_us" validate:"max=1000"`
 	ParkingInfo  string `json:"parking_info"`
-	PaymentInfo  string `json:"payment_info"`
+	PaymentInfo  string `json:"payment_info" validate:"max=500"`
 }
 
 func (h *Handler) UpdateMerchantProfileSettings(w http.ResponseWriter, r *http.Request) error {
