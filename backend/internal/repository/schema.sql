@@ -400,7 +400,7 @@ create table if not exists "EmployeePreferences" (
     first_day_of_week        text            default 'Monday' check (first_day_of_week in ('Monday', 'Sunday')) not null,
     time_format              text            default '24-hour' check (time_format in ('12-hour', '24-hour')) not null,
     calendar_view            text            default 'week' check (calendar_view in ('day', '2day', 'week')) not null,
-    time_frequency           time(0)         default '00:15:00' not null,
+    time_frequency           time(0)         default '00:15' not null check (time_frequency in ('00:10', '00:15', '00:30')),
     created_at               timestamptz     not null default now(),
     updated_at               timestamptz     not null default now()
 );

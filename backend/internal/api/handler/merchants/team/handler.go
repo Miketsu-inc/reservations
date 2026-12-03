@@ -269,10 +269,10 @@ func (h *Handler) GetPreferences(w http.ResponseWriter, r *http.Request) error {
 }
 
 type updatePreferencesReq struct {
-	FirstDayOfWeek string `json:"first_day_of_week"`
-	TimeFormat     string `json:"time_format"`
-	CalendarView   string `json:"calendar_view"`
-	TimeFrequency  string `json:"time_frequency"`
+	FirstDayOfWeek string `json:"first_day_of_week" validate:"oneof=Monday Sunday"`
+	TimeFormat     string `json:"time_format" validate:"oneof=12-hour 24-hour"`
+	CalendarView   string `json:"calendar_view" validate:"oneof=day 2day week"`
+	TimeFrequency  string `json:"time_frequency" validate:"oneof=00:10 00:15 00:30"`
 }
 
 func (h *Handler) UpdatePreferences(w http.ResponseWriter, r *http.Request) error {
