@@ -607,7 +607,7 @@ create table if not exists "Review" (
     service_id               bigint,
     service_name             text            not null,
     rating                   smallint        check (rating between 1 and 5) not null,
-    comment                  text,
+    comment                  text            check (char_length(comment) <= 300),
     status                   text            not null default 'published' check (status in ('published', 'reported', 'removed')),
     report_reason            text,
     moderated_at             timestamptz,
@@ -632,7 +632,7 @@ create table if not exists "ReviewReply" (
     review_id                bigint          primary key,
     merchant_id              uuid            not null,
     employee_id              bigint,
-    comment                  text            not null,
+    comment                  text            not null check (char_length(comment) between 1 and 300),
     created_at               timestamptz     not null default now(),
     updated_at               timestamptz     not null default now(),
 
