@@ -159,6 +159,10 @@ type merchantSignupReq struct {
 	Timezone     string `json:"timezone" validate:"required,timezone"`
 }
 
+type merchantSignupResp struct {
+	MerchantId uuid.UUID `json:"merchant_id"`
+}
+
 func (h *Handler) MerchantSignup(w http.ResponseWriter, r *http.Request) error {
 	var req merchantSignupReq
 
@@ -166,12 +170,12 @@ func (h *Handler) MerchantSignup(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
-	err := h.service.MerchantSignup(r.Context(), mapToMerchantSignupInput(req))
+	merchantId, err := h.service.MerchantSignup(r.Context(), mapToMerchantSignupInput(req))
 	if err != nil {
 		return authServ.ErrStatus.Resolve(err, "MerchantSignup")
 	}
 
-	w.WriteHeader(http.StatusCreated)
+	httputil.Success(w, http.StatusCreated, merchantSignupResp{MerchantId: merchantId})
 
 	return nil
 }

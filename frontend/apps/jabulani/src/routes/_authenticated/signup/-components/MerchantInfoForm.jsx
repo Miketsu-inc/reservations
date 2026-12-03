@@ -42,13 +42,14 @@ export default function MerchantInfoForm({ isCompleted }) {
         }),
       });
 
+      const result = await response.json();
+
       if (!response.ok) {
         invalidateLocalStorageAuth(response.status);
-        const result = await response.json();
         throw result.error;
       }
 
-      isCompleted(true);
+      isCompleted(true, result.data.merchant_id);
     } finally {
       setIsLoading(false);
     }
