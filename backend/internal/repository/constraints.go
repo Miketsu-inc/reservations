@@ -3,8 +3,8 @@ package repository
 import "github.com/miketsu-inc/reservations/backend/pkg/db"
 
 const (
-	UserEmailUniqueConstraint                db.ConstraintName = "user_email_unique"
-	UserOauthIdentityUniqueConstraint        db.ConstraintName = "user_oauth_identity_unique"
+	UniqueUserEmailConstraint                db.ConstraintName = "unique_user_email"
+	UniqueUserOauthIdentityConstraint        db.ConstraintName = "unique_user_oauth_identity"
 	UniqueBookingParticipantConstraint       db.ConstraintName = "unique_booking_participant"
 	UniqueBookingSeriesParticipantConstraint db.ConstraintName = "unique_booking_series_participant"
 )

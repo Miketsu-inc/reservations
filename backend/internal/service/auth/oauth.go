@@ -239,11 +239,11 @@ func (s *Service) findOrCreateOauthUser(ctx context.Context, lang language.Tag, 
 		ProviderId:        &profile.ProviderId,
 	})
 	if err != nil {
-		if db.IsUniqueConstraintViolation(err, repository.UserEmailUniqueConstraint) {
+		if db.IsUniqueConstraintViolation(err, repository.UniqueUserEmailConstraint) {
 			return uuid.Nil, 0, ErrOauthAccountAlreadyExists
 		}
 
-		if db.IsUniqueConstraintViolation(err, repository.UserOauthIdentityUniqueConstraint) {
+		if db.IsUniqueConstraintViolation(err, repository.UniqueUserOauthIdentityConstraint) {
 			return s.existingOauthUser(ctx, provider, profile.ProviderId)
 		}
 
