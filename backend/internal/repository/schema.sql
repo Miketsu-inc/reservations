@@ -437,7 +437,7 @@ create table if not exists "ServiceProduct" (
 create table if not exists "BusinessHours" (
     id                       bigint          generated always as identity primary key,
     location_id              bigint          references "Location" (id) on delete cascade not null,
-    day_of_week              smallint        check (day_of_week BETWEEN 0 AND 6) not null,
+    day_of_week              smallint        check (day_of_week between 0 and 6) not null,
     start_time               time(0)         not null,
     end_time                 time(0)         not null,
     created_at               timestamptz     not null default now(),
