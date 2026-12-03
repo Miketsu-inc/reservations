@@ -41,6 +41,7 @@ export function ServiceBasicDetails({ service, categories, onUpdate }) {
           type="text"
           labelText="Service name"
           placeholder="e.g. hair styling"
+          maxLength={100}
           childrenSide="left"
           value={service.name}
           inputData={(data) => onUpdate({ name: data.value })}
@@ -152,7 +153,7 @@ export function ServiceBasicDetails({ service, categories, onUpdate }) {
         labelText="Description"
         required={false}
         placeholder="About this service..."
-        maxLength={200}
+        maxLength={1000}
         value={service.description}
         inputData={(data) => onUpdate({ description: data.value })}
       />

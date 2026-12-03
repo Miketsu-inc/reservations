@@ -33,9 +33,17 @@ func NewService(catalog domain.CatalogRepository, merchant domain.MerchantReposi
 	}
 }
 
-func validateService(phaseCount int, bookingType types.BookingType, maxParticipants *int) error {
+func validateService(phaseCount int, bookingType types.BookingType, maxParticipants *int, price *currencyx.Price, priceType types.PriceType) error {
 	if phaseCount == 0 {
 		return ErrServicePhasesRequired
+	}
+
+	if priceType == types.PriceTypeFree {
+		if price != nil && !price.IsZero() {
+			return ErrFreeServiceHasPrice
+		}
+	} else if price == nil {
+		return ErrServicePriceRequired
 	}
 
 	if bookingType == types.BookingTypeClass || bookingType == types.BookingTypeEvent {
@@ -116,7 +124,7 @@ type ConnectedProductsInput struct {
 func (s *Service) New(ctx context.Context, input NewInput) error {
 	actor := actor.MustGetFromContext(ctx)
 
-	if err := validateService(len(input.Phases), input.BookingType, input.MaxParticipants); err != nil {
+	if err := validateService(len(input.Phases), input.BookingType, input.MaxParticipants, input.Price, input.PriceType); err != nil {
 		return err
 	}
 
@@ -129,12 +137,12 @@ func (s *Service) New(ctx context.Context, input NewInput) error {
 	}
 
 	minParticipants := 1
-	if input.MinParticipants != nil {
+	if input.MinParticipants != nil && input.BookingType != types.BookingTypeAppointment {
 		minParticipants = *input.MinParticipants
 	}
 
 	maxParticipants := 1
-	if input.MaxParticipants != nil {
+	if input.MaxParticipants != nil && input.BookingType != types.BookingTypeAppointment {
 		maxParticipants = *input.MaxParticipants
 	}
 
@@ -367,7 +375,7 @@ type PhasesInput struct {
 func (s *Service) Update(ctx context.Context, input UpdateInput) error {
 	actor := actor.MustGetFromContext(ctx)
 
-	if err := validateService(len(input.Phases), input.BookingType, input.MaxParticipants); err != nil {
+	if err := validateService(len(input.Phases), input.BookingType, input.MaxParticipants, input.Price, input.PriceType); err != nil {
 		return err
 	}
 
@@ -384,12 +392,12 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) error {
 	}
 
 	minParticipants := 1
-	if input.MinParticipants != nil {
+	if input.MinParticipants != nil && input.BookingType != types.BookingTypeAppointment {
 		minParticipants = *input.MinParticipants
 	}
 
 	maxParticipants := 1
-	if input.MaxParticipants != nil {
+	if input.MaxParticipants != nil && input.BookingType != types.BookingTypeAppointment {
 		maxParticipants = *input.MaxParticipants
 	}
 

@@ -32,6 +32,10 @@ const SERVER_ERRORS = {
     field: "employee_ids",
     message: "Select at least one team member",
   },
+  service_price_required: {
+    field: "price",
+    message: "Set a price",
+  },
 };
 
 export default function ServicePage({

@@ -12,6 +12,8 @@ var ErrStatus = apperr.StatusMap{
 	ErrGroupServiceRequiresSinglePhase:        http.StatusBadRequest,
 	ErrGroupServiceRequiresMaxParticipants:    http.StatusBadRequest,
 	ErrServicePriceCurrencyMismatch:           http.StatusBadRequest,
+	ErrServicePriceRequired:                   http.StatusBadRequest,
+	ErrFreeServiceHasPrice:                    http.StatusBadRequest,
 	domain.ErrEmployeesRequired:               http.StatusBadRequest,
 	domain.ErrDuplicateEmployee:               http.StatusBadRequest,
 	domain.ErrEmployeeNotActive:               http.StatusBadRequest,
@@ -34,6 +36,8 @@ var (
 	ErrDuplicateServiceId           = &apperr.Error{Code: "duplicate_service_id", Message: "a service can only appear once"}
 	ErrServicePhasesRequired        = &apperr.Error{Code: "service_phases_required", Message: "service must have at least one phase"}
 	ErrServicePriceCurrencyMismatch = &apperr.Error{Code: "service_price_currency_mismatch", Message: "service price currency must match the merchant currency"}
+	ErrServicePriceRequired         = &apperr.Error{Code: "service_price_required", Message: "service must have a price unless it is free"}
+	ErrFreeServiceHasPrice          = &apperr.Error{Code: "free_service_has_price", Message: "free service cannot have a price"}
 
 	ErrGroupServiceRequiresSinglePhase     = &apperr.Error{Code: "group_service_requires_single_phase", Message: "group services must have exactly one phase"}
 	ErrGroupServiceRequiresMaxParticipants = &apperr.Error{Code: "group_service_requires_max_participants", Message: "group services must have a maximum participant count"}
