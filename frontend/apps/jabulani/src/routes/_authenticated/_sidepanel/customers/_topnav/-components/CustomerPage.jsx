@@ -9,13 +9,11 @@ import {
 import { Block, Link, useRouter } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 
-const Customerfields = [
+const customerFields = [
   "first_name",
   "last_name",
   "email",
   "phone_number",
-  "birthday_day",
-  "birthday_month",
   "note",
 ];
 
@@ -47,29 +45,21 @@ export default function CustomerPage({ customer, onSave }) {
   async function submitHandler() {
     const changes = {};
 
-    Customerfields.forEach((field) => {
-      if (customerData[field] !== lastSavedData[field]) {
-        changes[field] = customerData[field];
-      }
-    });
-
-    if (changes?.birthday_day || changes?.birthday_month) {
-      const day = String(
-        changes.birthday_day || customerData.birthday_day
-      ).padStart(2, "0");
-      const month = String(
-        changes.birthday_month || customerData.birthday_month
-      ).padStart(2, "0");
-
-      changes.birthday =
-        (changes.birthday_day || customerData.birthday_day) &&
-        (changes.birthday_month || customerData.birthday_month)
-          ? new Date(`2000-${month}-${day}T00:00:00Z`).toISOString()
-          : null;
-    }
     if (customerData.id) {
       changes.id = customerData.id;
     }
+
+    customerFields.forEach((field) => {
+      changes[field] = customerData[field] === "" ? null : customerData[field];
+    });
+
+    const { birthday_day: day, birthday_month: month } = customerData;
+    changes.birthday =
+      day && month
+        ? new Date(
+            `2000-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}T00:00:00Z`
+          ).toISOString()
+        : null;
 
     setLastSavedData(customerData);
     try {

@@ -2,6 +2,7 @@ package customer
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -11,7 +12,9 @@ import (
 	"github.com/miketsu-inc/reservations/backend/internal/domain"
 	"github.com/miketsu-inc/reservations/backend/internal/permission"
 	"github.com/miketsu-inc/reservations/backend/internal/repository"
+	"github.com/miketsu-inc/reservations/backend/internal/utils"
 	"github.com/miketsu-inc/reservations/backend/pkg/db"
+	"github.com/miketsu-inc/reservations/backend/pkg/validate"
 )
 
 type Service struct {
@@ -77,7 +80,28 @@ func (s *Service) Update(ctx context.Context, customerId uuid.UUID, input Update
 
 	actor := actor.MustGetFromContext(ctx)
 
-	err := s.customerRepo.UpdateCustomer(ctx, actor.MerchantId, domain.Customer{
+	customer, err := s.customerRepo.GetCustomerInfo(ctx, actor.MerchantId, customerId)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrCustomerNotFound
+		}
+
+		return err
+	}
+
+	if customer.IsDummy {
+		if input.FirstName == nil {
+			return validate.NewError("invalid first name")
+		}
+
+		if input.LastName == nil {
+			return validate.NewError("invalid last name")
+		}
+	} else if !utils.PtrEqual(customer.Email, input.Email) {
+		return ErrUserCustomerEmailCannotBeEdited
+	}
+
+	err = s.customerRepo.UpdateCustomer(ctx, actor.MerchantId, domain.Customer{
 		Id:          input.Id,
 		FirstName:   input.FirstName,
 		LastName:    input.LastName,

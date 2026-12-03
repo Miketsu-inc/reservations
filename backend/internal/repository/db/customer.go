@@ -4,8 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"reflect"
-	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -58,45 +56,18 @@ func (r *customerRepository) NewCustomerFromUser(ctx context.Context, customerId
 	return custId, IsBlacklisted, isNew, nil
 }
 
-// TODO: do we want patch or put here?
 func (r *customerRepository) UpdateCustomer(ctx context.Context, merchantId uuid.UUID, customer domain.Customer) error {
-	type field struct {
-		name  string
-		value any
-	}
+	query := `
+	update "Customer" c
+	set first_name = nullif($3, u.first_name), last_name = nullif($4, u.last_name), email = nullif($5, u.email),
+		phone_number = nullif($6, u.phone_number), birthday = $7, note = $8
+	from "Customer" c2
+	left join "User" u on u.id = c2.user_id
+	where c2.id = c.id and c.merchant_id = $1 and c.id = $2
+	`
 
-	fields := []field{
-		{"first_name", customer.FirstName},
-		{"last_name", customer.LastName},
-		{"email", customer.Email},
-		{"phone_number", customer.PhoneNumber},
-		{"birthday", customer.Birthday},
-		{"note", customer.Note},
-	}
-
-	setClauses := []string{}
-	args := []any{merchantId, customer.Id}
-	argPos := 3
-
-	for _, f := range fields {
-		if f.value != nil && !reflect.ValueOf(f.value).IsNil() {
-			setClauses = append(setClauses, fmt.Sprintf(`%s = $%d`, f.name, argPos))
-			args = append(args, f.value)
-			argPos++
-		}
-	}
-
-	if len(setClauses) == 0 {
-		return nil
-	}
-
-	query := fmt.Sprintf(`
-		UPDATE "Customer"
-		SET %s
-		WHERE merchant_id = $1 AND id = $2
-	`, strings.Join(setClauses, ", "))
-
-	_, err := r.db.Exec(ctx, query, args...)
+	_, err := r.db.Exec(ctx, query, merchantId, customer.Id, customer.FirstName, customer.LastName, customer.Email,
+		customer.PhoneNumber, customer.Birthday, customer.Note)
 	if err != nil {
 		return fmt.Errorf("UpdateCustomer: %w", err)
 	}
