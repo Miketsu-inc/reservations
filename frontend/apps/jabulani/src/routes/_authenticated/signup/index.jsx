@@ -12,20 +12,24 @@ function MerchantSignup() {
   const navigate = useNavigate({ from: Route.fullPath });
   const { queryClient } = Route.useRouteContext();
   const [isSubmitDone, setIsSubmitDone] = useState(false);
+  const [merchantId, setMerchantId] = useState(null);
   const { step, stepIndex, nextStep } = useMultiStepForm([
     <MerchantInfoForm key="companyInfoForm" isCompleted={isCompletedHandler} />,
     <LocationPicker
       key="locationForm"
+      merchantId={merchantId}
       isCompleted={isCompletedHandler}
       isSubmitDone={setIsSubmitDone}
       redirect={() => navigate({ to: "/dashboard" })}
     />,
   ]);
 
-  async function isCompletedHandler(isCompleted) {
+  async function isCompletedHandler(isCompleted, newMerchantId) {
     if (isCompleted) {
       if (stepIndex === 0) {
-        await queryClient.invalidateQueries(meQueryOptions());
+        setMerchantId(newMerchantId);
+        localStorage.setItem("activeMerchantId", newMerchantId);
+        await queryClient.refetchQueries(meQueryOptions());
       }
       nextStep();
     }

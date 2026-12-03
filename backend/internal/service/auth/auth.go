@@ -191,31 +191,31 @@ type MerchantSignupInput struct {
 }
 
 // TODO: I feel like most of this should be in merchant services
-func (s *Service) MerchantSignup(ctx context.Context, input MerchantSignupInput) error {
+func (s *Service) MerchantSignup(ctx context.Context, input MerchantSignupInput) (uuid.UUID, error) {
 	urlName, err := validate.MerchantNameToUrlName(input.Name)
 	if err != nil {
-		return fmt.Errorf("unexpected error during merchant url name conversion: %s", err.Error())
+		return uuid.Nil, fmt.Errorf("unexpected error during merchant url name conversion: %s", err.Error())
 	}
 
 	unique, err := s.merchantRepo.IsMerchantUrlUnique(ctx, urlName)
 	if err != nil {
-		return err
+		return uuid.Nil, err
 	}
 
 	if !unique {
-		return apperr.Wrap(merchantServ.ErrMerchantUrlNotUnique, nil).With("merchant_url", urlName)
+		return uuid.Nil, apperr.Wrap(merchantServ.ErrMerchantUrlNotUnique, nil).With("merchant_url", urlName)
 	}
 
 	userID := jwt.MustGetUserIDFromContext(ctx)
 
 	merchantID, err := uuid.NewV7()
 	if err != nil {
-		return fmt.Errorf("unexpected error during creating merchant id: %s", err.Error())
+		return uuid.Nil, fmt.Errorf("unexpected error during creating merchant id: %s", err.Error())
 	}
 
 	userLang, err := s.userRepo.GetUserLanguage(ctx, userID)
 	if err != nil {
-		return err
+		return uuid.Nil, err
 	}
 
 	curr := currencyx.FindBest(userLang)
@@ -256,10 +256,10 @@ func (s *Service) MerchantSignup(ctx context.Context, input MerchantSignupInput)
 		return nil
 	})
 	if err != nil {
-		return fmt.Errorf("unexpected error creating a merchant: %s", err.Error())
+		return uuid.Nil, fmt.Errorf("unexpected error creating a merchant: %s", err.Error())
 	}
 
-	return nil
+	return merchantID, nil
 }
 
 func (s *Service) LogoutAllDevices(ctx context.Context) error {

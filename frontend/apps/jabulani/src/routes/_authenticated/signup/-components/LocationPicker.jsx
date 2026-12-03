@@ -1,5 +1,5 @@
 import { Button, ServerError } from "@reservations/components";
-import { isLocationComplete, useAuth } from "@reservations/jabulani/lib";
+import { isLocationComplete } from "@reservations/jabulani/lib";
 import { invalidateLocalStorageAuth } from "@reservations/lib";
 import { lazy, Suspense, useState } from "react";
 
@@ -8,11 +8,11 @@ const LocationEditor = lazy(
 );
 
 export default function LocationPicker({
+  merchantId,
   isSubmitDone,
   isCompleted,
   redirect,
 }) {
-  const { merchantId } = useAuth();
   const [location, setLocation] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [serverError, setServerError] = useState("");
