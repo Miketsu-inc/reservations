@@ -40,7 +40,7 @@ create table if not exists "Merchant" (
     approval_policy          text            default 'auto' check (approval_policy in ('auto', 'manual', 'manual_for_new')) not null,
     timezone                 text            not null,
     currency_code            text            not null check (currency_code ~ '^[A-Z]{3}$'),
-    subscription_tier        text            check (subscription_tier in ('free', 'pro', 'enterprise')) not null,
+    subscription_tier        text            default 'free' check (subscription_tier in ('free', 'pro', 'enterprise')) not null,
     is_listed                boolean         not null default true,
     logo_image_id            uuid,
     created_at               timestamptz     not null default now(),
