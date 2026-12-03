@@ -247,7 +247,7 @@ create table if not exists "BookingSeries" (
     employee_id              bigint,
     service_id               bigint,
     location_id              bigint          not null,
-    rrule                    text            not null,
+    rrule                    text            not null check (rrule <> ''),
     dstart                   timestamptz     not null,
     timezone                 text            not null,
     is_active                boolean         not null default true,
@@ -261,14 +261,16 @@ create table if not exists "BookingSeries" (
     min_participants         integer         not null,
     max_participants         integer         not null,
     current_participants     integer         not null,
-    version                  integer         default 1 not null,
+    version                  integer         default 1 not null check (version >= 1),
     created_at               timestamptz     not null default now(),
     updated_at               timestamptz     not null default now(),
 
     constraint booking_series_participants check (
-        min_participants >= 0 and max_participants >= 1 and min_participants <= max_participants
+        min_participants >= 1 and min_participants <= max_participants
         and current_participants between 0 and max_participants
     ),
+    constraint booking_series_appointment_single_participant check (booking_type <> 'appointment' or (min_participants = 1 and max_participants = 1)),
+    constraint booking_series_free_has_no_price check (price_type <> 'free' or (price_per_person = 0 and total_price = 0)),
     constraint unique_booking_series_merchant_id unique (merchant_id, id),
     constraint booking_series_employee_fk foreign key (merchant_id, employee_id) references "Employee" (merchant_id, id) on delete set null (employee_id),
     constraint booking_series_service_fk foreign key (merchant_id, service_id) references "Service" (merchant_id, id) on delete set null (service_id),
