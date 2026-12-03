@@ -451,7 +451,7 @@ create table if not exists "BlockedTimeType" (
     id                       bigint          generated always as identity primary key,
     merchant_id              uuid            references "Merchant" (id) on delete cascade not null,
     name                     text            not null check (char_length(name) <= 50),
-    duration                 integer         not null check (duration > 0),
+    duration                 integer         not null check (duration between 1 and 1440),
     icon                     text            not null default '' check (char_length(icon) <= 10),
     created_at               timestamptz     not null default now(),
     updated_at               timestamptz     not null default now(),

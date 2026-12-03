@@ -157,6 +157,7 @@ export default function BlockedTypesModal({
               type="text"
               labelText="Name"
               placeholder="e.g., Coffee Break"
+              maxLength={50}
               value={formData.name}
               inputData={(data) => updateFormData({ name: data.value })}
             />

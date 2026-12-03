@@ -328,6 +328,7 @@ export default function BlockedTimePanel({
             name="name"
             labelText="Name"
             placeholder="Lunch Break"
+            maxLength={50}
             value={formData.name}
             inputData={(data) => {
               updateBlockedTimeData({ name: data.value });
