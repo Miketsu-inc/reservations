@@ -41,6 +41,7 @@ type User struct {
 	FirstName         string                  `db:"first_name"`
 	LastName          string                  `db:"last_name"`
 	Email             string                  `db:"email"`
+	EmailVerifiedAt   *time.Time              `db:"email_verified_at"`
 	PhoneNumber       *string                 `db:"phone_number"`
 	PasswordHash      *string                 `db:"password_hash"`
 	JwtRefreshVersion int                     `db:"jwt_refresh_version"`
