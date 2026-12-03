@@ -83,6 +83,13 @@ async function updateLocationSettings(merchantId, location) {
   return updatedLocation;
 }
 
+const SERVER_ERRORS = {
+  location_name_not_unique: {
+    field: "name",
+    message: "You already have a location with this name",
+  },
+};
+
 function locationSignature(location) {
   if (!location) return "";
 
@@ -313,6 +320,7 @@ function LocationPage() {
 
               <Form
                 className="contents"
+                serverErrors={SERVER_ERRORS}
                 onSubmit={() => updateMutation.mutateAsync(draftLocation)}
                 onInvalid={([first]) =>
                   setEditorSection(first === "location" ? "address" : "details")

@@ -73,7 +73,8 @@ create table if not exists "Location" (
     constraint location_geocoding_provider_complete check (
         (geocoding_provider is null) = (provider_place_id is null)
     ),
-    constraint unique_location_merchant_id unique (merchant_id, id)
+    constraint unique_location_merchant_id unique (merchant_id, id),
+    constraint unique_location_name unique (merchant_id, name)
 );
 
 create table if not exists "Employee" (
