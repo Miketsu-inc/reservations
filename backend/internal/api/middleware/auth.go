@@ -60,6 +60,14 @@ func (m *Manager) JwtAuthentication(next http.Handler) httputil.HandlerFunc {
 
 			dbRefreshVersion, err := m.userRepo.GetUserJwtRefreshVersion(ctx, userID)
 			if err != nil {
+				if errors.Is(err, pgx.ErrNoRows) {
+					return &apperr.APIError{
+						Status: http.StatusUnauthorized,
+						Err:    ErrAuthenticationRequired,
+						Cause:  err,
+					}
+				}
+
 				return err
 			}
 
