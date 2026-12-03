@@ -35,6 +35,13 @@ const defaultFormData = {
   duration_unit: "min",
 };
 
+const SERVER_ERRORS = {
+  blocked_time_type_name_not_unique: {
+    field: "name",
+    message: "You already have a type with this name",
+  },
+};
+
 export default function BlockedTypesModal({
   isOpen,
   onClose,
@@ -130,7 +137,11 @@ export default function BlockedTypesModal({
             </ResponsiveDialogClose>
           </div>
 
-          <Form className="flex flex-col gap-4" onSubmit={handleSubmit}>
+          <Form
+            className="flex flex-col gap-4"
+            serverErrors={SERVER_ERRORS}
+            onSubmit={handleSubmit}
+          >
             <div className="flex flex-col gap-2">
               <label className="text-fg font-medium">Icon</label>
               <div className="flex flex-wrap justify-center gap-2">

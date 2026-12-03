@@ -456,7 +456,8 @@ create table if not exists "BlockedTimeType" (
     created_at               timestamptz     not null default now(),
     updated_at               timestamptz     not null default now(),
 
-    constraint unique_blocked_time_type_merchant_id unique (merchant_id, id)
+    constraint unique_blocked_time_type_merchant_id unique (merchant_id, id),
+    constraint unique_blocked_time_type_name unique (merchant_id, name)
 );
 
 create table if not exists "BlockedTime" (

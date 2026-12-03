@@ -6,6 +6,8 @@ import (
 
 	"github.com/miketsu-inc/reservations/backend/internal/api/middleware/actor"
 	"github.com/miketsu-inc/reservations/backend/internal/domain"
+	"github.com/miketsu-inc/reservations/backend/internal/repository"
+	"github.com/miketsu-inc/reservations/backend/pkg/db"
 )
 
 type NewTypeInput struct {
@@ -24,6 +26,10 @@ func (s *Service) NewType(ctx context.Context, input NewTypeInput) error {
 		Icon:     input.Icon,
 	})
 	if err != nil {
+		if db.IsUniqueConstraintViolation(err, repository.UniqueBlockedTimeTypeNameConstraint) {
+			return ErrBlockedTimeTypeNameNotUnique
+		}
+
 		return err
 	}
 
@@ -51,6 +57,10 @@ func (s *Service) UpdateType(ctx context.Context, blockedTimeTypeId int, input U
 		Icon:     input.Icon,
 	})
 	if err != nil {
+		if db.IsUniqueConstraintViolation(err, repository.UniqueBlockedTimeTypeNameConstraint) {
+			return ErrBlockedTimeTypeNameNotUnique
+		}
+
 		return err
 	}
 
