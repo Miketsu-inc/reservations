@@ -535,7 +535,8 @@ create table if not exists "ExternalCalendarEvent" (
     constraint unique_external_calendar_event unique (external_calendar_id, external_event_id),
     constraint unique_external_calendar_event_internal unique (external_calendar_id, internal_type, internal_id),
     constraint external_calendar_event_date_range check (from_date <= to_date),
-    constraint external_calendar_event_internal_complete check ((internal_id is null) = (internal_type is null))
+    constraint external_calendar_event_internal_complete check ((internal_id is null) = (internal_type is null)),
+    constraint external_calendar_event_internal_linked check (source = 'google' or internal_id is not null)
 );
 
 create table if not exists "Favorite" (
