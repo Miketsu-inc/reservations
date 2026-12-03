@@ -56,6 +56,7 @@ export default function BlacklistModal({ data, isOpen, onClose, onSubmit }) {
               styles="p-2 max-h-20 min-h-20"
               id="blacklist_reason"
               name="blacklist_reason"
+              maxLength={300}
               labelText={
                 data?.is_blacklisted ? "Your Reason for blacklist" : ""
               }

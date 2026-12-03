@@ -6,6 +6,7 @@ import {
   Select,
   Textarea,
 } from "@reservations/components";
+import { MAX_EMAIL_LENGTH, MAX_NAME_LENGTH } from "@reservations/lib";
 import { Block, Link, useRouter } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 
@@ -101,6 +102,7 @@ export default function CustomerPage({ customer, onSave }) {
                 type="text"
                 labelText="First Name"
                 placeholder="Travis"
+                maxLength={MAX_NAME_LENGTH}
                 value={customerData.first_name}
                 inputData={(data) =>
                   updateCustomerData({ first_name: data.value })
@@ -112,6 +114,7 @@ export default function CustomerPage({ customer, onSave }) {
                 type="text"
                 labelText="Last Name"
                 placeholder="Scott"
+                maxLength={MAX_NAME_LENGTH}
                 value={customerData.last_name}
                 inputData={(data) =>
                   updateCustomerData({ last_name: data.value })
@@ -124,6 +127,7 @@ export default function CustomerPage({ customer, onSave }) {
               type="email"
               labelText="Email"
               placeholder="example@gmail.com"
+              maxLength={MAX_EMAIL_LENGTH}
               required={false}
               value={customerData.email}
               inputData={(data) => updateCustomerData({ email: data.value })}
@@ -186,6 +190,7 @@ export default function CustomerPage({ customer, onSave }) {
               name="note"
               labelText="Note"
               required={false}
+              maxLength={300}
               placeholder="About this cutomer..."
               value={customerData.note}
               inputData={(data) => updateCustomerData({ note: data.value })}

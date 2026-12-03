@@ -100,10 +100,10 @@ type createByMerchantReq struct {
 
 type customerReq struct {
 	CustomerId  *uuid.UUID `json:"id"`
-	FirstName   *string    `json:"first_name"`
-	LastName    *string    `json:"last_name"`
-	Email       *string    `json:"email" validate:"omitempty,email,max=320"`
-	PhoneNumber *string    `json:"phone_number"`
+	FirstName   *string    `json:"first_name" validate:"omitempty,max=100"`
+	LastName    *string    `json:"last_name" validate:"omitempty,max=100"`
+	Email       *string    `json:"email" validate:"omitempty,email,max=254"`
+	PhoneNumber *string    `json:"phone_number" validate:"omitempty,e164"`
 }
 
 type recurringRuleReq struct {
