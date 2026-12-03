@@ -558,7 +558,7 @@ create table if not exists "Image" (
     merchant_id              uuid            references "Merchant" (id) on delete set null,
     employee_id              bigint,
     location_id              bigint,
-    byte_size                bigint          not null check (byte_size > 0),
+    byte_size                bigint          not null check (byte_size between 1 and 10485760),
     width                    integer         check (width > 0),
     height                   integer         check (height > 0),
     created_by               uuid            references "User" (id) on delete set null,
@@ -573,6 +573,7 @@ create table if not exists "Image" (
             when 'location_image' then user_id is null and employee_id is null
         end
     ),
+    constraint image_ready_has_dimensions check (status <> 'ready' or (width is not null and height is not null)),
     constraint unique_image_location unique (id, location_id),
     constraint image_employee_fk foreign key (merchant_id, employee_id) references "Employee" (merchant_id, id) on delete set null (employee_id),
     constraint image_location_fk foreign key (merchant_id, location_id) references "Location" (merchant_id, id) on delete set null (location_id)
