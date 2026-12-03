@@ -196,7 +196,7 @@ func (h *Handler) GetInvitations(w http.ResponseWriter, r *http.Request) error {
 }
 
 type inviteMemberReq struct {
-	Email string                       `json:"email" validate:"required,email"`
+	Email string                       `json:"email" validate:"required,email,max=254"`
 	Role  types.EmployeeInvitationRole `json:"role" validate:"required"`
 }
 

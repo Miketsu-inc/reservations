@@ -103,7 +103,7 @@ create table if not exists "EmployeeInvitation" (
     id                       bigint          generated always as identity primary key,
     status                   text            check (status in ('pending', 'accepted', 'revoked', 'declined', 'expired')) not null,
     merchant_id              uuid            references "Merchant" (id) on delete cascade not null,
-    email                    text            not null check (char_length(email) <= 320 and email = lower(email)),
+    email                    text            not null check (char_length(email) <= 254 and email = lower(email)),
     role                     text            check (role in ('admin', 'staff')) not null,
     token_hash               text            unique not null check (token_hash ~ '^[0-9a-f]{64}$'),
     invited_by               bigint,
