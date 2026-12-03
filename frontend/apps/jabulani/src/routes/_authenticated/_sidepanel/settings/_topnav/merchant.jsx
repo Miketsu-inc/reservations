@@ -230,6 +230,7 @@ function MerchantPage() {
             placeholder="Parking, entrance, or arrival instructions"
             name="parking_info"
             required={false}
+            maxLength={500}
             labelText="Arrival and parking information"
             value={merchantInfo.parking_info}
             inputData={handleInputData}

@@ -361,7 +361,7 @@ function LocationPage() {
                       name="contact_email"
                       labelText="Contact email"
                       placeholder="location@example.com"
-                      maxLength={320}
+                      maxLength={254}
                       required={false}
                       value={draftLocation.contact_email ?? ""}
                       inputData={handleLocationDetailChange}

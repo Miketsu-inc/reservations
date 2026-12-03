@@ -23,7 +23,7 @@ export function locationFromMapboxFeature(
   return {
     ...(currentLocation ?? {}),
     country: context.country?.name ?? null,
-    country_code: context.country?.country_code ?? null,
+    country_code: context.country?.country_code?.toUpperCase() ?? null,
     region: context.region?.name ?? null,
     city: context.place?.name ?? context.locality?.name ?? null,
     postal_code: context.postcode?.name ?? null,
