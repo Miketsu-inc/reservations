@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -44,6 +45,11 @@ func eventToBlockedTime(event *calendar.Event, merchantId uuid.UUID, calendarTz 
 		return domain.BlockedTime{}, err
 	}
 
+	name := event.Summary
+	if utf8.RuneCountInString(name) > 50 {
+		name = string([]rune(name)[:50])
+	}
+
 	if isAllDay {
 		startYear, startMonth, startDay := fromDate.In(calendarTz).Date()
 		blockedDay := time.Date(startYear, startMonth, startDay, 0, 0, 0, 0, time.UTC)
@@ -51,7 +57,7 @@ func eventToBlockedTime(event *calendar.Event, merchantId uuid.UUID, calendarTz 
 		return domain.BlockedTime{
 			MerchantId:    merchantId,
 			BlockedTypeId: nil,
-			Name:          event.Summary,
+			Name:          name,
 			BlockedDay:    &blockedDay,
 			IsAllDay:      true,
 			Source:        &types.EventSourceGoogle,
@@ -61,7 +67,7 @@ func eventToBlockedTime(event *calendar.Event, merchantId uuid.UUID, calendarTz 
 	return domain.BlockedTime{
 		MerchantId:    merchantId,
 		BlockedTypeId: nil,
-		Name:          event.Summary,
+		Name:          name,
 		FromDate:      &fromDate,
 		ToDate:        &toDate,
 		IsAllDay:      isAllDay,
