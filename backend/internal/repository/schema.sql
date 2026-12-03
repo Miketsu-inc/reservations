@@ -178,14 +178,15 @@ create table if not exists "EmployeeService" (
     duration                 integer         check (duration > 0),
     price_per_person         numeric         check (price_per_person >= 0),
     price_type               text            check (price_type in ('fixed', 'free', 'from')),
-    min_participants         integer         check (min_participants >= 0),
+    min_participants         integer         check (min_participants >= 1),
     max_participants         integer         check (max_participants >= 1),
-    buffer_time              integer         check (buffer_time >= 0),
+    buffer_time              integer         check (buffer_time between 0 and 30),
     created_at               timestamptz     not null default now(),
     updated_at               timestamptz     not null default now(),
 
     primary key (employee_id, service_id),
     constraint employee_service_participants check (min_participants <= max_participants),
+    constraint employee_service_free_has_no_price check (price_type <> 'free' or coalesce(price_per_person, 0) = 0),
     constraint employee_service_employee_fk foreign key (merchant_id, employee_id) references "Employee" (merchant_id, id) on delete cascade,
     constraint employee_service_service_fk foreign key (merchant_id, service_id) references "Service" (merchant_id, id) on delete cascade
 );

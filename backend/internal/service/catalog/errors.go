@@ -24,6 +24,8 @@ var ErrStatus = apperr.StatusMap{
 	ErrEmployeeServiceParticipantsOutOfRange:  http.StatusBadRequest,
 	ErrEmployeeServiceParticipantRangeInvalid: http.StatusBadRequest,
 	ErrEmployeeServiceBufferTimeOutOfRange:    http.StatusBadRequest,
+	ErrEmployeeServicePriceRequired:           http.StatusBadRequest,
+	ErrEmployeeServiceFreeHasPrice:            http.StatusBadRequest,
 	ErrInvalidEmployeeServicePhase:            http.StatusBadRequest,
 	ErrDuplicateEmployeeServicePhase:          http.StatusBadRequest,
 	ErrDuplicateServiceId:                     http.StatusBadRequest,
@@ -48,7 +50,9 @@ var (
 	ErrEmployeeServicePriceOutOfRange         = &apperr.Error{Code: "employee_service_price_out_of_range", Message: "team member service price must be between 0 and 1000000"}
 	ErrEmployeeServiceParticipantsOutOfRange  = &apperr.Error{Code: "employee_service_participants_out_of_range", Message: "team member participant limits must be at least 1"}
 	ErrEmployeeServiceParticipantRangeInvalid = &apperr.Error{Code: "employee_service_participant_range_invalid", Message: "team member minimum participants cannot exceed maximum participants"}
-	ErrEmployeeServiceBufferTimeOutOfRange    = &apperr.Error{Code: "employee_service_buffer_time_out_of_range", Message: "team member buffer time must be between 0 and 1440 minutes"}
+	ErrEmployeeServiceBufferTimeOutOfRange    = &apperr.Error{Code: "employee_service_buffer_time_out_of_range", Message: "team member buffer time must be between 0 and 30 minutes"}
+	ErrEmployeeServicePriceRequired           = &apperr.Error{Code: "employee_service_price_required", Message: "team member price is required unless the service is free"}
+	ErrEmployeeServiceFreeHasPrice            = &apperr.Error{Code: "employee_service_free_has_price", Message: "free team member service cannot have a price"}
 	ErrInvalidEmployeeServicePhase            = &apperr.Error{Code: "invalid_employee_service_phase", Message: "team member phase does not belong to this service"}
 	ErrDuplicateEmployeeServicePhase          = &apperr.Error{Code: "duplicate_employee_service_phase", Message: "a service phase can only be overridden once per team member"}
 	ErrDuplicateServiceCategoryId             = &apperr.Error{Code: "duplicate_service_category_id", Message: "a service category can only appear once"}

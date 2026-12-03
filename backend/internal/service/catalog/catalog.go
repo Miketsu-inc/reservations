@@ -697,13 +697,17 @@ func validateTeamMemberSettingsInputs(inputs []UpdateTeamMemberSettingsInput, cu
 			}
 		}
 
+		if input.PriceType != nil && *input.PriceType == types.PriceTypeFree && input.PricePerPerson != nil && !input.PricePerPerson.IsZero() {
+			return ErrEmployeeServiceFreeHasPrice
+		}
+
 		for _, participants := range []*int{input.MinParticipants, input.MaxParticipants} {
 			if participants != nil && *participants < 1 {
 				return ErrEmployeeServiceParticipantsOutOfRange
 			}
 		}
 
-		if input.BufferTime != nil && (*input.BufferTime < 0 || *input.BufferTime > 1440) {
+		if input.BufferTime != nil && (*input.BufferTime < 0 || *input.BufferTime > 30) {
 			return ErrEmployeeServiceBufferTimeOutOfRange
 		}
 	}
@@ -830,6 +834,15 @@ func buildTeamMemberSettingsChanges(service domain.Service, settings []domain.Em
 			if effectiveMinParticipants > effectiveMaxParticipants {
 				return teamMemberSettingsChanges{}, ErrEmployeeServiceParticipantRangeInvalid
 			}
+		}
+
+		effectivePriceType := service.PriceType
+		if input.PriceType != nil {
+			effectivePriceType = *input.PriceType
+		}
+
+		if effectivePriceType != types.PriceTypeFree && input.PricePerPerson == nil && service.Price == nil {
+			return teamMemberSettingsChanges{}, ErrEmployeeServicePriceRequired
 		}
 
 		changes.employeeServices = append(changes.employeeServices, domain.EmployeeService{
