@@ -79,10 +79,12 @@ export default function MerchantInfoForm({ isCompleted }) {
           });
         } else {
           invalidateLocalStorageAuth(response.status);
+          const takenUrl = result.error?.meta?.merchant_url;
           setMerchantUrl({
             valid: false,
-            url: result.error.meta.merchant_url,
+            url: takenUrl ?? "",
           });
+          if (!takenUrl) setUrlCheckError(result.error?.message ?? "");
         }
       } catch (err) {
         if (currentRequestId === requestId.current) {
