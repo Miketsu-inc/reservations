@@ -228,6 +228,7 @@ create table if not exists "Customer" (
 
     constraint unique_merchant_user unique (merchant_id, user_id),
     constraint customer_has_name check (user_id is not null or (first_name is not null and last_name is not null)),
+    constraint customer_blacklist_reason check (is_blacklisted or blacklist_reason is null),
     constraint unique_customer_merchant_id unique (merchant_id, id)
 );
 
