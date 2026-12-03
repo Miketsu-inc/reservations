@@ -239,6 +239,7 @@ create table if not exists "Customer" (
     constraint unique_customer_merchant_id unique (merchant_id, id)
 );
 
+-- TODO: add an employee_name snapshot so the series keeps the employee after it is deleted
 create table if not exists "BookingSeries" (
     id                       bigint          generated always as identity primary key,
     booking_type             text            check (booking_type in ('appointment', 'event', 'class')) not null,
@@ -304,6 +305,7 @@ create table if not exists "BookingSeriesPhase" (
     constraint unique_booking_series_phase_sequence unique (booking_series_id, sequence)
 );
 
+-- TODO: add an employee_name snapshot so past bookings keep the employee after it is deleted
 create table if not exists "Booking" (
     id                       bigint          generated always as identity primary key,
     status                   text            default 'booked' check (status in ('booked', 'confirmed', 'completed', 'cancelled', 'no-show')) not null,
