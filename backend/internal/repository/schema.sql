@@ -105,7 +105,7 @@ create table if not exists "EmployeeInvitation" (
     merchant_id              uuid            references "Merchant" (id) on delete cascade not null,
     email                    text            not null check (char_length(email) <= 320 and email = lower(email)),
     role                     text            check (role in ('admin', 'staff')) not null,
-    token                    text            unique not null,
+    token_hash               text            unique not null check (token_hash ~ '^[0-9a-f]{64}$'),
     invited_by               bigint,
     invited_at               timestamptz     not null,
     expires_at               timestamptz     not null,

@@ -199,13 +199,13 @@ func (r *teamRepository) GetMerchantIdByEmployee(ctx context.Context, employeeId
 
 func (r *teamRepository) NewEmployeeInvitation(ctx context.Context, inv domain.EmployeeInvitation) (int, error) {
 	query := `
-	insert into "EmployeeInvitation" (merchant_id, status, email, role, token, invited_by, invited_at, expires_at)
+	insert into "EmployeeInvitation" (merchant_id, status, email, role, token_hash, invited_by, invited_at, expires_at)
 	values ($1, $2, $3, $4, $5, $6, $7, $8)
 	returning id
 	`
 
 	var invitationId int
-	err := r.db.QueryRow(ctx, query, inv.MerchantId, inv.Status, inv.Email, inv.Role, inv.Token, inv.InvitedBy, inv.InvitedAt, inv.ExpiresAt).Scan(&invitationId)
+	err := r.db.QueryRow(ctx, query, inv.MerchantId, inv.Status, inv.Email, inv.Role, inv.TokenHash, inv.InvitedBy, inv.InvitedAt, inv.ExpiresAt).Scan(&invitationId)
 	if err != nil {
 		return 0, fmt.Errorf("NewEmployeeInvitation: %w", err)
 	}
@@ -216,11 +216,11 @@ func (r *teamRepository) NewEmployeeInvitation(ctx context.Context, inv domain.E
 func (r *teamRepository) UpdateEmployeeInvitation(ctx context.Context, inv domain.EmployeeInvitation) error {
 	query := `
 	update "EmployeeInvitation"
-	set status = $2, role = $3, token = $4, invited_by = $5, invited_at = $6, expires_at = $7, updated_at = now()
+	set status = $2, role = $3, token_hash = $4, invited_by = $5, invited_at = $6, expires_at = $7, updated_at = now()
 	where id = $1
 	`
 
-	_, err := r.db.Exec(ctx, query, inv.Id, inv.Status, inv.Role, inv.Token, inv.InvitedBy, inv.InvitedAt, inv.ExpiresAt)
+	_, err := r.db.Exec(ctx, query, inv.Id, inv.Status, inv.Role, inv.TokenHash, inv.InvitedBy, inv.InvitedAt, inv.ExpiresAt)
 	if err != nil {
 		return fmt.Errorf("UpdateEmployeeInvitation: %w", err)
 	}
@@ -320,17 +320,17 @@ func (r *teamRepository) GetEmployeeInvitationByEmail(ctx context.Context, merch
 	return invitation, nil
 }
 
-func (r *teamRepository) GetEmployeeInvitationByToken(ctx context.Context, token string) (domain.EmployeeInvitation, error) {
+func (r *teamRepository) GetEmployeeInvitationByTokenHash(ctx context.Context, tokenHash string) (domain.EmployeeInvitation, error) {
 	query := `
 	select *
 	from "EmployeeInvitation"
-	where token = $1
+	where token_hash = $1
 	`
 
-	rows, _ := r.db.Query(ctx, query, token)
+	rows, _ := r.db.Query(ctx, query, tokenHash)
 	invitation, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[domain.EmployeeInvitation])
 	if err != nil {
-		return domain.EmployeeInvitation{}, fmt.Errorf("GetEmployeeInvitationByToken: %w", err)
+		return domain.EmployeeInvitation{}, fmt.Errorf("GetEmployeeInvitationByTokenHash: %w", err)
 	}
 
 	return invitation, nil
