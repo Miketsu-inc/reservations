@@ -33,10 +33,10 @@ create table if not exists "Merchant" (
     announcement             text            not null default '' check (char_length(announcement) <= 200),
     about_us                 text            not null default '' check (char_length(about_us) <= 1000),
     payment_info             text            not null default '' check (char_length(payment_info) <= 500),
-    cancel_deadline          integer         not null default 0 check (cancel_deadline >= 0),
-    booking_window_min       integer         not null default 0 check (booking_window_min >= 0),
-    booking_window_max       integer         not null default 5 check (booking_window_max > 0), --  in months
-    buffer_time              integer         not null default 0 check (buffer_time >= 0),
+    cancel_deadline          integer         not null default 0 check (cancel_deadline between 0 and 4320),
+    booking_window_min       integer         not null default 0 check (booking_window_min between 0 and 20160),
+    booking_window_max       integer         not null default 5 check (booking_window_max between 1 and 12), --  in months
+    buffer_time              integer         not null default 0 check (buffer_time between 0 and 30),
     approval_policy          text            default 'auto' check (approval_policy in ('auto', 'manual', 'manual_for_new')) not null,
     timezone                 text            not null,
     currency_code            text            not null check (currency_code ~ '^[A-Z]{3}$'),

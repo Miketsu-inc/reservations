@@ -283,10 +283,10 @@ func (h *Handler) UpdateMerchantProfileSettings(w http.ResponseWriter, r *http.R
 }
 
 type schedulingSettingsReq struct {
-	CancelDeadline   int                `json:"cancel_deadline"`
-	BookingWindowMin int                `json:"booking_window_min"`
-	BookingWindowMax int                `json:"booking_window_max"`
-	BufferTime       int                `json:"buffer_time"`
+	CancelDeadline   int                `json:"cancel_deadline" validate:"min=0,max=4320"`
+	BookingWindowMin int                `json:"booking_window_min" validate:"min=0,max=20160"`
+	BookingWindowMax int                `json:"booking_window_max" validate:"min=1,max=12"`
+	BufferTime       int                `json:"buffer_time" validate:"min=0,max=30"`
 	ApprovalPolicy   types.ApprovalType `json:"approval_policy" validate:"required"`
 }
 
