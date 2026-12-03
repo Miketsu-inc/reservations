@@ -372,6 +372,7 @@ type PhasesInput struct {
 	PhaseType types.ServicePhaseType
 }
 
+// TODO: clear employee participant overrides when the service becomes an appointment
 func (s *Service) Update(ctx context.Context, input UpdateInput) error {
 	actor := actor.MustGetFromContext(ctx)
 
