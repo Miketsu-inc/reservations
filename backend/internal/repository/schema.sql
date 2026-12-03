@@ -82,10 +82,10 @@ create table if not exists "Employee" (
     user_id                  uuid            references "User" (id) on delete set null,
     merchant_id              uuid            references "Merchant" (id) on delete cascade not null,
     role                     text            default 'staff' check (role in ('owner', 'admin', 'staff')) not null,
-    first_name               text            check (char_length(first_name) <= 30),
-    last_name                text            check (char_length(last_name) <= 30),
-    email                    text            check (char_length(email) <= 320 and email = lower(email)),
-    phone_number             text            check (char_length(phone_number) <= 30),
+    first_name               text            check (char_length(first_name) <= 100 and btrim(first_name) <> ''),
+    last_name                text            check (char_length(last_name) <= 100 and btrim(last_name) <> ''),
+    email                    text            check (char_length(email) <= 254 and email = lower(email)),
+    phone_number             text            check (phone_number ~ '^\+[1-9][0-9]{1,14}$'),
     is_active                boolean         not null default true,
     avatar_image_id          uuid,
     created_at               timestamptz     not null default now(),
@@ -93,7 +93,8 @@ create table if not exists "Employee" (
 
     constraint unique_merchant_user_employee unique (merchant_id, user_id),
     constraint unique_employee_merchant_id unique (merchant_id, id),
-    constraint employee_has_name check (user_id is not null or (first_name is not null and last_name is not null))
+    constraint employee_has_name check (user_id is not null or (first_name is not null and last_name is not null)),
+    constraint employee_owner_active check (role <> 'owner' or is_active)
 );
 
 create unique index if not exists unique_merchant_owner on "Employee" (merchant_id) where role = 'owner';

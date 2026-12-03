@@ -60,10 +60,10 @@ func (h *Handler) Routes() *httputil.Router {
 
 type newMemberReq struct {
 	Role        types.EmployeeRole `json:"role" validate:"required"`
-	FirstName   string             `json:"first_name" validate:"required"`
-	LastName    string             `json:"last_name" validate:"required"`
-	Email       *string            `json:"email" validate:"omitempty,email,max=320"`
-	PhoneNumber *string            `json:"phone_number"`
+	FirstName   string             `json:"first_name" validate:"required,max=100"`
+	LastName    string             `json:"last_name" validate:"required,max=100"`
+	Email       *string            `json:"email" validate:"omitempty,email,max=254"`
+	PhoneNumber *string            `json:"phone_number" validate:"omitempty,e164"`
 	IsActive    bool               `json:"is_active"`
 }
 
@@ -86,10 +86,10 @@ func (h *Handler) NewMember(w http.ResponseWriter, r *http.Request) error {
 
 type updateMemberReq struct {
 	Role        types.EmployeeRole `json:"role" validate:"required"`
-	FirstName   *string            `json:"first_name"`
-	LastName    *string            `json:"last_name"`
-	Email       *string            `json:"email" validate:"omitempty,email,max=320"`
-	PhoneNumber *string            `json:"phone_number"`
+	FirstName   *string            `json:"first_name" validate:"omitempty,max=100"`
+	LastName    *string            `json:"last_name" validate:"omitempty,max=100"`
+	Email       *string            `json:"email" validate:"omitempty,email,max=254"`
+	PhoneNumber *string            `json:"phone_number" validate:"omitempty,e164"`
 	IsActive    bool               `json:"is_active"`
 }
 

@@ -7,6 +7,7 @@ import {
   Switch,
 } from "@reservations/components";
 import { useAuth } from "@reservations/jabulani/lib";
+import { MAX_EMAIL_LENGTH, MAX_NAME_LENGTH } from "@reservations/lib";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 
@@ -79,6 +80,7 @@ export default function EmployeePage({ employee, onSave }) {
               type="text"
               labelText="First Name"
               placeholder="Travis"
+              maxLength={MAX_NAME_LENGTH}
               value={employeeData.first_name}
               disabled={employeeData.is_user}
               inputData={(data) =>
@@ -91,6 +93,7 @@ export default function EmployeePage({ employee, onSave }) {
               type="text"
               labelText="Last Name"
               placeholder="Scott"
+              maxLength={MAX_NAME_LENGTH}
               value={employeeData.last_name}
               disabled={employeeData.is_user}
               inputData={(data) =>
@@ -104,6 +107,7 @@ export default function EmployeePage({ employee, onSave }) {
             type="email"
             labelText="Email"
             placeholder="example@gmail.com"
+            maxLength={MAX_EMAIL_LENGTH}
             required={false}
             disabled={employeeData.is_user}
             value={employeeData.email}
