@@ -155,7 +155,8 @@ func (r *userRepository) GetEmployeesByUser(ctx context.Context, userId uuid.UUI
 func (r *userRepository) UpdateUser(ctx context.Context, user domain.UserCore) error {
 	query := `
 	update "User"
-	set first_name = $2, last_name = $3, phone_number = $4, email = $5, updated_at = now()
+	set first_name = $2, last_name = $3, phone_number = $4, email = $5,
+		email_verified_at = case when email = $5 then email_verified_at end, updated_at = now()
 	where id = $1
 	`
 
