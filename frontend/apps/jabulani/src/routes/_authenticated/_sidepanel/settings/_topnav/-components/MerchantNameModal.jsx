@@ -51,7 +51,9 @@ export default function MerchantNameModal({ trigger, onSubmit }) {
           setMerchantUrl({ valid: true, url: result.data.merchant_url });
         } else {
           invalidateLocalStorageAuth(response.status);
-          setMerchantUrl({ valid: false, url: result.error.meta.merchant_url });
+          const takenUrl = result.error?.meta?.merchant_url;
+          setMerchantUrl({ valid: false, url: takenUrl ?? "" });
+          if (!takenUrl) setUrlCheckError(result.error?.message ?? "");
         }
       } catch (err) {
         if (currentRequestId === requestId.current) {

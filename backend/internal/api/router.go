@@ -78,11 +78,7 @@ func NewRouter(h *Handlers) *httputil.Router {
 		r.Mount("/public/merchants/{merchantName}/locations/{locationId}/reviews", h.PublicReviews.Routes())
 		r.Mount("/public/merchants/{merchantName}", h.PublicMerchants.Routes())
 		r.Mount("/public/bookings", h.PublicBookings.Routes())
-		r.Route("/merchants", func(r *httputil.Router) {
-			r.UseFunc(h.Middleware.JwtAuthentication)
-
-			r.Post("/check-url", h.Merchants.CheckUrl)
-		})
+		r.WithFunc(h.Middleware.JwtAuthentication).Post("/merchants/check-url", h.Merchants.CheckUrl)
 		r.Route("/merchants/{merchantId}", func(r *httputil.Router) {
 			r.UseFunc(h.Middleware.JwtAuthentication)
 			r.UseFunc(h.Middleware.EmployeeAuthentication)
