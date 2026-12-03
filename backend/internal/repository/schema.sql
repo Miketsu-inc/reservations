@@ -380,13 +380,17 @@ create table if not exists "BookingParticipant" (
     status                   text            default 'booked' check (status in ('booked', 'confirmed', 'completed', 'cancelled', 'no-show')) not null,
     booking_id               bigint          not null,
     customer_id              uuid,
-    customer_note            text,
+    customer_note            text            check (char_length(customer_note) <= 300),
     cancelled_at             timestamptz,
-    cancellation_reason      text,
+    cancellation_reason      text            check (char_length(cancellation_reason) <= 300),
     created_at               timestamptz     not null default now(),
     updated_at               timestamptz     not null default now(),
 
     constraint unique_booking_participant unique (booking_id, customer_id),
+    constraint booking_participant_cancellation check (
+        (cancelled_at is null or status = 'cancelled')
+        and (cancellation_reason is null or status = 'cancelled')
+    ),
     constraint booking_participant_booking_fk foreign key (merchant_id, booking_id) references "Booking" (merchant_id, id) on delete cascade,
     constraint booking_participant_customer_fk foreign key (merchant_id, customer_id) references "Customer" (merchant_id, id) on delete cascade
 );
