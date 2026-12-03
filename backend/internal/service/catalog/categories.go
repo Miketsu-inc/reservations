@@ -53,6 +53,7 @@ func (s *Service) UpdateCategory(ctx context.Context, categoryId int, input Upda
 	return nil
 }
 
+// TODO: renumber the remaining categories and the now uncategorized services after deleting
 func (s *Service) DeleteCategory(ctx context.Context, categoryId int) error {
 	actor := actor.MustGetFromContext(ctx)
 

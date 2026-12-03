@@ -555,6 +555,7 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) error {
 	return nil
 }
 
+// TODO: renumber the remaining services' sequences after deleting
 func (s *Service) Delete(ctx context.Context, serviceId int) error {
 	actor := actor.MustGetFromContext(ctx)
 
