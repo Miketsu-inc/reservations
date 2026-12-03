@@ -194,9 +194,9 @@ create table if not exists "EmployeeService" (
 create table if not exists "ServicePhase" (
     id                       bigint          generated always as identity primary key,
     service_id               bigint          references "Service" (id) on delete cascade not null,
-    name                     text            not null check (char_length(name) <= 30),
-    sequence                 integer         not null,
-    duration                 integer         not null check (duration > 0),
+    name                     text            not null check (char_length(name) <= 50),
+    sequence                 integer         not null check (sequence >= 1),
+    duration                 integer         not null check (duration between 1 and 1440),
     phase_type               text            check (phase_type in ('active', 'wait')) not null,
     created_at               timestamptz     not null default now(),
     updated_at               timestamptz     not null default now(),
@@ -209,7 +209,7 @@ create table if not exists "EmployeeServicePhase" (
     employee_id              bigint          not null,
     service_id               bigint          not null,
     service_phase_id         bigint          not null,
-    duration                 integer         check (duration > 0),
+    duration                 integer         not null check (duration between 1 and 1440),
     created_at               timestamptz     not null default now(),
     updated_at               timestamptz     not null default now(),
 

@@ -73,7 +73,7 @@ type serviceSettingsReq struct {
 }
 
 type newPhaseReq struct {
-	Name      string                 `json:"name"`
+	Name      string                 `json:"name" validate:"max=50"`
 	Sequence  int                    `json:"sequence" validate:"required,min=1"`
 	Duration  int                    `json:"duration" validate:"required,min=1,max=1440"`
 	PhaseType types.ServicePhaseType `json:"phase_type" validate:"required,eq=wait|eq=active"`
@@ -120,7 +120,7 @@ type updateReq struct {
 
 type phaseReq struct {
 	Id        int                    `json:"id"`
-	Name      string                 `json:"name"`
+	Name      string                 `json:"name" validate:"max=50"`
 	Sequence  int                    `json:"sequence" validate:"required,min=1"`
 	Duration  int                    `json:"duration" validate:"required,min=1,max=1440"`
 	PhaseType types.ServicePhaseType `json:"phase_type" validate:"required,eq=wait|eq=active"`

@@ -42,7 +42,7 @@ var (
 	ErrServicePriceRequired         = &apperr.Error{Code: "service_price_required", Message: "service must have a price unless it is free"}
 	ErrFreeServiceHasPrice          = &apperr.Error{Code: "free_service_has_price", Message: "free service cannot have a price"}
 
-	ErrGroupServiceRequiresSinglePhase     = &apperr.Error{Code: "group_service_requires_single_phase", Message: "group services must have exactly one phase"}
+	ErrGroupServiceRequiresSinglePhase     = &apperr.Error{Code: "group_service_requires_single_phase", Message: "group services must have exactly one active phase"}
 	ErrGroupServiceRequiresMaxParticipants = &apperr.Error{Code: "group_service_requires_max_participants", Message: "group services must have a maximum participant count"}
 
 	ErrEmployeeServiceDurationOutOfRange      = &apperr.Error{Code: "employee_service_duration_out_of_range", Message: "team member service duration must be between 1 and 1440 minutes"}

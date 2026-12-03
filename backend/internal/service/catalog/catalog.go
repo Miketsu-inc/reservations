@@ -33,8 +33,8 @@ func NewService(catalog domain.CatalogRepository, merchant domain.MerchantReposi
 	}
 }
 
-func validateService(phaseCount int, bookingType types.BookingType, maxParticipants *int, price *currencyx.Price, priceType types.PriceType) error {
-	if phaseCount == 0 {
+func validateService(phaseTypes []types.ServicePhaseType, bookingType types.BookingType, maxParticipants *int, price *currencyx.Price, priceType types.PriceType) error {
+	if len(phaseTypes) == 0 {
 		return ErrServicePhasesRequired
 	}
 
@@ -47,7 +47,7 @@ func validateService(phaseCount int, bookingType types.BookingType, maxParticipa
 	}
 
 	if bookingType == types.BookingTypeClass || bookingType == types.BookingTypeEvent {
-		if phaseCount != 1 {
+		if len(phaseTypes) != 1 || phaseTypes[0] != types.ServicePhaseTypeActive {
 			return ErrGroupServiceRequiresSinglePhase
 		}
 
@@ -124,7 +124,12 @@ type ConnectedProductsInput struct {
 func (s *Service) New(ctx context.Context, input NewInput) error {
 	actor := actor.MustGetFromContext(ctx)
 
-	if err := validateService(len(input.Phases), input.BookingType, input.MaxParticipants, input.Price, input.PriceType); err != nil {
+	phaseTypes := make([]types.ServicePhaseType, len(input.Phases))
+	for i, phase := range input.Phases {
+		phaseTypes[i] = phase.PhaseType
+	}
+
+	if err := validateService(phaseTypes, input.BookingType, input.MaxParticipants, input.Price, input.PriceType); err != nil {
 		return err
 	}
 
@@ -376,7 +381,12 @@ type PhasesInput struct {
 func (s *Service) Update(ctx context.Context, input UpdateInput) error {
 	actor := actor.MustGetFromContext(ctx)
 
-	if err := validateService(len(input.Phases), input.BookingType, input.MaxParticipants, input.Price, input.PriceType); err != nil {
+	phaseTypes := make([]types.ServicePhaseType, len(input.Phases))
+	for i, phase := range input.Phases {
+		phaseTypes[i] = phase.PhaseType
+	}
+
+	if err := validateService(phaseTypes, input.BookingType, input.MaxParticipants, input.Price, input.PriceType); err != nil {
 		return err
 	}
 
