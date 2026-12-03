@@ -129,12 +129,13 @@ create table if not exists "ServiceCategory" (
     id                       bigint          generated always as identity primary key,
     merchant_id              uuid            references "Merchant" (id) on delete cascade not null,
     location_id              bigint,
-    name                     text            not null check (char_length(name) <= 30),
-    sequence                 integer         not null default 0,
+    name                     text            not null check (char_length(name) <= 50),
+    sequence                 integer         not null default 0 check (sequence >= 0),
     created_at               timestamptz     not null default now(),
     updated_at               timestamptz     not null default now(),
 
     constraint unique_service_category_merchant_id unique (merchant_id, id),
+    constraint unique_service_category_name unique (merchant_id, name),
     constraint service_category_location_fk foreign key (merchant_id, location_id) references "Location" (merchant_id, id) on delete cascade
 );
 

@@ -5,6 +5,8 @@ import (
 
 	"github.com/miketsu-inc/reservations/backend/internal/api/middleware/actor"
 	"github.com/miketsu-inc/reservations/backend/internal/domain"
+	"github.com/miketsu-inc/reservations/backend/internal/repository"
+	"github.com/miketsu-inc/reservations/backend/pkg/db"
 )
 
 type NewCategoryInput struct {
@@ -19,6 +21,10 @@ func (s *Service) NewCategory(ctx context.Context, input NewCategoryInput) error
 		Sequence: 0,
 	})
 	if err != nil {
+		if db.IsUniqueConstraintViolation(err, repository.UniqueServiceCategoryNameConstraint) {
+			return ErrServiceCategoryNameNotUnique
+		}
+
 		return err
 	}
 
@@ -37,6 +43,10 @@ func (s *Service) UpdateCategory(ctx context.Context, categoryId int, input Upda
 		Name: input.Name,
 	})
 	if err != nil {
+		if db.IsUniqueConstraintViolation(err, repository.UniqueServiceCategoryNameConstraint) {
+			return ErrServiceCategoryNameNotUnique
+		}
+
 		return err
 	}
 

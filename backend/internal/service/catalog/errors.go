@@ -14,6 +14,7 @@ var ErrStatus = apperr.StatusMap{
 	ErrServicePriceCurrencyMismatch:           http.StatusBadRequest,
 	ErrServicePriceRequired:                   http.StatusBadRequest,
 	ErrFreeServiceHasPrice:                    http.StatusBadRequest,
+	ErrServiceCategoryNameNotUnique:           http.StatusConflict,
 	domain.ErrEmployeesRequired:               http.StatusBadRequest,
 	domain.ErrDuplicateEmployee:               http.StatusBadRequest,
 	domain.ErrEmployeeNotActive:               http.StatusBadRequest,
@@ -51,4 +52,5 @@ var (
 	ErrInvalidEmployeeServicePhase            = &apperr.Error{Code: "invalid_employee_service_phase", Message: "team member phase does not belong to this service"}
 	ErrDuplicateEmployeeServicePhase          = &apperr.Error{Code: "duplicate_employee_service_phase", Message: "a service phase can only be overridden once per team member"}
 	ErrDuplicateServiceCategoryId             = &apperr.Error{Code: "duplicate_service_category_id", Message: "a service category can only appear once"}
+	ErrServiceCategoryNameNotUnique           = &apperr.Error{Code: "service_category_name_not_unique", Message: "a service category with this name already exists"}
 )
