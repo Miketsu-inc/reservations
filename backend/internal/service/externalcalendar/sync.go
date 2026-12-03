@@ -8,7 +8,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -45,10 +44,7 @@ func eventToBlockedTime(event *calendar.Event, merchantId uuid.UUID, calendarTz 
 		return domain.BlockedTime{}, err
 	}
 
-	name := event.Summary
-	if utf8.RuneCountInString(name) > 50 {
-		name = string([]rune(name)[:50])
-	}
+	name := utils.TruncateUTF8(event.Summary, 50)
 
 	if isAllDay {
 		startYear, startMonth, startDay := fromDate.In(calendarTz).Date()
