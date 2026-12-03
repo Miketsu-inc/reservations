@@ -1,6 +1,7 @@
 package merchants
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/google/uuid"
@@ -186,6 +187,10 @@ func mapToBusinessHours(in map[int][]timeSlotResp) (domain.BusinessHours, error)
 	businessHours := make(domain.BusinessHours, len(in))
 
 	for day, slots := range in {
+		if day < 0 || day > 6 {
+			return nil, fmt.Errorf("invalid day of week: %d", day)
+		}
+
 		timeSlots := make([]domain.TimeSlot, len(slots))
 
 		for i, s := range slots {
