@@ -144,6 +144,9 @@ type UpdateMemberInput struct {
 	IsActive    bool
 }
 
+// TODO: for user-linked employees the input holds the user's coalesced name, email and phone,
+// which get written into the employee row and go stale when the user later changes them.
+// Only role and is_active should be updated for them.
 func (s *Service) UpdateMember(ctx context.Context, memberId int, input UpdateMemberInput) error {
 	actor := actor.MustGetFromContext(ctx)
 
