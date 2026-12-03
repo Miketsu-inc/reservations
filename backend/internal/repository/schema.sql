@@ -388,7 +388,7 @@ create table if not exists "BookingParticipant" (
 
     constraint unique_booking_participant unique (booking_id, customer_id),
     constraint booking_participant_cancellation check (
-        (cancelled_at is null or status = 'cancelled')
+        (status = 'cancelled') = (cancelled_at is not null)
         and (cancellation_reason is null or status = 'cancelled')
     ),
     constraint booking_participant_booking_fk foreign key (merchant_id, booking_id) references "Booking" (merchant_id, id) on delete cascade,
