@@ -533,7 +533,6 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) error {
 	return nil
 }
 
-// TODO: renumber the remaining services' sequences after deleting
 func (s *Service) Delete(ctx context.Context, serviceId int) error {
 	actor := actor.MustGetFromContext(ctx)
 
@@ -542,12 +541,21 @@ func (s *Service) Delete(ctx context.Context, serviceId int) error {
 	}
 
 	err := s.txManager.WithTransaction(ctx, func(tx pgx.Tx) error {
-		err := s.catalogRepo.WithTx(tx).DeleteService(ctx, actor.MerchantId, serviceId)
+		categoryId, err := s.catalogRepo.WithTx(tx).DeleteService(ctx, actor.MerchantId, serviceId)
 		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrServiceNotFound
+			}
+
 			return err
 		}
 
 		err = s.catalogRepo.WithTx(tx).DeleteServicePhasesForService(ctx, serviceId)
+		if err != nil {
+			return err
+		}
+
+		err = s.catalogRepo.WithTx(tx).ReorderServicesAfterUpdate(ctx, categoryId, actor.MerchantId, nil)
 		if err != nil {
 			return err
 		}

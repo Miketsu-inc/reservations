@@ -16,7 +16,7 @@ type CatalogRepository interface {
 	NewService(ctx context.Context, service Service) (int, error)
 	// returns the old category id if service was under one
 	UpdateService(ctx context.Context, service Service) (*int, error)
-	DeleteService(ctx context.Context, merchantId uuid.UUID, serviceId int) error
+	DeleteService(ctx context.Context, merchantId uuid.UUID, serviceId int) (*int, error)
 
 	DeactivateService(ctx context.Context, merchantId uuid.UUID, serviceId int) error
 	ActivateService(ctx context.Context, merchantId uuid.UUID, serviceId int) error
