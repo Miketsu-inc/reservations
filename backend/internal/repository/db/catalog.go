@@ -81,18 +81,20 @@ func (r *catalogRepository) UpdateService(ctx context.Context, s domain.Service)
 	return oldCategoryId, nil
 }
 
-func (r *catalogRepository) DeleteService(ctx context.Context, merchantId uuid.UUID, serviceId int) error {
+func (r *catalogRepository) DeleteService(ctx context.Context, merchantId uuid.UUID, serviceId int) (*int, error) {
 	query := `
 	delete from "Service"
-	where merchant_id = $1 and ID = $2
+	where merchant_id = $1 and id = $2
+	returning category_id
 	`
 
-	_, err := r.db.Exec(ctx, query, merchantId, serviceId)
+	var categoryId *int
+	err := r.db.QueryRow(ctx, query, merchantId, serviceId).Scan(&categoryId)
 	if err != nil {
-		return fmt.Errorf("DeleteService: %w", err)
+		return nil, fmt.Errorf("DeleteService: %w", err)
 	}
 
-	return nil
+	return categoryId, nil
 }
 
 func (r *catalogRepository) DeactivateService(ctx context.Context, merchantId uuid.UUID, serviceId int) error {
