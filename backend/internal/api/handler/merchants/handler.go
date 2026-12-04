@@ -67,7 +67,7 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) error {
 }
 
 type updateNameReq struct {
-	Name string `json:"name" validate:"required"`
+	Name string `json:"name" validate:"required,max=100"`
 }
 
 func (h *Handler) UpdateName(w http.ResponseWriter, r *http.Request) error {
@@ -215,7 +215,7 @@ func (h *Handler) GetDashboardRevenue(w http.ResponseWriter, r *http.Request) er
 }
 
 type checkUrlReq struct {
-	Name string `json:"merchant_name" validate:"required"`
+	Name string `json:"merchant_name" validate:"required,max=100"`
 }
 
 type checkUrlResp struct {
@@ -260,11 +260,11 @@ func (h *Handler) GetMerchantProfileSettings(w http.ResponseWriter, r *http.Requ
 }
 
 type merchantProfileSettingsReq struct {
-	Introduction string `json:"introduction" validate:"max=150"`
+	Introduction string `json:"introduction" validate:"max=200"`
 	Announcement string `json:"announcement" validate:"max=200"`
-	AboutUs      string `json:"about_us"`
-	ParkingInfo  string `json:"parking_info"`
-	PaymentInfo  string `json:"payment_info"`
+	AboutUs      string `json:"about_us" validate:"max=1000"`
+	ParkingInfo  string `json:"parking_info" validate:"max=500"`
+	PaymentInfo  string `json:"payment_info" validate:"max=500"`
 }
 
 func (h *Handler) UpdateMerchantProfileSettings(w http.ResponseWriter, r *http.Request) error {
@@ -283,10 +283,10 @@ func (h *Handler) UpdateMerchantProfileSettings(w http.ResponseWriter, r *http.R
 }
 
 type schedulingSettingsReq struct {
-	CancelDeadline   int                `json:"cancel_deadline"`
-	BookingWindowMin int                `json:"booking_window_min"`
-	BookingWindowMax int                `json:"booking_window_max"`
-	BufferTime       int                `json:"buffer_time"`
+	CancelDeadline   int                `json:"cancel_deadline" validate:"min=0,max=4320"`
+	BookingWindowMin int                `json:"booking_window_min" validate:"min=0,max=20160"`
+	BookingWindowMax int                `json:"booking_window_max" validate:"min=1,max=12"`
+	BufferTime       int                `json:"buffer_time" validate:"min=0,max=30"`
 	ApprovalPolicy   types.ApprovalType `json:"approval_policy" validate:"required"`
 }
 
@@ -487,16 +487,16 @@ type bookingParticipantForCalendar struct {
 }
 
 type blockedTime struct {
-	ID            int        `json:"id"`
-	EmployeeIds   []int      `json:"employee_ids"`
-	IsUnassigned  bool       `json:"is_unassigned"`
-	Name          string     `json:"name"`
-	FromDate      *time.Time `json:"from_date"`
-	ToDate        *time.Time `json:"to_date"`
-	BlockedDay    *string    `json:"blocked_day"`
-	IsAllDay      bool       `json:"is_all_day"`
-	Icon          *string    `json:"icon"`
-	BlockedTypeId *int       `json:"blocked_type_id"`
+	ID                int        `json:"id"`
+	EmployeeIds       []int      `json:"employee_ids"`
+	IsUnassigned      bool       `json:"is_unassigned"`
+	Name              string     `json:"name"`
+	FromDate          *time.Time `json:"from_date"`
+	ToDate            *time.Time `json:"to_date"`
+	BlockedDay        *string    `json:"blocked_day"`
+	IsAllDay          bool       `json:"is_all_day"`
+	Icon              *string    `json:"icon"`
+	BlockedTimeTypeId *int       `json:"blocked_time_type_id"`
 }
 
 const maxCalendarRange = 7 * 24 * time.Hour

@@ -25,14 +25,14 @@ func (r *externalCalendarRepository) WithTx(tx db.DBTX) domain.ExternalCalendarR
 
 func (r *externalCalendarRepository) NewExternalCalendar(ctx context.Context, ec domain.ExternalCalendar) (int, error) {
 	query := `
-	insert into "ExternalCalendar" (employee_id, calendar_id, access_token, refresh_token, token_expiry, channel_id, resource_id, channel_expiry, timezone)
+	insert into "ExternalCalendar" (employee_id, calendar_id, access_token, refresh_token, token_expires_at, channel_id, resource_id, channel_expires_at, timezone)
 	values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 	returning id
 	`
 
 	var extCalendarId int
-	err := r.db.QueryRow(ctx, query, ec.EmployeeId, ec.CalendarId, ec.AccessToken, ec.RefreshToken, ec.TokenExpiry, ec.ChannelId,
-		ec.ResourceId, ec.ChannelExpiry, ec.Timezone).Scan(&extCalendarId)
+	err := r.db.QueryRow(ctx, query, ec.EmployeeId, ec.CalendarId, ec.AccessToken, ec.RefreshToken, ec.TokenExpiresAt, ec.ChannelId,
+		ec.ResourceId, ec.ChannelExpiresAt, ec.Timezone).Scan(&extCalendarId)
 	if err != nil {
 		return 0, fmt.Errorf("NewExternalCalendar: %w", err)
 	}
@@ -43,7 +43,7 @@ func (r *externalCalendarRepository) NewExternalCalendar(ctx context.Context, ec
 func (r *externalCalendarRepository) UpdateExternalCalendarSyncToken(ctx context.Context, extCalendarId int, syncToken string) error {
 	query := `
 	update "ExternalCalendar"
-	set sync_token = $2
+	set sync_token = $2, updated_at = now()
 	where id = $1
 	`
 
@@ -58,7 +58,7 @@ func (r *externalCalendarRepository) UpdateExternalCalendarSyncToken(ctx context
 func (r *externalCalendarRepository) UpdateExternalCalendarAuthTokens(ctx context.Context, extCalendarId int, accessToken, refreshToken string, tokenExpiry time.Time) error {
 	query := `
 	update "ExternalCalendar"
-	set access_token = $2, refresh_token = $3, token_expiry = $4
+	set access_token = $2, refresh_token = $3, token_expires_at = $4, updated_at = now()
 	where id = $1
 	`
 
@@ -73,7 +73,7 @@ func (r *externalCalendarRepository) UpdateExternalCalendarAuthTokens(ctx contex
 func (r *externalCalendarRepository) UpdateExternalCalendarChannel(ctx context.Context, calendarId int, channelId string, resourceId string, channelExpiry time.Time) error {
 	query := `
 	update "ExternalCalendar"
-	set channel_id = $2, resource_id = $3, channel_expiry = $4
+	set channel_id = $2, resource_id = $3, channel_expires_at = $4, updated_at = now()
 	where id = $1
 	`
 
@@ -88,7 +88,7 @@ func (r *externalCalendarRepository) UpdateExternalCalendarChannel(ctx context.C
 func (r *externalCalendarRepository) ResetExternalCalendarSyncState(ctx context.Context, extCalendarId int) error {
 	query := `
 	update "ExternalCalendar"
-	set sync_token = null, channel_id = null, resource_id = null, channel_expiry = null
+	set sync_token = null, channel_id = null, resource_id = null, channel_expires_at = null, updated_at = now()
 	where id = $1
 	`
 
@@ -182,7 +182,7 @@ func (r *externalCalendarRepository) BulkInsertExternalCalendarEvent(ctx context
 	insert into "ExternalCalendarEvent" (external_calendar_id, external_event_id, etag, status, title, description, from_date, to_date, is_all_day,
 		internal_id, internal_type, is_blocking, source, last_synced_at)
 	select $1, unnest($2::text[]), unnest($3::text[]), unnest($4::text[]), unnest($5::text[]), unnest($6::text[]), unnest($7::timestamptz[]),
-		unnest($8::timestamptz[]), unnest($9::boolean[]), unnest($10::int[]), unnest($11::text[]), unnest($12::boolean[]), $13, $14
+		unnest($8::timestamptz[]), unnest($9::boolean[]), unnest($10::bigint[]), unnest($11::text[]), unnest($12::boolean[]), $13, $14
 	`
 
 	extEventIds := make([]string, len(externalEvents))
@@ -229,7 +229,7 @@ func (r *externalCalendarRepository) UpdateExternalCalendarEvent(ctx context.Con
 	query := `
 	update "ExternalCalendarEvent"
 	set etag = $2, status = $3, title = $4, description = $5, from_date = $6, to_date = $7, is_all_day = $8, internal_id = $9,
-		internal_type = $10, is_blocking = $11, last_synced_at = $12
+		internal_type = $10, is_blocking = $11, last_synced_at = $12, updated_at = now()
 	where id = $1
 	`
 
@@ -246,8 +246,8 @@ func (r *externalCalendarRepository) BulkUpdateExternalCalendarEvent(ctx context
 	query := `
 	update "ExternalCalendarEvent" e
 	set etag = u.etag, status = u.status, title = u.title, description = u.description, from_date = u.from_date, to_date = u.to_date,
-		is_all_day = u.is_all_day, internal_id = u.internal_id, internal_type = u.internal_type, is_blocking = u.is_blocking, last_synced_at = $13
-	from unnest($2::int[], $3::text[], $4::text[], $5::text[], $6::text[], $7::timestamptz[], $8::timestamptz[], $9::boolean[], $10::int[], $11::text[], $12::boolean[])
+		is_all_day = u.is_all_day, internal_id = u.internal_id, internal_type = u.internal_type, is_blocking = u.is_blocking, last_synced_at = $13, updated_at = now()
+	from unnest($2::bigint[], $3::text[], $4::text[], $5::text[], $6::text[], $7::timestamptz[], $8::timestamptz[], $9::boolean[], $10::bigint[], $11::text[], $12::boolean[])
 	as u(id, etag, status, title, description, from_date, to_date, is_all_day, internal_id, internal_type, is_blocking)
 	where external_calendar_id = $1 and e.id = u.id
 	`
@@ -372,7 +372,7 @@ func (r *externalCalendarRepository) GetExpiringExternalCalendars(ctx context.Co
 	query := `
 	select *
 	from "ExternalCalendar"
-	where channel_expiry < $1
+	where channel_expires_at < $1
 	`
 
 	rows, _ := r.db.Query(ctx, query, timeLeft)

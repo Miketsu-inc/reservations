@@ -62,14 +62,10 @@ export function getBookingSummaryDisplayInfo({
   }
 
   const minDur =
-    empOverrides?.total_duration ||
-    service?.min_duration ||
-    service?.total_duration;
+    empOverrides?.duration || service?.min_duration || service?.duration;
 
   const maxDur =
-    empOverrides?.total_duration ||
-    service?.max_duration ||
-    service?.total_duration;
+    empOverrides?.duration || service?.max_duration || service?.duration;
 
   const durationDisplay =
     minDur && maxDur && minDur !== maxDur

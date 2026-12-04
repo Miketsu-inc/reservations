@@ -71,7 +71,7 @@ func (s *Service) Edit(ctx context.Context, input EditInput) error {
 		Email:       input.Email,
 	})
 	if err != nil {
-		if db.IsUniqueConstraintViolation(err, repository.UserEmailLowerUniqueConstraint) {
+		if db.IsUniqueConstraintViolation(err, repository.UniqueUserEmailConstraint) {
 			return domain.ErrEmailNotUnique
 		}
 

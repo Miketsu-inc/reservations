@@ -9,10 +9,10 @@ import (
 
 func mapToNewInput(in newReq) (blockedtimeServ.NewInput, error) {
 	input := blockedtimeServ.NewInput{
-		Name:          in.Name,
-		EmployeeIds:   in.EmployeeIds,
-		BlockedTypeId: in.BlockedTypeId,
-		IsAllDay:      in.IsAllDay,
+		Name:              in.Name,
+		EmployeeIds:       in.EmployeeIds,
+		BlockedTimeTypeId: in.BlockedTimeTypeId,
+		IsAllDay:          in.IsAllDay,
 	}
 
 	if in.IsAllDay {
@@ -51,11 +51,11 @@ func mapToNewInput(in newReq) (blockedtimeServ.NewInput, error) {
 
 func mapToUpdateInput(in updateReq) (blockedtimeServ.UpdateInput, error) {
 	input := blockedtimeServ.UpdateInput{
-		BlockedTimeId: in.Id,
-		Name:          in.Name,
-		BlockedTypeId: in.BlockedTypeId,
-		EmployeeIds:   in.EmployeeIds,
-		IsAllDay:      in.IsAllDay,
+		BlockedTimeId:     in.Id,
+		Name:              in.Name,
+		BlockedTimeTypeId: in.BlockedTimeTypeId,
+		EmployeeIds:       in.EmployeeIds,
+		IsAllDay:          in.IsAllDay,
 	}
 
 	if in.IsAllDay {

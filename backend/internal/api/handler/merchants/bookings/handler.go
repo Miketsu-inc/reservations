@@ -89,21 +89,21 @@ func (h *Handler) GetByMerchant(w http.ResponseWriter, r *http.Request) error {
 }
 
 type createByMerchantReq struct {
-	Customers    []customerReq     `json:"customers"`
+	Customers    []customerReq     `json:"customers" validate:"dive"`
 	ServiceId    int               `json:"service_id" validate:"required"`
 	EmployeeId   int               `json:"employee_id" validate:"required"`
 	TimeStamp    string            `json:"timestamp" validate:"required"`
-	MerchantNote *string           `json:"merchant_note"`
+	MerchantNote *string           `json:"merchant_note" validate:"omitempty,max=300"`
 	IsRecurring  bool              `json:"is_recurring"`
 	Rrule        *recurringRuleReq `json:"recurrence_rule"`
 }
 
 type customerReq struct {
 	CustomerId  *uuid.UUID `json:"id"`
-	FirstName   *string    `json:"first_name"`
-	LastName    *string    `json:"last_name"`
-	Email       *string    `json:"email"`
-	PhoneNumber *string    `json:"phone_number"`
+	FirstName   *string    `json:"first_name" validate:"omitempty,max=100"`
+	LastName    *string    `json:"last_name" validate:"omitempty,max=100"`
+	Email       *string    `json:"email" validate:"omitempty,email,max=254"`
+	PhoneNumber *string    `json:"phone_number" validate:"omitempty,e164"`
 }
 
 type recurringRuleReq struct {
@@ -138,9 +138,9 @@ func (h *Handler) CreateByMerchant(w http.ResponseWriter, r *http.Request) error
 // validate:"required" on MerchantNote would fail
 // if an empty string arrives as a note
 type updateByMerchantReq struct {
-	Customers       []customerReq       `json:"customers"`
+	Customers       []customerReq       `json:"customers" validate:"dive"`
 	TimeStamp       string              `json:"timestamp" validate:"required"`
-	MerchantNote    *string             `json:"merchant_note"`
+	MerchantNote    *string             `json:"merchant_note" validate:"omitempty,max=300"`
 	EmployeeId      int                 `json:"employee_id" validate:"required"`
 	BookingStatus   types.BookingStatus `json:"booking_status" validate:"required"`
 	UpdateAllFuture bool                `json:"update_all_future"`
@@ -172,7 +172,7 @@ func (h *Handler) UpdateByMerchant(w http.ResponseWriter, r *http.Request) error
 }
 
 type cancelByMerchantReq struct {
-	CancellationReason string `json:"cancellation_reason"`
+	CancellationReason string `json:"cancellation_reason" validate:"max=300"`
 	CancelFuture       bool   `json:"cancel_future"`
 }
 

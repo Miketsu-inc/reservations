@@ -412,7 +412,7 @@ func (w *EmployeeInvitationEmail) Work(ctx context.Context, job *river.Job[args.
 		return err
 	}
 
-	if !invitation.IsPending() || invitation.Token != fmt.Sprintf("%x", sha256.Sum256([]byte(job.Args.Token))) {
+	if !invitation.IsPending() || invitation.TokenHash != fmt.Sprintf("%x", sha256.Sum256([]byte(job.Args.Token))) {
 		return nil
 	}
 

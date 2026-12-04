@@ -44,6 +44,7 @@ type Image struct {
 	Height     *int               `db:"height"`
 	CreatedBy  *uuid.UUID         `db:"created_by"`
 	CreatedAt  time.Time          `db:"created_at"`
+	UpdatedAt  time.Time          `db:"updated_at"`
 }
 
 type ImageCrop struct {

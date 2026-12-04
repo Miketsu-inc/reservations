@@ -18,7 +18,7 @@ type BookingRepository interface {
 	NewBooking(ctx context.Context, booking Booking) (int, error)
 	NewBookings(ctx context.Context, bookings []Booking) ([]int, error)
 	NewBookingPhases(ctx context.Context, bookingPhases []BookingPhase) error
-	NewBookingParticipants(ctx context.Context, bookingParticipants []BookingParticipant) error
+	NewBookingParticipants(ctx context.Context, merchantId uuid.UUID, bookingParticipants []BookingParticipant) error
 
 	DeleteBookingPhasesBatch(ctx context.Context, bookingIds []int) error
 	DeleteBookingParticipantsBatch(ctx context.Context, bookingIds []int, participantIds []uuid.UUID) error
@@ -31,7 +31,7 @@ type BookingRepository interface {
 	UpdateBookingDetailsBatch(ctx context.Context, merchantId uuid.UUID, bookingIds []int, details []BookingDetails) error
 	UpdateBookingEmployeeBatch(ctx context.Context, bookingIds []int, employeeId *int) error
 	UpdateBookingOccurrencesBatch(ctx context.Context, bookingIds []int, fromDates, toDates []time.Time, seriesId int, seriesVersion int) error
-	UpdateBookingParticipants(ctx context.Context, participants []BookingParticipant, updateStatusOnConflict bool) error
+	UpdateBookingParticipants(ctx context.Context, merchantId uuid.UUID, participants []BookingParticipant, updateStatusOnConflict bool) error
 	UpdateParticipantStatus(ctx context.Context, bookingId int, participantId int, status types.BookingStatus) error
 	UpdateParticipantCountBatch(ctx context.Context, bookingIds []int, participantDelta []int) ([]int, error)
 	// decrements the participant count on every booking related to the customer
@@ -71,7 +71,7 @@ type BookingRepository interface {
 	GetClosestAvailableGroupBooking(ctx context.Context, merchantId uuid.UUID, serviceId, locationId int, searchStart, searchEnd time.Time) (Booking, error)
 
 	NewBookingSeries(ctx context.Context, bookingSeries BookingSeries) (BookingSeries, error)
-	NewBookingSeriesParticipants(ctx context.Context, bookingSeriesParticipants []BookingSeriesParticipant) ([]BookingSeriesParticipant, error)
+	NewBookingSeriesParticipants(ctx context.Context, merchantId uuid.UUID, bookingSeriesParticipants []BookingSeriesParticipant) ([]BookingSeriesParticipant, error)
 	NewBookingSeriesPhases(ctx context.Context, bookingSeriesPhases []BookingSeriesPhase) error
 
 	UpdateBookingSeriesRrule(ctx context.Context, seriesId int, rrule string, dstart time.Time) (int, error)
@@ -115,7 +115,7 @@ type Booking struct {
 	MinParticipants       int                 `db:"min_participants"`
 	MaxParticipants       int                 `db:"max_participants"`
 	CurrentParticipants   int                 `db:"current_participants"`
-	CancelledByMerchantOn *time.Time          `db:"cancelled_by_merchant_on"`
+	CancelledByMerchantAt *time.Time          `db:"cancelled_by_merchant_at"`
 	CancellationReason    *string             `db:"cancellation_reason"`
 	OccurrenceIndex       *int                `db:"occurrence_index"`
 	SeriesVersion         *int                `db:"series_version"`
@@ -259,16 +259,21 @@ type BookingPhase struct {
 	FromDate       time.Time
 	ToDate         time.Time
 	PhaseType      types.ServicePhaseType
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
 }
 
 type BookingParticipant struct {
 	Id                 int
+	MerchantId         uuid.UUID
 	Status             types.BookingStatus
 	BookingId          int
 	CustomerId         *uuid.UUID
 	CustomerNote       *string
-	CancelledOn        *time.Time
+	CancelledAt        *time.Time
 	CancellationReason *string
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
 }
 
 func (bp BookingParticipant) IsCancelled() bool {
@@ -421,10 +426,13 @@ type BookingSeries struct {
 
 type BookingSeriesParticipant struct {
 	Id              int        `db:"id"`
+	MerchantId      uuid.UUID  `db:"merchant_id"`
 	BookingSeriesId int        `db:"booking_series_id"`
 	CustomerId      *uuid.UUID `db:"customer_id"`
 	IsActive        bool       `db:"is_active"`
-	DroppedOutOn    *time.Time `db:"dropped_out_on"`
+	DroppedOutAt    *time.Time `db:"dropped_out_at"`
+	CreatedAt       time.Time  `db:"created_at"`
+	UpdatedAt       time.Time  `db:"updated_at"`
 }
 
 type BookingSeriesPhase struct {
@@ -435,6 +443,8 @@ type BookingSeriesPhase struct {
 	Sequence        int                    `db:"sequence"`
 	Duration        int                    `db:"duration"`
 	PhaseType       types.ServicePhaseType `db:"phase_type"`
+	CreatedAt       time.Time              `db:"created_at"`
+	UpdatedAt       time.Time              `db:"updated_at"`
 }
 
 type BookingForExternalCalendar struct {

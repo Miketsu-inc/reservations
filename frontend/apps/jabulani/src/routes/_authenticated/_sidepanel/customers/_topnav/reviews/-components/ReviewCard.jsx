@@ -80,7 +80,7 @@ export default function ReviewCard({
               )}
             </div>
             <span className="text-fg-muted text-xs">
-              {formatRelativeDate(review.updated_at ?? review.created_at)}
+              {formatRelativeDate(review.edited_at ?? review.created_at)}
             </span>
           </div>
         </div>

@@ -48,18 +48,30 @@ func (h *Handler) Routes() *httputil.Router {
 }
 
 type newReq struct {
-	FirstName   *string    `json:"first_name" validate:"required"`
-	LastName    *string    `json:"last_name" validate:"required"`
-	Email       *string    `json:"email"`
-	PhoneNumber *string    `json:"phone_number"`
+	FirstName   *string    `json:"first_name" validate:"required,max=100"`
+	LastName    *string    `json:"last_name" validate:"required,max=100"`
+	Email       *string    `json:"email" validate:"omitempty,email,max=254"`
+	PhoneNumber *string    `json:"phone_number" validate:"omitempty,e164"`
 	Birthday    *time.Time `json:"birthday"`
-	Note        *string    `json:"note"`
+	Note        *string    `json:"note" validate:"omitempty,max=300"`
+}
+
+func validateBirthday(birthday *time.Time) error {
+	if birthday != nil && (birthday.Year() < 1900 || birthday.After(time.Now())) {
+		return validate.NewError("invalid birthday")
+	}
+
+	return nil
 }
 
 func (h *Handler) New(w http.ResponseWriter, r *http.Request) error {
 	var req newReq
 
 	if err := validate.ParseStruct(r, &req); err != nil {
+		return err
+	}
+
+	if err := validateBirthday(req.Birthday); err != nil {
 		return err
 	}
 
@@ -75,18 +87,22 @@ func (h *Handler) New(w http.ResponseWriter, r *http.Request) error {
 
 type updateReq struct {
 	Id          uuid.UUID  `json:"id" validate:"required"`
-	FirstName   *string    `json:"first_name"`
-	LastName    *string    `json:"last_name"`
-	Email       *string    `json:"email"`
-	PhoneNumber *string    `json:"phone_number"`
+	FirstName   *string    `json:"first_name" validate:"omitempty,max=100"`
+	LastName    *string    `json:"last_name" validate:"omitempty,max=100"`
+	Email       *string    `json:"email" validate:"omitempty,email,max=254"`
+	PhoneNumber *string    `json:"phone_number" validate:"omitempty,e164"`
 	Birthday    *time.Time `json:"birthday"`
-	Note        *string    `json:"note"`
+	Note        *string    `json:"note" validate:"omitempty,max=300"`
 }
 
 func (h *Handler) Update(w http.ResponseWriter, r *http.Request) error {
 	var req updateReq
 
 	if err := validate.ParseStruct(r, &req); err != nil {
+		return err
+	}
+
+	if err := validateBirthday(req.Birthday); err != nil {
 		return err
 	}
 
@@ -181,7 +197,7 @@ func (h *Handler) GetStats(w http.ResponseWriter, r *http.Request) error {
 
 type blacklistReq struct {
 	CustomerId      uuid.UUID `json:"id" validate:"required"`
-	BlacklistReason *string   `json:"blacklist_reason"`
+	BlacklistReason *string   `json:"blacklist_reason" validate:"omitempty,max=300"`
 }
 
 func (h *Handler) Blacklist(w http.ResponseWriter, r *http.Request) error {

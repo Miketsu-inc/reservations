@@ -217,16 +217,16 @@ func (s *Service) GoogleCalendarCallback(ctx context.Context, code string, urlSt
 		}
 
 		externalCalendar := domain.ExternalCalendar{
-			EmployeeId:    state.EmployeeId,
-			CalendarId:    cal.Id,
-			AccessToken:   token.AccessToken,
-			RefreshToken:  token.RefreshToken,
-			TokenExpiry:   token.Expiry,
-			SyncToken:     nil,
-			ChannelId:     nil,
-			ResourceId:    nil,
-			ChannelExpiry: nil,
-			Timezone:      calendarTz.String(),
+			EmployeeId:       state.EmployeeId,
+			CalendarId:       cal.Id,
+			AccessToken:      token.AccessToken,
+			RefreshToken:     token.RefreshToken,
+			TokenExpiresAt:   token.Expiry,
+			SyncToken:        nil,
+			ChannelId:        nil,
+			ResourceId:       nil,
+			ChannelExpiresAt: nil,
+			Timezone:         calendarTz.String(),
 		}
 
 		extCalendarId, err := s.externalCalendarRepo.NewExternalCalendar(ctx, externalCalendar)

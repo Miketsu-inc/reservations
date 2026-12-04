@@ -93,7 +93,7 @@ function Review({ review }) {
               {formatShortName(review.customer, "Client")}
             </span>
             <span className="text-fg-muted shrink-0 text-xs">
-              {formatRelativeDate(review.updated_at ?? review.created_at)}
+              {formatRelativeDate(review.edited_at ?? review.created_at)}
             </span>
           </div>
           <StarRating

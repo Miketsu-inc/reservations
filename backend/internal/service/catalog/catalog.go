@@ -33,13 +33,21 @@ func NewService(catalog domain.CatalogRepository, merchant domain.MerchantReposi
 	}
 }
 
-func validateService(phaseCount int, bookingType types.BookingType, maxParticipants *int) error {
-	if phaseCount == 0 {
+func validateService(phaseTypes []types.ServicePhaseType, bookingType types.BookingType, maxParticipants *int, price *currencyx.Price, priceType types.PriceType) error {
+	if len(phaseTypes) == 0 {
 		return ErrServicePhasesRequired
 	}
 
+	if priceType == types.PriceTypeFree {
+		if price != nil && !price.IsZero() {
+			return ErrFreeServiceHasPrice
+		}
+	} else if price == nil {
+		return ErrServicePriceRequired
+	}
+
 	if bookingType == types.BookingTypeClass || bookingType == types.BookingTypeEvent {
-		if phaseCount != 1 {
+		if len(phaseTypes) != 1 || phaseTypes[0] != types.ServicePhaseTypeActive {
 			return ErrGroupServiceRequiresSinglePhase
 		}
 
@@ -116,7 +124,12 @@ type ConnectedProductsInput struct {
 func (s *Service) New(ctx context.Context, input NewInput) error {
 	actor := actor.MustGetFromContext(ctx)
 
-	if err := validateService(len(input.Phases), input.BookingType, input.MaxParticipants); err != nil {
+	phaseTypes := make([]types.ServicePhaseType, len(input.Phases))
+	for i, phase := range input.Phases {
+		phaseTypes[i] = phase.PhaseType
+	}
+
+	if err := validateService(phaseTypes, input.BookingType, input.MaxParticipants, input.Price, input.PriceType); err != nil {
 		return err
 	}
 
@@ -129,12 +142,12 @@ func (s *Service) New(ctx context.Context, input NewInput) error {
 	}
 
 	minParticipants := 1
-	if input.MinParticipants != nil {
+	if input.MinParticipants != nil && input.BookingType != types.BookingTypeAppointment {
 		minParticipants = *input.MinParticipants
 	}
 
 	maxParticipants := 1
-	if input.MaxParticipants != nil {
+	if input.MaxParticipants != nil && input.BookingType != types.BookingTypeAppointment {
 		maxParticipants = *input.MaxParticipants
 	}
 
@@ -170,17 +183,17 @@ func (s *Service) New(ctx context.Context, input NewInput) error {
 
 	err := s.txManager.WithTransaction(ctx, func(tx pgx.Tx) error {
 		serviceId, err := s.catalogRepo.WithTx(tx).NewService(ctx, domain.Service{
-			Id:            0,
-			MerchantId:    actor.MerchantId,
-			CategoryId:    input.CategoryId,
-			BookingType:   input.BookingType,
-			Name:          input.Name,
-			Description:   input.Description,
-			Color:         input.Color,
-			TotalDuration: totalDuration,
-			Price:         input.Price,
-			PriceType:     input.PriceType,
-			IsActive:      input.IsActive,
+			Id:          0,
+			MerchantId:  actor.MerchantId,
+			CategoryId:  input.CategoryId,
+			BookingType: input.BookingType,
+			Name:        input.Name,
+			Description: input.Description,
+			Color:       input.Color,
+			Duration:    totalDuration,
+			Price:       input.Price,
+			PriceType:   input.PriceType,
+			IsActive:    input.IsActive,
 			// sequence get's calculated in the query
 			Sequence:         0,
 			MinParticipants:  minParticipants,
@@ -208,7 +221,7 @@ func (s *Service) New(ctx context.Context, input NewInput) error {
 			}
 		}
 
-		err = s.catalogRepo.WithTx(tx).BulkInsertEmployeeService(ctx, employeeServices)
+		err = s.catalogRepo.WithTx(tx).BulkInsertEmployeeService(ctx, actor.MerchantId, employeeServices)
 		if err != nil {
 			return err
 		}
@@ -309,9 +322,9 @@ func buildEmployeeTotalDurationUpdate(serviceId int, phases []domain.ServicePhas
 	updates := make([]domain.EmployeeService, 0, len(employeeIds))
 	for _, employeeId := range employeeIds {
 		updates = append(updates, domain.EmployeeService{
-			EmployeeId:    employeeId,
-			ServiceId:     serviceId,
-			TotalDuration: calculateTotalDurationWithOverrides(phases, overridesByEmployee[employeeId]),
+			EmployeeId: employeeId,
+			ServiceId:  serviceId,
+			Duration:   calculateTotalDurationWithOverrides(phases, overridesByEmployee[employeeId]),
 		})
 	}
 
@@ -364,10 +377,16 @@ type PhasesInput struct {
 	PhaseType types.ServicePhaseType
 }
 
+// TODO: clear employee participant overrides when the service becomes an appointment
 func (s *Service) Update(ctx context.Context, input UpdateInput) error {
 	actor := actor.MustGetFromContext(ctx)
 
-	if err := validateService(len(input.Phases), input.BookingType, input.MaxParticipants); err != nil {
+	phaseTypes := make([]types.ServicePhaseType, len(input.Phases))
+	for i, phase := range input.Phases {
+		phaseTypes[i] = phase.PhaseType
+	}
+
+	if err := validateService(phaseTypes, input.BookingType, input.MaxParticipants, input.Price, input.PriceType); err != nil {
 		return err
 	}
 
@@ -384,12 +403,12 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) error {
 	}
 
 	minParticipants := 1
-	if input.MinParticipants != nil {
+	if input.MinParticipants != nil && input.BookingType != types.BookingTypeAppointment {
 		minParticipants = *input.MinParticipants
 	}
 
 	maxParticipants := 1
-	if input.MaxParticipants != nil {
+	if input.MaxParticipants != nil && input.BookingType != types.BookingTypeAppointment {
 		maxParticipants = *input.MaxParticipants
 	}
 
@@ -458,16 +477,16 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) error {
 		}
 
 		oldCategoryId, err := s.catalogRepo.WithTx(tx).UpdateService(ctx, domain.Service{
-			Id:            input.Id,
-			MerchantId:    actor.MerchantId,
-			CategoryId:    input.CategoryId,
-			Name:          input.Name,
-			Description:   input.Description,
-			Color:         input.Color,
-			TotalDuration: totalDuration,
-			Price:         input.Price,
-			PriceType:     input.PriceType,
-			IsActive:      input.IsActive,
+			Id:          input.Id,
+			MerchantId:  actor.MerchantId,
+			CategoryId:  input.CategoryId,
+			Name:        input.Name,
+			Description: input.Description,
+			Color:       input.Color,
+			Duration:    totalDuration,
+			Price:       input.Price,
+			PriceType:   input.PriceType,
+			IsActive:    input.IsActive,
 			// sequence get's calculated in the query
 			Sequence:         0,
 			MinParticipants:  minParticipants,
@@ -508,7 +527,7 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) error {
 				}
 			}
 
-			err = s.catalogRepo.WithTx(tx).BulkInsertEmployeeService(ctx, employeeServices)
+			err = s.catalogRepo.WithTx(tx).BulkInsertEmployeeService(ctx, actor.MerchantId, employeeServices)
 			if err != nil {
 				return err
 			}
@@ -536,6 +555,7 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) error {
 	return nil
 }
 
+// TODO: renumber the remaining services' sequences after deleting
 func (s *Service) Delete(ctx context.Context, serviceId int) error {
 	actor := actor.MustGetFromContext(ctx)
 
@@ -579,7 +599,7 @@ type GetTeamMemberSettingsResult struct {
 	ServiceName        string
 	CurrencyCode       string
 	BookingType        types.BookingType
-	TotalDuration      int
+	Duration           int
 	PricePerPerson     *currencyx.Price
 	PriceType          types.PriceType
 	MinParticipants    int
@@ -628,7 +648,7 @@ func (s *Service) GetTeamMemberSettings(ctx context.Context, serviceId int) (Get
 		ServiceName:        service.Name,
 		CurrencyCode:       currencyCode,
 		BookingType:        service.BookingType,
-		TotalDuration:      service.TotalDuration,
+		Duration:           service.Duration,
 		PricePerPerson:     service.Price,
 		PriceType:          service.PriceType,
 		MinParticipants:    service.MinParticipants,
@@ -689,13 +709,17 @@ func validateTeamMemberSettingsInputs(inputs []UpdateTeamMemberSettingsInput, cu
 			}
 		}
 
+		if input.PriceType != nil && *input.PriceType == types.PriceTypeFree && input.PricePerPerson != nil && !input.PricePerPerson.IsZero() {
+			return ErrEmployeeServiceFreeHasPrice
+		}
+
 		for _, participants := range []*int{input.MinParticipants, input.MaxParticipants} {
 			if participants != nil && *participants < 1 {
 				return ErrEmployeeServiceParticipantsOutOfRange
 			}
 		}
 
-		if input.BufferTime != nil && (*input.BufferTime < 0 || *input.BufferTime > 1440) {
+		if input.BufferTime != nil && (*input.BufferTime < 0 || *input.BufferTime > 30) {
 			return ErrEmployeeServiceBufferTimeOutOfRange
 		}
 	}
@@ -824,10 +848,19 @@ func buildTeamMemberSettingsChanges(service domain.Service, settings []domain.Em
 			}
 		}
 
+		effectivePriceType := service.PriceType
+		if input.PriceType != nil {
+			effectivePriceType = *input.PriceType
+		}
+
+		if effectivePriceType != types.PriceTypeFree && input.PricePerPerson == nil && service.Price == nil {
+			return teamMemberSettingsChanges{}, ErrEmployeeServicePriceRequired
+		}
+
 		changes.employeeServices = append(changes.employeeServices, domain.EmployeeService{
 			EmployeeId:      input.EmployeeId,
 			ServiceId:       service.Id,
-			TotalDuration:   calculateTotalDurationWithOverrides(service.Phases, phaseOverrides),
+			Duration:        calculateTotalDurationWithOverrides(service.Phases, phaseOverrides),
 			PricePerPerson:  input.PricePerPerson,
 			PriceType:       input.PriceType,
 			MinParticipants: minParticipants,
@@ -877,7 +910,7 @@ func (s *Service) UpdateTeamMemberSettings(ctx context.Context, serviceId int, i
 		}
 
 		if len(changes.employeeServices) > 0 {
-			if err := s.catalogRepo.WithTx(tx).BulkUpsertEmployeeServiceSettings(ctx, changes.employeeServices); err != nil {
+			if err := s.catalogRepo.WithTx(tx).BulkUpsertEmployeeServiceSettings(ctx, actor.MerchantId, changes.employeeServices); err != nil {
 				return err
 			}
 		}
@@ -954,7 +987,7 @@ func (s *Service) UpdateServiceProduct(ctx context.Context, serviceId int, input
 			}
 		}
 
-		err = s.catalogRepo.WithTx(tx).UpdateServiceProducts(ctx, serviceId, products)
+		err = s.catalogRepo.WithTx(tx).UpdateServiceProducts(ctx, actor.MerchantId, serviceId, products)
 		if err != nil {
 			return err
 		}

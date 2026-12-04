@@ -50,7 +50,6 @@ import (
 	teamSrv "github.com/miketsu-inc/reservations/backend/internal/service/team"
 	userSrv "github.com/miketsu-inc/reservations/backend/internal/service/user"
 	"github.com/miketsu-inc/reservations/backend/pkg/assert"
-	"github.com/miketsu-inc/reservations/backend/pkg/currencyx"
 	"github.com/miketsu-inc/reservations/backend/pkg/db"
 	"github.com/miketsu-inc/reservations/backend/pkg/imgproxy"
 	"github.com/miketsu-inc/reservations/backend/pkg/kv"
@@ -68,7 +67,7 @@ type App struct {
 }
 
 func New(ctx context.Context, cfg *config.Config) *App {
-	dbConn := db.New(ctx, registerTypes)
+	dbConn := db.New(ctx)
 
 	blockedTimeRepo := repos.NewBlockedTimeRepository(dbConn)
 	bookingRepo := repos.NewBookingRepository(dbConn)
@@ -188,18 +187,4 @@ func (a *App) Stop(ctx context.Context) {
 	_ = a.jobsClient.Stop(ctx)
 	_ = a.kvClient.Close()
 	a.dbConn.Close()
-}
-
-func registerTypes(ctx context.Context, conn *pgx.Conn) error {
-	types, err := conn.LoadTypes(ctx, []string{"price", "_price"})
-	if err != nil {
-		return err
-	}
-
-	conn.TypeMap().RegisterTypes(types)
-
-	conn.TypeMap().RegisterDefaultPgType(currencyx.Price{}, "price")
-	conn.TypeMap().RegisterDefaultPgType([]currencyx.Price{}, "_price")
-
-	return nil
 }

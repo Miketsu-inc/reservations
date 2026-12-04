@@ -169,7 +169,7 @@ func (s *Service) UserSignup(ctx context.Context, lang language.Tag, input UserS
 		Language:          lang.String(),
 	})
 	if err != nil {
-		if db.IsUniqueConstraintViolation(err, repository.UserEmailLowerUniqueConstraint) {
+		if db.IsUniqueConstraintViolation(err, repository.UniqueUserEmailConstraint) {
 			return jwt.TokenPair{}, domain.ErrEmailNotUnique
 		}
 
@@ -194,7 +194,7 @@ type MerchantSignupInput struct {
 func (s *Service) MerchantSignup(ctx context.Context, input MerchantSignupInput) (uuid.UUID, error) {
 	urlName, err := validate.MerchantNameToUrlName(input.Name)
 	if err != nil {
-		return uuid.Nil, fmt.Errorf("unexpected error during merchant url name conversion: %s", err.Error())
+		return uuid.Nil, apperr.Wrap(merchantServ.ErrInvalidMerchantUrl, err).With("merchant_url", urlName)
 	}
 
 	unique, err := s.merchantRepo.IsMerchantUrlUnique(ctx, urlName)

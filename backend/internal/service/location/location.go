@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/miketsu-inc/reservations/backend/internal/api/middleware/actor"
 	"github.com/miketsu-inc/reservations/backend/internal/domain"
+	"github.com/miketsu-inc/reservations/backend/internal/repository"
 	"github.com/miketsu-inc/reservations/backend/internal/types"
 	"github.com/miketsu-inc/reservations/backend/pkg/db"
 )
@@ -68,7 +69,7 @@ func (s *Service) New(ctx context.Context, input NewInput) error {
 		locationId, err := s.locationRepo.WithTx(tx).NewLocation(ctx, domain.Location{
 			MerchantId:        actor.MerchantId,
 			Name:              "Main location",
-			Sequence:          0,
+			Sequence:          1,
 			Country:           input.Country,
 			CountryCode:       input.CountryCode,
 			Region:            input.Region,
@@ -140,6 +141,10 @@ func (s *Service) Update(ctx context.Context, locationId int, input UpdateInput)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrLocationNotFound
+		}
+
+		if db.IsUniqueConstraintViolation(err, repository.UniqueLocationNameConstraint) {
+			return ErrLocationNameNotUnique
 		}
 
 		return err

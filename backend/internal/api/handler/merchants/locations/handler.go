@@ -49,16 +49,16 @@ func (h *Handler) Routes() *httputil.Router {
 }
 
 type newReq struct {
-	Country           *string         `json:"country"`
-	CountryCode       *string         `json:"country_code"`
-	Region            *string         `json:"region"`
-	City              *string         `json:"city"`
-	PostalCode        *string         `json:"postal_code"`
-	Address           *string         `json:"address"`
+	Country           *string         `json:"country" validate:"omitempty,max=500"`
+	CountryCode       *string         `json:"country_code" validate:"omitempty,iso3166_1_alpha2"`
+	Region            *string         `json:"region" validate:"omitempty,max=500"`
+	City              *string         `json:"city" validate:"omitempty,max=500"`
+	PostalCode        *string         `json:"postal_code" validate:"omitempty,max=500"`
+	Address           *string         `json:"address" validate:"omitempty,max=500"`
 	GeoPoint          *types.GeoPoint `json:"geo_point" validate:"required"`
-	GeocodingProvider *string         `json:"geocoding_provider"`
+	GeocodingProvider *string         `json:"geocoding_provider" validate:"omitempty,oneof=mapbox"`
 	ProviderPlaceId   *string         `json:"provider_place_id"`
-	FormattedLocation string          `json:"formatted_location" validate:"required"`
+	FormattedLocation string          `json:"formatted_location" validate:"required,max=500"`
 }
 
 func (h *Handler) New(w http.ResponseWriter, r *http.Request) error {
@@ -115,18 +115,18 @@ func (h *Handler) GetAll(w http.ResponseWriter, r *http.Request) error {
 
 type updateReq struct {
 	Name              string          `json:"name" validate:"required,max=100"`
-	ContactEmail      *string         `json:"contact_email" validate:"omitempty,email,max=320"`
-	PhoneNumber       *string         `json:"phone_number" validate:"omitempty,max=30"`
-	Country           *string         `json:"country"`
-	CountryCode       *string         `json:"country_code"`
-	Region            *string         `json:"region"`
-	City              *string         `json:"city"`
-	PostalCode        *string         `json:"postal_code"`
-	Address           *string         `json:"address"`
+	ContactEmail      *string         `json:"contact_email" validate:"omitempty,email,max=254"`
+	PhoneNumber       *string         `json:"phone_number" validate:"omitempty,e164"`
+	Country           *string         `json:"country" validate:"omitempty,max=500"`
+	CountryCode       *string         `json:"country_code" validate:"omitempty,iso3166_1_alpha2"`
+	Region            *string         `json:"region" validate:"omitempty,max=500"`
+	City              *string         `json:"city" validate:"omitempty,max=500"`
+	PostalCode        *string         `json:"postal_code" validate:"omitempty,max=500"`
+	Address           *string         `json:"address" validate:"omitempty,max=500"`
 	GeoPoint          *types.GeoPoint `json:"geo_point" validate:"required"`
-	GeocodingProvider *string         `json:"geocoding_provider"`
+	GeocodingProvider *string         `json:"geocoding_provider" validate:"omitempty,oneof=mapbox"`
 	ProviderPlaceId   *string         `json:"provider_place_id"`
-	FormattedLocation string          `json:"formatted_location" validate:"required"`
+	FormattedLocation string          `json:"formatted_location" validate:"required,max=500"`
 }
 
 func (h *Handler) Update(w http.ResponseWriter, r *http.Request) error {

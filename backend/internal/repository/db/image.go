@@ -41,7 +41,7 @@ func (r *imageRepository) NewImage(ctx context.Context, image domain.Image) erro
 
 func (r *imageRepository) GetImage(ctx context.Context, imageId uuid.UUID) (domain.Image, error) {
 	query := `
-	select id, purpose, status, user_id, merchant_id, employee_id, location_id, byte_size, width, height, created_by, created_at
+	select id, purpose, status, user_id, merchant_id, employee_id, location_id, byte_size, width, height, created_by, created_at, updated_at
 	from "Image"
 	where id = $1
 	`
@@ -57,7 +57,7 @@ func (r *imageRepository) GetImage(ctx context.Context, imageId uuid.UUID) (doma
 
 func (r *imageRepository) UpdateImageStatus(ctx context.Context, imageId uuid.UUID, status types.ImageStatus) error {
 	query := `
-	update "Image" set status = $2
+	update "Image" set status = $2, updated_at = now()
 	where id = $1
 	`
 
@@ -71,7 +71,7 @@ func (r *imageRepository) UpdateImageStatus(ctx context.Context, imageId uuid.UU
 
 func (r *imageRepository) TransitionImageStatus(ctx context.Context, imageId uuid.UUID, from types.ImageStatus, to types.ImageStatus) (bool, error) {
 	query := `
-	update "Image" set status = $3
+	update "Image" set status = $3, updated_at = now()
 	where id = $1 and status = $2
 	`
 
@@ -85,7 +85,7 @@ func (r *imageRepository) TransitionImageStatus(ctx context.Context, imageId uui
 
 func (r *imageRepository) SetImageReady(ctx context.Context, imageId uuid.UUID, width int, height int) error {
 	query := `
-	update "Image" set status = 'ready', width = $2, height = $3
+	update "Image" set status = 'ready', width = $2, height = $3, updated_at = now()
 	where id = $1
 	`
 
@@ -156,7 +156,7 @@ func (r *imageRepository) GetUnusedImageIds(ctx context.Context, createdBefore t
 func (r *imageRepository) NewLocationImage(ctx context.Context, locationId int, imageId uuid.UUID) error {
 	query := `
 	insert into "LocationImage" (image_id, location_id, sequence)
-	select $2, $1, coalesce(max(sequence) + 1, 0)
+	select $2, $1, coalesce(max(sequence) + 1, 1)
 	from "LocationImage"
 	where location_id = $1
 	`
@@ -223,7 +223,7 @@ func (r *imageRepository) CountReadyLocationImages(ctx context.Context, location
 
 func (r *imageRepository) UpdateLocationImageAltText(ctx context.Context, merchantId uuid.UUID, locationId int, imageId uuid.UUID, altText string) error {
 	query := `
-	update "LocationImage" li set alt_text = $4
+	update "LocationImage" li set alt_text = $4, updated_at = now()
 	from "Location" l
 	where l.id = li.location_id and l.merchant_id = $1 and li.location_id = $2 and li.image_id = $3
 	`
@@ -261,7 +261,7 @@ func (r *imageRepository) DeleteLocationImage(ctx context.Context, merchantId uu
 
 func (r *imageRepository) ReorderLocationImages(ctx context.Context, merchantId uuid.UUID, locationId int, imageIds []uuid.UUID) error {
 	query := `
-	update "LocationImage" li set sequence = new_order.sequence - 1
+	update "LocationImage" li set sequence = new_order.sequence, updated_at = now()
 	from unnest($3::uuid[]) with ordinality as new_order(image_id, sequence), "Location" l
 	where li.image_id = new_order.image_id and l.id = li.location_id and l.merchant_id = $1 and li.location_id = $2
 	`

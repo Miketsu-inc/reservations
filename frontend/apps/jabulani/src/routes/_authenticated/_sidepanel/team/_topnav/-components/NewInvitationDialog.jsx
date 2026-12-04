@@ -8,7 +8,7 @@ import {
   Select,
 } from "@reservations/components";
 import { useAuth } from "@reservations/jabulani/lib";
-import { useToast } from "@reservations/lib";
+import { MAX_EMAIL_LENGTH, useToast } from "@reservations/lib";
 import { useState } from "react";
 
 export default function NewInvitationDialog({ Route, isOpen, onClose }) {
@@ -69,6 +69,7 @@ export default function NewInvitationDialog({ Route, isOpen, onClose }) {
                 type="email"
                 labelText="Email"
                 placeholder="example@gmail.com"
+                maxLength={MAX_EMAIL_LENGTH}
                 autoCapitalize="none"
                 spellCheck={false}
               />

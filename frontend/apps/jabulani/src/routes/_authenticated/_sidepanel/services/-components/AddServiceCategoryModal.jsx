@@ -9,6 +9,13 @@ import {
 import { useAuth } from "@reservations/jabulani/lib";
 import { invalidateLocalStorageAuth, useToast } from "@reservations/lib";
 
+const SERVER_ERRORS = {
+  service_category_name_not_unique: {
+    field: "name",
+    message: "You already have a category with this name",
+  },
+};
+
 export default function AddServiceCategoryModal({ isOpen, onClose, onAdded }) {
   const { showToast } = useToast();
   const { merchantId } = useAuth();
@@ -55,12 +62,17 @@ export default function AddServiceCategoryModal({ isOpen, onClose, onAdded }) {
             Order your services by categorizing them. The services will get
             displayed under their categories.
           </p>
-          <Form className="flex flex-col gap-6" onSubmit={submitHandler}>
+          <Form
+            className="flex flex-col gap-6"
+            serverErrors={SERVER_ERRORS}
+            onSubmit={submitHandler}
+          >
             <Input
               name="name"
               type="text"
               labelText="Category name"
               placeholder="e.g. hair"
+              maxLength={50}
             />
             <div className="flex items-center justify-end gap-2">
               <ResponsiveDialogClose asChild>

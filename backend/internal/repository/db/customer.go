@@ -60,7 +60,7 @@ func (r *customerRepository) UpdateCustomer(ctx context.Context, merchantId uuid
 	query := `
 	update "Customer" c
 	set first_name = nullif($3, u.first_name), last_name = nullif($4, u.last_name), email = nullif($5, u.email),
-		phone_number = nullif($6, u.phone_number), birthday = $7, note = $8
+		phone_number = nullif($6, u.phone_number), birthday = $7, note = $8, updated_at = now()
 	from "Customer" c2
 	left join "User" u on u.id = c2.user_id
 	where c2.id = c.id and c.merchant_id = $1 and c.id = $2
@@ -78,7 +78,7 @@ func (r *customerRepository) UpdateCustomer(ctx context.Context, merchantId uuid
 func (r *customerRepository) CopyUserNameToCustomer(ctx context.Context, userId uuid.UUID) error {
 	query := `
 	update "Customer" c
-	set first_name = coalesce(c.first_name, u.first_name), last_name = coalesce(c.last_name, u.last_name)
+	set first_name = coalesce(c.first_name, u.first_name), last_name = coalesce(c.last_name, u.last_name), updated_at = now()
 	from "User" u
 	where u.id = c.user_id and c.user_id = $1
 	`
@@ -116,7 +116,7 @@ func (r *customerRepository) GetCustomers(ctx context.Context, merchantId uuid.U
 	left join "User" u on c.user_id = u.id
 	left join "BookingParticipant" bp on c.id = bp.customer_id
 	left join "Booking" b on bp.booking_id = b.id and b.merchant_id = $1
-		and b.cancelled_by_merchant_on is null
+		and b.cancelled_by_merchant_at is null
 	where c.merchant_id = $1 and c.is_blacklisted = $2
 	group by c.id, u.first_name, u.last_name, u.email, u.phone_number, u.avatar_image_id
 	`
@@ -159,15 +159,15 @@ func (r *customerRepository) GetCustomerInfo(ctx context.Context, merchantId uui
 func (r *customerRepository) GetCustomerStats(ctx context.Context, merchantId uuid.UUID, customerId uuid.UUID, employeeId *int) (domain.CustomerStatistics, error) {
 	query := `
 	with customer_bookings as (
-		select b.id, b.from_date, b.to_date, b.service_name, b.price_per_person,
+		select b.id, b.from_date, b.to_date, b.service_name, b.price_per_person, b.currency_code,
 			case
 				when b.booking_type = 'appointment' then b.status
 				else bp.status
 			end as status
 		from "BookingParticipant" bp
 		join "Booking" b on b.id = bp.booking_id and b.merchant_id = $1
-		where bp.customer_id = $2 and b.cancelled_by_merchant_on is null
-			and ($3::int is null or b.employee_id = $3)
+		where bp.customer_id = $2 and b.cancelled_by_merchant_at is null
+			and ($3::bigint is null or b.employee_id = $3)
 	)
 	select count(cb.id) filter (where cb.status = 'booked') as times_booked,
 		count(cb.id) filter (where cb.status = 'confirmed') as times_confirmed,
@@ -177,16 +177,13 @@ func (r *customerRepository) GetCustomerStats(ctx context.Context, merchantId uu
 		min(cb.from_date) as first_booking,
 		case
 			when count(cb.id) filter (where cb.status = 'completed') = 0 then
-				array[row(0, m.currency_code)::price]
+				array[row(0::numeric, m.currency_code)]
 			else array(
-				select row(
-					sum((completed.price_per_person).number),
-					(completed.price_per_person).currency
-				)::price
+				select row(sum(completed.price_per_person), completed.currency_code)
 				from customer_bookings completed
 				where completed.status = 'completed'
-				group by (completed.price_per_person).currency
-				order by (completed.price_per_person).currency
+				group by completed.currency_code
+				order by completed.currency_code
 			)
 		end as completed_values,
 		(
@@ -245,7 +242,7 @@ func (r *customerRepository) GetCustomersForCalendar(ctx context.Context, mercha
 
 func (r *customerRepository) SetBlacklistStatusForCustomer(ctx context.Context, merchantId uuid.UUID, customerId uuid.UUID, isBlacklisted bool, blacklistReason *string) error {
 	query := `
-	update "Customer" set is_blacklisted = $3, blacklist_reason = $4
+	update "Customer" set is_blacklisted = $3, blacklist_reason = $4, updated_at = now()
 	where merchant_id = $1 and id = $2`
 
 	_, err := r.db.Exec(ctx, query, merchantId, customerId, isBlacklisted, blacklistReason)

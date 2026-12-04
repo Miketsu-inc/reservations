@@ -44,7 +44,7 @@ func (r *teamRepository) NewEmployee(ctx context.Context, emp domain.Employee) (
 func (r *teamRepository) UpdateEmployee(ctx context.Context, employee domain.Employee) error {
 	query := `
 	update "Employee"
-	set role = $3, first_name = $4, last_name = $5, email = $6, phone_number = $7, is_active = $8
+	set role = $3, first_name = $4, last_name = $5, email = $6, phone_number = $7, is_active = $8, updated_at = now()
 	where merchant_id = $1 and id = $2
 	`
 
@@ -60,7 +60,7 @@ func (r *teamRepository) UpdateEmployee(ctx context.Context, employee domain.Emp
 func (r *teamRepository) CopyUserNameToEmployee(ctx context.Context, userId uuid.UUID) error {
 	query := `
 	update "Employee" e
-	set first_name = coalesce(e.first_name, u.first_name), last_name = coalesce(e.last_name, u.last_name)
+	set first_name = coalesce(e.first_name, u.first_name), last_name = coalesce(e.last_name, u.last_name), updated_at = now()
 	from "User" u
 	where u.id = e.user_id and e.user_id = $1
 	`
@@ -148,8 +148,8 @@ func (r *teamRepository) GetActiveEmployeesForService(ctx context.Context, merch
 	select e.id, e.role, coalesce(e.first_name, u.first_name) as first_name, coalesce(e.last_name, u.last_name) as last_name,
 		coalesce(e.email, u.email) as email, coalesce(e.phone_number, u.phone_number) as phone_number,
 		coalesce(e.avatar_image_id, u.avatar_image_id) as avatar_image_id,
-		coalesce(es.total_duration, s.total_duration) as total_duration, coalesce(es.price_type, s.price_type) as price_type, 
-		coalesce(es.price_per_person, s.price_per_person) as price_per_person, coalesce(es.max_participants, s.max_participants) as max_participants
+		coalesce(es.duration, s.duration) as duration, coalesce(es.price_type, s.price_type) as price_type, 
+		case when coalesce(es.price_per_person, s.price_per_person) is not null then row(coalesce(es.price_per_person, s.price_per_person), m.currency_code) end as price_per_person, coalesce(es.max_participants, s.max_participants) as max_participants
 	from "Employee" e
 	join "EmployeeService" es on es.employee_id = e.id and es.service_id = $2
 	join "Service" s on s.id = es.service_id and s.merchant_id = $1
@@ -199,13 +199,13 @@ func (r *teamRepository) GetMerchantIdByEmployee(ctx context.Context, employeeId
 
 func (r *teamRepository) NewEmployeeInvitation(ctx context.Context, inv domain.EmployeeInvitation) (int, error) {
 	query := `
-	insert into "EmployeeInvitation" (merchant_id, status, email, role, token, invited_by, invited_at, expires_at)
+	insert into "EmployeeInvitation" (merchant_id, status, email, role, token_hash, invited_by, invited_at, expires_at)
 	values ($1, $2, $3, $4, $5, $6, $7, $8)
 	returning id
 	`
 
 	var invitationId int
-	err := r.db.QueryRow(ctx, query, inv.MerchantId, inv.Status, inv.Email, inv.Role, inv.Token, inv.InvitedBy, inv.InvitedAt, inv.ExpiresAt).Scan(&invitationId)
+	err := r.db.QueryRow(ctx, query, inv.MerchantId, inv.Status, inv.Email, inv.Role, inv.TokenHash, inv.InvitedBy, inv.InvitedAt, inv.ExpiresAt).Scan(&invitationId)
 	if err != nil {
 		return 0, fmt.Errorf("NewEmployeeInvitation: %w", err)
 	}
@@ -216,11 +216,11 @@ func (r *teamRepository) NewEmployeeInvitation(ctx context.Context, inv domain.E
 func (r *teamRepository) UpdateEmployeeInvitation(ctx context.Context, inv domain.EmployeeInvitation) error {
 	query := `
 	update "EmployeeInvitation"
-	set status = $2, role = $3, token = $4, invited_by = $5, invited_at = $6, expires_at = $7
+	set status = $2, role = $3, token_hash = $4, invited_by = $5, invited_at = $6, expires_at = $7, updated_at = now()
 	where id = $1
 	`
 
-	_, err := r.db.Exec(ctx, query, inv.Id, inv.Status, inv.Role, inv.Token, inv.InvitedBy, inv.InvitedAt, inv.ExpiresAt)
+	_, err := r.db.Exec(ctx, query, inv.Id, inv.Status, inv.Role, inv.TokenHash, inv.InvitedBy, inv.InvitedAt, inv.ExpiresAt)
 	if err != nil {
 		return fmt.Errorf("UpdateEmployeeInvitation: %w", err)
 	}
@@ -231,8 +231,8 @@ func (r *teamRepository) UpdateEmployeeInvitation(ctx context.Context, inv domai
 func (r *teamRepository) UpdateEmployeeInvitationsStatus(ctx context.Context, invitationIds []int, status types.EmployeeInvitationStatus) error {
 	query := `
 	update "EmployeeInvitation"
-	set status = $2
-	where id = any($1::int[])
+	set status = $2, updated_at = now()
+	where id = any($1::bigint[])
 	`
 
 	_, err := r.db.Exec(ctx, query, invitationIds, status)
@@ -246,7 +246,7 @@ func (r *teamRepository) UpdateEmployeeInvitationsStatus(ctx context.Context, in
 func (r *teamRepository) AcceptEmployeeInvitation(ctx context.Context, invitationId int) error {
 	query := `
 	update "EmployeeInvitation"
-	set status = 'accepted', accepted_at = $2
+	set status = 'accepted', accepted_at = $2, updated_at = now()
 	where id = $1 and status in ('pending')
 	`
 
@@ -261,7 +261,7 @@ func (r *teamRepository) AcceptEmployeeInvitation(ctx context.Context, invitatio
 func (r *teamRepository) DeclineEmployeeInvitation(ctx context.Context, invitationId int) error {
 	query := `
 	update "EmployeeInvitation"
-	set status = 'declined', declined_at = $2
+	set status = 'declined', declined_at = $2, updated_at = now()
 	where id = $1 and status in ('pending')
 	`
 
@@ -276,7 +276,7 @@ func (r *teamRepository) DeclineEmployeeInvitation(ctx context.Context, invitati
 func (r *teamRepository) RevokeEmployeeInvitation(ctx context.Context, invitationId int) error {
 	query := `
 	update "EmployeeInvitation"
-	set status = 'revoked', revoked_at = $2
+	set status = 'revoked', revoked_at = $2, updated_at = now()
 	where id = $1 and status in ('pending')
 	`
 
@@ -308,7 +308,7 @@ func (r *teamRepository) GetEmployeeInvitationByEmail(ctx context.Context, merch
 	query := `
 	select *
 	from "EmployeeInvitation"
-	where merchant_id = $1 and email = $2
+	where merchant_id = $1 and email = lower($2)
 	`
 
 	rows, _ := r.db.Query(ctx, query, merchantId, email)
@@ -320,17 +320,17 @@ func (r *teamRepository) GetEmployeeInvitationByEmail(ctx context.Context, merch
 	return invitation, nil
 }
 
-func (r *teamRepository) GetEmployeeInvitationByToken(ctx context.Context, token string) (domain.EmployeeInvitation, error) {
+func (r *teamRepository) GetEmployeeInvitationByTokenHash(ctx context.Context, tokenHash string) (domain.EmployeeInvitation, error) {
 	query := `
 	select *
 	from "EmployeeInvitation"
-	where token = $1
+	where token_hash = $1
 	`
 
-	rows, _ := r.db.Query(ctx, query, token)
+	rows, _ := r.db.Query(ctx, query, tokenHash)
 	invitation, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[domain.EmployeeInvitation])
 	if err != nil {
-		return domain.EmployeeInvitation{}, fmt.Errorf("GetEmployeeInvitationByToken: %w", err)
+		return domain.EmployeeInvitation{}, fmt.Errorf("GetEmployeeInvitationByTokenHash: %w", err)
 	}
 
 	return invitation, nil
@@ -385,7 +385,7 @@ func (r *teamRepository) NewEmployeePreferences(ctx context.Context, employeeId 
 func (r *teamRepository) UpdateEmployeePreferences(ctx context.Context, employeeId int, p domain.EmployeePreferences) error {
 	query := `
 	update "EmployeePreferences"
-	set first_day_of_week = $2, time_format = $3, calendar_view = $4, time_frequency = $5
+	set first_day_of_week = $2, time_format = $3, calendar_view = $4, time_frequency = $5, updated_at = now()
 	where employee_id = $1
 	`
 
@@ -415,9 +415,8 @@ func (r *teamRepository) GetEmployeePreferences(ctx context.Context, employeeId 
 
 func (r *teamRepository) SetEmployeeAvatar(ctx context.Context, merchantId uuid.UUID, employeeId int, imageId *uuid.UUID) (*uuid.UUID, error) {
 	query := `
-	update "Employee" e set avatar_image_id = $3
-	from (select id, avatar_image_id from "Employee" where merchant_id = $1 and id = $2 for update) old
-	where e.id = old.id
+	update "Employee" set avatar_image_id = $3, updated_at = now()
+	where merchant_id = $1 and id = $2
 	returning old.avatar_image_id
 	`
 

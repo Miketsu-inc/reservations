@@ -3,6 +3,7 @@ package team
 import (
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -59,10 +60,10 @@ func (h *Handler) Routes() *httputil.Router {
 
 type newMemberReq struct {
 	Role        types.EmployeeRole `json:"role" validate:"required"`
-	FirstName   string             `json:"first_name" validate:"required"`
-	LastName    string             `json:"last_name" validate:"required"`
-	Email       *string            `json:"email"`
-	PhoneNumber *string            `json:"phone_number"`
+	FirstName   string             `json:"first_name" validate:"required,max=100"`
+	LastName    string             `json:"last_name" validate:"required,max=100"`
+	Email       *string            `json:"email" validate:"omitempty,email,max=254"`
+	PhoneNumber *string            `json:"phone_number" validate:"omitempty,e164"`
 	IsActive    bool               `json:"is_active"`
 }
 
@@ -85,10 +86,10 @@ func (h *Handler) NewMember(w http.ResponseWriter, r *http.Request) error {
 
 type updateMemberReq struct {
 	Role        types.EmployeeRole `json:"role" validate:"required"`
-	FirstName   *string            `json:"first_name"`
-	LastName    *string            `json:"last_name"`
-	Email       *string            `json:"email"`
-	PhoneNumber *string            `json:"phone_number"`
+	FirstName   *string            `json:"first_name" validate:"omitempty,max=100"`
+	LastName    *string            `json:"last_name" validate:"omitempty,max=100"`
+	Email       *string            `json:"email" validate:"omitempty,email,max=254"`
+	PhoneNumber *string            `json:"phone_number" validate:"omitempty,e164"`
 	IsActive    bool               `json:"is_active"`
 }
 
@@ -195,7 +196,7 @@ func (h *Handler) GetInvitations(w http.ResponseWriter, r *http.Request) error {
 }
 
 type inviteMemberReq struct {
-	Email string                       `json:"email" validate:"required,email"`
+	Email string                       `json:"email" validate:"required,email,max=254"`
 	Role  types.EmployeeInvitationRole `json:"role" validate:"required"`
 }
 
@@ -206,7 +207,7 @@ func (h *Handler) InviteMember(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 
-	err := h.service.InviteMember(r.Context(), req.Email, req.Role)
+	err := h.service.InviteMember(r.Context(), strings.ToLower(req.Email), req.Role)
 	if err != nil {
 		return teamServ.ErrStatus.Resolve(err, "InviteMember")
 	}
@@ -268,10 +269,10 @@ func (h *Handler) GetPreferences(w http.ResponseWriter, r *http.Request) error {
 }
 
 type updatePreferencesReq struct {
-	FirstDayOfWeek string `json:"first_day_of_week"`
-	TimeFormat     string `json:"time_format"`
-	CalendarView   string `json:"calendar_view"`
-	TimeFrequency  string `json:"time_frequency"`
+	FirstDayOfWeek string `json:"first_day_of_week" validate:"oneof=Monday Sunday"`
+	TimeFormat     string `json:"time_format" validate:"oneof=12-hour 24-hour"`
+	CalendarView   string `json:"calendar_view" validate:"oneof=day 2day week"`
+	TimeFrequency  string `json:"time_frequency" validate:"oneof=00:10 00:15 00:30"`
 }
 
 func (h *Handler) UpdatePreferences(w http.ResponseWriter, r *http.Request) error {

@@ -178,7 +178,7 @@ function MerchantPage() {
             placeholder="A short introduction to your business"
             name="introduction"
             required={false}
-            maxLength={150}
+            maxLength={200}
             labelText="Introduction"
             value={merchantInfo.introduction}
             inputData={handleInputData}
@@ -200,6 +200,7 @@ function MerchantPage() {
             placeholder="Tell customers more about your team and services"
             name="about_us"
             required={false}
+            maxLength={1000}
             labelText="About us"
             value={merchantInfo.about_us}
             inputData={handleInputData}
@@ -218,6 +219,7 @@ function MerchantPage() {
             placeholder="Accepted payment methods or payment instructions"
             name="payment_info"
             required={false}
+            maxLength={500}
             labelText="Payment information"
             value={merchantInfo.payment_info}
             inputData={handleInputData}
@@ -228,6 +230,7 @@ function MerchantPage() {
             placeholder="Parking, entrance, or arrival instructions"
             name="parking_info"
             required={false}
+            maxLength={500}
             labelText="Arrival and parking information"
             value={merchantInfo.parking_info}
             inputData={handleInputData}

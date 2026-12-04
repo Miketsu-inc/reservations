@@ -458,6 +458,7 @@ export default function NewBookingPanel({
                   <Textarea
                     styles="p-2 text-sm h-24"
                     name="merchantNote"
+                    maxLength={300}
                     labelText="Note"
                     placeholder="Write yourself a note here..."
                     required={false}

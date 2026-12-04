@@ -1,5 +1,5 @@
 import { Button, FloatingLabelInput } from "@reservations/components";
-import { MAX_INPUT_LENGTH } from "@reservations/lib";
+import { MAX_EMAIL_LENGTH } from "@reservations/lib";
 import { useRef, useState } from "react";
 
 const defaultEmailData = {
@@ -15,8 +15,8 @@ export default function EmailForm({ isCompleted, sendInputData }) {
   const [errorMessage, setErrorMessage] = useState("Please enter your email!");
 
   function emailValidation(email) {
-    if (email.length > MAX_INPUT_LENGTH) {
-      setErrorMessage(`Inputs must be ${MAX_INPUT_LENGTH} characters or less!`);
+    if (email.length > MAX_EMAIL_LENGTH) {
+      setErrorMessage(`Inputs must be ${MAX_EMAIL_LENGTH} characters or less!`);
       return false;
     }
     if (!email.includes("@")) {

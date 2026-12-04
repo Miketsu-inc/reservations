@@ -8,7 +8,12 @@ import {
   Loading,
   ServerError,
 } from "@reservations/components";
-import { meQueryOptions, useWindowSize } from "@reservations/lib";
+import {
+  MAX_EMAIL_LENGTH,
+  MAX_NAME_LENGTH,
+  meQueryOptions,
+  useWindowSize,
+} from "@reservations/lib";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useRouteContext } from "@tanstack/react-router";
 
@@ -90,12 +95,14 @@ function RouteComponent() {
                 name="first_name"
                 labelText="First name"
                 autoComplete="given-name"
+                maxLength={MAX_NAME_LENGTH}
                 defaultValue={user.first_name}
               />
               <Input
                 name="last_name"
                 labelText="Last name"
                 autoComplete="family-name"
+                maxLength={MAX_NAME_LENGTH}
                 defaultValue={user.last_name}
               />
             </div>
@@ -112,6 +119,7 @@ function RouteComponent() {
               type="email"
               labelText="Email"
               autoComplete="email"
+              maxLength={MAX_EMAIL_LENGTH}
               inputMode="email"
               autoCapitalize="none"
               spellCheck={false}

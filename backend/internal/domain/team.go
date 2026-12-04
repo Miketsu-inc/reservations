@@ -35,7 +35,7 @@ type TeamRepository interface {
 
 	GetEmployeeInvitation(ctx context.Context, invitationId int) (EmployeeInvitation, error)
 	GetEmployeeInvitationByEmail(ctx context.Context, merchantId uuid.UUID, email string) (EmployeeInvitation, error)
-	GetEmployeeInvitationByToken(ctx context.Context, token string) (EmployeeInvitation, error)
+	GetEmployeeInvitationByTokenHash(ctx context.Context, tokenHash string) (EmployeeInvitation, error)
 	GetEmployeeInvitations(ctx context.Context, merchantId uuid.UUID) ([]EmployeeInvitation, error)
 	// Get invitations that are expired but their status in not yet in 'expired'
 	GetExpiredEmployeeInvitations(ctx context.Context, expiry time.Time, limit int) ([]EmployeeInvitation, error)
@@ -66,13 +66,15 @@ type EmployeeInvitation struct {
 	MerchantId uuid.UUID                      `db:"merchant_id"`
 	Email      string                         `db:"email"`
 	Role       types.EmployeeInvitationRole   `db:"role"`
-	Token      string                         `db:"token"`
+	TokenHash  string                         `db:"token_hash"`
 	InvitedBy  *int                           `db:"invited_by"`
 	InvitedAt  time.Time                      `db:"invited_at"`
 	ExpiresAt  time.Time                      `db:"expires_at"`
 	AcceptedAt *time.Time                     `db:"accepted_at"`
 	RevokedAt  *time.Time                     `db:"revoked_at"`
 	DeclinedAt *time.Time                     `db:"declined_at"`
+	CreatedAt  time.Time                      `db:"created_at"`
+	UpdatedAt  time.Time                      `db:"updated_at"`
 }
 
 func (e EmployeeInvitation) IsExpired() bool {
@@ -99,7 +101,7 @@ type EmployeeWithServiceOverrides struct {
 	Email           *string            `db:"email"`
 	PhoneNumber     *string            `db:"phone_number"`
 	AvatarImageId   *uuid.UUID         `db:"avatar_image_id"`
-	TotalDuration   *int               `db:"total_duration"`
+	Duration        *int               `db:"duration"`
 	Price           *currencyx.Price   `db:"price_per_person"`
 	PriceType       *types.PriceType   `db:"price_type"`
 	MaxParticipants *int               `db:"max_participants"`

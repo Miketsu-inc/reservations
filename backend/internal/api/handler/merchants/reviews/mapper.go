@@ -65,7 +65,7 @@ func mapToReviewItemResp(item domain.ReviewDetails) reviewItemResp {
 		Status:       item.Status,
 		ReportReason: item.ReportReason,
 		CreatedAt:    item.CreatedAt,
-		UpdatedAt:    item.UpdatedAt,
+		EditedAt:     item.EditedAt,
 		Customer: reviewCustomerResp{
 			FirstName: item.Customer.FirstName,
 			LastName:  item.Customer.LastName,

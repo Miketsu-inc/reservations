@@ -8,7 +8,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -45,33 +44,30 @@ func eventToBlockedTime(event *calendar.Event, merchantId uuid.UUID, calendarTz 
 		return domain.BlockedTime{}, err
 	}
 
-	name := event.Summary
-	if utf8.RuneCountInString(name) > 50 {
-		name = string([]rune(name)[:50])
-	}
+	name := utils.TruncateUTF8(event.Summary, 50)
 
 	if isAllDay {
 		startYear, startMonth, startDay := fromDate.In(calendarTz).Date()
 		blockedDay := time.Date(startYear, startMonth, startDay, 0, 0, 0, 0, time.UTC)
 
 		return domain.BlockedTime{
-			MerchantId:    merchantId,
-			BlockedTypeId: nil,
-			Name:          name,
-			BlockedDay:    &blockedDay,
-			IsAllDay:      true,
-			Source:        &types.EventSourceGoogle,
+			MerchantId:        merchantId,
+			BlockedTimeTypeId: nil,
+			Name:              name,
+			BlockedDay:        &blockedDay,
+			IsAllDay:          true,
+			Source:            &types.EventSourceGoogle,
 		}, nil
 	}
 
 	return domain.BlockedTime{
-		MerchantId:    merchantId,
-		BlockedTypeId: nil,
-		Name:          name,
-		FromDate:      &fromDate,
-		ToDate:        &toDate,
-		IsAllDay:      isAllDay,
-		Source:        &types.EventSourceGoogle,
+		MerchantId:        merchantId,
+		BlockedTimeTypeId: nil,
+		Name:              name,
+		FromDate:          &fromDate,
+		ToDate:            &toDate,
+		IsAllDay:          isAllDay,
+		Source:            &types.EventSourceGoogle,
 	}, nil
 }
 
@@ -160,7 +156,7 @@ func (s *Service) initialCalendarSyncToDB(ctx context.Context, employeeId int, b
 				return err
 			}
 
-			err := s.blockedTimeRepo.WithTx(tx).BulkInsertEmployeeBlockedTime(ctx, btIds, utils.RepeatEach([]int{employeeId}, len(btIds)))
+			err := s.blockedTimeRepo.WithTx(tx).BulkInsertEmployeeBlockedTime(ctx, blockedTimes[0].MerchantId, btIds, utils.RepeatEach([]int{employeeId}, len(btIds)))
 			if err != nil {
 				return err
 			}
@@ -311,7 +307,7 @@ func (s *Service) incrementalCalendarSyncToDB(ctx context.Context, employeeId in
 				return err
 			}
 
-			err := s.blockedTimeRepo.WithTx(tx).BulkInsertEmployeeBlockedTime(ctx, btIds, utils.RepeatEach([]int{employeeId}, len(btIds)))
+			err := s.blockedTimeRepo.WithTx(tx).BulkInsertEmployeeBlockedTime(ctx, newBlockedTimes[0].MerchantId, btIds, utils.RepeatEach([]int{employeeId}, len(btIds)))
 			if err != nil {
 				return err
 			}
@@ -403,7 +399,7 @@ func (s *Service) IncrementalCalendarSync(ctx context.Context, extCalendar domai
 	ts := googleCalendarConf.TokenSource(ctx, &oauth2.Token{
 		AccessToken:  extCalendar.AccessToken,
 		RefreshToken: extCalendar.RefreshToken,
-		Expiry:       extCalendar.TokenExpiry,
+		Expiry:       extCalendar.TokenExpiresAt,
 	})
 
 	service, err := calendar.NewService(ctx, option.WithTokenSource(ts))
@@ -724,7 +720,7 @@ func (s *Service) syncGoogleEvent(ctx context.Context, extCalendar domain.Extern
 	ts := googleCalendarConf.TokenSource(ctx, &oauth2.Token{
 		AccessToken:  extCalendar.AccessToken,
 		RefreshToken: extCalendar.RefreshToken,
-		Expiry:       extCalendar.TokenExpiry,
+		Expiry:       extCalendar.TokenExpiresAt,
 	})
 
 	service, err := calendar.NewService(ctx, option.WithTokenSource(ts))
@@ -1177,7 +1173,7 @@ func (s *Service) HandleChannelExpiration(ctx context.Context) error {
 		ts := googleCalendarConf.TokenSource(ctx, &oauth2.Token{
 			AccessToken:  extCal.AccessToken,
 			RefreshToken: extCal.RefreshToken,
-			Expiry:       extCal.TokenExpiry,
+			Expiry:       extCal.TokenExpiresAt,
 		})
 
 		service, err := calendar.NewService(ctx, option.WithTokenSource(ts))

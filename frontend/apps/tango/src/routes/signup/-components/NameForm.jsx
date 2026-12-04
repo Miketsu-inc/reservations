@@ -1,5 +1,5 @@
 import { Button, FloatingLabelInput } from "@reservations/components";
-import { MAX_INPUT_LENGTH } from "@reservations/lib";
+import { MAX_NAME_LENGTH } from "@reservations/lib";
 import { useRef, useState } from "react";
 
 const defaultNameData = {
@@ -32,10 +32,10 @@ export default function NameForm({ isLoading, SubmitForm }) {
   }
 
   function firstNameValidation(firstName) {
-    if (firstName.length > MAX_INPUT_LENGTH) {
+    if (firstName.length > MAX_NAME_LENGTH) {
       updateErrors(
         "firstname",
-        `Inputs must be ${MAX_INPUT_LENGTH} characters or less!`
+        `Inputs must be ${MAX_NAME_LENGTH} characters or less!`
       );
       return false;
     }
@@ -43,10 +43,10 @@ export default function NameForm({ isLoading, SubmitForm }) {
   }
 
   function lastNameValidation(lastName) {
-    if (lastName.length > MAX_INPUT_LENGTH) {
+    if (lastName.length > MAX_NAME_LENGTH) {
       updateErrors(
         "lastname",
-        `Inputs must be ${MAX_INPUT_LENGTH} characters or less!`
+        `Inputs must be ${MAX_NAME_LENGTH} characters or less!`
       );
       return false;
     }

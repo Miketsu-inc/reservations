@@ -107,8 +107,8 @@ func MerchantNameToUrlName(s string) (string, error) {
 	}
 
 	result = reduceHyphens(result)
-	if result == "" {
-		return "", fmt.Errorf("urlName is empty after processing")
+	if len(result) < 4 || len(result) > 50 {
+		return result, fmt.Errorf("urlName must be between 4 and 50 characters")
 	}
 
 	return strings.ToLower(result), nil

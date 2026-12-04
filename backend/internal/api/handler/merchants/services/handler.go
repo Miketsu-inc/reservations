@@ -49,8 +49,8 @@ func (h *Handler) Routes() *httputil.Router {
 
 type newReq struct {
 	BookingType     types.BookingType      `json:"booking_type" validate:"required"`
-	Name            string                 `json:"name" validate:"required"`
-	Description     *string                `json:"description" validate:"omitempty,max=200"`
+	Name            string                 `json:"name" validate:"required,max=100"`
+	Description     *string                `json:"description" validate:"omitempty,max=1000"`
 	Color           string                 `json:"color" validate:"required,hexcolor,len=7"`
 	Price           *currencyx.Price       `json:"price"`
 	PriceType       types.PriceType        `json:"price_type" validate:"required"`
@@ -65,15 +65,15 @@ type newReq struct {
 }
 
 type serviceSettingsReq struct {
-	CancelDeadline   *int                `json:"cancel_deadline"`
-	BookingWindowMin *int                `json:"booking_window_min"`
-	BookingWindowMax *int                `json:"booking_window_max"`
-	BufferTime       *int                `json:"buffer_time"`
+	CancelDeadline   *int                `json:"cancel_deadline" validate:"omitnil,min=0,max=4320"`
+	BookingWindowMin *int                `json:"booking_window_min" validate:"omitnil,min=0,max=20160"`
+	BookingWindowMax *int                `json:"booking_window_max" validate:"omitnil,min=1,max=12"`
+	BufferTime       *int                `json:"buffer_time" validate:"omitnil,min=0,max=30"`
 	ApprovalPolicy   *types.ApprovalType `json:"approval_policy"`
 }
 
 type newPhaseReq struct {
-	Name      string                 `json:"name"`
+	Name      string                 `json:"name" validate:"max=50"`
 	Sequence  int                    `json:"sequence" validate:"required,min=1"`
 	Duration  int                    `json:"duration" validate:"required,min=1,max=1440"`
 	PhaseType types.ServicePhaseType `json:"phase_type" validate:"required,eq=wait|eq=active"`
@@ -104,8 +104,8 @@ func (h *Handler) New(w http.ResponseWriter, r *http.Request) error {
 type updateReq struct {
 	Id              int                `json:"id"`
 	BookingType     types.BookingType  `json:"booking_type" validate:"required"`
-	Name            string             `json:"name" validate:"required"`
-	Description     *string            `json:"description" validate:"omitempty,max=200"`
+	Name            string             `json:"name" validate:"required,max=100"`
+	Description     *string            `json:"description" validate:"omitempty,max=1000"`
 	Color           string             `json:"color" validate:"required,hexcolor,len=7"`
 	Price           *currencyx.Price   `json:"price"`
 	PriceType       types.PriceType    `json:"price_type" validate:"required"`
@@ -120,7 +120,7 @@ type updateReq struct {
 
 type phaseReq struct {
 	Id        int                    `json:"id"`
-	Name      string                 `json:"name"`
+	Name      string                 `json:"name" validate:"max=50"`
 	Sequence  int                    `json:"sequence" validate:"required,min=1"`
 	Duration  int                    `json:"duration" validate:"required,min=1,max=1440"`
 	PhaseType types.ServicePhaseType `json:"phase_type" validate:"required,eq=wait|eq=active"`
@@ -171,7 +171,7 @@ type getResp struct {
 	Name            string             `json:"name"`
 	Description     *string            `json:"description"`
 	Color           string             `json:"color"`
-	TotalDuration   int                `json:"total_duration"`
+	Duration        int                `json:"duration"`
 	Price           *currencyx.Price   `json:"price"`
 	PriceType       types.PriceType    `json:"price_type"`
 	IsActive        bool               `json:"is_active"`
@@ -357,14 +357,14 @@ type getAllResp struct {
 }
 
 type serviceResp struct {
-	Id            int               `json:"id"`
-	Name          string            `json:"name"`
-	Color         string            `json:"color"`
-	TotalDuration int               `json:"total_duration"`
-	BookingType   types.BookingType `json:"booking_type"`
-	IsActive      bool              `json:"is_active"`
-	Sequence      int               `json:"sequence"`
-	EmployeeIds   []int             `json:"employee_ids"`
+	Id          int               `json:"id"`
+	Name        string            `json:"name"`
+	Color       string            `json:"color"`
+	Duration    int               `json:"duration"`
+	BookingType types.BookingType `json:"booking_type"`
+	IsActive    bool              `json:"is_active"`
+	Sequence    int               `json:"sequence"`
+	EmployeeIds []int             `json:"employee_ids"`
 }
 
 func (h *Handler) GetAll(w http.ResponseWriter, r *http.Request) error {

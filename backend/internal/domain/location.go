@@ -2,6 +2,7 @@ package domain
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/miketsu-inc/reservations/backend/internal/types"
@@ -40,4 +41,6 @@ type Location struct {
 	ParkingInfo       string         `db:"parking_info"`
 	ArrivalInfo       string         `db:"arrival_info"`
 	IsActive          bool           `db:"is_active"`
+	CreatedAt         time.Time      `db:"created_at"`
+	UpdatedAt         time.Time      `db:"updated_at"`
 }

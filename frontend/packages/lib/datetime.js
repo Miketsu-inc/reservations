@@ -331,5 +331,5 @@ export function formatServiceDurationWithEmployeeOverrides(service) {
     return `${formatDuration(service.min_duration)} - ${formatDuration(service.max_duration)}`;
   }
 
-  return formatDuration(service?.total_duration);
+  return formatDuration(service?.duration);
 }

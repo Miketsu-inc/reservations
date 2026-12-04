@@ -41,6 +41,7 @@ type User struct {
 	FirstName         string                  `db:"first_name"`
 	LastName          string                  `db:"last_name"`
 	Email             string                  `db:"email"`
+	EmailVerifiedAt   *time.Time              `db:"email_verified_at"`
 	PhoneNumber       *string                 `db:"phone_number"`
 	PasswordHash      *string                 `db:"password_hash"`
 	JwtRefreshVersion int                     `db:"jwt_refresh_version"`
@@ -48,6 +49,8 @@ type User struct {
 	AuthProvider      *types.AuthProviderType `db:"auth_provider"`
 	ProviderId        *string                 `db:"provider_id"`
 	AvatarImageId     *uuid.UUID              `db:"avatar_image_id"`
+	CreatedAt         time.Time               `db:"created_at"`
+	UpdatedAt         time.Time               `db:"updated_at"`
 }
 
 func (u User) IsOauthUser() bool {

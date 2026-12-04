@@ -36,17 +36,19 @@ type ExternalCalendarRepository interface {
 }
 
 type ExternalCalendar struct {
-	Id            int        `json:"id" db:"id"`
-	EmployeeId    int        `json:"employee_id" db:"employee_id"`
-	CalendarId    string     `json:"calendar_id" db:"calendar_id"`
-	AccessToken   string     `json:"access_token" db:"access_token"`
-	RefreshToken  string     `json:"refresh_token" db:"refresh_token"`
-	TokenExpiry   time.Time  `json:"token_expiry" db:"token_expiry"`
-	SyncToken     *string    `json:"sync_token" db:"sync_token"`
-	ChannelId     *string    `json:"channel_id" db:"channel_id"`
-	ResourceId    *string    `json:"resource_id" db:"resource_id"`
-	ChannelExpiry *time.Time `json:"channel_expiry" db:"channel_expiry"`
-	Timezone      string     `json:"timezone" db:"timezone"`
+	Id               int        `json:"id" db:"id"`
+	EmployeeId       int        `json:"employee_id" db:"employee_id"`
+	CalendarId       string     `json:"calendar_id" db:"calendar_id"`
+	AccessToken      string     `json:"access_token" db:"access_token"`
+	RefreshToken     string     `json:"refresh_token" db:"refresh_token"`
+	TokenExpiresAt   time.Time  `json:"token_expires_at" db:"token_expires_at"`
+	SyncToken        *string    `json:"sync_token" db:"sync_token"`
+	ChannelId        *string    `json:"channel_id" db:"channel_id"`
+	ResourceId       *string    `json:"resource_id" db:"resource_id"`
+	ChannelExpiresAt *time.Time `json:"channel_expires_at" db:"channel_expires_at"`
+	Timezone         string     `json:"timezone" db:"timezone"`
+	CreatedAt        time.Time  `json:"created_at" db:"created_at"`
+	UpdatedAt        time.Time  `json:"updated_at" db:"updated_at"`
 }
 
 type ExternalCalendarEvent struct {
@@ -65,4 +67,6 @@ type ExternalCalendarEvent struct {
 	IsBlocking         bool                     `json:"is_blocking" db:"is_blocking"`
 	Source             types.EventSource        `json:"source" db:"source"`
 	LastSyncedAt       time.Time                `json:"last_synced_at" db:"last_synced_at"`
+	CreatedAt          time.Time                `json:"created_at" db:"created_at"`
+	UpdatedAt          time.Time                `json:"updated_at" db:"updated_at"`
 }

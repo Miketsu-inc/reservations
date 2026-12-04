@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/miketsu-inc/reservations/backend/internal/domain"
+	merchantServ "github.com/miketsu-inc/reservations/backend/internal/service/merchant"
 	"github.com/miketsu-inc/reservations/backend/pkg/apperr"
 )
 
@@ -14,6 +15,9 @@ var ErrStatus = apperr.StatusMap{
 	ErrInvalidResetToken:           http.StatusBadRequest,
 	domain.ErrEmailNotUnique:       http.StatusConflict,
 	domain.ErrPhoneNumberNotUnique: http.StatusConflict,
+
+	merchantServ.ErrMerchantUrlNotUnique: http.StatusConflict,
+	merchantServ.ErrInvalidMerchantUrl:   http.StatusBadRequest,
 }
 
 var ErrIncorrectEmailOrPassword = &apperr.Error{Code: "incorrect_email_or_password", Message: "incorrect email or password"}

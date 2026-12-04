@@ -62,6 +62,7 @@ func (s *Service) invitationLanguage(ctx context.Context, tx pgx.Tx, inviteeEmai
 	return s.userRepo.WithTx(tx).GetUserLanguage(ctx, inviterId)
 }
 
+// TODO: switch invitations to a history model
 func (s *Service) InviteMember(ctx context.Context, email string, role types.EmployeeInvitationRole) error {
 	actor := actor.MustGetFromContext(ctx)
 	can := permission.For(actor)
@@ -94,7 +95,7 @@ func (s *Service) InviteMember(ctx context.Context, email string, role types.Emp
 				MerchantId: actor.MerchantId,
 				Email:      email,
 				Role:       role,
-				Token:      tokenHash,
+				TokenHash:  tokenHash,
 				InvitedBy:  &actor.EmployeeId,
 				InvitedAt:  invitedAt,
 				ExpiresAt:  expiresAt,
@@ -117,7 +118,7 @@ func (s *Service) InviteMember(ctx context.Context, email string, role types.Emp
 				Id:        invitationId,
 				Status:    types.EmployeeInvitationStatusPending,
 				Role:      role,
-				Token:     tokenHash,
+				TokenHash: tokenHash,
 				InvitedBy: &actor.EmployeeId,
 				InvitedAt: invitedAt,
 				ExpiresAt: expiresAt,
@@ -177,7 +178,7 @@ func (s *Service) ResendInvitation(ctx context.Context, invitationId int) error 
 			Id:        invitation.Id,
 			Status:    types.EmployeeInvitationStatusPending,
 			Role:      invitation.Role,
-			Token:     fmt.Sprintf("%x", sha256.Sum256([]byte(token))),
+			TokenHash: fmt.Sprintf("%x", sha256.Sum256([]byte(token))),
 			InvitedBy: &actor.EmployeeId,
 			InvitedAt: now,
 			ExpiresAt: now.AddDate(0, 0, 7),
@@ -254,7 +255,7 @@ type GetInvitationResult struct {
 func (s *Service) GetInvitation(ctx context.Context, token string) (GetInvitationResult, error) {
 	tokenHash := fmt.Sprintf("%x", sha256.Sum256([]byte(token)))
 
-	invitation, err := s.teamRepo.GetEmployeeInvitationByToken(ctx, tokenHash)
+	invitation, err := s.teamRepo.GetEmployeeInvitationByTokenHash(ctx, tokenHash)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return GetInvitationResult{}, ErrInvitationNotFound
@@ -296,7 +297,7 @@ func (s *Service) GetInvitation(ctx context.Context, token string) (GetInvitatio
 func (s *Service) validateInvitation(ctx context.Context, userEmail string, token string) (*domain.EmployeeInvitation, error) {
 	tokenHash := fmt.Sprintf("%x", sha256.Sum256([]byte(token)))
 
-	invitation, err := s.teamRepo.GetEmployeeInvitationByToken(ctx, tokenHash)
+	invitation, err := s.teamRepo.GetEmployeeInvitationByTokenHash(ctx, tokenHash)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrInvitationNotFound

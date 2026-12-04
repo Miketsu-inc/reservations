@@ -35,7 +35,7 @@ type createBookingByCustomerReq struct {
 	ServiceId    int    `json:"service_id" validate:"required"`
 	LocationId   int    `json:"location_id" validate:"required"`
 	StartsAt     string `json:"starts_at" validate:"required"`
-	CustomerNote string `json:"customer_note"`
+	CustomerNote string `json:"customer_note" validate:"max=300"`
 	// nil when no-preference is selected for 1-on-1 bookings
 	EmployeeId *int `json:"employee_id"`
 	// only present on group bookings

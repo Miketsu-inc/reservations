@@ -22,9 +22,7 @@ type DBTX interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-type AfterConnectFunc func(context.Context, *pgx.Conn) error
-
-func New(ctx context.Context, afterConnect AfterConnectFunc) *pgxpool.Pool {
+func New(ctx context.Context) *pgxpool.Pool {
 	cfg := config.LoadEnvVars()
 
 	connURL := url.URL{
@@ -33,13 +31,11 @@ func New(ctx context.Context, afterConnect AfterConnectFunc) *pgxpool.Pool {
 		Host:   net.JoinHostPort(cfg.DB_HOST, cfg.DB_PORT),
 		Path:   "/" + cfg.DB_DATABASE,
 		// pgx follows libpq and treats "+" in query values literally, so spaces must be "%20"
-		RawQuery: strings.ReplaceAll(url.Values{"sslmode": {"disable"}, "search_path": {cfg.DB_SCHEMA}}.Encode(), "+", "%20"),
+		RawQuery: strings.ReplaceAll(url.Values{"sslmode": {"disable"}, "search_path": {cfg.DB_SCHEMA}, "timezone": {"UTC"}}.Encode(), "+", "%20"),
 	}
 
 	poolConfig, err := pgxpool.ParseConfig(connURL.String())
 	assert.Nil(err, "Connection string parsing failed", err)
-
-	poolConfig.AfterConnect = afterConnect
 
 	dbpool, err := pgxpool.NewWithConfig(ctx, poolConfig)
 	assert.Nil(err, "Connection to database could not be openned", err)

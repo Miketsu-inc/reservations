@@ -82,6 +82,15 @@ func PtrEqual[T comparable](a, b *T) bool {
 	return *a == *b
 }
 
+func MapPtr[T any](p *T, f func(T) T) *T {
+	if p == nil {
+		return nil
+	}
+
+	v := f(*p)
+	return &v
+}
+
 func TruncateUTF8(value string, maxRunes int) string {
 	if utf8.RuneCountInString(value) <= maxRunes {
 		return value

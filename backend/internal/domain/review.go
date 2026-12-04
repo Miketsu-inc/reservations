@@ -45,11 +45,13 @@ type Review struct {
 	ReportReason *string    `db:"report_reason"`
 	ModeratedAt  *time.Time `db:"moderated_at"`
 	CreatedAt    time.Time  `db:"created_at"`
-	UpdatedAt    *time.Time `db:"updated_at"`
+	UpdatedAt    time.Time  `db:"updated_at"`
+	EditedAt     *time.Time `db:"edited_at"`
 }
 
 type ReviewReply struct {
 	ReviewId   int
+	MerchantId uuid.UUID
 	EmployeeId *int
 	Comment    string
 	CreatedAt  time.Time

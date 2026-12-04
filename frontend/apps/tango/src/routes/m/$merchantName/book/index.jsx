@@ -379,6 +379,7 @@ function BookingFLow() {
                   styles="p-2 min-h-24"
                   id="customerNote"
                   name="customerNote"
+                  maxLength={300}
                   labelText="Add a note to your booking (Optional)"
                   placeholder={
                     search.type === "appointment"

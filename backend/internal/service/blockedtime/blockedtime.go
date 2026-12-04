@@ -42,16 +42,16 @@ func (s *Service) SetEnqueuer(client queue.Enqueuer) {
 }
 
 type NewInput struct {
-	Name          string
-	EmployeeIds   []int
-	BlockedTypeId *int
-	FromDate      *time.Time
-	ToDate        *time.Time
-	BlockedDay    *time.Time
-	IsAllDay      bool
+	Name              string
+	EmployeeIds       []int
+	BlockedTimeTypeId *int
+	FromDate          *time.Time
+	ToDate            *time.Time
+	BlockedDay        *time.Time
+	IsAllDay          bool
 }
 
-// TODO: validate that blocked_type_id belongs to the actor's merchant.
+// TODO: validate that blocked_time_type_id belongs to the actor's merchant.
 func validateBlockedTime(isAllDay bool, blockedDay, fromDate, toDate *time.Time) error {
 	if isAllDay {
 		if blockedDay == nil || fromDate != nil || toDate != nil {
@@ -146,20 +146,20 @@ func (s *Service) New(ctx context.Context, input NewInput) error {
 
 	return s.txManager.WithTransaction(ctx, func(tx pgx.Tx) error {
 		ids, err := s.blockedTimeRepo.WithTx(tx).BulkInsertBlockedTime(ctx, []domain.BlockedTime{{
-			MerchantId:    actor.MerchantId,
-			BlockedTypeId: input.BlockedTypeId,
-			Name:          input.Name,
-			FromDate:      input.FromDate,
-			ToDate:        input.ToDate,
-			BlockedDay:    input.BlockedDay,
-			IsAllDay:      input.IsAllDay,
-			Source:        &types.EventSourceInternal,
+			MerchantId:        actor.MerchantId,
+			BlockedTimeTypeId: input.BlockedTimeTypeId,
+			Name:              input.Name,
+			FromDate:          input.FromDate,
+			ToDate:            input.ToDate,
+			BlockedDay:        input.BlockedDay,
+			IsAllDay:          input.IsAllDay,
+			Source:            &types.EventSourceInternal,
 		}})
 		if err != nil {
 			return err
 		}
 
-		err = s.blockedTimeRepo.WithTx(tx).BulkInsertEmployeeBlockedTime(ctx, utils.RepeatEach(ids, len(input.EmployeeIds)), input.EmployeeIds)
+		err = s.blockedTimeRepo.WithTx(tx).BulkInsertEmployeeBlockedTime(ctx, actor.MerchantId, utils.RepeatEach(ids, len(input.EmployeeIds)), input.EmployeeIds)
 		if err != nil {
 			return err
 		}
@@ -176,14 +176,14 @@ func (s *Service) New(ctx context.Context, input NewInput) error {
 }
 
 type UpdateInput struct {
-	BlockedTimeId int
-	Name          string
-	BlockedTypeId *int
-	FromDate      *time.Time
-	ToDate        *time.Time
-	BlockedDay    *time.Time
-	IsAllDay      bool
-	EmployeeIds   []int
+	BlockedTimeId     int
+	Name              string
+	BlockedTimeTypeId *int
+	FromDate          *time.Time
+	ToDate            *time.Time
+	BlockedDay        *time.Time
+	IsAllDay          bool
+	EmployeeIds       []int
 }
 
 func (s *Service) Update(ctx context.Context, input UpdateInput) error {
@@ -208,14 +208,14 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) error {
 
 	return s.txManager.WithTransaction(ctx, func(tx pgx.Tx) error {
 		err := s.blockedTimeRepo.WithTx(tx).UpdateBlockedTime(ctx, domain.BlockedTime{
-			Id:            input.BlockedTimeId,
-			MerchantId:    actor.MerchantId,
-			BlockedTypeId: input.BlockedTypeId,
-			Name:          input.Name,
-			FromDate:      input.FromDate,
-			ToDate:        input.ToDate,
-			BlockedDay:    input.BlockedDay,
-			IsAllDay:      input.IsAllDay,
+			Id:                input.BlockedTimeId,
+			MerchantId:        actor.MerchantId,
+			BlockedTimeTypeId: input.BlockedTimeTypeId,
+			Name:              input.Name,
+			FromDate:          input.FromDate,
+			ToDate:            input.ToDate,
+			BlockedDay:        input.BlockedDay,
+			IsAllDay:          input.IsAllDay,
 		})
 		if err != nil {
 			return err
@@ -236,7 +236,7 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) error {
 		if len(employeeChanges.ToInsert) > 0 {
 			btIds := utils.RepeatSlice([]int{input.BlockedTimeId}, len(employeeChanges.ToInsert))
 
-			err = s.blockedTimeRepo.WithTx(tx).BulkInsertEmployeeBlockedTime(ctx, btIds, employeeChanges.ToInsert)
+			err = s.blockedTimeRepo.WithTx(tx).BulkInsertEmployeeBlockedTime(ctx, actor.MerchantId, btIds, employeeChanges.ToInsert)
 			if err != nil {
 				return err
 			}

@@ -149,7 +149,7 @@ func (s *Service) GenerateRecurringBookings(ctx context.Context, series domain.B
 			return err
 		}
 
-		err = s.bookingRepo.WithTx(tx).NewBookingParticipants(ctx, participants)
+		err = s.bookingRepo.WithTx(tx).NewBookingParticipants(ctx, series.MerchantId, participants)
 		if err != nil {
 			return err
 		}
@@ -719,7 +719,7 @@ func (s *Service) UpdateFutureBookingOccurrences(ctx context.Context, series dom
 
 						if len(participantsToInsert) > 0 {
 							// we do not want to override participant statuses on conflict
-							err = s.bookingRepo.WithTx(tx).UpdateBookingParticipants(ctx, participantsToInsert, false)
+							err = s.bookingRepo.WithTx(tx).UpdateBookingParticipants(ctx, series.MerchantId, participantsToInsert, false)
 							if err != nil {
 								return err
 							}

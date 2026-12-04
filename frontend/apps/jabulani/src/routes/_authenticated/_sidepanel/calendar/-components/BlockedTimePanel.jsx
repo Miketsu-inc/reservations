@@ -47,7 +47,7 @@ function getFormattedLabel(timeValue, timeFormat) {
 
 const defaultFormData = {
   id: null,
-  blocked_type_id: null,
+  blocked_time_type_id: null,
   name: "",
   employee_ids: [],
   date: new Date(),
@@ -131,7 +131,8 @@ export default function BlockedTimePanel({
 
   const [formData, setFormData] = useState({
     id: blockedTime?.extendedProps?.id || null,
-    blocked_type_id: blockedTime?.extendedProps?.blocked_type_id || "custom",
+    blocked_time_type_id:
+      blockedTime?.extendedProps?.blocked_time_type_id || "custom",
     name: blockedTime?.extendedProps?.name || "",
     employee_ids: initialEmployees,
     date: initialDate,
@@ -140,7 +141,7 @@ export default function BlockedTimePanel({
     is_all_day: blockedTime?.extendedProps?.allDay ?? initialAllDay,
   });
 
-  const [activeType, setActiveType] = useState(formData.blocked_type_id);
+  const [activeType, setActiveType] = useState(formData.blocked_time_type_id);
 
   async function handleSubmit() {
     if (!activeType) {
@@ -152,13 +153,13 @@ export default function BlockedTimePanel({
     }
 
     let blockedTypeId =
-      formData.blocked_type_id === "custom"
+      formData.blocked_time_type_id === "custom"
         ? undefined
-        : formData.blocked_type_id;
+        : formData.blocked_time_type_id;
 
     const body = {
       id: blockedTime?.extendedProps?.id ?? undefined,
-      blocked_type_id: blockedTypeId,
+      blocked_time_type_id: blockedTypeId,
       name: formData.name,
       is_all_day: formData.is_all_day,
       employee_ids: formData.employee_ids,
@@ -264,11 +265,11 @@ export default function BlockedTimePanel({
 
   function handleTypeSelect(type) {
     if (type === "custom") {
-      updateBlockedTimeData({ blocked_type_id: null });
+      updateBlockedTimeData({ blocked_time_type_id: null });
       updateBlockedTimeData({ name: "" });
       setActiveType("custom");
     } else {
-      updateBlockedTimeData({ blocked_type_id: type.id });
+      updateBlockedTimeData({ blocked_time_type_id: type.id });
       updateBlockedTimeData({ name: type.name });
       setActiveType(type.id);
 
@@ -327,6 +328,7 @@ export default function BlockedTimePanel({
             name="name"
             labelText="Name"
             placeholder="Lunch Break"
+            maxLength={50}
             value={formData.name}
             inputData={(data) => {
               updateBlockedTimeData({ name: data.value });

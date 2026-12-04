@@ -8,13 +8,17 @@ import {
   ResponsiveDialogTrigger,
   ServerError,
 } from "@reservations/components";
-import { invalidateLocalStorageAuth } from "@reservations/lib";
+import { invalidateLocalStorageAuth, MAX_NAME_LENGTH } from "@reservations/lib";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const SERVER_ERRORS = {
   merchant_url_not_unique: {
     field: "name",
     message: "This name is already taken",
+  },
+  invalid_merchant_url: {
+    field: "name",
+    message: "The URL must be between 4 and 50 characters",
   },
 };
 
@@ -52,7 +56,11 @@ export default function MerchantNameModal({ trigger, onSubmit }) {
         } else {
           invalidateLocalStorageAuth(response.status);
           const takenUrl = result.error?.meta?.merchant_url;
-          setMerchantUrl({ valid: false, url: takenUrl ?? "" });
+          setMerchantUrl({
+            valid: false,
+            url: takenUrl ?? "",
+            errorCode: result.error?.code,
+          });
           if (!takenUrl) setUrlCheckError(result.error?.message ?? "");
         }
       } catch (err) {
@@ -118,6 +126,7 @@ export default function MerchantNameModal({ trigger, onSubmit }) {
               type="text"
               labelText="New Merchant Name"
               name="name"
+              maxLength={MAX_NAME_LENGTH}
               value={newName}
               inputData={handleInputData}
               placeholder="My Company Ltd."
@@ -129,7 +138,9 @@ export default function MerchantNameModal({ trigger, onSubmit }) {
               >
                 {merchantUrl.valid
                   ? `Your URL will be: https://miketsu.com/m/${merchantUrl.url}`
-                  : `The name '${merchantUrl.url}' is already taken.`}
+                  : merchantUrl.errorCode === "invalid_merchant_url"
+                    ? `The URL '${merchantUrl.url}' must be between 4 and 50 characters.`
+                    : `The name '${merchantUrl.url}' is already taken.`}
               </span>
             </p>
 

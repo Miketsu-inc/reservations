@@ -1,11 +1,19 @@
 import { Button, Form, Input, ServerError } from "@reservations/components";
-import { invalidateLocalStorageAuth } from "@reservations/lib";
+import {
+  invalidateLocalStorageAuth,
+  MAX_EMAIL_LENGTH,
+  MAX_NAME_LENGTH,
+} from "@reservations/lib";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const SERVER_ERRORS = {
   merchant_url_not_unique: {
     field: "name",
     message: "This name is already taken",
+  },
+  invalid_merchant_url: {
+    field: "name",
+    message: "The URL must be between 4 and 50 characters",
   },
 };
 
@@ -84,6 +92,7 @@ export default function MerchantInfoForm({ isCompleted }) {
           setMerchantUrl({
             valid: false,
             url: takenUrl ?? "",
+            errorCode: result.error?.code,
           });
           if (!takenUrl) setUrlCheckError(result.error?.message ?? "");
         }
@@ -130,6 +139,7 @@ export default function MerchantInfoForm({ isCompleted }) {
             placeholder="Global Serve kft"
             name="name"
             labelText="Company Name"
+            maxLength={MAX_NAME_LENGTH}
             inputData={handleNameChange}
           />
           <p className={`${merchantUrl.url ? "" : "invisible"} text-sm`}>
@@ -138,7 +148,9 @@ export default function MerchantInfoForm({ isCompleted }) {
             >
               {merchantUrl.valid
                 ? `Your URL will be: https://miketsu.com/m/${merchantUrl.url}`
-                : `The name '${merchantUrl.url}' is already taken.`}
+                : merchantUrl.errorCode === "invalid_merchant_url"
+                  ? `The URL '${merchantUrl.url}' must be between 4 and 50 characters.`
+                  : `The name '${merchantUrl.url}' is already taken.`}
             </span>
           </p>
           <Input
@@ -147,6 +159,7 @@ export default function MerchantInfoForm({ isCompleted }) {
             name="contact_email"
             autoComplete="email"
             labelText="Contact Email"
+            maxLength={MAX_EMAIL_LENGTH}
           />
           <Button
             variant="primary"

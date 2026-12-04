@@ -8,7 +8,11 @@ import {
   ResponsiveDialogContent,
   ResponsiveDialogTrigger,
 } from "@reservations/components";
-import { useWindowSize } from "@reservations/lib";
+import {
+  MAX_EMAIL_LENGTH,
+  MAX_NAME_LENGTH,
+  useWindowSize,
+} from "@reservations/lib";
 import { useRef } from "react";
 
 export default function NewCustomerOverlay({ onSave, trigger }) {
@@ -64,18 +68,21 @@ function NewCustomerForm({ onSave }) {
           type="text"
           labelText="First Name"
           placeholder="Travis"
+          maxLength={MAX_NAME_LENGTH}
         />
         <Input
           name="last_name"
           type="text"
           labelText="Last Name"
           placeholder="Scott"
+          maxLength={MAX_NAME_LENGTH}
         />
         <Input
           name="email"
           type="email"
           labelText="Email"
           placeholder="example@gmail.com"
+          maxLength={MAX_EMAIL_LENGTH}
           required={false}
         />
         <Input

@@ -112,7 +112,7 @@ func (r *locationRepository) UpdateLocation(ctx context.Context, location domain
 	update "Location"
 	set name = $1, contact_email = $2, phone_number = $3, country = $4, country_code = $5, region = $6,
 		city = $7, postal_code = $8, address = $9, geo_point = $10, geocoding_provider = $11,
-		provider_place_id = $12, formatted_location = $13
+		provider_place_id = $12, formatted_location = $13, updated_at = now()
 	where id = $14 and merchant_id = $15
 	returning id
 	`
@@ -132,7 +132,7 @@ func (r *locationRepository) UpdateLocation(ctx context.Context, location domain
 func (r *locationRepository) UpdateParkingInfo(ctx context.Context, locationId int, merchantId uuid.UUID, parkingInfo string) error {
 	query := `
 	update "Location"
-	set parking_info = $1
+	set parking_info = $1, updated_at = now()
 	where id = $2 and merchant_id = $3
 	`
 

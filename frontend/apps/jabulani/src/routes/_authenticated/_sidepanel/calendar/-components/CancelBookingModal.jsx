@@ -122,6 +122,7 @@ export default function CancelBookingModal({
               styles="p-2 max-h-24 min-h-24 text-sm"
               id="deletion_reason"
               name="deletion_reason"
+              maxLength={300}
               labelText="Deletion reason"
               required={false}
               placeholder="e.g. The salon is closed that day"

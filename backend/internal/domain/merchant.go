@@ -63,7 +63,10 @@ type Merchant struct {
 	Timezone         string             `json:"timezone"`
 	CurrencyCode     string             `json:"currency_code"`
 	SubscriptionTier types.SubTier      `json:"subscription_tier"`
+	IsListed         bool               `json:"is_listed"`
 	LogoImageId      *uuid.UUID         `json:"logo_image_id"`
+	CreatedAt        time.Time          `json:"created_at"`
+	UpdatedAt        time.Time          `json:"updated_at"`
 }
 
 type TimeSlot struct {

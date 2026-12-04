@@ -2,12 +2,14 @@ package bookings
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/miketsu-inc/reservations/backend/internal/domain"
 	bookingServ "github.com/miketsu-inc/reservations/backend/internal/service/booking"
 	mediaServ "github.com/miketsu-inc/reservations/backend/internal/service/media"
+	"github.com/miketsu-inc/reservations/backend/internal/utils"
 )
 
 func mapToGetBookingsResp(in bookingServ.GetBookingsResult) getBookingsResp {
@@ -107,7 +109,7 @@ func mapToCreateByMerchantInput(in createByMerchantReq) (bookingServ.CreateByMer
 			CustomerId:  c.CustomerId,
 			FirstName:   c.FirstName,
 			LastName:    c.LastName,
-			Email:       c.Email,
+			Email:       utils.MapPtr(c.Email, strings.ToLower),
 			PhoneNumber: c.PhoneNumber,
 		}
 	}
@@ -146,7 +148,7 @@ func mapToUpdateByMerchantInput(in updateByMerchantReq) (bookingServ.UpdateByMer
 			CustomerId:  c.CustomerId,
 			FirstName:   c.FirstName,
 			LastName:    c.LastName,
-			Email:       c.Email,
+			Email:       utils.MapPtr(c.Email, strings.ToLower),
 			PhoneNumber: c.PhoneNumber,
 		}
 	}

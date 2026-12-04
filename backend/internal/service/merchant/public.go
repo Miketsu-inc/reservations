@@ -279,7 +279,7 @@ func (s *Service) GetNextAvailability(ctx context.Context, merchantName string, 
 
 			empBufferTime := ResolveEmployeeBufferTime(empData.EmpService, bookingSettings.BufferTime)
 
-			availableSlots := CalculateAvailableTimesPeriod(empData.ReservedTimes, empData.BlockedTimes, empData.EmpService.Phases, empData.EmpService.TotalDuration, empBufferTime, bookingSettings.BookingWindowMin, bookingSettings.BookingWindowMax, dateRange.StartTime, dateRange.EndTime, businessHours, now, merchantTz)
+			availableSlots := CalculateAvailableTimesPeriod(empData.ReservedTimes, empData.BlockedTimes, empData.EmpService.Phases, empData.EmpService.Duration, empBufferTime, bookingSettings.BookingWindowMin, bookingSettings.BookingWindowMax, dateRange.StartTime, dateRange.EndTime, businessHours, now, merchantTz)
 
 			for _, day := range availableSlots {
 				var firstTimeStr string
@@ -296,7 +296,7 @@ func (s *Service) GetNextAvailability(ctx context.Context, merchantName string, 
 						parsedTimeUTC := parsedTime.UTC()
 						if earliestStart == nil || parsedTimeUTC.Before(*earliestStart) {
 							earliestStart = &parsedTimeUTC
-							endTimeUTC := parsedTimeUTC.Add(time.Duration(empData.EmpService.TotalDuration) * time.Minute)
+							endTimeUTC := parsedTimeUTC.Add(time.Duration(empData.EmpService.Duration) * time.Minute)
 							earliestEnd = &endTimeUTC
 							currEmpId := empId
 							earliestEmpId = &currEmpId
@@ -436,7 +436,7 @@ func (s *Service) GetDayAvailability(ctx context.Context, merchantName string, s
 
 		empBufferTime := ResolveEmployeeBufferTime(empData.EmpService, bookingSettings.BufferTime)
 
-		empDayAvailability := CalculateAvailableDays(empData.ReservedTimes, empData.BlockedTimes, empData.EmpService.Phases, empData.EmpService.TotalDuration, empBufferTime, bookingSettings.BookingWindowMin, bookingSettings.BookingWindowMax, dateRange.StartTime, dateRange.EndTime, businessHours, now, merchantTz)
+		empDayAvailability := CalculateAvailableDays(empData.ReservedTimes, empData.BlockedTimes, empData.EmpService.Phases, empData.EmpService.Duration, empBufferTime, bookingSettings.BookingWindowMin, bookingSettings.BookingWindowMax, dateRange.StartTime, dateRange.EndTime, businessHours, now, merchantTz)
 
 		for _, day := range empDayAvailability {
 			dayAvailabilityMap[day.Date] = dayAvailabilityMap[day.Date] || day.IsAvailable
@@ -515,7 +515,7 @@ func (s *Service) GetAvailabilityForDay(ctx context.Context, merchantName string
 
 		empBufferTime := ResolveEmployeeBufferTime(empData.EmpService, bookingSettings.BufferTime)
 
-		empAvailableTimes := CalculateAvailableTimes(empData.ReservedTimes, empData.BlockedTimes, empData.EmpService.Phases, empData.EmpService.TotalDuration, empBufferTime, bookingSettings.BookingWindowMin, bookingSettings.BookingWindowMax, bookingDay, bookingDayBusinessHours, now, merchantTz)
+		empAvailableTimes := CalculateAvailableTimes(empData.ReservedTimes, empData.BlockedTimes, empData.EmpService.Phases, empData.EmpService.Duration, empBufferTime, bookingSettings.BookingWindowMin, bookingSettings.BookingWindowMax, bookingDay, bookingDayBusinessHours, now, merchantTz)
 
 		for _, slot := range empAvailableTimes {
 			localTime := slot.Format("15:04")

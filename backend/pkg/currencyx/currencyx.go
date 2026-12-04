@@ -100,7 +100,7 @@ func FormatPrice(price *Price) *FormattedPrice {
 }
 
 // ScanText implements pgtype.TextScanner.
-// This is called automatically by pgx v5 when it finishes reading the char(3) field.
+// This is called automatically by pgx v5 when it finishes reading the currency code.
 func (s *priceScanState) ScanText(v pgtype.Text) error {
 	if !v.Valid || v.String == "" {
 		return fmt.Errorf("price: empty currency code")
@@ -121,22 +121,11 @@ func (s *priceScanState) ScanText(v pgtype.Text) error {
 	return nil
 }
 
-// IsNull implements pgtype.CompositeIndexGetter.
-// Price is a value type; use *Price for nullable columns.
-func (p Price) IsNull() bool {
-	return false
-}
-
-// Index implements pgtype.CompositeIndexGetter.
-func (p Price) Index(i int) any {
-	switch i {
-	case 0:
-		return p.Number()
-	case 1:
-		return p.CurrencyCode()
-	default:
-		panic(fmt.Sprintf("price index: unexpected index %d", i))
-	}
+// NumericValue implements pgtype.NumericValuer.
+func (p Price) NumericValue() (pgtype.Numeric, error) {
+	var n pgtype.Numeric
+	err := n.Scan(p.Number())
+	return n, err
 }
 
 // ScanNull implements pgtype.CompositeIndexScanner.
