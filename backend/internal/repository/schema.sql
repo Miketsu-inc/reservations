@@ -405,35 +405,6 @@ create table if not exists "EmployeePreferences" (
     updated_at               timestamptz     not null default now()
 );
 
-create table if not exists "Product" (
-    id                       bigint          generated always as identity primary key,
-    merchant_id              uuid            references "Merchant" (id) on delete cascade not null,
-    name                     text            not null check (char_length(name) <= 50),
-    description              text            not null default '',
-    price                    numeric         check (price >= 0),
-    unit                     text            check (unit in ('ml', 'g', 'pcs')) not null,
-    max_amount               bigint          not null check (max_amount >= 0),
-    current_amount           bigint          not null check (current_amount >= 0),
-    deleted_on               timestamptz,
-    created_at               timestamptz     not null default now(),
-    updated_at               timestamptz     not null default now(),
-
-    constraint unique_product_merchant_id unique (merchant_id, id)
-);
-
-create table if not exists "ServiceProduct" (
-    merchant_id              uuid            not null,
-    service_id               bigint          not null,
-    product_id               bigint          not null,
-    amount_used              bigint          not null check (amount_used >= 0),
-    created_at               timestamptz     not null default now(),
-    updated_at               timestamptz     not null default now(),
-
-    primary key (service_id, product_id),
-    constraint service_product_service_fk foreign key (merchant_id, service_id) references "Service" (merchant_id, id) on delete cascade,
-    constraint service_product_product_fk foreign key (merchant_id, product_id) references "Product" (merchant_id, id)
-);
-
 create table if not exists "BusinessHours" (
     id                       bigint          generated always as identity primary key,
     location_id              bigint          references "Location" (id) on delete cascade not null,

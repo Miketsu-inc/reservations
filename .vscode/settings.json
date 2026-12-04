@@ -38,7 +38,6 @@
     "**/merchant.go": "${dirname}/merchant.go",
     "**/catalog.go": "${dirname}/catalog.go",
     "**/customer.go": "${dirname}/customer.go",
-    "**/product.go": "${dirname}/product.go",
     "**/user.go": "${dirname}/user.go",
     "**/team.go": "${dirname}/team.go"
   }

@@ -18,7 +18,6 @@ import (
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/bookings"
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/customers"
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/locations"
-	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/products"
 	merchantReviews "github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/reviews"
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/servicecategories"
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/services"
@@ -52,7 +51,6 @@ type Handlers struct {
 	Media             *media.Handler
 	Users             *users.Handler
 	Locations         *locations.Handler
-	Products          *products.Handler
 	Services          *services.Handler
 	ServiceCategories *servicecategories.Handler
 	Team              *team.Handler
@@ -120,7 +118,6 @@ func NewRouter(h *Handlers) *httputil.Router {
 			r.Mount("/blocked-time-types", h.BlockedTimeTypes.Routes())
 			r.Mount("/customers", h.Customers.Routes())
 			r.Mount("/locations", h.Locations.Routes())
-			r.Mount("/products", h.Products.Routes())
 			r.Mount("/reviews", h.MerchantReviews.Routes())
 			r.Mount("/services", h.Services.Routes())
 			r.Mount("/service-categories", h.ServiceCategories.Routes())
@@ -174,7 +171,6 @@ func jabulaniRouter() chi.Router {
 		"/customers/edit/{id}",
 		"/customers/{customerId}",
 		"/integrations",
-		"/products",
 		"/dashboard",
 		"/team",
 		"/team/members",

@@ -83,10 +83,7 @@ function RouteComponent() {
   }
 
   async function saveServiceHandler(service) {
-    const { used_products, ...serviceData } = service;
-
-    await updateServiceData(service.id, serviceData);
-    await updateUsedProducts(service.id, used_products);
+    await updateServiceData(service.id, service);
 
     showToast({
       message: "Service updated successfully",
@@ -114,34 +111,11 @@ function RouteComponent() {
     }
   }
 
-  async function updateUsedProducts(serviceId, usedProducts) {
-    const response = await fetch(
-      `/api/v1/merchants/${merchantId}/services/${serviceId}/products`,
-      {
-        method: "PUT",
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({
-          used_products: usedProducts,
-        }),
-      }
-    );
-
-    if (!response.ok) {
-      invalidateLocalStorageAuth(response.status);
-      const result = await response.json();
-      throw result.error;
-    }
-  }
-
   return (
     <ServicePage
       key={queryResults[0].data.id}
       service={queryResults[0].data}
       categories={queryResults[1].data.categories}
-      products={queryResults[1].data.products}
       onSave={saveServiceHandler}
       route={Route}
     />

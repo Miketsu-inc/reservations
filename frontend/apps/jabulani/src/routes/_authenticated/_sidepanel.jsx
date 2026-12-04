@@ -12,7 +12,6 @@ import {
   Note01Icon,
   RepeatIcon,
   Settings02Icon,
-  ShoppingBag02Icon,
   Sun03Icon,
   UserGroupIcon,
 } from "@hugeicons/core-free-icons";
@@ -118,11 +117,6 @@ function SidePanelLayout() {
       label: "Team",
       icon: <Icon icon={CorporateIcon} styles="size-5" />,
       isHidden: !can.do(ACTIONS.MANAGE_TEAM),
-    },
-    {
-      href: "/products",
-      label: "Products",
-      icon: <Icon icon={ShoppingBag02Icon} styles="size-5" />,
     },
     {
       href: "/integrations",

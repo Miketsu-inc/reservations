@@ -34,7 +34,6 @@ func (h *Handler) Routes() *httputil.Router {
 	r.Get("/{id}/team-member-settings", h.GetTeamMemberSettings)
 	r.Put("/{id}/team-member-settings", h.UpdateTeamMemberSettings)
 
-	r.Put("/{id}/products", h.UpdateServiceProduct)
 	// TODO: maybe replace these by a unified status route?
 	r.Patch("/{id}/activate", h.Activate)
 	r.Patch("/{id}/deactivate", h.Deactivate)
@@ -48,20 +47,19 @@ func (h *Handler) Routes() *httputil.Router {
 }
 
 type newReq struct {
-	BookingType     types.BookingType      `json:"booking_type" validate:"required"`
-	Name            string                 `json:"name" validate:"required,max=100"`
-	Description     *string                `json:"description" validate:"omitempty,max=1000"`
-	Color           string                 `json:"color" validate:"required,hexcolor,len=7"`
-	Price           *currencyx.Price       `json:"price"`
-	PriceType       types.PriceType        `json:"price_type" validate:"required"`
-	CategoryId      *int                   `json:"category_id"`
-	MinParticipants *int                   `json:"min_participants"`
-	MaxParticipants *int                   `json:"max_participants"`
-	IsActive        bool                   `json:"is_active"`
-	Settings        serviceSettingsReq     `json:"settings"`
-	EmployeeIds     []int                  `json:"employee_ids"`
-	Phases          []newPhaseReq          `json:"phases" validate:"required"`
-	UsedProducts    []connectedProductsReq `json:"used_products" validate:"required"`
+	BookingType     types.BookingType  `json:"booking_type" validate:"required"`
+	Name            string             `json:"name" validate:"required,max=100"`
+	Description     *string            `json:"description" validate:"omitempty,max=1000"`
+	Color           string             `json:"color" validate:"required,hexcolor,len=7"`
+	Price           *currencyx.Price   `json:"price"`
+	PriceType       types.PriceType    `json:"price_type" validate:"required"`
+	CategoryId      *int               `json:"category_id"`
+	MinParticipants *int               `json:"min_participants"`
+	MaxParticipants *int               `json:"max_participants"`
+	IsActive        bool               `json:"is_active"`
+	Settings        serviceSettingsReq `json:"settings"`
+	EmployeeIds     []int              `json:"employee_ids"`
+	Phases          []newPhaseReq      `json:"phases" validate:"required"`
 }
 
 type serviceSettingsReq struct {
@@ -77,11 +75,6 @@ type newPhaseReq struct {
 	Sequence  int                    `json:"sequence" validate:"required,min=1"`
 	Duration  int                    `json:"duration" validate:"required,min=1,max=1440"`
 	PhaseType types.ServicePhaseType `json:"phase_type" validate:"required,eq=wait|eq=active"`
-}
-
-type connectedProductsReq struct {
-	ProductId  int `json:"id" validate:"required"`
-	AmountUsed int `json:"amount_used" validate:"min=0,max=1000000"`
 }
 
 func (h *Handler) New(w http.ResponseWriter, r *http.Request) error {
@@ -181,14 +174,6 @@ type getResp struct {
 	Settings        serviceSettingsReq `json:"settings"`
 	Phases          []phaseReq         `json:"phases"`
 	EmployeeIds     []int              `json:"employee_ids"`
-	UsedProducts    []productResp      `json:"used_products"`
-}
-
-type productResp struct {
-	Id         int    `json:"id"`
-	Name       string `json:"name"`
-	Unit       string `json:"unit"`
-	AmountUsed int    `json:"amount_used"`
 }
 
 func (h *Handler) Get(w http.ResponseWriter, r *http.Request) error {
@@ -297,30 +282,6 @@ func (h *Handler) UpdateTeamMemberSettings(w http.ResponseWriter, r *http.Reques
 	return nil
 }
 
-type updateServiceProductReq struct {
-	UsedProducts []connectedProductsReq `json:"used_products" validate:"required"`
-}
-
-func (h *Handler) UpdateServiceProduct(w http.ResponseWriter, r *http.Request) error {
-	var req updateServiceProductReq
-
-	if err := validate.ParseStruct(r, &req); err != nil {
-		return err
-	}
-
-	urlServiceId, err := strconv.Atoi(chi.URLParam(r, "id"))
-	if err != nil {
-		return validate.NewError("invalid service id")
-	}
-
-	err = h.service.UpdateServiceProduct(r.Context(), urlServiceId, mapToUpdateServiceProductInput(req))
-	if err != nil {
-		return catalogServ.ErrStatus.Resolve(err, "UpdateServiceProduct")
-	}
-
-	return nil
-}
-
 func (h *Handler) Activate(w http.ResponseWriter, r *http.Request) error {
 	urlServiceId, err := strconv.Atoi(chi.URLParam(r, "id"))
 	if err != nil {
@@ -400,14 +361,7 @@ func (h *Handler) Reorder(w http.ResponseWriter, r *http.Request) error {
 }
 
 type getFormOptionsResp struct {
-	Products   []minimalProductResp  `json:"products"`
 	Categories []serviceCategoryResp `json:"categories"`
-}
-
-type minimalProductResp struct {
-	Id   int    `json:"id"`
-	Name string `json:"name"`
-	Unit string `json:"unit"`
 }
 
 type serviceCategoryResp struct {

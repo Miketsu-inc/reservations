@@ -32,15 +32,6 @@ func mapToNewInput(in newReq) catalogServ.NewInput {
 		}
 	}
 
-	connProducts := make([]catalogServ.ConnectedProductsInput, len(in.UsedProducts))
-
-	for i, p := range in.UsedProducts {
-		connProducts[i] = catalogServ.ConnectedProductsInput{
-			ProductId:  p.ProductId,
-			AmountUsed: p.AmountUsed,
-		}
-	}
-
 	return catalogServ.NewInput{
 		BookingType:     in.BookingType,
 		Name:            in.Name,
@@ -59,9 +50,8 @@ func mapToNewInput(in newReq) catalogServ.NewInput {
 			BufferTime:       in.Settings.BufferTime,
 			ApprovalPolicy:   in.Settings.ApprovalPolicy,
 		},
-		EmployeeIds:  in.EmployeeIds,
-		Phases:       phases,
-		UsedProducts: connProducts,
+		EmployeeIds: in.EmployeeIds,
+		Phases:      phases,
 	}
 }
 
@@ -103,17 +93,6 @@ func mapToUpdateInput(in updateReq) catalogServ.UpdateInput {
 }
 
 func mapToGetResp(in domain.ServicePageData) getResp {
-	products := make([]productResp, len(in.Products))
-
-	for i, p := range in.Products {
-		products[i] = productResp{
-			Id:         p.Id,
-			Name:       p.Name,
-			Unit:       p.Unit,
-			AmountUsed: p.AmountUsed,
-		}
-	}
-
 	return getResp{
 		Id:              in.Id,
 		BookingType:     in.BookingType,
@@ -135,9 +114,8 @@ func mapToGetResp(in domain.ServicePageData) getResp {
 			BufferTime:       in.Settings.BufferTime,
 			ApprovalPolicy:   in.Settings.ApprovalPolicy,
 		},
-		Phases:       mapToPhaseReqs(in.Phases),
-		EmployeeIds:  in.EmployeeIds,
-		UsedProducts: products,
+		Phases:      mapToPhaseReqs(in.Phases),
+		EmployeeIds: in.EmployeeIds,
 	}
 }
 
@@ -208,21 +186,6 @@ func mapToUpdateTeamMemberSettingsInput(in []employeeSettingsReq) []catalogServ.
 	return employees
 }
 
-func mapToUpdateServiceProductInput(in updateServiceProductReq) catalogServ.UpdateServiceProductInput {
-	products := make([]catalogServ.ConnectedProductsInput, len(in.UsedProducts))
-
-	for i, p := range in.UsedProducts {
-		products[i] = catalogServ.ConnectedProductsInput{
-			ProductId:  p.ProductId,
-			AmountUsed: p.AmountUsed,
-		}
-	}
-
-	return catalogServ.UpdateServiceProductInput{
-		UsedProducts: products,
-	}
-}
-
 func mapToGetAllResp(in []domain.ServicesGroupedByCategory) []getAllResp {
 	categories := make([]getAllResp, len(in))
 
@@ -261,16 +224,6 @@ func mapToReorderInput(in reorderReq) catalogServ.ReorderInput {
 }
 
 func mapToGetFormOptionsResp(in domain.ServicePageFormOptions) getFormOptionsResp {
-	products := make([]minimalProductResp, len(in.Products))
-
-	for i, p := range in.Products {
-		products[i] = minimalProductResp{
-			Id:   p.Id,
-			Name: p.Name,
-			Unit: p.Unit,
-		}
-	}
-
 	categories := make([]serviceCategoryResp, len(in.Categories))
 
 	for i, c := range in.Categories {
@@ -284,7 +237,6 @@ func mapToGetFormOptionsResp(in domain.ServicePageFormOptions) getFormOptionsRes
 	}
 
 	return getFormOptionsResp{
-		Products:   products,
 		Categories: categories,
 	}
 }
