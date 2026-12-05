@@ -49,8 +49,12 @@ export default function EmployeePage({ employee, onSave }) {
       changes.id = employeeData.id;
     }
 
+    const fields = employeeData.is_user
+      ? ["role", "is_active"]
+      : employeeFields;
+
     // first_name, last_name and role cannot be "" as they are required fields
-    employeeFields.forEach((field) => {
+    fields.forEach((field) => {
       if (employeeData[field] === "") {
         changes[field] = null;
       } else {
