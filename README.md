@@ -10,7 +10,7 @@ Required binaries
 - [Air](https://github.com/air-verse/air)
 - [Make](https://www.gnu.org/software/make/)
 - [Caddy](https://caddyserver.com/)
-- [Goose](https://pressly.github.io/goose/) (for creating and managing migrations)
+- [Goose](https://pressly.github.io/goose/)
 - [Golangci-lint](https://golangci-lint.run/) (for local linting)
 
 Installing dependencies
@@ -96,9 +96,6 @@ Create a PostgreSQL database in docker using the `create-db` command.
 make create-db
 ```
 
-The database migrations, including [riverqueue](https://riverqueue.com/docs)'s, are applied automatically when the backend starts.
-
-
 Use the `make run` command to run the application in development mode.
 
 ```
@@ -111,21 +108,10 @@ To have https use the following caddy command.
 caddy trust
 ```
 
-## Database migrations
-
-Migrations live in `backend/internal/repository/migrations` and are managed with [goose](https://pressly.github.io/goose/). To change the schema create a new migration, it gets the next sequential version.
+Migrations are managed with [goose](https://pressly.github.io/goose/). To change the schema create a new migration, and update the [schema.sql](backend/internal/repository/schema.sql).
 
 ```
-make migrate-create name=add_booking_note
-```
-
-Write the change in the `-- +goose Up` section and how to undo it in the `-- +goose Down` section, then update `backend/internal/repository/schema.sql` to match. The schema file is only a reference, new columns are always added at the end of a table so add them there in the schema file as well. The migration is applied on the next backend restart.
-
-Never edit a migration that has already been merged, add a new one instead.
-
-```
-make migrate-status   # list applied and pending migrations
-make migrate-down     # roll back the last migration
+make migrate-create name=new_migration
 ```
 
 ## Building from source
