@@ -3,6 +3,7 @@ package merchant
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/bojanz/currency"
@@ -269,9 +270,13 @@ func (s *Service) GetBusinessHoursSettings(ctx context.Context) (domain.Business
 	return businessHours, nil
 }
 
-// TODO: reject overlapping time slots on the same day
 func (s *Service) UpdateBusinessHoursSettings(ctx context.Context, businessHours domain.BusinessHours) error {
 	actor := actor.MustGetFromContext(ctx)
+
+	if err := validateBusinessHours(businessHours); err != nil {
+		return err
+	}
+
 	location, err := s.locationRepo.GetDefaultLocation(ctx, actor.MerchantId)
 	if err != nil {
 		return err
@@ -292,6 +297,27 @@ func (s *Service) UpdateBusinessHoursSettings(ctx context.Context, businessHours
 	})
 	if err != nil {
 		return fmt.Errorf("error while updating business hours: %w", err)
+	}
+
+	return nil
+}
+
+func validateBusinessHours(businessHours domain.BusinessHours) error {
+	for day, slots := range businessHours {
+		sorted := slices.Clone(slots)
+		slices.SortFunc(sorted, func(a, b domain.TimeSlot) int {
+			return a.StartTime.Compare(b.StartTime)
+		})
+
+		for i, slot := range sorted {
+			if !slot.EndTime.After(slot.StartTime) {
+				return apperr.Wrap(ErrInvalidBusinessHoursRange, nil).With("day_of_week", day)
+			}
+
+			if i > 0 && sorted[i-1].EndTime.After(slot.StartTime) {
+				return apperr.Wrap(ErrOverlappingBusinessHours, nil).With("day_of_week", day)
+			}
+		}
 	}
 
 	return nil
