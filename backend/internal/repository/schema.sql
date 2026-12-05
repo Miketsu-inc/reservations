@@ -1,3 +1,6 @@
+-- Reference of the full database schema, pelase keep up to date
+-- Migrations live in the migrations directory
+
 create extension if not exists postgis;
 
 create table if not exists "User" (

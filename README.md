@@ -10,6 +10,7 @@ Required binaries
 - [Air](https://github.com/air-verse/air)
 - [Make](https://www.gnu.org/software/make/)
 - [Caddy](https://caddyserver.com/)
+- [Goose](https://pressly.github.io/goose/)
 - [Golangci-lint](https://golangci-lint.run/) (for local linting)
 
 Installing dependencies
@@ -95,13 +96,6 @@ Create a PostgreSQL database in docker using the `create-db` command.
 make create-db
 ```
 
-Install [riverqueue](https://riverqueue.com/docs) (make sure it's the correct version) and run the migrations.
-
-```
-go install github.com/riverqueue/river/cmd/river
-make migrate-river
-```
-
 Use the `make run` command to run the application in development mode.
 
 ```
@@ -112,6 +106,12 @@ To have https use the following caddy command.
 
 ```
 caddy trust
+```
+
+Migrations are managed with [goose](https://pressly.github.io/goose/). To change the schema create a new migration, and update the [schema.sql](backend/internal/repository/schema.sql).
+
+```
+make migrate-create name=new_migration
 ```
 
 ## Building from source

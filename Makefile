@@ -73,8 +73,14 @@ create-imgproxy:
 connect-river:
 	@DATABASE_URL="${DATABASE_URL}" PORT="2020" ~/go/bin/riverui
 
-migrate-river:
-	@~/go/bin/river migrate-up --database-url "${DATABASE_URL}"
+migrate-create:
+	@goose -dir backend/internal/repository/migrations -s create ${name} sql
+
+migrate-status:
+	@goose -dir backend/internal/repository/migrations postgres "${DATABASE_URL}" status
+
+migrate-down:
+	@goose -dir backend/internal/repository/migrations postgres "${DATABASE_URL}" down
 
 lint:
 	@npm run lint
