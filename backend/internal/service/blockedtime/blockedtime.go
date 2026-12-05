@@ -6,6 +6,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/miketsu-inc/reservations/backend/internal/api/middleware/actor"
 	"github.com/miketsu-inc/reservations/backend/internal/domain"
@@ -51,7 +52,6 @@ type NewInput struct {
 	IsAllDay          bool
 }
 
-// TODO: validate that blocked_time_type_id belongs to the actor's merchant.
 func validateBlockedTime(isAllDay bool, blockedDay, fromDate, toDate *time.Time) error {
 	if isAllDay {
 		if blockedDay == nil || fromDate != nil || toDate != nil {
@@ -71,6 +71,23 @@ func validateBlockedTime(isAllDay bool, blockedDay, fromDate, toDate *time.Time)
 
 	if toDate.Sub(*fromDate) > 24*time.Hour {
 		return ErrBlockedTimeDurationTooLong
+	}
+
+	return nil
+}
+
+func (s *Service) validateBlockedTimeType(ctx context.Context, merchantId uuid.UUID, typeId *int) error {
+	if typeId == nil {
+		return nil
+	}
+
+	exists, err := s.blockedTimeRepo.IsMerchantBlockedTimeType(ctx, merchantId, *typeId)
+	if err != nil {
+		return err
+	}
+
+	if !exists {
+		return ErrBlockedTimeTypeNotFound
 	}
 
 	return nil
@@ -144,6 +161,10 @@ func (s *Service) New(ctx context.Context, input NewInput) error {
 		return err
 	}
 
+	if err := s.validateBlockedTimeType(ctx, actor.MerchantId, input.BlockedTimeTypeId); err != nil {
+		return err
+	}
+
 	return s.txManager.WithTransaction(ctx, func(tx pgx.Tx) error {
 		ids, err := s.blockedTimeRepo.WithTx(tx).BulkInsertBlockedTime(ctx, []domain.BlockedTime{{
 			MerchantId:        actor.MerchantId,
@@ -203,6 +224,10 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) error {
 	}
 
 	if err := s.teamService.IsInActiveEmployees(ctx, actor.MerchantId, input.EmployeeIds); err != nil {
+		return err
+	}
+
+	if err := s.validateBlockedTimeType(ctx, actor.MerchantId, input.BlockedTimeTypeId); err != nil {
 		return err
 	}
 
