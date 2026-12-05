@@ -1,3 +1,7 @@
+-- Reference of the full database schema, it is not applied to any database.
+-- Schema changes are made with a new migration in the migrations directory (make migrate-create name=...),
+-- after which this file has to be updated to match.
+
 create extension if not exists postgis;
 
 create table if not exists "User" (

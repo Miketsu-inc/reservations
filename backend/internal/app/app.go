@@ -33,6 +33,7 @@ import (
 	"github.com/miketsu-inc/reservations/backend/internal/api/middleware"
 	"github.com/miketsu-inc/reservations/backend/internal/jobs/workers"
 	repos "github.com/miketsu-inc/reservations/backend/internal/repository/db"
+	"github.com/miketsu-inc/reservations/backend/internal/repository/migrations"
 	authSrv "github.com/miketsu-inc/reservations/backend/internal/service/auth"
 	blockedtimeSrv "github.com/miketsu-inc/reservations/backend/internal/service/blockedtime"
 	bookingSrv "github.com/miketsu-inc/reservations/backend/internal/service/booking"
@@ -64,8 +65,13 @@ type App struct {
 	kvClient   *redis.Client
 }
 
-func New(ctx context.Context, cfg *config.Config) *App {
+func New(ctx context.Context, cfg *config.Config) (*App, error) {
 	dbConn := db.New(ctx)
+
+	if err := migrations.Up(ctx, dbConn); err != nil {
+		dbConn.Close()
+		return nil, err
+	}
 
 	blockedTimeRepo := repos.NewBlockedTimeRepository(dbConn)
 	bookingRepo := repos.NewBookingRepository(dbConn)
@@ -166,7 +172,7 @@ func New(ctx context.Context, cfg *config.Config) *App {
 		dbConn:     dbConn,
 		jobsClient: enqueuer,
 		kvClient:   kvClient,
-	}
+	}, nil
 }
 
 func (a *App) Start(ctx context.Context) error {

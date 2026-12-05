@@ -27,9 +27,13 @@ func main() {
 
 	ctx := context.Background()
 
-	application := app.New(ctx, cfg)
+	application, err := app.New(ctx, cfg)
+	if err != nil {
+		slog.Error("cannot create application", "error", err)
+		os.Exit(1)
+	}
 	defer application.Stop(ctx)
 
-	err := application.Start(ctx)
+	err = application.Start(ctx)
 	assert.Nil(err, fmt.Sprintf("cannot start server: %s", err))
 }
