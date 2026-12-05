@@ -70,7 +70,6 @@ func mapToUpdateInput(in updateReq) catalogServ.UpdateInput {
 
 	return catalogServ.UpdateInput{
 		Id:              in.Id,
-		BookingType:     in.BookingType,
 		Name:            in.Name,
 		Description:     in.Description,
 		Color:           in.Color,

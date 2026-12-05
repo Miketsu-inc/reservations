@@ -332,7 +332,6 @@ func calculateTotalDurationWithOverrides(phases []domain.ServicePhase, overrides
 
 type UpdateInput struct {
 	Id              int
-	BookingType     types.BookingType
 	Name            string
 	Description     *string
 	Color           string
@@ -355,20 +354,24 @@ type PhasesInput struct {
 	PhaseType types.ServicePhaseType
 }
 
-// TODO: clear employee participant overrides when the service becomes an appointment
 func (s *Service) Update(ctx context.Context, input UpdateInput) error {
 	actor := actor.MustGetFromContext(ctx)
+
+	if err := s.checkServiceEditable(ctx, actor, input.Id); err != nil {
+		return err
+	}
+
+	service, err := s.catalogRepo.GetServiceWithPhases(ctx, input.Id, actor.MerchantId)
+	if err != nil {
+		return err
+	}
 
 	phaseTypes := make([]types.ServicePhaseType, len(input.Phases))
 	for i, phase := range input.Phases {
 		phaseTypes[i] = phase.PhaseType
 	}
 
-	if err := validateService(phaseTypes, input.BookingType, input.MaxParticipants, input.Price, input.PriceType); err != nil {
-		return err
-	}
-
-	if err := s.checkServiceEditable(ctx, actor, input.Id); err != nil {
+	if err := validateService(phaseTypes, service.BookingType, input.MaxParticipants, input.Price, input.PriceType); err != nil {
 		return err
 	}
 
@@ -381,12 +384,12 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) error {
 	}
 
 	minParticipants := 1
-	if input.MinParticipants != nil && input.BookingType != types.BookingTypeAppointment {
+	if input.MinParticipants != nil && service.BookingType != types.BookingTypeAppointment {
 		minParticipants = *input.MinParticipants
 	}
 
 	maxParticipants := 1
-	if input.MaxParticipants != nil && input.BookingType != types.BookingTypeAppointment {
+	if input.MaxParticipants != nil && service.BookingType != types.BookingTypeAppointment {
 		maxParticipants = *input.MaxParticipants
 	}
 
@@ -412,31 +415,23 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) error {
 		}
 	}
 
-	err := s.txManager.WithTransaction(ctx, func(tx pgx.Tx) error {
-		existingPhases, err := s.catalogRepo.WithTx(tx).GetServicePhases(ctx, input.Id)
-		if err != nil {
-			return err
-		}
-
-		phaseChanges := detectPhaseChanges(existingPhases, phases)
+	err = s.txManager.WithTransaction(ctx, func(tx pgx.Tx) error {
+		phaseChanges := detectPhaseChanges(service.Phases, phases)
 
 		if len(phaseChanges.ToDelete) > 0 {
-			err = s.catalogRepo.WithTx(tx).DeleteServicePhases(ctx, phaseChanges.ToDelete)
-			if err != nil {
+			if err := s.catalogRepo.WithTx(tx).DeleteServicePhases(ctx, phaseChanges.ToDelete); err != nil {
 				return err
 			}
 		}
 
 		if len(phaseChanges.ToUpdate) > 0 {
-			err = s.catalogRepo.WithTx(tx).UpdateServicePhases(ctx, phaseChanges.ToUpdate)
-			if err != nil {
+			if err := s.catalogRepo.WithTx(tx).UpdateServicePhases(ctx, phaseChanges.ToUpdate); err != nil {
 				return err
 			}
 		}
 
 		if len(phaseChanges.ToInsert) > 0 {
-			err = s.catalogRepo.WithTx(tx).NewServicePhases(ctx, input.Id, phaseChanges.ToInsert)
-			if err != nil {
+			if err := s.catalogRepo.WithTx(tx).NewServicePhases(ctx, input.Id, phaseChanges.ToInsert); err != nil {
 				return err
 			}
 		}
