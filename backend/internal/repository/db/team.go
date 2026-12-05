@@ -57,6 +57,21 @@ func (r *teamRepository) UpdateEmployee(ctx context.Context, employee domain.Emp
 	return nil
 }
 
+func (r *teamRepository) UpdateUserEmployee(ctx context.Context, employee domain.Employee) error {
+	query := `
+	update "Employee"
+	set role = $3, is_active = $4, updated_at = now()
+	where merchant_id = $1 and id = $2 and user_id is not null
+	`
+
+	_, err := r.db.Exec(ctx, query, employee.MerchantId, employee.Id, employee.Role, employee.IsActive)
+	if err != nil {
+		return fmt.Errorf("UpdateUserEmployee: %w", err)
+	}
+
+	return nil
+}
+
 func (r *teamRepository) CopyUserNameToEmployee(ctx context.Context, userId uuid.UUID) error {
 	query := `
 	update "Employee" e

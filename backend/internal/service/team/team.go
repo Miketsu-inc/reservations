@@ -12,7 +12,6 @@ import (
 	"github.com/miketsu-inc/reservations/backend/internal/domain"
 	"github.com/miketsu-inc/reservations/backend/internal/permission"
 	"github.com/miketsu-inc/reservations/backend/internal/types"
-	"github.com/miketsu-inc/reservations/backend/internal/utils"
 	"github.com/miketsu-inc/reservations/backend/pkg/db"
 	"github.com/miketsu-inc/reservations/backend/pkg/queue"
 	"github.com/miketsu-inc/reservations/backend/pkg/validate"
@@ -117,9 +116,7 @@ func validateUpdateEmployee(employee domain.Employee, input UpdateMemberInput) e
 	}
 
 	if employee.UserId != nil {
-		if !utils.PtrEqual(employee.FirstName, input.FirstName) || !utils.PtrEqual(employee.LastName, input.LastName) ||
-			!utils.PtrEqual(employee.Email, input.Email) || !utils.PtrEqual(employee.PhoneNumber, input.PhoneNumber) {
-
+		if input.FirstName != nil || input.LastName != nil || input.Email != nil || input.PhoneNumber != nil {
 			return ErrUserEmployeeCannotBeEdited
 		}
 	} else {
@@ -144,9 +141,6 @@ type UpdateMemberInput struct {
 	IsActive    bool
 }
 
-// TODO: for user-linked employees the input holds the user's coalesced name, email and phone,
-// which get written into the employee row and go stale when the user later changes them.
-// Only role and is_active should be updated for them.
 func (s *Service) UpdateMember(ctx context.Context, memberId int, input UpdateMemberInput) error {
 	actor := actor.MustGetFromContext(ctx)
 
@@ -171,6 +165,15 @@ func (s *Service) UpdateMember(ctx context.Context, memberId int, input UpdateMe
 
 	if input.Role != employee.Role && !can.Manage(input.Role) {
 		return ErrRoleAssignForbidden
+	}
+
+	if employee.UserId != nil {
+		return s.teamRepo.UpdateUserEmployee(ctx, domain.Employee{
+			Id:         memberId,
+			MerchantId: actor.MerchantId,
+			Role:       input.Role,
+			IsActive:   input.IsActive,
+		})
 	}
 
 	err = s.teamRepo.UpdateEmployee(ctx, domain.Employee{
