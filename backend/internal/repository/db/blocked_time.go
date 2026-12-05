@@ -377,3 +377,20 @@ func (r *blockedTimeRepository) GetAllBlockedTimeTypes(ctx context.Context, merc
 
 	return types, nil
 }
+
+func (r *blockedTimeRepository) IsMerchantBlockedTimeType(ctx context.Context, merchantId uuid.UUID, typeId int) (bool, error) {
+	query := `
+	select exists (
+		select 1 from "BlockedTimeType"
+		where merchant_id = $1 and id = $2
+	)`
+
+	var exists bool
+
+	err := r.db.QueryRow(ctx, query, merchantId, typeId).Scan(&exists)
+	if err != nil {
+		return false, fmt.Errorf("IsMerchantBlockedTimeType: %w", err)
+	}
+
+	return exists, nil
+}

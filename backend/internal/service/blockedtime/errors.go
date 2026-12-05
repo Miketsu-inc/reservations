@@ -14,6 +14,7 @@ var ErrStatus = apperr.StatusMap{
 	ErrInvalidBlockedTimeDateRange:   http.StatusBadRequest,
 	ErrBlockedTimeDurationTooLong:    http.StatusBadRequest,
 	ErrBlockedTimeTypeNameNotUnique:  http.StatusConflict,
+	ErrBlockedTimeTypeNotFound:       http.StatusNotFound,
 	domain.ErrEmployeesRequired:      http.StatusBadRequest,
 	domain.ErrDuplicateEmployee:      http.StatusBadRequest,
 	domain.ErrEmployeeNotActive:      http.StatusBadRequest,
@@ -26,3 +27,4 @@ var ErrTimedBlockedTimeDatesRequired = &apperr.Error{Code: "timed_blocked_time_d
 var ErrInvalidBlockedTimeDateRange = &apperr.Error{Code: "invalid_blocked_time_date_range", Message: "to_date must be after from_date"}
 var ErrBlockedTimeDurationTooLong = &apperr.Error{Code: "blocked_time_duration_too_long", Message: "blocked time duration must not exceed 24 hours"}
 var ErrBlockedTimeTypeNameNotUnique = &apperr.Error{Code: "blocked_time_type_name_not_unique", Message: "a blocked time type with this name already exists"}
+var ErrBlockedTimeTypeNotFound = &apperr.Error{Code: "blocked_time_type_not_found", Message: "blocked time type not found"}

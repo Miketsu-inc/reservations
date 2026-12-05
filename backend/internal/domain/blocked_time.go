@@ -31,6 +31,7 @@ type BlockedTimeRepository interface {
 	DeleteBlockedTimeType(ctx context.Context, merchantId uuid.UUID, blockedTimeId int) error
 
 	GetAllBlockedTimeTypes(ctx context.Context, merchantId uuid.UUID) ([]BlockedTimeType, error)
+	IsMerchantBlockedTimeType(ctx context.Context, merchantId uuid.UUID, typeId int) (bool, error)
 }
 
 type BlockedTime struct {
