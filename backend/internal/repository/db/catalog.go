@@ -890,23 +890,6 @@ func (r *catalogRepository) DeleteServicePhasesForService(ctx context.Context, s
 	return nil
 }
 
-func (r *catalogRepository) GetServicePhases(ctx context.Context, serviceId int) ([]domain.ServicePhase, error) {
-	query := `
-	select *
-	from "ServicePhase"
-	where service_id = $1
-	order by sequence
-	`
-
-	rows, _ := r.db.Query(ctx, query, serviceId)
-	phases, err := pgx.CollectRows(rows, pgx.RowToStructByName[domain.ServicePhase])
-	if err != nil {
-		return []domain.ServicePhase{}, fmt.Errorf("GetServicePhases: %w", err)
-	}
-
-	return phases, nil
-}
-
 func (r *catalogRepository) NewServiceCategory(ctx context.Context, merchantId uuid.UUID, sc domain.ServiceCategory) error {
 	query := `
 	insert into "ServiceCategory" (merchant_id, name, sequence)

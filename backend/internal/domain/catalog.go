@@ -41,7 +41,6 @@ type CatalogRepository interface {
 	UpdateServicePhaseDuration(ctx context.Context, serviceId int, duration int) error
 	DeleteServicePhases(ctx context.Context, phaseIds []int) error
 	DeleteServicePhasesForService(ctx context.Context, serviceId int) error
-	GetServicePhases(ctx context.Context, serviceId int) ([]ServicePhase, error)
 
 	NewServiceCategory(ctx context.Context, merchantId uuid.UUID, serviceCategory ServiceCategory) error
 	UpdateServiceCategory(ctx context.Context, merchantId uuid.UUID, serviceCategory ServiceCategory) error

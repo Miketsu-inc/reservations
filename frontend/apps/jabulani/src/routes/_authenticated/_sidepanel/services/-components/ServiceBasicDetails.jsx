@@ -64,6 +64,7 @@ export function ServiceBasicDetails({ service, categories, onUpdate }) {
           labelText="Booking type"
           value={service.booking_type}
           options={bookingTypeOptions}
+          disabled={service.id != null}
           onSelect={(option) => {
             onUpdate({
               booking_type: option.value,

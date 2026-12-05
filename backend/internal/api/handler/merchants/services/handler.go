@@ -96,7 +96,6 @@ func (h *Handler) New(w http.ResponseWriter, r *http.Request) error {
 
 type updateReq struct {
 	Id              int                `json:"id"`
-	BookingType     types.BookingType  `json:"booking_type" validate:"required"`
 	Name            string             `json:"name" validate:"required,max=100"`
 	Description     *string            `json:"description" validate:"omitempty,max=1000"`
 	Color           string             `json:"color" validate:"required,hexcolor,len=7"`
