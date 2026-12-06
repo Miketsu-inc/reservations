@@ -59,13 +59,11 @@ type UserSignupResult struct {
 	Token string
 }
 
+// Behaves the same whether the email already has an account or not, so the
+// signup form can't be used to find out which emails are registered. Only
+// someone who can read the inbox gets to know, after entering the code.
 func (s *Service) UserSignup(ctx context.Context, lang language.Tag, input UserSignupInput) (UserSignupResult, error) {
-	err := s.ensureEmailUnique(ctx, input.Email)
-	if err != nil {
-		return UserSignupResult{}, err
-	}
-
-	err = s.reserveSignupCodeSend(ctx, input.Email)
+	err := s.reserveSignupCodeSend(ctx, input.Email)
 	if err != nil {
 		return UserSignupResult{}, err
 	}
@@ -166,11 +164,18 @@ func (s *Service) VerifySignup(ctx context.Context, input VerifySignupInput) (jw
 		return jwt.TokenPair{}, fmt.Errorf("error decoding pending signup: %w", err)
 	}
 
-	// someone else could have taken the email since the code was sent
-	err = s.ensureEmailUnique(ctx, signup.Email)
+	// the code proves the inbox belongs to the user, so it's safe to tell them
+	// the email already has an account
+	unique, err := s.userRepo.IsEmailUnique(ctx, signup.Email)
 	if err != nil {
 		return jwt.TokenPair{}, err
 	}
+
+	if !unique {
+		return jwt.TokenPair{}, domain.ErrEmailNotUnique
+	}
+
+	verifiedAt := time.Now()
 
 	userId, err := uuid.NewV7()
 	if err != nil {
@@ -186,6 +191,7 @@ func (s *Service) VerifySignup(ctx context.Context, input VerifySignupInput) (jw
 		PasswordHash:      &signup.PasswordHash,
 		JwtRefreshVersion: 0,
 		Language:          signup.Language,
+		EmailVerifiedAt:   &verifiedAt,
 	})
 	if err != nil {
 		if db.IsUniqueConstraintViolation(err, repository.UniqueUserEmailConstraint) {
@@ -231,19 +237,6 @@ func (s *Service) ResendSignupCode(ctx context.Context, input ResendSignupCodeIn
 	}
 
 	return s.sendSignupCode(ctx, key, signup.Email, lang)
-}
-
-func (s *Service) ensureEmailUnique(ctx context.Context, email string) error {
-	unique, err := s.userRepo.IsEmailUnique(ctx, email)
-	if err != nil {
-		return err
-	}
-
-	if !unique {
-		return domain.ErrEmailNotUnique
-	}
-
-	return nil
 }
 
 // Sends are limited per email address, not per signup, so starting many

@@ -12,14 +12,13 @@ import {
   MIN_PASSWORD_LENGTH,
 } from "@reservations/lib";
 import { useState } from "react";
-import { EMAIL_TAKEN_ERROR, postSignup } from "../-api";
+import { postSignup } from "../-api";
 
 const legalLinkClassName = `text-fg focus-visible:outline-primary rounded
   underline underline-offset-2 focus-visible:outline-2
   focus-visible:outline-offset-2`;
 
 const SERVER_ERRORS = {
-  email_not_unique: { field: "email", message: EMAIL_TAKEN_ERROR },
   verification_code_cooldown: {
     message:
       "We just sent a code to this email. Wait a minute, then try again.",
@@ -37,7 +36,6 @@ function requireName(message) {
 export default function SignupForm({
   values,
   onValueChange,
-  fieldErrors,
   notice,
   redirect,
   fallbackHref,
@@ -73,7 +71,6 @@ export default function SignupForm({
       name,
       value: values[name],
       inputData: onValueChange,
-      error: fieldErrors[name],
     };
   }
 

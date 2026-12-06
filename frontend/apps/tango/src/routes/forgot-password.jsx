@@ -5,10 +5,14 @@ import { useMutation } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/forgot-password")({
+  validateSearch: (search) => ({
+    email: typeof search.email === "string" ? search.email : undefined,
+  }),
   component: RouteComponent,
 });
 
 function RouteComponent() {
+  const { email } = Route.useSearch();
   const { showToast } = useToast();
   const forgotPassword = useMutation(accountMutations.forgotPassword());
 
@@ -41,6 +45,7 @@ function RouteComponent() {
             labelText="Email"
             type="email"
             autoComplete="email"
+            defaultValue={email}
             inputMode="email"
             autoCapitalize="none"
             spellCheck={false}

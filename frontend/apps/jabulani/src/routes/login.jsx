@@ -41,12 +41,13 @@ export const Route = createFileRoute("/login")({
 });
 
 function RouteComponent() {
-  const { redirect, error } = Route.useSearch();
+  const { redirect, error, email } = Route.useSearch();
 
   return (
     <LoginPage
       redirect={redirect}
       oauthError={error}
+      email={email}
       fallbackHref={FALLBACK_HREF}
       switchLink={{ href: `${TANGO_URL}/login`, label: "For customers" }}
       title="Log in to your business"

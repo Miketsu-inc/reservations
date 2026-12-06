@@ -38,6 +38,7 @@ export function validateLoginSearch(search) {
   return {
     redirect: typeof search.redirect === "string" ? search.redirect : undefined,
     error: typeof search.error === "string" ? search.error : undefined,
+    email: typeof search.email === "string" ? search.email : undefined,
   };
 }
 
@@ -61,6 +62,7 @@ export function redirectIfLoggedIn(fallbackHref) {
 export default function LoginPage({
   redirect: redirectParam,
   oauthError,
+  email: emailParam,
   fallbackHref,
   homeLink,
   switchLink,
@@ -166,6 +168,7 @@ export default function LoginPage({
               type="email"
               labelText="Email"
               autoComplete="username"
+              defaultValue={emailParam}
               inputMode="email"
               autoCapitalize="none"
               spellCheck={false}
@@ -178,6 +181,7 @@ export default function LoginPage({
                 type="password"
                 labelText="Password"
                 autoComplete="current-password"
+                autoFocus={!!emailParam}
                 aria-describedby={isCapsLockOn ? "login-capslock" : undefined}
                 onKeyDown={handleCapsLock}
                 onKeyUp={handleCapsLock}

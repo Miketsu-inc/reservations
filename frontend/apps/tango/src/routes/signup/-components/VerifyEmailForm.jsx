@@ -1,16 +1,14 @@
-import { Mail01Icon } from "@hugeicons/core-free-icons";
+import { Mail01Icon, UserCheck01Icon } from "@hugeicons/core-free-icons";
 import {
+  AuthTextLink,
   Button,
   FieldError,
   Icon,
   ServerError,
 } from "@reservations/components";
+import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import {
-  EMAIL_TAKEN_ERROR,
-  postSignup,
-  RESEND_COOLDOWN_SECONDS,
-} from "../-api";
+import { postSignup, RESEND_COOLDOWN_SECONDS } from "../-api";
 import CodeInput from "./CodeInput";
 
 const CODE_LENGTH = 6;
@@ -29,6 +27,7 @@ function formatSeconds(seconds) {
 
 export default function VerifyEmailForm({
   pendingSignup,
+  redirect,
   onResent,
   onVerified,
   onRestart,
@@ -40,6 +39,7 @@ export default function VerifyEmailForm({
   const [resendStatus, setResendStatus] = useState();
   const [isVerifying, setIsVerifying] = useState(false);
   const [isResending, setIsResending] = useState(false);
+  const [hasAccount, setHasAccount] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   // Changing the key replays the shake animation on every wrong code
   const [attempt, setAttempt] = useState(0);
@@ -106,9 +106,7 @@ export default function VerifyEmailForm({
         });
         break;
       case "email_not_unique":
-        onRestart({
-          fieldErrors: { email: EMAIL_TAKEN_ERROR },
-        });
+        setHasAccount(true);
         break;
       default:
         setServerError(error.message);
@@ -155,6 +153,16 @@ export default function VerifyEmailForm({
       default:
         setServerError(error.message);
     }
+  }
+
+  if (hasAccount) {
+    return (
+      <AccountExists
+        email={pendingSignup.email}
+        redirect={redirect}
+        onRestart={onRestart}
+      />
+    );
   }
 
   return (
@@ -245,6 +253,56 @@ export default function VerifyEmailForm({
         </p>
         <p role="status" className="text-fg-success empty:hidden">
           {resendStatus}
+        </p>
+        <button
+          type="button"
+          onClick={() => onRestart()}
+          className="text-fg-muted hover:text-fg focus-visible:outline-primary
+            cursor-pointer rounded underline-offset-2 hover:underline
+            focus-visible:outline-2 focus-visible:outline-offset-2"
+        >
+          Use a different email
+        </button>
+      </div>
+    </>
+  );
+}
+
+function AccountExists({ email, redirect, onRestart }) {
+  return (
+    <>
+      <span
+        className="bg-primary-subtle text-fg-primary flex size-12 items-center
+          justify-center rounded-xl"
+      >
+        <Icon icon={UserCheck01Icon} styles="size-6" aria-hidden="true" />
+      </span>
+      <h1 className="mt-6 text-3xl font-semibold tracking-tight">
+        You already have an account
+      </h1>
+      <p className="text-fg-muted mt-2">
+        <span className="text-fg font-medium break-all">{email}</span> is
+        already registered. Log in to continue, nothing new was created.
+      </p>
+
+      <Link
+        to="/login"
+        search={{ redirect, email }}
+        className="bg-primary text-fg-on-primary shadow-card
+          hover:bg-primary-hover active:bg-primary-active
+          focus-visible:outline-primary mt-8 flex items-center justify-center
+          rounded-lg py-2.5 font-medium focus-visible:outline-2
+          focus-visible:outline-offset-2"
+      >
+        Log in
+      </Link>
+
+      <div className="mt-8 flex flex-col items-center gap-2 text-sm">
+        <p className="text-fg-muted">
+          Don't remember your password?{" "}
+          <AuthTextLink link={{ to: "/forgot-password", search: { email } }}>
+            Reset it
+          </AuthTextLink>
         </p>
         <button
           type="button"

@@ -35,12 +35,13 @@ export const Route = createFileRoute("/login")({
 });
 
 function RouteComponent() {
-  const { redirect, error } = Route.useSearch();
+  const { redirect, error, email } = Route.useSearch();
 
   return (
     <LoginPage
       redirect={redirect}
       oauthError={error}
+      email={email}
       fallbackHref={FALLBACK_HREF}
       homeLink={{ to: "/" }}
       switchLink={{ href: `${JABULANI_URL}/login`, label: "For businesses" }}

@@ -32,17 +32,11 @@ function SignupPage() {
   // Kept outside of the forms so going back from verification doesn't wipe
   // what the user already typed
   const [values, setValues] = useState(emptyValues);
-  // Errors the verification step sends back, they stay until the field is
-  // edited
-  const [fieldErrors, setFieldErrors] = useState({});
   const [pendingSignup, setPendingSignup] = useState();
   const [restartReason, setRestartReason] = useState();
 
   function handleValueChange({ name, value }) {
     setValues((prev) => ({ ...prev, [name]: value }));
-    if (fieldErrors[name]) {
-      setFieldErrors(({ [name]: _, ...rest }) => rest);
-    }
   }
 
   function handleCodeSent(signupToken, email) {
@@ -50,10 +44,9 @@ function SignupPage() {
     setPendingSignup({ token: signupToken, email, sentAt: Date.now() });
   }
 
-  function handleRestart({ reason, fieldErrors: errors } = {}) {
+  function handleRestart({ reason } = {}) {
     setPendingSignup();
     setRestartReason(reason);
-    if (errors) setFieldErrors(errors);
   }
 
   function handleVerified() {
@@ -69,6 +62,7 @@ function SignupPage() {
         <VerifyEmailForm
           key={pendingSignup.token}
           pendingSignup={pendingSignup}
+          redirect={redirect}
           onResent={(sentAt) =>
             setPendingSignup((prev) => ({ ...prev, sentAt }))
           }
@@ -79,7 +73,6 @@ function SignupPage() {
         <SignupForm
           values={values}
           onValueChange={handleValueChange}
-          fieldErrors={fieldErrors}
           notice={restartReason}
           redirect={redirect}
           fallbackHref={FALLBACK_HREF}

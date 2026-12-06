@@ -267,8 +267,9 @@ func (s *Service) ForgotPassword(ctx context.Context, in ForgotPasswordInput) er
 		return err
 	}
 
+	// answers like an unknown email, an error would reveal the account exists
 	if user.IsOauthUser() {
-		return fmt.Errorf("oauth users must use the auth provider for password reset")
+		return nil
 	}
 
 	token, err := oauthutil.RandomString(32)
