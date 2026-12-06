@@ -2,7 +2,6 @@ package keys
 
 import (
 	"fmt"
-	"strings"
 )
 
 type PasswordReset struct {
@@ -26,7 +25,7 @@ type SignupCodeCooldown struct {
 }
 
 func (k SignupCodeCooldown) String() string {
-	return fmt.Sprintf("signup_code_cooldown:%s", strings.ToLower(k.Email))
+	return fmt.Sprintf("signup_code_cooldown:%s", k.Email)
 }
 
 type SignupCodeSends struct {
@@ -34,5 +33,5 @@ type SignupCodeSends struct {
 }
 
 func (k SignupCodeSends) String() string {
-	return fmt.Sprintf("signup_code_sends:%s", strings.ToLower(k.Email))
+	return fmt.Sprintf("signup_code_sends:%s", k.Email)
 }

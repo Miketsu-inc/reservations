@@ -62,6 +62,10 @@ type UserSignupResult struct {
 // Behaves the same whether the email already has an account or not, so the
 // signup form can't be used to find out which emails are registered. Only
 // someone who can read the inbox gets to know, after entering the code.
+//
+// TODO: every request hashes the password at bcrypt cost 14 (about a second of
+// CPU) and the limits are per email, so cycling emails can keep the server
+// busy. Add a per IP rate limit to this endpoint.
 func (s *Service) UserSignup(ctx context.Context, lang language.Tag, input UserSignupInput) (UserSignupResult, error) {
 	err := s.reserveSignupCodeSend(ctx, input.Email)
 	if err != nil {
@@ -164,17 +168,6 @@ func (s *Service) VerifySignup(ctx context.Context, input VerifySignupInput) (jw
 		return jwt.TokenPair{}, fmt.Errorf("error decoding pending signup: %w", err)
 	}
 
-	// the code proves the inbox belongs to the user, so it's safe to tell them
-	// the email already has an account
-	unique, err := s.userRepo.IsEmailUnique(ctx, signup.Email)
-	if err != nil {
-		return jwt.TokenPair{}, err
-	}
-
-	if !unique {
-		return jwt.TokenPair{}, domain.ErrEmailNotUnique
-	}
-
 	verifiedAt := time.Now()
 
 	userId, err := uuid.NewV7()
@@ -194,6 +187,8 @@ func (s *Service) VerifySignup(ctx context.Context, input VerifySignupInput) (jw
 		EmailVerifiedAt:   &verifiedAt,
 	})
 	if err != nil {
+		// the code proves the inbox belongs to the user, so it's safe to tell
+		// them the email already has an account
 		if db.IsUniqueConstraintViolation(err, repository.UniqueUserEmailConstraint) {
 			return jwt.TokenPair{}, domain.ErrEmailNotUnique
 		}

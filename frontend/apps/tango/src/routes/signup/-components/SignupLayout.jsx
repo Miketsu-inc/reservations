@@ -1,3 +1,4 @@
+import { AuthTextLink } from "@reservations/components";
 import { JABULANI_URL } from "@reservations/lib";
 import { Link } from "@tanstack/react-router";
 import bookingsPreviewDark from "../../../assets/bookings-preview-dark.webp";
@@ -75,14 +76,9 @@ export default function SignupLayout({ children }) {
         </div>
         <p className="text-fg-muted text-center text-sm">
           Have a business?{" "}
-          <a
-            href={`${JABULANI_URL}/signup`}
-            className="text-fg-primary focus-visible:outline-primary rounded
-              font-medium hover:underline focus-visible:outline-2
-              focus-visible:outline-offset-2"
-          >
+          <AuthTextLink link={{ href: `${JABULANI_URL}/signup` }}>
             Register a business profile
-          </a>
+          </AuthTextLink>
         </p>
       </main>
     </div>

@@ -14,10 +14,6 @@ import {
 import { useState } from "react";
 import { postSignup } from "../-api";
 
-const legalLinkClassName = `text-fg focus-visible:outline-primary rounded
-  underline underline-offset-2 focus-visible:outline-2
-  focus-visible:outline-offset-2`;
-
 const SERVER_ERRORS = {
   verification_code_cooldown: {
     message:
@@ -33,6 +29,19 @@ function requireName(message) {
   return (value) => (value.trim() ? undefined : message);
 }
 
+function LegalLink({ href, children }) {
+  return (
+    <a
+      href={href}
+      className="text-fg focus-visible:outline-primary rounded underline
+        underline-offset-2 focus-visible:outline-2
+        focus-visible:outline-offset-2"
+    >
+      {children}
+    </a>
+  );
+}
+
 export default function SignupForm({
   values,
   onValueChange,
@@ -41,7 +50,6 @@ export default function SignupForm({
   fallbackHref,
   onCodeSent,
 }) {
-  const [isLoading, setIsLoading] = useState(false);
   const [isCapsLockOn, setIsCapsLockOn] = useState(false);
 
   function handleCapsLock(e) {
@@ -49,8 +57,6 @@ export default function SignupForm({
   }
 
   async function handleSubmit(formValues) {
-    setIsLoading(true);
-
     const { ok, data, error } = await postSignup("", {
       first_name: formValues.firstName,
       last_name: formValues.lastName,
@@ -58,8 +64,6 @@ export default function SignupForm({
       phone_number: formValues.phoneNumber,
       password: formValues.password,
     });
-
-    setIsLoading(false);
 
     if (!ok) throw error;
 
@@ -171,22 +175,15 @@ export default function SignupForm({
           variant="primary"
           type="submit"
           styles="mt-1 py-2.5 font-medium"
-          buttonText={isLoading ? "Creating account" : "Create account"}
-          isLoading={isLoading}
+          buttonText="Create account"
         />
       </Form>
 
       {/* TODO: point these at the real pages once they exist */}
       <p className="text-fg-muted mt-4 text-center text-xs">
         By creating an account you agree to the{" "}
-        <a href="#" className={legalLinkClassName}>
-          Terms of Service
-        </a>{" "}
-        and{" "}
-        <a href="#" className={legalLinkClassName}>
-          Privacy Policy
-        </a>
-        .
+        <LegalLink href="#">Terms of Service</LegalLink> and{" "}
+        <LegalLink href="#">Privacy Policy</LegalLink>.
       </p>
     </>
   );

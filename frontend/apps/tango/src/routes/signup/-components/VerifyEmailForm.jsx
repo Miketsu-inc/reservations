@@ -12,6 +12,8 @@ import { postSignup, RESEND_COOLDOWN_SECONDS } from "../-api";
 import CodeInput from "./CodeInput";
 
 const CODE_LENGTH = 6;
+const EXPIRED_MESSAGE =
+  "Your code expired. Create your account again to get a new one.";
 
 function secondsLeft(sentAt, now) {
   const elapsed = Math.floor((now - sentAt) / 1000);
@@ -100,10 +102,7 @@ export default function VerifyEmailForm({
         );
         break;
       case "signup_expired":
-        onRestart({
-          reason:
-            "Your code expired. Create your account again to get a new one.",
-        });
+        onRestart({ reason: EXPIRED_MESSAGE });
         break;
       case "email_not_unique":
         setHasAccount(true);
@@ -145,10 +144,7 @@ export default function VerifyEmailForm({
         );
         break;
       case "signup_expired":
-        onRestart({
-          reason:
-            "Your code expired. Create your account again to get a new one.",
-        });
+        onRestart({ reason: EXPIRED_MESSAGE });
         break;
       default:
         setServerError(error.message);
@@ -167,12 +163,7 @@ export default function VerifyEmailForm({
 
   return (
     <>
-      <span
-        className="bg-primary-subtle text-fg-primary flex size-12 items-center
-          justify-center rounded-xl"
-      >
-        <Icon icon={Mail01Icon} styles="size-6" aria-hidden="true" />
-      </span>
+      <StepIcon icon={Mail01Icon} />
       <h1 className="mt-6 text-3xl font-semibold tracking-tight">
         Check your email
       </h1>
@@ -254,15 +245,7 @@ export default function VerifyEmailForm({
         <p role="status" className="text-fg-success empty:hidden">
           {resendStatus}
         </p>
-        <button
-          type="button"
-          onClick={() => onRestart()}
-          className="text-fg-muted hover:text-fg focus-visible:outline-primary
-            cursor-pointer rounded underline-offset-2 hover:underline
-            focus-visible:outline-2 focus-visible:outline-offset-2"
-        >
-          Use a different email
-        </button>
+        <DifferentEmailButton onClick={() => onRestart()} />
       </div>
     </>
   );
@@ -271,12 +254,7 @@ export default function VerifyEmailForm({
 function AccountExists({ email, redirect, onRestart }) {
   return (
     <>
-      <span
-        className="bg-primary-subtle text-fg-primary flex size-12 items-center
-          justify-center rounded-xl"
-      >
-        <Icon icon={UserCheck01Icon} styles="size-6" aria-hidden="true" />
-      </span>
+      <StepIcon icon={UserCheck01Icon} />
       <h1 className="mt-6 text-3xl font-semibold tracking-tight">
         You already have an account
       </h1>
@@ -304,16 +282,33 @@ function AccountExists({ email, redirect, onRestart }) {
             Reset it
           </AuthTextLink>
         </p>
-        <button
-          type="button"
-          onClick={() => onRestart()}
-          className="text-fg-muted hover:text-fg focus-visible:outline-primary
-            cursor-pointer rounded underline-offset-2 hover:underline
-            focus-visible:outline-2 focus-visible:outline-offset-2"
-        >
-          Use a different email
-        </button>
+        <DifferentEmailButton onClick={() => onRestart()} />
       </div>
     </>
+  );
+}
+
+function StepIcon({ icon }) {
+  return (
+    <span
+      className="bg-primary-subtle text-fg-primary flex size-12 items-center
+        justify-center rounded-xl"
+    >
+      <Icon icon={icon} styles="size-6" aria-hidden="true" />
+    </span>
+  );
+}
+
+function DifferentEmailButton({ onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="text-fg-muted hover:text-fg focus-visible:outline-primary
+        cursor-pointer rounded underline-offset-2 hover:underline
+        focus-visible:outline-2 focus-visible:outline-offset-2"
+    >
+      Use a different email
+    </button>
   );
 }
