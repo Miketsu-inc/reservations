@@ -3,6 +3,7 @@ package catalog
 import (
 	"context"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/miketsu-inc/reservations/backend/internal/api/middleware/actor"
 	"github.com/miketsu-inc/reservations/backend/internal/domain"
 	"github.com/miketsu-inc/reservations/backend/internal/repository"
@@ -53,16 +54,22 @@ func (s *Service) UpdateCategory(ctx context.Context, categoryId int, input Upda
 	return nil
 }
 
-// TODO: renumber the remaining categories and the now uncategorized services after deleting
 func (s *Service) DeleteCategory(ctx context.Context, categoryId int) error {
 	actor := actor.MustGetFromContext(ctx)
 
-	err := s.catalogRepo.DeleteServiceCategory(ctx, actor.MerchantId, categoryId)
-	if err != nil {
-		return err
-	}
+	return s.txManager.WithTransaction(ctx, func(tx pgx.Tx) error {
+		err := s.catalogRepo.WithTx(tx).UncategorizeServicesInCategory(ctx, actor.MerchantId, categoryId)
+		if err != nil {
+			return err
+		}
 
-	return nil
+		err = s.catalogRepo.WithTx(tx).DeleteServiceCategory(ctx, actor.MerchantId, categoryId)
+		if err != nil {
+			return err
+		}
+
+		return s.catalogRepo.WithTx(tx).ReorderServiceCategoriesAfterDelete(ctx, actor.MerchantId)
+	})
 }
 
 type ReorderCategoriesInput struct {

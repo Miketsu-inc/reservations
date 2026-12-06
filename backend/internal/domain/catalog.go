@@ -46,6 +46,8 @@ type CatalogRepository interface {
 	UpdateServiceCategory(ctx context.Context, merchantId uuid.UUID, serviceCategory ServiceCategory) error
 	DeleteServiceCategory(ctx context.Context, merchantId uuid.UUID, serviceCategoryId int) error
 	ReorderServiceCategories(ctx context.Context, merchantId uuid.UUID, categoryIds []int) error
+	ReorderServiceCategoriesAfterDelete(ctx context.Context, merchantId uuid.UUID) error
+	UncategorizeServicesInCategory(ctx context.Context, merchantId uuid.UUID, categoryId int) error
 
 	BulkInsertEmployeeService(ctx context.Context, merchantId uuid.UUID, employeeServices []EmployeeService) error
 	BulkDeleteEmployeeService(ctx context.Context, serviceId int, employeeIds []int) error
