@@ -935,6 +935,50 @@ func (r *catalogRepository) DeleteServiceCategory(ctx context.Context, merchantI
 	return nil
 }
 
+func (r *catalogRepository) UncategorizeServicesInCategory(ctx context.Context, merchantId uuid.UUID, categoryId int) error {
+	query := `
+	with moved as (
+		select id, row_number() over (order by sequence, id) + coalesce(
+			(select max(sequence) from "Service" where category_id is null and merchant_id = $2), 0
+		) as new_sequence
+		from "Service"
+		where category_id = $1 and merchant_id = $2
+	)
+	update "Service" s
+	set category_id = null, sequence = m.new_sequence, updated_at = now()
+	from moved m
+	where s.id = m.id
+	`
+
+	_, err := r.db.Exec(ctx, query, categoryId, merchantId)
+	if err != nil {
+		return fmt.Errorf("UncategorizeServicesInCategory: %w", err)
+	}
+
+	return nil
+}
+
+func (r *catalogRepository) ReorderServiceCategoriesAfterDelete(ctx context.Context, merchantId uuid.UUID) error {
+	query := `
+	with reordered as (
+		select id, row_number() over (order by sequence, name) as new_sequence
+		from "ServiceCategory"
+		where merchant_id = $1
+	)
+	update "ServiceCategory" sc
+	set sequence = r.new_sequence, updated_at = now()
+	from reordered r
+	where sc.id = r.id and sc.sequence <> r.new_sequence
+	`
+
+	_, err := r.db.Exec(ctx, query, merchantId)
+	if err != nil {
+		return fmt.Errorf("ReorderServiceCategoriesAfterDelete: %w", err)
+	}
+
+	return nil
+}
+
 func (r *catalogRepository) ReorderServiceCategories(ctx context.Context, merchantId uuid.UUID, categoryIds []int) error {
 	query := `
 	update "ServiceCategory" sc
