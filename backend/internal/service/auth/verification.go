@@ -3,9 +3,7 @@ package auth
 import (
 	"context"
 	"crypto/rand"
-	"crypto/sha256"
 	"crypto/subtle"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -13,6 +11,7 @@ import (
 	"math/big"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/miketsu-inc/reservations/backend/cmd/config"
 	"github.com/miketsu-inc/reservations/backend/internal/jobs/args"
 	"github.com/miketsu-inc/reservations/backend/internal/keys"
@@ -42,34 +41,101 @@ const purposeSignup verificationPurpose = "signup"
 // subject identifies what is being verified within the purpose, like a
 // pending signup's token. Returns how long until another code can be sent.
 func (s *Service) sendVerificationCode(ctx context.Context, purpose verificationPurpose, subject string, email string, lang language.Tag) (time.Duration, error) {
-	err := s.reserveVerificationSend(ctx, email)
+	release, err := s.reserveVerificationSend(ctx, email)
 	if err != nil {
 		return 0, err
 	}
 
-	code, err := newVerificationCode()
+	err = s.issueVerificationCode(ctx, purpose, subject, email, lang)
 	if err != nil {
+		release()
 		return 0, err
 	}
 
-	key := keys.VerificationCode{Purpose: string(purpose), Subject: subject}.String()
+	return verificationCooldown, nil
+}
+
+// Takes one send from the email's limits. The returned release gives it back,
+// for when no email ends up being sent, so the user isn't made to wait for a
+// code that never comes.
+func (s *Service) reserveVerificationSend(ctx context.Context, email string) (func(), error) {
+	cooldownKey := keys.VerificationCooldown{Email: email}.String()
+	sendsKey := keys.VerificationSends{Email: email}.String()
+
+	ok, err := s.kv.SetNX(ctx, cooldownKey, 1, verificationCooldown).Result()
+	if err != nil {
+		return nil, fmt.Errorf("error setting verification code cooldown: %w", err)
+	}
+
+	if !ok {
+		left, err := s.kv.PTTL(ctx, cooldownKey).Result()
+		if err != nil || left < 0 {
+			left = verificationCooldown
+		}
+
+		return nil, apperr.Wrap(ErrVerificationCodeCooldown, nil).With("resend_in_seconds", int(math.Ceil(left.Seconds())))
+	}
 
 	pipe := s.kv.TxPipeline()
-	pipe.HSet(ctx, key, "hash", hashVerificationCode(code), "attempts", 0)
-	pipe.Expire(ctx, key, verificationCodeTTL)
+	sends := pipe.Incr(ctx, sendsKey)
+	pipe.ExpireNX(ctx, sendsKey, time.Hour)
 	_, err = pipe.Exec(ctx)
 	if err != nil {
-		return 0, fmt.Errorf("error saving verification code: %w", err)
+		return nil, fmt.Errorf("error counting verification code sends: %w", err)
+	}
+
+	if sends.Val() > maxVerificationSendsHour {
+		return nil, ErrTooManyVerificationCodes
+	}
+
+	release := func() {
+		// the request may already be cancelled when this runs
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+		defer cancel()
+
+		pipe := s.kv.TxPipeline()
+		pipe.Del(ctx, cooldownKey)
+		pipe.Decr(ctx, sendsKey)
+		pipe.ExpireNX(ctx, sendsKey, time.Hour)
+		_, err := pipe.Exec(ctx)
+		if err != nil {
+			slog.ErrorContext(ctx, "error releasing verification code send", "error", err)
+		}
+	}
+
+	return release, nil
+}
+
+// Saves a new code for the subject and queues its email. Should only be called
+// after reserveVerificationSend.
+func (s *Service) issueVerificationCode(ctx context.Context, purpose verificationPurpose, subject string, email string, lang language.Tag) error {
+	code, err := newVerificationCode()
+	if err != nil {
+		return err
+	}
+
+	codeId := uuid.NewString()
+	key := keys.VerificationCode{Purpose: string(purpose), Subject: subject}.String()
+
+	// The email job only gets the code's id, the code itself is looked up when
+	// the email is sent. This keeps codes out of the job table, and a code
+	// that was replaced or used up in the meantime is never sent.
+	pipe := s.kv.TxPipeline()
+	pipe.HSet(ctx, key, "id", codeId, "code", code, "attempts", 0)
+	pipe.Expire(ctx, key, verificationCodeTTL)
+	pipe.Set(ctx, keys.VerificationEmail{CodeId: codeId}.String(), key, verificationCodeTTL)
+	_, err = pipe.Exec(ctx)
+	if err != nil {
+		return fmt.Errorf("error saving verification code: %w", err)
 	}
 
 	_, err = s.enqueuer.Insert(ctx, args.VerificationCodeEmail{
-		Language:  lang,
-		Email:     email,
-		Code:      code,
-		ExpiresAt: time.Now().Add(verificationCodeTTL),
+		Language: lang,
+		Email:    email,
+		CodeId:   codeId,
 	}, nil)
 	if err != nil {
-		return 0, fmt.Errorf("error scheduling verification email: %w", err)
+		return fmt.Errorf("error scheduling verification email: %w", err)
 	}
 
 	// emails are not delivered in development, the code has to be visible somewhere
@@ -77,7 +143,33 @@ func (s *Service) sendVerificationCode(ctx context.Context, purpose verification
 		slog.InfoContext(ctx, "verification code", "purpose", purpose, "email", email, "code", code)
 	}
 
-	return verificationCooldown, nil
+	return nil
+}
+
+// The code a queued verification email should contain. Empty when the code
+// was replaced by a newer one, used up or expired since the email was queued.
+func (s *Service) VerificationCodeToSend(ctx context.Context, codeId string) (string, error) {
+	key, err := s.kv.Get(ctx, keys.VerificationEmail{CodeId: codeId}.String()).Result()
+	if err != nil {
+		if errors.Is(err, redis.Nil) {
+			return "", nil
+		}
+
+		return "", fmt.Errorf("error getting verification code key: %w", err)
+	}
+
+	values, err := s.kv.HMGet(ctx, key, "id", "code").Result()
+	if err != nil {
+		return "", fmt.Errorf("error getting verification code: %w", err)
+	}
+
+	id, _ := values[0].(string)
+	code, _ := values[1].(string)
+	if id != codeId {
+		return "", nil
+	}
+
+	return code, nil
 }
 
 // Checks the code and uses it up when it's right, so it only succeeds once
@@ -85,7 +177,7 @@ func (s *Service) sendVerificationCode(ctx context.Context, purpose verification
 func (s *Service) checkVerificationCode(ctx context.Context, purpose verificationPurpose, subject string, code string) error {
 	key := keys.VerificationCode{Purpose: string(purpose), Subject: subject}.String()
 
-	stored, err := s.kv.HGet(ctx, key, "hash").Result()
+	stored, err := s.kv.HGet(ctx, key, "code").Result()
 	if err != nil {
 		if errors.Is(err, redis.Nil) {
 			return ErrVerificationCodeExpired
@@ -112,7 +204,7 @@ func (s *Service) checkVerificationCode(ctx context.Context, purpose verificatio
 		return ErrTooManyVerificationAttempts
 	}
 
-	if subtle.ConstantTimeCompare([]byte(hashVerificationCode(code)), []byte(stored)) != 1 {
+	if subtle.ConstantTimeCompare([]byte(code), []byte(stored)) != 1 {
 		return ErrInvalidVerificationCode
 	}
 
@@ -128,40 +220,6 @@ func (s *Service) checkVerificationCode(ctx context.Context, purpose verificatio
 	return nil
 }
 
-func (s *Service) reserveVerificationSend(ctx context.Context, email string) error {
-	cooldownKey := keys.VerificationCooldown{Email: email}.String()
-
-	ok, err := s.kv.SetNX(ctx, cooldownKey, 1, verificationCooldown).Result()
-	if err != nil {
-		return fmt.Errorf("error setting verification code cooldown: %w", err)
-	}
-
-	if !ok {
-		left, err := s.kv.PTTL(ctx, cooldownKey).Result()
-		if err != nil || left < 0 {
-			left = verificationCooldown
-		}
-
-		return apperr.Wrap(ErrVerificationCodeCooldown, nil).With("resend_in_seconds", int(math.Ceil(left.Seconds())))
-	}
-
-	sendsKey := keys.VerificationSends{Email: email}.String()
-
-	pipe := s.kv.TxPipeline()
-	sends := pipe.Incr(ctx, sendsKey)
-	pipe.ExpireNX(ctx, sendsKey, time.Hour)
-	_, err = pipe.Exec(ctx)
-	if err != nil {
-		return fmt.Errorf("error counting verification code sends: %w", err)
-	}
-
-	if sends.Val() > maxVerificationSendsHour {
-		return ErrTooManyVerificationCodes
-	}
-
-	return nil
-}
-
 func newVerificationCode() (string, error) {
 	n, err := rand.Int(rand.Reader, big.NewInt(1_000_000))
 	if err != nil {
@@ -169,10 +227,4 @@ func newVerificationCode() (string, error) {
 	}
 
 	return fmt.Sprintf("%06d", n.Int64()), nil
-}
-
-// Only the hash is stored, so the codes can't be read out of the kv store
-func hashVerificationCode(code string) string {
-	sum := sha256.Sum256([]byte(code))
-	return hex.EncodeToString(sum[:])
 }

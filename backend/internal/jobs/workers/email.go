@@ -11,6 +11,7 @@ import (
 	"github.com/miketsu-inc/reservations/backend/cmd/config"
 	"github.com/miketsu-inc/reservations/backend/internal/domain"
 	"github.com/miketsu-inc/reservations/backend/internal/jobs/args"
+	"github.com/miketsu-inc/reservations/backend/internal/service/auth"
 	"github.com/miketsu-inc/reservations/backend/internal/service/email"
 	"github.com/miketsu-inc/reservations/backend/internal/types"
 	"github.com/miketsu-inc/reservations/backend/pkg/lang"
@@ -398,19 +399,26 @@ type VerificationCodeEmail struct {
 	river.WorkerDefaults[args.VerificationCodeEmail]
 
 	emailService *email.Service
+	authService  *auth.Service
 }
 
-func NewVerificationCodeEmail(emailService *email.Service) *VerificationCodeEmail {
-	return &VerificationCodeEmail{emailService: emailService}
+func NewVerificationCodeEmail(emailService *email.Service, authService *auth.Service) *VerificationCodeEmail {
+	return &VerificationCodeEmail{emailService: emailService, authService: authService}
 }
 
 func (w *VerificationCodeEmail) Work(ctx context.Context, job *river.Job[args.VerificationCodeEmail]) error {
-	if time.Now().After(job.Args.ExpiresAt) {
-		return river.JobCancel(fmt.Errorf("verification code expired before the email could be sent"))
+	code, err := w.authService.VerificationCodeToSend(ctx, job.Args.CodeId)
+	if err != nil {
+		return err
+	}
+
+	// only the newest unused code is worth sending
+	if code == "" {
+		return nil
 	}
 
 	return w.emailService.EmailVerification(ctx, job.Args.Language, job.Args.Email, email.EmailVerificationData{
-		Code: job.Args.Code,
+		Code: code,
 	})
 }
 

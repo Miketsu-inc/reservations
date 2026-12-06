@@ -44,3 +44,12 @@ type VerificationSends struct {
 func (k VerificationSends) String() string {
 	return fmt.Sprintf("verification_sends:%s", k.Email)
 }
+
+// Points a queued email at the code it should contain
+type VerificationEmail struct {
+	CodeId string
+}
+
+func (k VerificationEmail) String() string {
+	return fmt.Sprintf("verification_email:%s", k.CodeId)
+}

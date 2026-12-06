@@ -49,20 +49,28 @@ type UserSignupResult struct {
 // signup form can't be used to find out which emails are registered. Only
 // someone who can read the inbox gets to know, after entering the code.
 func (s *Service) UserSignup(ctx context.Context, lang language.Tag, input UserSignupInput) (UserSignupResult, error) {
-	token, err := oauthutil.RandomString(32)
-	if err != nil {
-		return UserSignupResult{}, fmt.Errorf("error generating signup token: %w", err)
-	}
-
-	// sending first, so the send limits apply before the slow password hashing
-	resendIn, err := s.sendVerificationCode(ctx, purposeSignup, token, input.Email, lang)
+	// reserving first, so the send limits apply before the slow password hashing
+	release, err := s.reserveVerificationSend(ctx, input.Email)
 	if err != nil {
 		return UserSignupResult{}, err
 	}
 
+	token, err := s.savePendingSignup(ctx, lang, input)
+	if err == nil {
+		err = s.issueVerificationCode(ctx, purposeSignup, token, input.Email, lang)
+	}
+	if err != nil {
+		release()
+		return UserSignupResult{}, err
+	}
+
+	return UserSignupResult{Token: token, ResendIn: verificationCooldown}, nil
+}
+
+func (s *Service) savePendingSignup(ctx context.Context, lang language.Tag, input UserSignupInput) (string, error) {
 	passwordHash, err := hashPassword(input.Password)
 	if err != nil {
-		return UserSignupResult{}, fmt.Errorf("error hashing password: %w", err)
+		return "", fmt.Errorf("error hashing password: %w", err)
 	}
 
 	data, err := json.Marshal(pendingSignup{
@@ -74,15 +82,20 @@ func (s *Service) UserSignup(ctx context.Context, lang language.Tag, input UserS
 		Language:     lang.String(),
 	})
 	if err != nil {
-		return UserSignupResult{}, fmt.Errorf("error encoding pending signup: %w", err)
+		return "", fmt.Errorf("error encoding pending signup: %w", err)
+	}
+
+	token, err := oauthutil.RandomString(32)
+	if err != nil {
+		return "", fmt.Errorf("error generating signup token: %w", err)
 	}
 
 	err = s.kv.Set(ctx, keys.PendingSignup{Token: token}.String(), data, verificationCodeTTL).Err()
 	if err != nil {
-		return UserSignupResult{}, fmt.Errorf("error saving pending signup: %w", err)
+		return "", fmt.Errorf("error saving pending signup: %w", err)
 	}
 
-	return UserSignupResult{Token: token, ResendIn: resendIn}, nil
+	return token, nil
 }
 
 type VerifySignupInput struct {

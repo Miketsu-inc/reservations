@@ -112,6 +112,7 @@ func New(ctx context.Context, cfg *config.Config) (*App, error) {
 	reviewService := reviewSrv.NewService(reviewRepo, bookingRepo, locationRepo)
 
 	enqueuer, err := queue.NewClient(dbConn, workers.Deps{
+		AuthService:        authService,
 		BookingService:     bookingService,
 		EmailService:       emailService,
 		ExtCalendarService: externalCalendarService,
