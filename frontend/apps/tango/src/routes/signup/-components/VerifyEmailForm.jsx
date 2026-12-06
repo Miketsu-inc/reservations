@@ -11,12 +11,18 @@ import CodeInput from "./CodeInput";
 
 const CODE_LENGTH = 6;
 const EXPIRED_MESSAGE =
-  "Your code expired. Create your account again to get a new one.";
+  "Your signup expired. Create your account again to get a new code.";
+const CONNECTION_ERROR =
+  "Couldn't reach the server. Check your connection and try again.";
 
 const SERVER_ERRORS = {
   invalid_verification_code: {
     field: "code",
     message: "That code isn't right. Check the email and try again.",
+  },
+  verification_code_expired: {
+    field: "code",
+    message: "This code expired. Send a new code to continue.",
   },
   too_many_verification_attempts: {
     field: "code",
@@ -28,14 +34,6 @@ function validateCode(value) {
   if (value.length !== CODE_LENGTH) {
     return `Enter the ${CODE_LENGTH}-digit code from the email`;
   }
-}
-
-function secondsLeft(until, now) {
-  return Math.max(Math.ceil((until - now) / 1000), 0);
-}
-
-function formatSeconds(seconds) {
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
 function shake(element) {
@@ -58,92 +56,82 @@ export default function VerifyEmailForm({
   pendingSignup,
   redirect,
   fallbackHref,
-  onResent,
-  onCooldown,
   onVerified,
   onRestart,
 }) {
-  const codeRef = useRef();
   const codeFieldRef = useRef();
   const [code, setCode] = useState("");
+  const [codeSentAt, setCodeSentAt] = useState(() => Date.now());
+  const [resendAt, setResendAt] = useState(pendingSignup.resendAt);
   const [resendStatus, setResendStatus] = useState();
   const [isResending, setIsResending] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [existingAccount, setExistingAccount] = useState();
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    const interval = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(interval);
-  }, []);
-
-  const cooldown = secondsLeft(pendingSignup.resendAt, now);
 
   async function verify(values) {
     setResendStatus();
 
-    const { ok, error } = await postSignup("/verify", {
-      signup_token: pendingSignup.token,
-      code: values.code,
-    });
-
-    if (ok) {
-      // the redirect can be a full page load, the button keeps loading until then
-      setIsRedirecting(true);
-      onVerified();
-      return;
+    try {
+      await postSignup("/verify", {
+        signup_token: pendingSignup.token,
+        code: values.code,
+      });
+    } catch (error) {
+      switch (error?.code) {
+        case "signup_expired":
+          onRestart(EXPIRED_MESSAGE);
+          return;
+        case "email_not_unique":
+          setExistingAccount({ provider: error.meta?.auth_provider });
+          return;
+        default:
+          throw error;
+      }
     }
 
-    switch (error.code) {
-      case "signup_expired":
-        onRestart({ reason: EXPIRED_MESSAGE });
-        break;
-      case "email_not_unique":
-        setExistingAccount({ provider: error.meta?.auth_provider });
-        break;
-      default:
-        throw error;
-    }
+    // the redirect can be a full page load, the button keeps loading until then
+    setIsRedirecting(true);
+    onVerified();
   }
 
   async function resend() {
-    if (isResending || cooldown > 0) return;
-
     setIsResending(true);
     setResendStatus();
 
-    const { ok, data, error } = await postSignup("/verify/resend", {
-      signup_token: pendingSignup.token,
-    });
+    try {
+      const data = await postSignup("/verify/resend", {
+        signup_token: pendingSignup.token,
+      });
 
-    setIsResending(false);
-
-    if (ok) {
       setCode("");
+      setCodeSentAt(Date.now());
+      setResendAt(Date.now() + data.resend_in_seconds * 1000);
       setResendStatus({
         message: `We sent a new code to ${pendingSignup.email}.`,
       });
-      onResent(data.resend_in_seconds);
-      codeRef.current?.focus();
-      return;
-    }
-
-    switch (error.code) {
-      case "verification_code_cooldown":
-        onCooldown(error.meta?.resend_in_seconds ?? 0);
-        break;
-      case "too_many_verification_codes":
-        setResendStatus({
-          isError: true,
-          message:
-            "Too many codes were requested for this email. Try again in an hour.",
-        });
-        break;
-      case "signup_expired":
-        onRestart({ reason: EXPIRED_MESSAGE });
-        break;
-      default:
-        setResendStatus({ isError: true, message: error.message });
+    } catch (error) {
+      switch (error?.code) {
+        case "verification_code_cooldown":
+          setResendAt(Date.now() + (error.meta?.resend_in_seconds ?? 0) * 1000);
+          break;
+        case "too_many_verification_codes":
+          setResendStatus({
+            isError: true,
+            message:
+              "Too many codes were requested for this email. Try again in an hour.",
+          });
+          break;
+        case "signup_expired":
+          onRestart(EXPIRED_MESSAGE);
+          break;
+        default:
+          setResendStatus({
+            isError: true,
+            message: error?.code ? error.message : CONNECTION_ERROR,
+          });
+      }
+    } finally {
+      setIsResending(false);
     }
   }
 
@@ -171,7 +159,7 @@ export default function VerifyEmailForm({
 
       {/* a new code starts a fresh form, so errors about the old one go away */}
       <Form
-        key={pendingSignup.codeSentAt}
+        key={codeSentAt}
         onSubmit={verify}
         onInvalid={() => {
           setCode("");
@@ -188,12 +176,11 @@ export default function VerifyEmailForm({
           <CodeInput
             id="signup-code"
             name="code"
-            inputRef={codeRef}
             autoFocus
             length={CODE_LENGTH}
             value={code}
             onChange={setCode}
-            onComplete={() => codeRef.current?.form.requestSubmit()}
+            onComplete={(input) => input.form.requestSubmit()}
             validate={validateCode}
           />
         </div>
@@ -207,18 +194,12 @@ export default function VerifyEmailForm({
         />
       </Form>
 
-      <p className="text-fg-muted mt-4 text-sm">
-        Didn't get it?{" "}
-        {cooldown > 0 ? (
-          <span className="tabular-nums">
-            Send a new code in {formatSeconds(cooldown)}
-          </span>
-        ) : (
-          <TextButton onClick={resend} disabled={isResending}>
-            {isResending ? "Sending" : "Send a new code"}
-          </TextButton>
-        )}
-      </p>
+      <ResendLine
+        key={resendAt}
+        resendAt={resendAt}
+        isResending={isResending}
+        onResend={resend}
+      />
       <p
         role="status"
         className={`${resendStatus?.isError ? "text-fg-danger" : "text-fg-success"}
@@ -227,6 +208,40 @@ export default function VerifyEmailForm({
         {resendStatus?.message}
       </p>
     </>
+  );
+}
+
+// Keyed by resendAt, so a new countdown starts from a fresh clock. The timer
+// only runs while there's a countdown to show.
+function ResendLine({ resendAt, isResending, onResend }) {
+  const [now, setNow] = useState(() => Date.now());
+  const secondsLeft = Math.max(Math.ceil((resendAt - now) / 1000), 0);
+
+  useEffect(() => {
+    if (resendAt <= Date.now()) return;
+
+    const interval = setInterval(() => {
+      setNow(Date.now());
+      if (Date.now() >= resendAt) clearInterval(interval);
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [resendAt]);
+
+  return (
+    <p className="text-fg-muted mt-4 text-sm">
+      Didn't get it?{" "}
+      {secondsLeft > 0 ? (
+        <span className="tabular-nums">
+          Send a new code in {Math.floor(secondsLeft / 60)}:
+          {String(secondsLeft % 60).padStart(2, "0")}
+        </span>
+      ) : (
+        <TextButton onClick={onResend} disabled={isResending}>
+          {isResending ? "Sending" : "Send a new code"}
+        </TextButton>
+      )}
+    </p>
   );
 }
 

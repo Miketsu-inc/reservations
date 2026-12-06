@@ -13,7 +13,6 @@ export default function CodeInput({
   onComplete,
   validate,
   disabled,
-  inputRef,
   ...props
 }) {
   const [isFocused, setIsFocused] = useState(false);
@@ -28,7 +27,7 @@ export default function CodeInput({
     field.onChange(digits);
 
     if (digits.length === length && value.length !== length) {
-      onComplete?.();
+      onComplete?.(e.target);
     }
   }
 
@@ -36,7 +35,6 @@ export default function CodeInput({
     <div>
       <div className="relative">
         <input
-          ref={inputRef}
           id={field.inputId}
           name={name}
           value={value}

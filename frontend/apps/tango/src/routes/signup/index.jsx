@@ -1,100 +1,43 @@
-import {
-  getAuthRedirectHref,
-  redirectIfLoggedIn,
-} from "@reservations/components";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
 import SignupForm from "./-components/SignupForm";
-import SignupLayout from "./-components/SignupLayout";
-import VerifyEmailForm from "./-components/VerifyEmailForm";
-
-const FALLBACK_HREF = "/";
-
-const emptyValues = {
-  firstName: "",
-  lastName: "",
-  email: "",
-  phoneNumber: "",
-  password: "",
-};
+import { FALLBACK_HREF, useSignup } from "./-context";
 
 export const Route = createFileRoute("/signup/")({
-  validateSearch: (search) => ({
-    redirect: typeof search.redirect === "string" ? search.redirect : undefined,
-  }),
-  beforeLoad: redirectIfLoggedIn(FALLBACK_HREF),
   component: SignupPage,
 });
 
 function SignupPage() {
   const { redirect } = Route.useSearch();
-  const navigate = useNavigate();
-  // Kept outside of the forms so going back from verification doesn't wipe
-  // what the user already typed
-  const [values, setValues] = useState(emptyValues);
-  const [pendingSignup, setPendingSignup] = useState();
-  const [restartReason, setRestartReason] = useState();
+  const navigate = Route.useNavigate();
+  const { values, setValues, notice, setNotice } = useSignup();
 
-  function handleValueChange({ name, value }) {
-    setValues((prev) => ({ ...prev, [name]: value }));
-  }
-
-  function handleCodeSent(signupToken, email, resendInSeconds) {
-    setRestartReason();
-    setPendingSignup({
-      token: signupToken,
-      email,
-      codeSentAt: Date.now(),
-      resendAt: Date.now() + resendInSeconds * 1000,
-    });
-  }
-
-  function handleRestart({ reason } = {}) {
-    setPendingSignup();
-    setRestartReason(reason);
-  }
-
-  function handleVerified() {
+  function handleCodeSent(token, email, resendInSeconds) {
+    setNotice();
     navigate({
-      href: getAuthRedirectHref(redirect, FALLBACK_HREF),
-      replace: true,
+      to: "/signup/verify",
+      search: { redirect },
+      // in the history entry instead of the url, so it survives a reload
+      // without ending up in logs or shared links
+      state: {
+        signup: {
+          token,
+          email,
+          resendAt: Date.now() + resendInSeconds * 1000,
+        },
+      },
     });
   }
 
   return (
-    <SignupLayout>
-      {pendingSignup ? (
-        <VerifyEmailForm
-          key={pendingSignup.token}
-          pendingSignup={pendingSignup}
-          redirect={redirect}
-          fallbackHref={FALLBACK_HREF}
-          onResent={(resendInSeconds) =>
-            setPendingSignup((prev) => ({
-              ...prev,
-              codeSentAt: Date.now(),
-              resendAt: Date.now() + resendInSeconds * 1000,
-            }))
-          }
-          onCooldown={(resendInSeconds) =>
-            setPendingSignup((prev) => ({
-              ...prev,
-              resendAt: Date.now() + resendInSeconds * 1000,
-            }))
-          }
-          onVerified={handleVerified}
-          onRestart={handleRestart}
-        />
-      ) : (
-        <SignupForm
-          values={values}
-          onValueChange={handleValueChange}
-          notice={restartReason}
-          redirect={redirect}
-          fallbackHref={FALLBACK_HREF}
-          onCodeSent={handleCodeSent}
-        />
-      )}
-    </SignupLayout>
+    <SignupForm
+      values={values}
+      onValueChange={({ name, value }) =>
+        setValues((prev) => ({ ...prev, [name]: value }))
+      }
+      notice={notice}
+      redirect={redirect}
+      fallbackHref={FALLBACK_HREF}
+      onCodeSent={handleCodeSent}
+    />
   );
 }

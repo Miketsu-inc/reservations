@@ -1,33 +1,17 @@
-export const CONNECTION_ERROR =
-  "Couldn't reach the server. Check your connection and try again.";
-
+// Returns the response data, or throws the API error for Form to show
 export async function postSignup(path, body) {
-  let response;
-  try {
-    response = await fetch(`/api/v1/auth/users${path}`, {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify(body),
-    });
-  } catch {
-    return { ok: false, error: { message: CONNECTION_ERROR } };
-  }
+  const response = await fetch(`/api/v1/auth/users${path}`, {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
 
   const result = await response.json().catch(() => ({}));
 
-  if (!response.ok) {
-    return {
-      ok: false,
-      error: {
-        code: result.error?.code,
-        message: result.error?.message ?? "Something went wrong, try again.",
-        meta: result.error?.meta,
-      },
-    };
-  }
+  if (!response.ok) throw result.error;
 
-  return { ok: true, data: result.data };
+  return result.data;
 }

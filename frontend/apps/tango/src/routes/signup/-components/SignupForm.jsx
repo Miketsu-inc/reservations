@@ -57,15 +57,13 @@ export default function SignupForm({
   }
 
   async function handleSubmit(formValues) {
-    const { ok, data, error } = await postSignup("", {
+    const data = await postSignup("", {
       first_name: formValues.firstName,
       last_name: formValues.lastName,
       email: formValues.email,
       phone_number: formValues.phoneNumber,
       password: formValues.password,
     });
-
-    if (!ok) throw error;
 
     onCodeSent(data.signup_token, formValues.email, data.resend_in_seconds);
   }

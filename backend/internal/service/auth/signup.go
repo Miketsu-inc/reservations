@@ -19,6 +19,10 @@ import (
 	"golang.org/x/text/language"
 )
 
+// Outlives its codes, so an expired code only needs a new one instead of
+// filling in the signup again
+const pendingSignupTTL = time.Hour
+
 // Account details are only saved once the email is verified, until then they
 // wait in the kv store under a random token that only the browser that signed
 // up knows. This way someone else signing up with the same email can't
@@ -90,7 +94,7 @@ func (s *Service) savePendingSignup(ctx context.Context, lang language.Tag, inpu
 		return "", fmt.Errorf("error generating signup token: %w", err)
 	}
 
-	err = s.kv.Set(ctx, keys.PendingSignup{Token: token}.String(), data, verificationCodeTTL).Err()
+	err = s.kv.Set(ctx, keys.PendingSignup{Token: token}.String(), data, pendingSignupTTL).Err()
 	if err != nil {
 		return "", fmt.Errorf("error saving pending signup: %w", err)
 	}
@@ -104,16 +108,18 @@ type VerifySignupInput struct {
 }
 
 func (s *Service) VerifySignup(ctx context.Context, input VerifySignupInput) (jwt.TokenPair, error) {
+	key := keys.PendingSignup{Token: input.Token}.String()
+
 	err := s.checkVerificationCode(ctx, purposeSignup, input.Token, input.Code)
 	if err != nil {
 		if errors.Is(err, ErrVerificationCodeExpired) {
-			return jwt.TokenPair{}, ErrSignupExpired
+			return jwt.TokenPair{}, s.expiredSignupError(ctx, key)
 		}
 
 		return jwt.TokenPair{}, err
 	}
 
-	data, err := s.kv.GetDel(ctx, keys.PendingSignup{Token: input.Token}.String()).Result()
+	data, err := s.kv.GetDel(ctx, key).Result()
 	if err != nil {
 		if errors.Is(err, redis.Nil) {
 			return jwt.TokenPair{}, ErrSignupExpired
@@ -155,6 +161,21 @@ func (s *Service) VerifySignup(ctx context.Context, input VerifySignupInput) (jw
 	}
 
 	return newJwtTokens(userId, 0)
+}
+
+// A missing code is only worth a new code while the signup itself is still
+// pending
+func (s *Service) expiredSignupError(ctx context.Context, key string) error {
+	exists, err := s.kv.Exists(ctx, key).Result()
+	if err != nil {
+		return fmt.Errorf("error checking pending signup: %w", err)
+	}
+
+	if exists == 0 {
+		return ErrSignupExpired
+	}
+
+	return ErrVerificationCodeExpired
 }
 
 // The code proves the inbox belongs to the user, so it's safe to tell them the
@@ -206,12 +227,6 @@ func (s *Service) ResendSignupCode(ctx context.Context, input ResendSignupCodeIn
 	resendIn, err := s.sendVerificationCode(ctx, purposeSignup, input.Token, signup.Email, lang)
 	if err != nil {
 		return ResendSignupCodeResult{}, err
-	}
-
-	// the signup has to outlive the new code
-	err = s.kv.Expire(ctx, key, verificationCodeTTL).Err()
-	if err != nil {
-		return ResendSignupCodeResult{}, fmt.Errorf("error extending pending signup: %w", err)
 	}
 
 	return ResendSignupCodeResult{ResendIn: resendIn}, nil

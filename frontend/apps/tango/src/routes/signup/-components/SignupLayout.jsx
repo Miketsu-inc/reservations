@@ -43,7 +43,8 @@ export default function SignupLayout({ children }) {
           </p>
         </div>
         {/* the screenshots are shown at their real size, scaling them made
-            the text blurry and oversized on wide screens */}
+            the text blurry and oversized on wide screens. Lazy loading skips
+            the hidden one, and both on screens without the panel */}
         <div
           className="h-[min(49%,27rem)] min-h-72 w-fit shrink-0 overflow-hidden
             rounded-t-2xl shadow-[0_30px_60px_-20px_rgb(5_3_30/0.6)] ring-1
@@ -54,6 +55,7 @@ export default function SignupLayout({ children }) {
             alt=""
             width={493}
             height={495}
+            loading="lazy"
             className="max-w-none dark:hidden"
           />
           <img
@@ -61,6 +63,7 @@ export default function SignupLayout({ children }) {
             alt=""
             width={493}
             height={495}
+            loading="lazy"
             className="hidden max-w-none dark:block"
           />
         </div>
