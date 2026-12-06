@@ -62,11 +62,20 @@ export default function CodeInput({
           disabled={disabled}
           aria-invalid={isInvalid || undefined}
           aria-describedby={field.describedBy}
-          className="absolute inset-0 z-10 h-full w-full cursor-text opacity-0
+          className="absolute inset-0 z-20 h-full w-full cursor-text opacity-0
             disabled:cursor-not-allowed"
           {...props}
         />
-        <div aria-hidden="true" className="flex gap-2 sm:gap-2.5">
+        {/* the cells read as one input, so focus and errors style the whole
+            group like any other input and the current cell is only tinted */}
+        <div
+          aria-hidden="true"
+          className={`flex overflow-hidden rounded-lg border
+            transition-[border-color,box-shadow] duration-150
+            ${isInvalid ? "border-danger" : isFocused ? "border-primary" : "border-border-strong"}
+            ${isFocused ? (isInvalid ? "ring-danger-focus ring-3" : "ring-primary-focus ring-3") : ""}
+            ${disabled ? "bg-bg-sunken text-fg-disabled" : "bg-bg-input text-fg"}`}
+        >
           {Array.from({ length }, (_, i) => {
             const digit = value[i];
             const isActive = isFocused && i === activeIndex && !disabled;
@@ -74,24 +83,14 @@ export default function CodeInput({
             return (
               <div
                 key={i}
-                className={`bg-bg-input relative flex h-14 flex-1 items-center
-                justify-center rounded-lg border text-2xl font-semibold
-                tabular-nums transition-[border-color,box-shadow] duration-150
-                ${
-                  isInvalid
-                    ? "border-danger"
-                    : isActive
-                      ? "border-primary ring-primary-focus ring-3"
-                      : digit
-                        ? "border-border-hover"
-                        : "border-border-strong"
-                } ${disabled ? "text-fg-disabled bg-bg-sunken" : "text-fg"}
-                ${i === length / 2 - 1 ? "mr-2 sm:mr-3" : ""}`}
+                className={`border-border flex h-13 flex-1 items-center
+                justify-center border-l text-2xl font-semibold tabular-nums
+                first:border-l-0 ${isActive ? "bg-primary-subtle" : ""}`}
               >
                 {digit}
                 {isActive && !digit && (
                   <span
-                    className="bg-fg motion-safe:animate-caret-blink h-7 w-px"
+                    className="bg-fg motion-safe:animate-caret-blink h-6 w-px"
                   />
                 )}
               </div>
