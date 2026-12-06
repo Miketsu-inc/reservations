@@ -6,7 +6,11 @@ import {
   OauthButtons,
   ServerError,
 } from "@reservations/components";
-import { MIN_PASSWORD_LENGTH } from "@reservations/lib";
+import {
+  MAX_EMAIL_LENGTH,
+  MAX_NAME_LENGTH,
+  MIN_PASSWORD_LENGTH,
+} from "@reservations/lib";
 import { useState } from "react";
 import { EMAIL_TAKEN_ERROR, PHONE_TAKEN_ERROR, postSignup } from "../-api";
 
@@ -112,16 +116,18 @@ export default function SignupForm({
             type="text"
             labelText="First name"
             autoComplete="given-name"
+            maxLength={MAX_NAME_LENGTH}
             validate={requireName("Enter your first name")}
-            styles="py-2.5"
+            styles="leading-11! md:leading-10!"
           />
           <Input
             {...fieldProps("lastName")}
             type="text"
             labelText="Last name"
             autoComplete="family-name"
+            maxLength={MAX_NAME_LENGTH}
             validate={requireName("Enter your last name")}
-            styles="py-2.5"
+            styles="leading-11! md:leading-10!"
           />
         </div>
 
@@ -130,10 +136,11 @@ export default function SignupForm({
           type="email"
           labelText="Email"
           autoComplete="email"
+          maxLength={MAX_EMAIL_LENGTH}
           inputMode="email"
           autoCapitalize="none"
           spellCheck={false}
-          styles="py-2.5"
+          styles="leading-11! md:leading-10!"
         />
 
         <Input
@@ -141,7 +148,7 @@ export default function SignupForm({
           type="tel"
           labelText="Phone number"
           autoComplete="tel"
-          styles="py-2.5"
+          styles="leading-11! md:leading-10!"
         />
 
         <div>
@@ -155,7 +162,7 @@ export default function SignupForm({
             onKeyDown={handleCapsLock}
             onKeyUp={handleCapsLock}
             onBlur={() => setIsCapsLockOn(false)}
-            styles="py-2.5"
+            styles="leading-11! md:leading-10!"
           />
           {isCapsLockOn && (
             <p id="signup-capslock" className="text-fg-warning mt-1.5 text-sm">
