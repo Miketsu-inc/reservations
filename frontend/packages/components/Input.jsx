@@ -150,7 +150,7 @@ function PhoneInput({
         {/* Select puts these styles on its wrapper too, so the padding is
             removed and the height comes from stretching to the input */}
         <ComboBox
-          styles={`flex h-full w-fit! items-center rounded-r-none border-r-0
+          styles={`flex h-full! w-fit! items-center rounded-r-none border-r-0
             py-0! ${field.error ? "border-danger!" : ""}`}
           value={country.iso2}
           options={countryOptions}
