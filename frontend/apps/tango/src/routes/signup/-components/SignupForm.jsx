@@ -67,7 +67,7 @@ export default function SignupForm({
 
     if (!ok) throw error;
 
-    onCodeSent(data.signup_token, formValues.email);
+    onCodeSent(data.signup_token, formValues.email, data.resend_in_seconds);
   }
 
   function fieldProps(name) {

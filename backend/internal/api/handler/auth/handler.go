@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/miketsu-inc/reservations/backend/cmd/config"
@@ -39,9 +40,11 @@ func (h *Handler) Routes() *httputil.Router {
 	r.Post("/forgot-password", h.ForgotPassword)
 	r.Post("/reset-password", h.ResetPassword)
 
-	r.Post("/users", h.UserSignup)
-	r.Post("/users/verify", h.VerifySignup)
-	r.Post("/users/verify/resend", h.ResendSignupCode)
+	// the per email limits on codes don't stop one client from cycling through
+	// emails, and every signup hashes a password
+	r.WithFunc(h.middleware.RateLimitByIP(20, time.Hour)).Post("/users", h.UserSignup)
+	r.WithFunc(h.middleware.RateLimitByIP(30, 15*time.Minute)).Post("/users/verify", h.VerifySignup)
+	r.WithFunc(h.middleware.RateLimitByIP(20, time.Hour)).Post("/users/verify/resend", h.ResendSignupCode)
 
 	r.Get("/oauth/google", h.GoogleLogin)
 	r.Get("/oauth/google/callback", h.GoogleCallback)
@@ -136,7 +139,8 @@ type userSignupReq struct {
 }
 
 type userSignupResp struct {
-	SignupToken string `json:"signup_token"`
+	SignupToken     string `json:"signup_token"`
+	ResendInSeconds int    `json:"resend_in_seconds"`
 }
 
 func (h *Handler) UserSignup(w http.ResponseWriter, r *http.Request) error {
@@ -151,7 +155,10 @@ func (h *Handler) UserSignup(w http.ResponseWriter, r *http.Request) error {
 		return authServ.ErrStatus.Resolve(err, "UserSignup")
 	}
 
-	httputil.Success(w, http.StatusAccepted, userSignupResp{SignupToken: result.Token})
+	httputil.Success(w, http.StatusAccepted, userSignupResp{
+		SignupToken:     result.Token,
+		ResendInSeconds: int(result.ResendIn.Seconds()),
+	})
 
 	return nil
 }
@@ -185,6 +192,10 @@ type resendSignupCodeReq struct {
 	SignupToken string `json:"signup_token" validate:"required"`
 }
 
+type resendSignupCodeResp struct {
+	ResendInSeconds int `json:"resend_in_seconds"`
+}
+
 func (h *Handler) ResendSignupCode(w http.ResponseWriter, r *http.Request) error {
 	var req resendSignupCodeReq
 
@@ -192,10 +203,12 @@ func (h *Handler) ResendSignupCode(w http.ResponseWriter, r *http.Request) error
 		return err
 	}
 
-	err := h.service.ResendSignupCode(r.Context(), mapToResendSignupCodeInput(req))
+	result, err := h.service.ResendSignupCode(r.Context(), mapToResendSignupCodeInput(req))
 	if err != nil {
 		return authServ.ErrStatus.Resolve(err, "ResendSignupCode")
 	}
+
+	httputil.Success(w, http.StatusOK, resendSignupCodeResp{ResendInSeconds: int(result.ResendIn.Seconds())})
 
 	return nil
 }

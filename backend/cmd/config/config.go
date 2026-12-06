@@ -53,6 +53,10 @@ type Config struct {
 	IMGPROXY_URL  string
 	IMGPROXY_KEY  string
 	IMGPROXY_SALT string
+
+	// How many proxies in front of the app append to X-Forwarded-For, 0 means
+	// requests come straight from the client
+	TRUSTED_PROXIES int
 }
 
 var instance *Config
@@ -93,6 +97,7 @@ func LoadEnvVars() *Config {
 		imgproxy_url := os.Getenv("IMGPROXY_URL")
 		imgproxy_key := os.Getenv("IMGPROXY_KEY")
 		imgproxy_salt := os.Getenv("IMGPROXY_SALT")
+		trusted_proxies, _ := strconv.Atoi(os.Getenv("TRUSTED_PROXIES"))
 
 		instance = &Config{
 			PORT:                         port,
@@ -128,6 +133,7 @@ func LoadEnvVars() *Config {
 			IMGPROXY_URL:                 imgproxy_url,
 			IMGPROXY_KEY:                 imgproxy_key,
 			IMGPROXY_SALT:                imgproxy_salt,
+			TRUSTED_PROXIES:              trusted_proxies,
 		}
 	})
 	return instance

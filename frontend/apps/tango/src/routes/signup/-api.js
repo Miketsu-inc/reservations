@@ -1,4 +1,3 @@
-export const RESEND_COOLDOWN_SECONDS = 60;
 export const CONNECTION_ERROR =
   "Couldn't reach the server. Check your connection and try again.";
 

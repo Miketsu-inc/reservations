@@ -2,37 +2,22 @@ package auth
 
 import (
 	"context"
-	"crypto/rand"
-	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
-	"math/big"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/miketsu-inc/reservations/backend/cmd/config"
 	"github.com/miketsu-inc/reservations/backend/internal/api/middleware/jwt"
 	"github.com/miketsu-inc/reservations/backend/internal/domain"
-	"github.com/miketsu-inc/reservations/backend/internal/jobs/args"
 	"github.com/miketsu-inc/reservations/backend/internal/keys"
 	"github.com/miketsu-inc/reservations/backend/internal/repository"
+	"github.com/miketsu-inc/reservations/backend/internal/service/verification"
 	"github.com/miketsu-inc/reservations/backend/pkg/apperr"
 	"github.com/miketsu-inc/reservations/backend/pkg/db"
 	"github.com/miketsu-inc/reservations/backend/pkg/oauthutil"
 	"github.com/redis/go-redis/v9"
-	"github.com/riverqueue/river"
 	"golang.org/x/text/language"
-)
-
-const (
-	// the verification email template says the code is valid for 10 minutes
-	signupCodeTTL           = 10 * time.Minute
-	signupCodeCooldown      = time.Minute
-	maxSignupCodeAttempts   = 5
-	maxSignupCodesPerHour   = 10
-	signupCodeSendsInterval = time.Hour
 )
 
 // Account details are only saved once the email is verified, until then they
@@ -57,18 +42,21 @@ type UserSignupInput struct {
 }
 
 type UserSignupResult struct {
-	Token string
+	Token    string
+	ResendIn time.Duration
 }
 
 // Behaves the same whether the email already has an account or not, so the
 // signup form can't be used to find out which emails are registered. Only
 // someone who can read the inbox gets to know, after entering the code.
-//
-// TODO: every request hashes the password at bcrypt cost 14 (about a second of
-// CPU) and the limits are per email, so cycling emails can keep the server
-// busy. Add a per IP rate limit to this endpoint.
 func (s *Service) UserSignup(ctx context.Context, lang language.Tag, input UserSignupInput) (UserSignupResult, error) {
-	err := s.reserveSignupCodeSend(ctx, input.Email)
+	token, err := oauthutil.RandomString(32)
+	if err != nil {
+		return UserSignupResult{}, fmt.Errorf("error generating signup token: %w", err)
+	}
+
+	// sending first, so the send limits apply before the slow password hashing
+	sent, err := s.verification.Send(ctx, verification.PurposeSignup, token, input.Email, lang)
 	if err != nil {
 		return UserSignupResult{}, err
 	}
@@ -90,27 +78,12 @@ func (s *Service) UserSignup(ctx context.Context, lang language.Tag, input UserS
 		return UserSignupResult{}, fmt.Errorf("error encoding pending signup: %w", err)
 	}
 
-	token, err := oauthutil.RandomString(32)
-	if err != nil {
-		return UserSignupResult{}, fmt.Errorf("error generating signup token: %w", err)
-	}
-
-	key := keys.PendingSignup{Token: token}.String()
-
-	pipe := s.kv.TxPipeline()
-	pipe.HSet(ctx, key, "data", data)
-	pipe.Expire(ctx, key, signupCodeTTL)
-	_, err = pipe.Exec(ctx)
+	err = s.kv.Set(ctx, keys.PendingSignup{Token: token}.String(), data, verification.CodeTTL).Err()
 	if err != nil {
 		return UserSignupResult{}, fmt.Errorf("error saving pending signup: %w", err)
 	}
 
-	err = s.sendSignupCode(ctx, key, input.Email, lang)
-	if err != nil {
-		return UserSignupResult{}, err
-	}
-
-	return UserSignupResult{Token: token}, nil
+	return UserSignupResult{Token: token, ResendIn: sent.ResendIn}, nil
 }
 
 type VerifySignupInput struct {
@@ -119,52 +92,26 @@ type VerifySignupInput struct {
 }
 
 func (s *Service) VerifySignup(ctx context.Context, input VerifySignupInput) (jwt.TokenPair, error) {
-	key := keys.PendingSignup{Token: input.Token}.String()
-
-	pending, err := s.kv.HGetAll(ctx, key).Result()
+	err := s.verification.Check(ctx, verification.PurposeSignup, input.Token, input.Code)
 	if err != nil {
+		if errors.Is(err, verification.ErrCodeExpired) {
+			return jwt.TokenPair{}, ErrSignupExpired
+		}
+
+		return jwt.TokenPair{}, err
+	}
+
+	data, err := s.kv.GetDel(ctx, keys.PendingSignup{Token: input.Token}.String()).Result()
+	if err != nil {
+		if errors.Is(err, redis.Nil) {
+			return jwt.TokenPair{}, ErrSignupExpired
+		}
+
 		return jwt.TokenPair{}, fmt.Errorf("error getting pending signup: %w", err)
 	}
 
-	if pending["data"] == "" || pending["code"] == "" {
-		return jwt.TokenPair{}, ErrSignupExpired
-	}
-
-	pipe := s.kv.TxPipeline()
-	attempts := pipe.HIncrBy(ctx, key, "attempts", 1)
-	ttl := pipe.TTL(ctx, key)
-	_, err = pipe.Exec(ctx)
-	if err != nil {
-		return jwt.TokenPair{}, fmt.Errorf("error counting verification attempts: %w", err)
-	}
-
-	// the signup expired since it was read and the increment recreated it without a ttl
-	if ttl.Val() < 0 {
-		s.kv.Del(ctx, key)
-		return jwt.TokenPair{}, ErrSignupExpired
-	}
-
-	if attempts.Val() > maxSignupCodeAttempts {
-		return jwt.TokenPair{}, ErrTooManyVerificationAttempts
-	}
-
-	if subtle.ConstantTimeCompare([]byte(input.Code), []byte(pending["code"])) != 1 {
-		return jwt.TokenPair{}, ErrInvalidVerificationCode
-	}
-
-	// deleting first makes sure two concurrent requests with the right code
-	// can't both create the user
-	deleted, err := s.kv.Del(ctx, key).Result()
-	if err != nil {
-		return jwt.TokenPair{}, fmt.Errorf("error deleting pending signup: %w", err)
-	}
-
-	if deleted == 0 {
-		return jwt.TokenPair{}, ErrSignupExpired
-	}
-
 	var signup pendingSignup
-	err = json.Unmarshal([]byte(pending["data"]), &signup)
+	err = json.Unmarshal([]byte(data), &signup)
 	if err != nil {
 		return jwt.TokenPair{}, fmt.Errorf("error decoding pending signup: %w", err)
 	}
@@ -217,104 +164,43 @@ type ResendSignupCodeInput struct {
 	Token string
 }
 
-func (s *Service) ResendSignupCode(ctx context.Context, input ResendSignupCodeInput) error {
+type ResendSignupCodeResult struct {
+	ResendIn time.Duration
+}
+
+func (s *Service) ResendSignupCode(ctx context.Context, input ResendSignupCodeInput) (ResendSignupCodeResult, error) {
 	key := keys.PendingSignup{Token: input.Token}.String()
 
-	data, err := s.kv.HGet(ctx, key, "data").Result()
+	data, err := s.kv.Get(ctx, key).Result()
 	if err != nil {
 		if errors.Is(err, redis.Nil) {
-			return ErrSignupExpired
+			return ResendSignupCodeResult{}, ErrSignupExpired
 		}
 
-		return fmt.Errorf("error getting pending signup: %w", err)
+		return ResendSignupCodeResult{}, fmt.Errorf("error getting pending signup: %w", err)
 	}
 
 	var signup pendingSignup
 	err = json.Unmarshal([]byte(data), &signup)
 	if err != nil {
-		return fmt.Errorf("error decoding pending signup: %w", err)
+		return ResendSignupCodeResult{}, fmt.Errorf("error decoding pending signup: %w", err)
 	}
 
 	lang, err := language.Parse(signup.Language)
 	if err != nil {
-		return fmt.Errorf("error parsing pending signup language: %w", err)
+		return ResendSignupCodeResult{}, fmt.Errorf("error parsing pending signup language: %w", err)
 	}
 
-	err = s.reserveSignupCodeSend(ctx, signup.Email)
+	sent, err := s.verification.Send(ctx, verification.PurposeSignup, input.Token, signup.Email, lang)
 	if err != nil {
-		return err
+		return ResendSignupCodeResult{}, err
 	}
 
-	return s.sendSignupCode(ctx, key, signup.Email, lang)
-}
-
-// Sends are limited per email address, not per signup, so starting many
-// signups can't be used to flood someone's inbox
-func (s *Service) reserveSignupCodeSend(ctx context.Context, email string) error {
-	ok, err := s.kv.SetNX(ctx, keys.SignupCodeCooldown{Email: email}.String(), 1, signupCodeCooldown).Result()
+	// the signup has to outlive the new code
+	err = s.kv.Expire(ctx, key, verification.CodeTTL).Err()
 	if err != nil {
-		return fmt.Errorf("error setting signup code cooldown: %w", err)
+		return ResendSignupCodeResult{}, fmt.Errorf("error extending pending signup: %w", err)
 	}
 
-	if !ok {
-		return ErrVerificationCodeCooldown
-	}
-
-	sendsKey := keys.SignupCodeSends{Email: email}.String()
-
-	pipe := s.kv.TxPipeline()
-	sends := pipe.Incr(ctx, sendsKey)
-	pipe.ExpireNX(ctx, sendsKey, signupCodeSendsInterval)
-	_, err = pipe.Exec(ctx)
-	if err != nil {
-		return fmt.Errorf("error counting signup code sends: %w", err)
-	}
-
-	if sends.Val() > maxSignupCodesPerHour {
-		return ErrTooManyVerificationCodes
-	}
-
-	return nil
-}
-
-// Generates a new code for the pending signup, invalidating the previous one.
-// Should only be called after reserveSignupCodeSend.
-func (s *Service) sendSignupCode(ctx context.Context, key string, email string, lang language.Tag) error {
-	code, err := newVerificationCode()
-	if err != nil {
-		return err
-	}
-
-	pipe := s.kv.TxPipeline()
-	pipe.HSet(ctx, key, "code", code, "attempts", 0)
-	pipe.Expire(ctx, key, signupCodeTTL)
-	_, err = pipe.Exec(ctx)
-	if err != nil {
-		return fmt.Errorf("error saving signup code: %w", err)
-	}
-
-	_, err = s.enqueuer.Insert(ctx, args.SignupVerificationEmail{
-		Language: lang,
-		Email:    email,
-		Code:     code,
-	}, &river.InsertOpts{})
-	if err != nil {
-		return fmt.Errorf("error scheduling signup verification email: %w", err)
-	}
-
-	// emails are not delivered in development, the code has to be visible somewhere
-	if !config.LoadEnvVars().IsProd() {
-		slog.InfoContext(ctx, "signup verification code", "email", email, "code", code)
-	}
-
-	return nil
-}
-
-func newVerificationCode() (string, error) {
-	n, err := rand.Int(rand.Reader, big.NewInt(1_000_000))
-	if err != nil {
-		return "", fmt.Errorf("error generating verification code: %w", err)
-	}
-
-	return fmt.Sprintf("%06d", n.Int64()), nil
+	return ResendSignupCodeResult{ResendIn: sent.ResendIn}, nil
 }

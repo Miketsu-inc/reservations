@@ -35,7 +35,7 @@ func RegisterWorkers(workers *river.Workers, deps Deps) {
 	river.AddWorker(workers, NewBookingCancellationEmail(deps.EmailService, deps.BookingRepo))
 	river.AddWorker(workers, NewBookingModificationEmail(deps.EmailService, deps.BookingRepo))
 	river.AddWorker(workers, NewForgotPasswordEmail(deps.EmailService, deps.UserRepo))
-	river.AddWorker(workers, NewSignupVerificationEmail(deps.EmailService))
+	river.AddWorker(workers, NewVerificationCodeEmail(deps.EmailService))
 	river.AddWorker(workers, NewEmployeeInvitationEmail(deps.EmailService, deps.TeamRepo, deps.MerchantRepo))
 
 	river.AddWorker(workers, NewIncrementalCalendarSync(deps.ExtCalendarService, deps.ExtCalendarRepo))

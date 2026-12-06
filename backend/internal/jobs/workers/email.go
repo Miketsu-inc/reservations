@@ -394,17 +394,21 @@ func (w *ForgotPasswordEmail) Work(ctx context.Context, job *river.Job[args.Forg
 	})
 }
 
-type SignupVerificationEmail struct {
-	river.WorkerDefaults[args.SignupVerificationEmail]
+type VerificationCodeEmail struct {
+	river.WorkerDefaults[args.VerificationCodeEmail]
 
 	emailService *email.Service
 }
 
-func NewSignupVerificationEmail(emailService *email.Service) *SignupVerificationEmail {
-	return &SignupVerificationEmail{emailService: emailService}
+func NewVerificationCodeEmail(emailService *email.Service) *VerificationCodeEmail {
+	return &VerificationCodeEmail{emailService: emailService}
 }
 
-func (w *SignupVerificationEmail) Work(ctx context.Context, job *river.Job[args.SignupVerificationEmail]) error {
+func (w *VerificationCodeEmail) Work(ctx context.Context, job *river.Job[args.VerificationCodeEmail]) error {
+	if time.Now().After(job.Args.ExpiresAt) {
+		return river.JobCancel(fmt.Errorf("verification code expired before the email could be sent"))
+	}
+
 	return w.emailService.EmailVerification(ctx, job.Args.Language, job.Args.Email, email.EmailVerificationData{
 		Code: job.Args.Code,
 	})

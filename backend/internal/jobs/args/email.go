@@ -91,17 +91,21 @@ func (ForgotPasswordEmail) InsertOpts() river.InsertOpts {
 	}
 }
 
-type SignupVerificationEmail struct {
-	Language language.Tag `json:"language"`
-	Email    string       `json:"email"`
-	Code     string       `json:"code"`
+type VerificationCodeEmail struct {
+	Language  language.Tag `json:"language"`
+	Email     string       `json:"email"`
+	Code      string       `json:"code"`
+	ExpiresAt time.Time    `json:"expires_at"`
 }
 
-func (SignupVerificationEmail) Kind() string { return "signup_verification_email" }
+func (VerificationCodeEmail) Kind() string { return "verification_code_email" }
 
-func (SignupVerificationEmail) InsertOpts() river.InsertOpts {
+// The code is only valid for minutes, so there's no point in the usual long
+// retry schedule
+func (VerificationCodeEmail) InsertOpts() river.InsertOpts {
 	return river.InsertOpts{
-		Queue: "email",
+		Queue:       "email",
+		MaxAttempts: 3,
 	}
 }
 

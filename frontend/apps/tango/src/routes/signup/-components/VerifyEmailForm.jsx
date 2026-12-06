@@ -6,7 +6,7 @@ import {
 } from "@reservations/components";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { postSignup, RESEND_COOLDOWN_SECONDS } from "../-api";
+import { postSignup } from "../-api";
 import CodeInput from "./CodeInput";
 
 const CODE_LENGTH = 6;
@@ -30,12 +30,8 @@ function validateCode(value) {
   }
 }
 
-function secondsLeft(sentAt, now) {
-  const elapsed = Math.floor((now - sentAt) / 1000);
-  return Math.min(
-    Math.max(RESEND_COOLDOWN_SECONDS - elapsed, 0),
-    RESEND_COOLDOWN_SECONDS
-  );
+function secondsLeft(until, now) {
+  return Math.max(Math.ceil((until - now) / 1000), 0);
 }
 
 function formatSeconds(seconds) {
@@ -63,6 +59,7 @@ export default function VerifyEmailForm({
   redirect,
   fallbackHref,
   onResent,
+  onCooldown,
   onVerified,
   onRestart,
 }) {
@@ -80,7 +77,7 @@ export default function VerifyEmailForm({
     return () => clearInterval(interval);
   }, []);
 
-  const cooldown = secondsLeft(pendingSignup.sentAt, now);
+  const cooldown = secondsLeft(pendingSignup.resendAt, now);
 
   async function verify(values) {
     setResendStatus();
@@ -115,7 +112,7 @@ export default function VerifyEmailForm({
     setIsResending(true);
     setResendStatus();
 
-    const { ok, error } = await postSignup("/verify/resend", {
+    const { ok, data, error } = await postSignup("/verify/resend", {
       signup_token: pendingSignup.token,
     });
 
@@ -126,14 +123,14 @@ export default function VerifyEmailForm({
       setResendStatus({
         message: `We sent a new code to ${pendingSignup.email}.`,
       });
-      onResent(Date.now());
+      onResent(data.resend_in_seconds);
       codeRef.current?.focus();
       return;
     }
 
     switch (error.code) {
       case "verification_code_cooldown":
-        onResent(Date.now());
+        onCooldown(error.meta?.resend_in_seconds ?? 0);
         break;
       case "too_many_verification_codes":
         setResendStatus({
@@ -174,7 +171,7 @@ export default function VerifyEmailForm({
 
       {/* a new code starts a fresh form, so errors about the old one go away */}
       <Form
-        key={pendingSignup.sentAt}
+        key={pendingSignup.codeSentAt}
         onSubmit={verify}
         onInvalid={() => {
           setCode("");

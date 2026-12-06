@@ -39,9 +39,14 @@ function SignupPage() {
     setValues((prev) => ({ ...prev, [name]: value }));
   }
 
-  function handleCodeSent(signupToken, email) {
+  function handleCodeSent(signupToken, email, resendInSeconds) {
     setRestartReason();
-    setPendingSignup({ token: signupToken, email, sentAt: Date.now() });
+    setPendingSignup({
+      token: signupToken,
+      email,
+      codeSentAt: Date.now(),
+      resendAt: Date.now() + resendInSeconds * 1000,
+    });
   }
 
   function handleRestart({ reason } = {}) {
@@ -64,8 +69,18 @@ function SignupPage() {
           pendingSignup={pendingSignup}
           redirect={redirect}
           fallbackHref={FALLBACK_HREF}
-          onResent={(sentAt) =>
-            setPendingSignup((prev) => ({ ...prev, sentAt }))
+          onResent={(resendInSeconds) =>
+            setPendingSignup((prev) => ({
+              ...prev,
+              codeSentAt: Date.now(),
+              resendAt: Date.now() + resendInSeconds * 1000,
+            }))
+          }
+          onCooldown={(resendInSeconds) =>
+            setPendingSignup((prev) => ({
+              ...prev,
+              resendAt: Date.now() + resendInSeconds * 1000,
+            }))
           }
           onVerified={handleVerified}
           onRestart={handleRestart}

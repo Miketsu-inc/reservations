@@ -48,6 +48,7 @@ import (
 	reviewSrv "github.com/miketsu-inc/reservations/backend/internal/service/review"
 	teamSrv "github.com/miketsu-inc/reservations/backend/internal/service/team"
 	userSrv "github.com/miketsu-inc/reservations/backend/internal/service/user"
+	verificationSrv "github.com/miketsu-inc/reservations/backend/internal/service/verification"
 	"github.com/miketsu-inc/reservations/backend/pkg/assert"
 	"github.com/miketsu-inc/reservations/backend/pkg/db"
 	"github.com/miketsu-inc/reservations/backend/pkg/imgproxy"
@@ -97,7 +98,8 @@ func New(ctx context.Context, cfg *config.Config) (*App, error) {
 	imgproxyClient := imgproxy.NewClient(cfg.IMGPROXY_URL, cfg.IMGPROXY_KEY, cfg.IMGPROXY_SALT)
 
 	emailService := emailSrv.NewService(cfg.RESEND_API_TEST, cfg.ENABLE_EMAILS)
-	authService := authSrv.NewService(merchantRepo, userRepo, teamRepo, kvClient, nil, transactionManager)
+	verificationService := verificationSrv.NewService(kvClient, nil)
+	authService := authSrv.NewService(merchantRepo, userRepo, teamRepo, kvClient, nil, verificationService, transactionManager)
 	teamService := teamSrv.NewService(teamRepo, userRepo, merchantRepo, reviewRepo, nil, transactionManager)
 	catalogService := catalog.NewService(catalogRepo, merchantRepo, teamService, transactionManager)
 	blockedTimeService := blockedtimeSrv.NewService(blockedTimeRepo, teamRepo, teamService, nil, transactionManager)
@@ -127,6 +129,7 @@ func New(ctx context.Context, cfg *config.Config) (*App, error) {
 	assert.Nil(err, "Failed to create new river client")
 
 	authService.SetEnqueuer(enqueuer)
+	verificationService.SetEnqueuer(enqueuer)
 	teamService.SetEnqueuer(enqueuer)
 	bookingService.SetEnqueuer(enqueuer)
 	externalCalendarService.SetEnqueuer(enqueuer)

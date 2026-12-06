@@ -20,18 +20,27 @@ func (k PendingSignup) String() string {
 	return fmt.Sprintf("pending_signup:%s", k.Token)
 }
 
-type SignupCodeCooldown struct {
+type VerificationCode struct {
+	Purpose string
+	Subject string
+}
+
+func (k VerificationCode) String() string {
+	return fmt.Sprintf("verification_code:%s:%s", k.Purpose, k.Subject)
+}
+
+type VerificationCooldown struct {
 	Email string
 }
 
-func (k SignupCodeCooldown) String() string {
-	return fmt.Sprintf("signup_code_cooldown:%s", k.Email)
+func (k VerificationCooldown) String() string {
+	return fmt.Sprintf("verification_cooldown:%s", k.Email)
 }
 
-type SignupCodeSends struct {
+type VerificationSends struct {
 	Email string
 }
 
-func (k SignupCodeSends) String() string {
-	return fmt.Sprintf("signup_code_sends:%s", k.Email)
+func (k VerificationSends) String() string {
+	return fmt.Sprintf("verification_sends:%s", k.Email)
 }
