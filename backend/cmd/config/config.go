@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"strconv"
+	"strings"
 	"sync"
 
 	_ "github.com/joho/godotenv/autoload"
@@ -54,9 +55,9 @@ type Config struct {
 	IMGPROXY_KEY  string
 	IMGPROXY_SALT string
 
-	// How many proxies in front of the app append to X-Forwarded-For, 0 means
-	// requests come straight from the client
-	TRUSTED_PROXIES int
+	// Address ranges (CIDRs) of the proxies in front of the app, comma
+	// separated. Empty means requests come straight from the clients.
+	TRUSTED_PROXY_CIDRS []string
 }
 
 var instance *Config
@@ -97,7 +98,12 @@ func LoadEnvVars() *Config {
 		imgproxy_url := os.Getenv("IMGPROXY_URL")
 		imgproxy_key := os.Getenv("IMGPROXY_KEY")
 		imgproxy_salt := os.Getenv("IMGPROXY_SALT")
-		trusted_proxies, _ := strconv.Atoi(os.Getenv("TRUSTED_PROXIES"))
+		var trusted_proxy_cidrs []string
+		for cidr := range strings.SplitSeq(os.Getenv("TRUSTED_PROXY_CIDRS"), ",") {
+			if cidr = strings.TrimSpace(cidr); cidr != "" {
+				trusted_proxy_cidrs = append(trusted_proxy_cidrs, cidr)
+			}
+		}
 
 		instance = &Config{
 			PORT:                         port,
@@ -133,7 +139,7 @@ func LoadEnvVars() *Config {
 			IMGPROXY_URL:                 imgproxy_url,
 			IMGPROXY_KEY:                 imgproxy_key,
 			IMGPROXY_SALT:                imgproxy_salt,
-			TRUSTED_PROXIES:              trusted_proxies,
+			TRUSTED_PROXY_CIDRS:          trusted_proxy_cidrs,
 		}
 	})
 	return instance

@@ -1,13 +1,11 @@
 package middleware
 
 import (
-	"net"
 	"net/http"
-	"strings"
 	"time"
 
+	chiMiddleware "github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/httprate"
-	"github.com/miketsu-inc/reservations/backend/cmd/config"
 	"github.com/miketsu-inc/reservations/backend/internal/api/middleware/jwt"
 	"github.com/miketsu-inc/reservations/backend/pkg/apperr"
 	"github.com/miketsu-inc/reservations/backend/pkg/httputil"
@@ -38,14 +36,18 @@ func (m *Manager) RateLimitByUser(requestLimit int, window time.Duration) func(n
 }
 
 // For endpoints used before logging in. Every use of the middleware has it's
-// own limit.
+// own limit, and the ClientIP middleware has to run before it.
 func (m *Manager) RateLimitByIP(requestLimit int, window time.Duration) func(next http.Handler) httputil.HandlerFunc {
 	limiter := httprate.NewRateLimiter(requestLimit, window)
-	trustedProxies := config.LoadEnvVars().TRUSTED_PROXIES
 
 	return func(next http.Handler) httputil.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) error {
-			if limiter.OnLimit(w, r, clientIP(r, trustedProxies)) {
+			// IPv6 clients are counted by their /64, they can freely pick any
+			// address inside it. Requests without a known IP share one limit,
+			// so a misconfigured proxy setup shows up instead of disabling it.
+			key := httprate.CanonicalizeIP(chiMiddleware.GetClientIP(r.Context()))
+
+			if limiter.OnLimit(w, r, key) {
 				return &apperr.APIError{
 					Status: http.StatusTooManyRequests,
 					Err:    ErrRateLimited,
@@ -57,29 +59,4 @@ func (m *Manager) RateLimitByIP(requestLimit int, window time.Duration) func(nex
 			return nil
 		}
 	}
-}
-
-// Every proxy appends the address it got the request from to X-Forwarded-For,
-// so only the last trustedProxies entries can be believed, anything before
-// them could have been sent by the client
-func clientIP(r *http.Request, trustedProxies int) string {
-	if trustedProxies > 0 {
-		var forwarded []string
-		for _, header := range r.Header.Values("X-Forwarded-For") {
-			for _, ip := range strings.Split(header, ",") {
-				forwarded = append(forwarded, strings.TrimSpace(ip))
-			}
-		}
-
-		if len(forwarded) >= trustedProxies {
-			return forwarded[len(forwarded)-trustedProxies]
-		}
-	}
-
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		return r.RemoteAddr
-	}
-
-	return host
 }

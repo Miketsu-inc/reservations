@@ -61,6 +61,7 @@ type Handlers struct {
 func NewRouter(h *Handlers) *httputil.Router {
 	r := httputil.NewRouter()
 
+	r.Use(h.Middleware.ClientIP())
 	r.Use(chiMiddleware.Logger)
 	r.Use(chiMiddleware.AllowContentType("application/json"))
 	// r.Use(chiMiddleware.Recoverer)
