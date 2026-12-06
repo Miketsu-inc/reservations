@@ -20,6 +20,9 @@ type MerchantRepository interface {
 	ChangeMerchantNameAndURL(ctx context.Context, merchantId uuid.UUID, name string, urlName string) error
 	UpdateMerchantProfileSettings(ctx context.Context, merchantId uuid.UUID, settings MerchantProfileSettings) error
 	UpdateSchedulingSettings(ctx context.Context, merchantId uuid.UUID, settings SchedulingSettings) error
+	RoundPrices(ctx context.Context, merchantId uuid.UUID, precision int) error
+	// Ordered like the services page, each service's own price before its team member prices
+	GetPricesForCurrencyChange(ctx context.Context, merchantId uuid.UUID, precision int) ([]CurrencyChangePrice, error)
 	SetMerchantLogo(ctx context.Context, merchantId uuid.UUID, imageId *uuid.UUID) (*uuid.UUID, error)
 
 	IsMerchantUrlUnique(ctx context.Context, urlName string) (bool, error)
@@ -143,7 +146,20 @@ type MerchantProfileSettings struct {
 	AboutUs      string     `db:"about_us"`
 	ParkingInfo  string     `db:"parking_info"`
 	PaymentInfo  string     `db:"payment_info"`
+	CurrencyCode string     `db:"currency_code"`
 	LogoImageId  *uuid.UUID `db:"logo_image_id"`
+}
+
+type CurrencyChangePrice struct {
+	ServiceId     int        `db:"service_id"`
+	ServiceName   string     `db:"service_name"`
+	EmployeeId    *int       `db:"employee_id"`
+	FirstName     string     `db:"first_name"`
+	LastName      string     `db:"last_name"`
+	AvatarImageId *uuid.UUID `db:"avatar_image_id"`
+	OldPrice      string     `db:"old_price"`
+	NewPrice      string     `db:"new_price"`
+	IsRounded     bool       `db:"is_rounded"`
 }
 
 type MerchantBookingSettings struct {

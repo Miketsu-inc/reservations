@@ -37,6 +37,10 @@ const SERVER_ERRORS = {
     field: "price",
     message: "Set a price",
   },
+  service_price_invalid_precision: {
+    field: "price",
+    message: "This currency doesn't allow that many decimals",
+  },
 };
 
 export default function ServicePage({

@@ -1,5 +1,6 @@
 import { InformationCircleIcon } from "@hugeicons/core-free-icons";
 import { Icon, Input, Select } from "@reservations/components";
+import { currencyStep, useAuth } from "@reservations/jabulani/lib";
 import ServicePhases from "./ServicePhases";
 
 const priceTypeOptions = [
@@ -9,6 +10,7 @@ const priceTypeOptions = [
 ];
 
 export function ServicePricingDuration({ service, setService, onUpdate }) {
+  const { currencyCode } = useAuth();
   const isGroupService = service.booking_type !== "appointment";
 
   return (
@@ -21,6 +23,7 @@ export function ServicePricingDuration({ service, setService, onUpdate }) {
           type="number"
           min={0}
           max={1000000}
+          step={currencyStep(currencyCode)}
           labelText={isGroupService ? "Price (per person)" : "Price"}
           placeholder={service.price_type === "free" ? "0" : "1000"}
           required={false}
@@ -30,7 +33,7 @@ export function ServicePricingDuration({ service, setService, onUpdate }) {
             onUpdate({
               price: {
                 number: data.value,
-                currency: service.price?.currency || "HUF",
+                currency: currencyCode,
               },
             })
           }
@@ -40,7 +43,7 @@ export function ServicePricingDuration({ service, setService, onUpdate }) {
               peer-disabled:border-border peer-disabled:bg-bg-sunken bg-bg-input
               rounded-r-lg border px-4 py-2 md:py-1.5`}
           >
-            {service.price?.currency || "HUF"}
+            {currencyCode}
           </p>
         </Input>
         <label className="flex w-auto flex-col">
@@ -57,7 +60,7 @@ export function ServicePricingDuration({ service, setService, onUpdate }) {
                 onUpdate({
                   price: {
                     number: 0,
-                    currency: service.price?.currency || "HUF",
+                    currency: currencyCode,
                   },
                 });
               }

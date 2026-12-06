@@ -251,6 +251,14 @@ function getDefaultMessage(input, fieldValue) {
   if (validity.rangeUnderflow) return `Enter ${input.min} or more`;
   if (validity.rangeOverflow) return `Enter ${input.max} or less`;
 
+  // steps like 1, 0.1 or 0.01 limit the number of decimals
+  if (validity.stepMismatch && /^(1|0\.0*1)$/.test(input.step)) {
+    const decimals = input.step.split(".")[1]?.length ?? 0;
+    return decimals === 0
+      ? "Enter a whole number"
+      : `Use at most ${decimals} decimals`;
+  }
+
   if (validity.valid === false) {
     return input.validationMessage || "Enter a valid value";
   }

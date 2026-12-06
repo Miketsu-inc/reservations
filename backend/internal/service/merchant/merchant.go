@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/bojanz/currency"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/miketsu-inc/reservations/backend/internal/api/middleware/actor"
 	"github.com/miketsu-inc/reservations/backend/internal/domain"
@@ -219,6 +220,11 @@ func (s *Service) GetMerchantProfileSettings(ctx context.Context) (domain.Mercha
 func (s *Service) UpdateMerchantProfileSettings(ctx context.Context, settings domain.MerchantProfileSettings) error {
 	actor := actor.MustGetFromContext(ctx)
 
+	precision, ok := currencyx.Precision(settings.CurrencyCode)
+	if !ok {
+		return ErrUnsupportedCurrency
+	}
+
 	location, err := s.locationRepo.GetDefaultLocation(ctx, actor.MerchantId)
 	if err != nil {
 		return err
@@ -229,8 +235,106 @@ func (s *Service) UpdateMerchantProfileSettings(ctx context.Context, settings do
 			return err
 		}
 
+		if settings.CurrencyCode != actor.CurrencyCode {
+			if err := s.merchantRepo.WithTx(tx).RoundPrices(ctx, actor.MerchantId, precision); err != nil {
+				return err
+			}
+		}
+
 		return s.locationRepo.WithTx(tx).UpdateParkingInfo(ctx, location.Id, actor.MerchantId, settings.ParkingInfo)
 	})
+}
+
+type PriceChange struct {
+	OldPrice  currencyx.FormattedPrice
+	NewPrice  currencyx.FormattedPrice
+	IsRounded bool
+}
+
+type EmployeePriceChange struct {
+	EmployeeId    int
+	FirstName     string
+	LastName      string
+	AvatarImageId *uuid.UUID
+	PriceChange
+}
+
+type ServicePriceChange struct {
+	ServiceId int
+	Name      string
+	// nil when only team members have a price, like for a free service
+	Price          *PriceChange
+	EmployeePrices []EmployeePriceChange
+}
+
+type CurrencyChangePreview struct {
+	RoundedCount int
+	Services     []ServicePriceChange
+}
+
+func (s *Service) GetCurrencyChangePreview(ctx context.Context, currencyCode string) (CurrencyChangePreview, error) {
+	actor := actor.MustGetFromContext(ctx)
+
+	precision, ok := currencyx.Precision(currencyCode)
+	if !ok {
+		return CurrencyChangePreview{}, ErrUnsupportedCurrency
+	}
+
+	prices, err := s.merchantRepo.GetPricesForCurrencyChange(ctx, actor.MerchantId, precision)
+	if err != nil {
+		return CurrencyChangePreview{}, err
+	}
+
+	preview := CurrencyChangePreview{Services: []ServicePriceChange{}}
+
+	for _, price := range prices {
+		oldPrice, err := currency.NewAmount(price.OldPrice, actor.CurrencyCode)
+		if err != nil {
+			return CurrencyChangePreview{}, fmt.Errorf("error while creating old price: %w", err)
+		}
+
+		newPrice, err := currency.NewAmount(price.NewPrice, currencyCode)
+		if err != nil {
+			return CurrencyChangePreview{}, fmt.Errorf("error while creating new price: %w", err)
+		}
+
+		change := PriceChange{
+			OldPrice:  currencyx.FormattedPrice{Amount: oldPrice},
+			NewPrice:  currencyx.FormattedPrice{Amount: newPrice},
+			IsRounded: price.IsRounded,
+		}
+
+		if price.IsRounded {
+			preview.RoundedCount++
+		}
+
+		last := len(preview.Services) - 1
+		if last < 0 || preview.Services[last].ServiceId != price.ServiceId {
+			preview.Services = append(preview.Services, ServicePriceChange{
+				ServiceId:      price.ServiceId,
+				Name:           price.ServiceName,
+				EmployeePrices: []EmployeePriceChange{},
+			})
+			last++
+		}
+
+		service := &preview.Services[last]
+
+		if price.EmployeeId == nil {
+			service.Price = &change
+			continue
+		}
+
+		service.EmployeePrices = append(service.EmployeePrices, EmployeePriceChange{
+			EmployeeId:    *price.EmployeeId,
+			FirstName:     price.FirstName,
+			LastName:      price.LastName,
+			AvatarImageId: price.AvatarImageId,
+			PriceChange:   change,
+		})
+	}
+
+	return preview, nil
 }
 
 func (s *Service) GetSchedulingSettings(ctx context.Context) (domain.SchedulingSettings, error) {

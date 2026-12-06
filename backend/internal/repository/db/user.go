@@ -135,7 +135,7 @@ func (r *userRepository) GetEmployeeActorInfo(ctx context.Context, merchantId uu
 
 func (r *userRepository) GetEmployeesByUser(ctx context.Context, userId uuid.UUID) ([]domain.EmployeeAuthInfo, error) {
 	query := `
-	select e.id, e.merchant_id, m.name as merchant_name, m.url_name as merchant_url_name, e.role,
+	select e.id, e.merchant_id, m.name as merchant_name, m.url_name as merchant_url_name, e.role, m.currency_code,
 		coalesce(e.avatar_image_id, u.avatar_image_id) as avatar_image_id
 	from "Employee" e
 	join "Merchant" m on m.id = e.merchant_id

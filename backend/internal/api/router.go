@@ -93,6 +93,7 @@ func NewRouter(h *Handlers) *httputil.Router {
 				r.Delete("/logo", h.Merchants.RemoveLogo)
 
 				r.Patch("/settings/merchant-profile", h.Merchants.UpdateMerchantProfileSettings)
+				r.Get("/settings/currency-change-preview", h.Merchants.GetCurrencyChangePreview)
 				r.Patch("/settings/scheduling", h.Merchants.UpdateSchedulingSettings)
 				r.Patch("/settings/business-hours", h.Merchants.UpdateBusinessHoursSettings)
 			})

@@ -196,6 +196,7 @@ type membershipsResp struct {
 	MerchantUrlName string             `json:"merchant_url_name"`
 	EmployeeId      int                `json:"employee_id"`
 	Role            types.EmployeeRole `json:"role"`
+	CurrencyCode    string             `json:"currency_code"`
 	Permissions     permissionsResp    `json:"permissions"`
 	AvatarUrl       *string            `json:"avatar_url"`
 }

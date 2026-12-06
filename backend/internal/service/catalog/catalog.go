@@ -164,6 +164,10 @@ func (s *Service) New(ctx context.Context, input NewInput) error {
 		if input.Price.CurrencyCode() != actor.CurrencyCode {
 			return ErrServicePriceCurrencyMismatch
 		}
+
+		if !currencyx.HasValidPrecision(input.Price.Amount) {
+			return ErrServicePriceInvalidPrecision
+		}
 	}
 
 	err := s.txManager.WithTransaction(ctx, func(tx pgx.Tx) error {
@@ -412,6 +416,10 @@ func (s *Service) Update(ctx context.Context, input UpdateInput) error {
 	if input.Price != nil {
 		if input.Price.CurrencyCode() != actor.CurrencyCode {
 			return ErrServicePriceCurrencyMismatch
+		}
+
+		if !currencyx.HasValidPrecision(input.Price.Amount) {
+			return ErrServicePriceInvalidPrecision
 		}
 	}
 
@@ -678,6 +686,10 @@ func validateTeamMemberSettingsInputs(inputs []UpdateTeamMemberSettingsInput, cu
 		if price := input.PricePerPerson; price != nil {
 			if price.CurrencyCode() != currencyCode {
 				return ErrEmployeeServicePriceCurrencyMismatch
+			}
+
+			if !currencyx.HasValidPrecision(price.Amount) {
+				return ErrEmployeeServicePriceInvalidPrecision
 			}
 
 			priceComparison, err := price.Cmp(maxPrice)

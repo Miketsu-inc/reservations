@@ -58,6 +58,7 @@ func mapToMeResp(in teamServ.MeResult) meResp {
 			MerchantUrlName: e.MerchantUrlName,
 			EmployeeId:      e.Id,
 			Role:            e.Role,
+			CurrencyCode:    e.CurrencyCode,
 			Permissions:     mapToPermissionsResp(permission.ForRole(e.Role)),
 			AvatarUrl:       mediaServ.NewURL(e.AvatarImageId, mediaServ.VariantSmall),
 		}

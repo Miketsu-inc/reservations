@@ -49,6 +49,16 @@ func Format(amount currency.Amount) (string, error) {
 	return formatter.Format(amount), nil
 }
 
+func Precision(currencyCode string) (int, bool) {
+	prec, ok := currencyPrecision[currencyCode]
+	return prec, ok
+}
+
+func HasValidPrecision(amount currency.Amount) bool {
+	prec, ok := currencyPrecision[amount.CurrencyCode()]
+	return ok && amount.RoundTo(uint8(prec), currency.RoundHalfUp).Equal(amount)
+}
+
 // finds the most likely currency based on the user's language
 // falls back on HUF if currency is not supported
 func FindBest(lang language.Tag) string {

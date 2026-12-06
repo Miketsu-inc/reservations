@@ -245,6 +245,7 @@ type merchantProfileSettingsResp struct {
 	AboutUs      string  `json:"about_us"`
 	ParkingInfo  string  `json:"parking_info"`
 	PaymentInfo  string  `json:"payment_info"`
+	CurrencyCode string  `json:"currency_code"`
 	LogoUrl      *string `json:"logo_url"`
 }
 
@@ -265,6 +266,7 @@ type merchantProfileSettingsReq struct {
 	AboutUs      string `json:"about_us" validate:"max=1000"`
 	ParkingInfo  string `json:"parking_info" validate:"max=500"`
 	PaymentInfo  string `json:"payment_info" validate:"max=500"`
+	CurrencyCode string `json:"currency_code" validate:"required,len=3"`
 }
 
 func (h *Handler) UpdateMerchantProfileSettings(w http.ResponseWriter, r *http.Request) error {
@@ -320,6 +322,43 @@ func (h *Handler) UpdateSchedulingSettings(w http.ResponseWriter, r *http.Reques
 	if err != nil {
 		return merchantServ.ErrStatus.Resolve(err, "UpdateSchedulingSettings")
 	}
+
+	return nil
+}
+
+type priceChangeResp struct {
+	OldPrice  currencyx.FormattedPrice `json:"old_price"`
+	NewPrice  currencyx.FormattedPrice `json:"new_price"`
+	IsRounded bool                     `json:"is_rounded"`
+}
+
+type employeePriceChangeResp struct {
+	EmployeeId int     `json:"employee_id"`
+	FirstName  string  `json:"first_name"`
+	LastName   string  `json:"last_name"`
+	AvatarUrl  *string `json:"avatar_url"`
+	priceChangeResp
+}
+
+type servicePriceChangeResp struct {
+	Id             int                       `json:"id"`
+	Name           string                    `json:"name"`
+	Price          *priceChangeResp          `json:"price"`
+	EmployeePrices []employeePriceChangeResp `json:"employee_prices"`
+}
+
+type currencyChangePreviewResp struct {
+	RoundedCount int                      `json:"rounded_count"`
+	Services     []servicePriceChangeResp `json:"services"`
+}
+
+func (h *Handler) GetCurrencyChangePreview(w http.ResponseWriter, r *http.Request) error {
+	preview, err := h.service.GetCurrencyChangePreview(r.Context(), r.URL.Query().Get("currency"))
+	if err != nil {
+		return merchantServ.ErrStatus.Resolve(err, "GetCurrencyChangePreview")
+	}
+
+	httputil.Success(w, http.StatusOK, mapToCurrencyChangePreviewResp(preview))
 
 	return nil
 }

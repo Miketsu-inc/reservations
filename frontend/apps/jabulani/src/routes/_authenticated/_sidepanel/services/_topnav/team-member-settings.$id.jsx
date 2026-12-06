@@ -15,7 +15,7 @@ import {
   serviceMutations,
   serviceQueries,
 } from "@reservations/jabulani/api/services";
-import { RESOURCES, useAuth } from "@reservations/jabulani/lib";
+import { currencyStep, RESOURCES, useAuth } from "@reservations/jabulani/lib";
 import {
   BUFFER_TIME_OPTIONS,
   formatDuration,
@@ -564,6 +564,7 @@ function EmployeeSettingsRow({
               type="number"
               min={0}
               max={1000000}
+              step={currencyStep(currency)}
               required={false}
               placeholder={data.default_price?.number ?? ""}
               value={employee.price?.number ?? ""}
