@@ -65,22 +65,10 @@
   --shadow-modal: var(--shadow-modal);
 
   --animate-caret-blink: caret-blink 1.1s step-end infinite;
-  --animate-shake: shake 0.32s ease-in-out;
 
   @keyframes caret-blink {
     50% {
       opacity: 0;
-    }
-  }
-
-  @keyframes shake {
-    20%,
-    60% {
-      transform: translateX(-5px);
-    }
-    40%,
-    80% {
-      transform: translateX(5px);
     }
   }
 }

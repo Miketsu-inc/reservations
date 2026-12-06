@@ -42,10 +42,17 @@ export function AuthTextLink({ link, styles = "", children }) {
   );
 }
 
-function OauthButton({ href, icon: ProviderIcon, label }) {
+const OAUTH_PROVIDERS = {
+  google: { name: "Google", icon: GoogleIcon },
+  facebook: { name: "Facebook", icon: FacebookIcon },
+};
+
+export function OauthButton({ provider, redirect, fallbackHref, compact }) {
+  const { name, icon: ProviderIcon } = OAUTH_PROVIDERS[provider];
+
   return (
     <a
-      href={href}
+      href={getOauthHref(provider, redirect, fallbackHref)}
       className="border-border-strong bg-bg-input text-fg hover:bg-hover
         focus-visible:outline-primary shadow-card flex items-center
         justify-center gap-2.5 rounded-lg border py-2.5 text-sm font-medium
@@ -53,7 +60,7 @@ function OauthButton({ href, icon: ProviderIcon, label }) {
         focus-visible:outline-offset-2"
     >
       <ProviderIcon styles="fill-fg size-4.5" />
-      {label}
+      {compact ? name : `Continue with ${name}`}
     </a>
   );
 }
@@ -71,16 +78,15 @@ export function OauthButtons({
       <div
         className={compact ? "grid grid-cols-2 gap-3" : "flex flex-col gap-3"}
       >
-        <OauthButton
-          href={getOauthHref("google", redirect, fallbackHref)}
-          icon={GoogleIcon}
-          label={compact ? "Google" : "Continue with Google"}
-        />
-        <OauthButton
-          href={getOauthHref("facebook", redirect, fallbackHref)}
-          icon={FacebookIcon}
-          label={compact ? "Facebook" : "Continue with Facebook"}
-        />
+        {Object.keys(OAUTH_PROVIDERS).map((provider) => (
+          <OauthButton
+            key={provider}
+            provider={provider}
+            redirect={redirect}
+            fallbackHref={fallbackHref}
+            compact={compact}
+          />
+        ))}
       </div>
 
       <div className="my-6 flex items-center gap-3">
@@ -89,18 +95,5 @@ export function OauthButtons({
         <hr className="border-border flex-1" />
       </div>
     </>
-  );
-}
-
-export function FieldError({ id, message }) {
-  if (!message) return null;
-
-  return (
-    <p
-      id={id}
-      className="text-fg-danger mt-1.5 flex items-center gap-1.5 text-sm"
-    >
-      {message}
-    </p>
   );
 }

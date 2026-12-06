@@ -25,6 +25,7 @@ export async function postSignup(path, body) {
       error: {
         code: result.error?.code,
         message: result.error?.message ?? "Something went wrong, try again.",
+        meta: result.error?.meta,
       },
     };
   }

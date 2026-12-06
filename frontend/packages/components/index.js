@@ -1,7 +1,7 @@
 export {
   AuthTextLink,
-  FieldError,
   getAuthRedirectHref,
+  OauthButton,
   OauthButtons,
 } from "./Auth.jsx";
 export { default as Avatar } from "./Avatar.jsx";

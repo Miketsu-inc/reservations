@@ -18,6 +18,7 @@ import (
 	"github.com/miketsu-inc/reservations/backend/internal/jobs/args"
 	"github.com/miketsu-inc/reservations/backend/internal/keys"
 	"github.com/miketsu-inc/reservations/backend/internal/repository"
+	"github.com/miketsu-inc/reservations/backend/pkg/apperr"
 	"github.com/miketsu-inc/reservations/backend/pkg/db"
 	"github.com/miketsu-inc/reservations/backend/pkg/oauthutil"
 	"github.com/redis/go-redis/v9"
@@ -187,16 +188,29 @@ func (s *Service) VerifySignup(ctx context.Context, input VerifySignupInput) (jw
 		EmailVerifiedAt:   &verifiedAt,
 	})
 	if err != nil {
-		// the code proves the inbox belongs to the user, so it's safe to tell
-		// them the email already has an account
 		if db.IsUniqueConstraintViolation(err, repository.UniqueUserEmailConstraint) {
-			return jwt.TokenPair{}, domain.ErrEmailNotUnique
+			return jwt.TokenPair{}, s.existingAccountError(ctx, signup.Email)
 		}
 
 		return jwt.TokenPair{}, err
 	}
 
 	return newJwtTokens(userId, 0)
+}
+
+// The code proves the inbox belongs to the user, so it's safe to tell them the
+// email already has an account, and which provider it signs in with
+func (s *Service) existingAccountError(ctx context.Context, email string) error {
+	user, err := s.userRepo.GetUserByEmail(ctx, email)
+	if err != nil {
+		return err
+	}
+
+	if user.AuthProvider != nil {
+		return apperr.Wrap(domain.ErrEmailNotUnique, nil).With("auth_provider", user.AuthProvider.String())
+	}
+
+	return domain.ErrEmailNotUnique
 }
 
 type ResendSignupCodeInput struct {

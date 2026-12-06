@@ -63,6 +63,7 @@ function SignupPage() {
           key={pendingSignup.token}
           pendingSignup={pendingSignup}
           redirect={redirect}
+          fallbackHref={FALLBACK_HREF}
           onResent={(sentAt) =>
             setPendingSignup((prev) => ({ ...prev, sentAt }))
           }

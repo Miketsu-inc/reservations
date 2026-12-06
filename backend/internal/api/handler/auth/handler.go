@@ -106,7 +106,7 @@ func (h *Handler) ForgotPassword(w http.ResponseWriter, r *http.Request) error {
 
 type resetPasswordReq struct {
 	Token    string `json:"token" validate:"required"`
-	Password string `json:"password" validate:"required"`
+	Password string `json:"password" validate:"required,min=8"`
 }
 
 func (h *Handler) ResetPassword(w http.ResponseWriter, r *http.Request) error {
@@ -132,7 +132,7 @@ type userSignupReq struct {
 	LastName    string `json:"last_name" validate:"required,max=100"`
 	Email       string `json:"email" validate:"required,email,max=254"`
 	PhoneNumber string `json:"phone_number" validate:"required,e164"`
-	Password    string `json:"password" validate:"required,min=8,max=256"`
+	Password    string `json:"password" validate:"required,min=8"`
 }
 
 type userSignupResp struct {
