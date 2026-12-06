@@ -23,10 +23,6 @@ const SERVER_ERRORS = {
     field: "email",
     message: "This email is already used by another account",
   },
-  phone_number_not_unique: {
-    field: "phone_number",
-    message: "This phone number is already used by another account",
-  },
 };
 
 export const Route = createFileRoute(

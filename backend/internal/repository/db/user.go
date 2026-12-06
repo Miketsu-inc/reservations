@@ -215,24 +215,6 @@ func (r *userRepository) IsEmailUnique(ctx context.Context, email string) (bool,
 	return false, nil
 }
 
-func (r *userRepository) IsPhoneNumberUnique(ctx context.Context, phoneNumber string) (bool, error) {
-	query := `
-	select 1 from "User"
-	where phone_number = $1
-	`
-
-	var exists *int
-	err := r.db.QueryRow(ctx, query, phoneNumber).Scan(&exists)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return true, nil
-		}
-		return false, fmt.Errorf("IsPhoneNumberUnique: %w", err)
-	}
-
-	return false, nil
-}
-
 func (r *userRepository) IncrementUserJwtRefreshVersion(ctx context.Context, userID uuid.UUID) (int, error) {
 	query := `
 	update "User"

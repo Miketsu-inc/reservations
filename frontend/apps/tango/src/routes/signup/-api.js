@@ -1,8 +1,6 @@
 export const RESEND_COOLDOWN_SECONDS = 60;
 export const EMAIL_TAKEN_ERROR =
   "An account with this email already exists. Log in instead.";
-export const PHONE_TAKEN_ERROR =
-  "This phone number is already used by another account.";
 export const CONNECTION_ERROR =
   "Couldn't reach the server. Check your connection and try again.";
 

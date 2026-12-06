@@ -52,17 +52,6 @@ func (s *Service) Edit(ctx context.Context, input EditInput) error {
 		}
 	}
 
-	if user.PhoneNumber == nil || input.PhoneNumber != *user.PhoneNumber {
-		unique, err := s.userRepo.IsPhoneNumberUnique(ctx, input.PhoneNumber)
-		if err != nil {
-			return err
-		}
-
-		if !unique {
-			return domain.ErrPhoneNumberNotUnique
-		}
-	}
-
 	err = s.userRepo.UpdateUser(ctx, domain.UserCore{
 		Id:          userId,
 		FirstName:   input.FirstName,

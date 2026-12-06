@@ -60,7 +60,7 @@ type UserSignupResult struct {
 }
 
 func (s *Service) UserSignup(ctx context.Context, lang language.Tag, input UserSignupInput) (UserSignupResult, error) {
-	err := s.ensureSignupUnique(ctx, input.Email, input.PhoneNumber)
+	err := s.ensureEmailUnique(ctx, input.Email)
 	if err != nil {
 		return UserSignupResult{}, err
 	}
@@ -166,8 +166,8 @@ func (s *Service) VerifySignup(ctx context.Context, input VerifySignupInput) (jw
 		return jwt.TokenPair{}, fmt.Errorf("error decoding pending signup: %w", err)
 	}
 
-	// someone else could have taken the email or phone number since the code was sent
-	err = s.ensureSignupUnique(ctx, signup.Email, signup.PhoneNumber)
+	// someone else could have taken the email since the code was sent
+	err = s.ensureEmailUnique(ctx, signup.Email)
 	if err != nil {
 		return jwt.TokenPair{}, err
 	}
@@ -233,7 +233,7 @@ func (s *Service) ResendSignupCode(ctx context.Context, input ResendSignupCodeIn
 	return s.sendSignupCode(ctx, key, signup.Email, lang)
 }
 
-func (s *Service) ensureSignupUnique(ctx context.Context, email string, phoneNumber string) error {
+func (s *Service) ensureEmailUnique(ctx context.Context, email string) error {
 	unique, err := s.userRepo.IsEmailUnique(ctx, email)
 	if err != nil {
 		return err
@@ -241,15 +241,6 @@ func (s *Service) ensureSignupUnique(ctx context.Context, email string, phoneNum
 
 	if !unique {
 		return domain.ErrEmailNotUnique
-	}
-
-	unique, err = s.userRepo.IsPhoneNumberUnique(ctx, phoneNumber)
-	if err != nil {
-		return err
-	}
-
-	if !unique {
-		return domain.ErrPhoneNumberNotUnique
 	}
 
 	return nil

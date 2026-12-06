@@ -8,6 +8,5 @@ import (
 )
 
 var ErrStatus = apperr.StatusMap{
-	domain.ErrEmailNotUnique:       http.StatusConflict,
-	domain.ErrPhoneNumberNotUnique: http.StatusConflict,
+	domain.ErrEmailNotUnique: http.StatusConflict,
 }

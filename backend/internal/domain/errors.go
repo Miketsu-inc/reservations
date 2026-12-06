@@ -3,7 +3,6 @@ package domain
 import "github.com/miketsu-inc/reservations/backend/pkg/apperr"
 
 var ErrEmailNotUnique = &apperr.Error{Code: "email_not_unique", Message: "this email is already used"}
-var ErrPhoneNumberNotUnique = &apperr.Error{Code: "phone_number_not_unique", Message: "this phone number is already used"}
 
 var ErrEmployeesRequired = &apperr.Error{Code: "employees_required", Message: "at least one team member must be assigned"}
 var ErrDuplicateEmployee = &apperr.Error{Code: "duplicate_employee", Message: "a team member can only be assigned once"}

@@ -8,7 +8,6 @@ import {
 import { useEffect, useRef, useState } from "react";
 import {
   EMAIL_TAKEN_ERROR,
-  PHONE_TAKEN_ERROR,
   postSignup,
   RESEND_COOLDOWN_SECONDS,
 } from "../-api";
@@ -109,11 +108,6 @@ export default function VerifyEmailForm({
       case "email_not_unique":
         onRestart({
           fieldErrors: { email: EMAIL_TAKEN_ERROR },
-        });
-        break;
-      case "phone_number_not_unique":
-        onRestart({
-          fieldErrors: { phoneNumber: PHONE_TAKEN_ERROR },
         });
         break;
       default:

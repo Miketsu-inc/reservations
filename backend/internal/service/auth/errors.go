@@ -14,7 +14,6 @@ var ErrStatus = apperr.StatusMap{
 	ErrOauthEmailUnavailable:       http.StatusBadRequest,
 	ErrInvalidResetToken:           http.StatusBadRequest,
 	domain.ErrEmailNotUnique:       http.StatusConflict,
-	domain.ErrPhoneNumberNotUnique: http.StatusConflict,
 	ErrSignupExpired:               http.StatusGone,
 	ErrInvalidVerificationCode:     http.StatusBadRequest,
 	ErrTooManyVerificationAttempts: http.StatusTooManyRequests,
