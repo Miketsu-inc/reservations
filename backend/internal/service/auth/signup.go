@@ -12,7 +12,6 @@ import (
 	"github.com/miketsu-inc/reservations/backend/internal/domain"
 	"github.com/miketsu-inc/reservations/backend/internal/keys"
 	"github.com/miketsu-inc/reservations/backend/internal/repository"
-	"github.com/miketsu-inc/reservations/backend/internal/service/verification"
 	"github.com/miketsu-inc/reservations/backend/pkg/apperr"
 	"github.com/miketsu-inc/reservations/backend/pkg/db"
 	"github.com/miketsu-inc/reservations/backend/pkg/oauthutil"
@@ -56,7 +55,7 @@ func (s *Service) UserSignup(ctx context.Context, lang language.Tag, input UserS
 	}
 
 	// sending first, so the send limits apply before the slow password hashing
-	sent, err := s.verification.Send(ctx, verification.PurposeSignup, token, input.Email, lang)
+	resendIn, err := s.sendVerificationCode(ctx, purposeSignup, token, input.Email, lang)
 	if err != nil {
 		return UserSignupResult{}, err
 	}
@@ -78,12 +77,12 @@ func (s *Service) UserSignup(ctx context.Context, lang language.Tag, input UserS
 		return UserSignupResult{}, fmt.Errorf("error encoding pending signup: %w", err)
 	}
 
-	err = s.kv.Set(ctx, keys.PendingSignup{Token: token}.String(), data, verification.CodeTTL).Err()
+	err = s.kv.Set(ctx, keys.PendingSignup{Token: token}.String(), data, verificationCodeTTL).Err()
 	if err != nil {
 		return UserSignupResult{}, fmt.Errorf("error saving pending signup: %w", err)
 	}
 
-	return UserSignupResult{Token: token, ResendIn: sent.ResendIn}, nil
+	return UserSignupResult{Token: token, ResendIn: resendIn}, nil
 }
 
 type VerifySignupInput struct {
@@ -92,9 +91,9 @@ type VerifySignupInput struct {
 }
 
 func (s *Service) VerifySignup(ctx context.Context, input VerifySignupInput) (jwt.TokenPair, error) {
-	err := s.verification.Check(ctx, verification.PurposeSignup, input.Token, input.Code)
+	err := s.checkVerificationCode(ctx, purposeSignup, input.Token, input.Code)
 	if err != nil {
-		if errors.Is(err, verification.ErrCodeExpired) {
+		if errors.Is(err, ErrVerificationCodeExpired) {
 			return jwt.TokenPair{}, ErrSignupExpired
 		}
 
@@ -191,16 +190,16 @@ func (s *Service) ResendSignupCode(ctx context.Context, input ResendSignupCodeIn
 		return ResendSignupCodeResult{}, fmt.Errorf("error parsing pending signup language: %w", err)
 	}
 
-	sent, err := s.verification.Send(ctx, verification.PurposeSignup, input.Token, signup.Email, lang)
+	resendIn, err := s.sendVerificationCode(ctx, purposeSignup, input.Token, signup.Email, lang)
 	if err != nil {
 		return ResendSignupCodeResult{}, err
 	}
 
 	// the signup has to outlive the new code
-	err = s.kv.Expire(ctx, key, verification.CodeTTL).Err()
+	err = s.kv.Expire(ctx, key, verificationCodeTTL).Err()
 	if err != nil {
 		return ResendSignupCodeResult{}, fmt.Errorf("error extending pending signup: %w", err)
 	}
 
-	return ResendSignupCodeResult{ResendIn: sent.ResendIn}, nil
+	return ResendSignupCodeResult{ResendIn: resendIn}, nil
 }

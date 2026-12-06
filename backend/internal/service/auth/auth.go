@@ -14,7 +14,6 @@ import (
 	"github.com/miketsu-inc/reservations/backend/internal/jobs/args"
 	"github.com/miketsu-inc/reservations/backend/internal/keys"
 	merchantServ "github.com/miketsu-inc/reservations/backend/internal/service/merchant"
-	"github.com/miketsu-inc/reservations/backend/internal/service/verification"
 	"github.com/miketsu-inc/reservations/backend/internal/types"
 	"github.com/miketsu-inc/reservations/backend/pkg/apperr"
 	"github.com/miketsu-inc/reservations/backend/pkg/currencyx"
@@ -33,19 +32,17 @@ type Service struct {
 	teamRepo     domain.TeamRepository
 	kv           *redis.Client
 	enqueuer     queue.Enqueuer
-	verification *verification.Service
 	txManager    db.TransactionManager
 }
 
 func NewService(merchant domain.MerchantRepository, user domain.UserRepository, team domain.TeamRepository,
-	kv *redis.Client, enqueuer queue.Enqueuer, verification *verification.Service, txManager db.TransactionManager) *Service {
+	kv *redis.Client, enqueuer queue.Enqueuer, txManager db.TransactionManager) *Service {
 	return &Service{
 		merchantRepo: merchant,
 		userRepo:     user,
 		teamRepo:     team,
 		kv:           kv,
 		enqueuer:     enqueuer,
-		verification: verification,
 		txManager:    txManager,
 	}
 }
