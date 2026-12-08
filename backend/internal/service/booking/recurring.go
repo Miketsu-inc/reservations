@@ -166,6 +166,18 @@ func (s *Service) GenerateRecurringBookings(ctx context.Context, series domain.B
 			}
 		}
 
+		if series.EmployeeId != nil {
+			syncParams := make([]river.InsertManyParams, len(bookingIds))
+			for i, id := range bookingIds {
+				syncParams[i] = river.InsertManyParams{Args: args.SyncNewBooking{BookingId: id}}
+			}
+
+			_, err = s.enqueuer.InsertManyFastTx(ctx, tx, syncParams)
+			if err != nil {
+				return fmt.Errorf("failed to schedule external calendar sync jobs: %w", err)
+			}
+		}
+
 		// does not have future occurrences
 		if rrule.After(generateUntil, false).IsZero() {
 			err = s.bookingRepo.WithTx(tx).DeactivateBookingSeries(ctx, series.Id)
@@ -572,10 +584,15 @@ func (s *Service) UpdateFutureBookingOccurrences(ctx context.Context, series dom
 
 			if statusChangedToCancelled {
 				var bookingsToCancel []int
+				var syncParams []river.InsertManyParams
 
 				for _, b := range futureBookings {
 					if err = b.CanCancel(); err == nil {
 						bookingsToCancel = append(bookingsToCancel, b.Id)
+
+						if b.EmployeeId != nil {
+							syncParams = append(syncParams, river.InsertManyParams{Args: args.SyncDeleteBooking{BookingId: b.Id}})
+						}
 					}
 				}
 
@@ -594,6 +611,13 @@ func (s *Service) UpdateFutureBookingOccurrences(ctx context.Context, series dom
 					_, err := s.enqueuer.InsertManyFastTx(ctx, tx, cancellationParams)
 					if err != nil {
 						return fmt.Errorf("failed to schedule cancellation email: %w", err)
+					}
+				}
+
+				if len(syncParams) > 0 {
+					_, err := s.enqueuer.InsertManyFastTx(ctx, tx, syncParams)
+					if err != nil {
+						return fmt.Errorf("failed to schedule external calendar sync jobs: %w", err)
 					}
 				}
 
@@ -656,6 +680,22 @@ func (s *Service) UpdateFutureBookingOccurrences(ctx context.Context, series dom
 
 					for i, id := range timestampUpdate.BookingIds {
 						fromDateByBooking[id] = timestampUpdate.FromDates[i]
+					}
+
+					if !employeeChanged {
+						var syncParams []river.InsertManyParams
+						for _, id := range timestampUpdate.BookingIds {
+							if futureBookingsMap[id].EmployeeId != nil {
+								syncParams = append(syncParams, river.InsertManyParams{Args: args.SyncUpdateBooking{BookingId: id}})
+							}
+						}
+
+						if len(syncParams) > 0 {
+							_, err := s.enqueuer.InsertManyFastTx(ctx, tx, syncParams)
+							if err != nil {
+								return fmt.Errorf("failed to schedule external calendar sync jobs: %w", err)
+							}
+						}
 					}
 
 					reminderParams := buildReminderEmailParams(timestampUpdate.BookingIds, timestampUpdate.FromDates, customerIdsByBooking)
@@ -769,6 +809,20 @@ func (s *Service) UpdateFutureBookingOccurrences(ctx context.Context, series dom
 				err = s.bookingRepo.WithTx(tx).UpdateBookingEmployeeBatch(ctx, futureBookingIds, series.EmployeeId)
 				if err != nil {
 					return err
+				}
+
+				var syncParams []river.InsertManyParams
+				for _, id := range futureBookingIds {
+					if series.EmployeeId != nil || futureBookingsMap[id].EmployeeId != nil {
+						syncParams = append(syncParams, river.InsertManyParams{Args: args.SyncUpdateBooking{BookingId: id}})
+					}
+				}
+
+				if len(syncParams) > 0 {
+					_, err := s.enqueuer.InsertManyFastTx(ctx, tx, syncParams)
+					if err != nil {
+						return fmt.Errorf("failed to schedule external calendar sync jobs: %w", err)
+					}
 				}
 			}
 
