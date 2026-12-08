@@ -88,14 +88,18 @@ at least 24 hours before the scheduled time."""
 
 
 [BookingStatusConfirmed]
-subject = "Booking Approved"
-preview = "Your booking has been approved - {{ .Date }}, {{ .Time }}"
-heading = "Your booking has been approved"
+subject = "Booking Confirmed"
+preview = "Your booking is confirmed - {{ .Date }}, {{ .Time }}"
+heading = "Your booking is confirmed"
 main_text = """
-Good news! Your request has been reviewed and your spot is confirmed. \
-Here's everything you need for the day."""
+Good news! {{ .MerchantName }} has reviewed your request and confirmed \
+your booking. Here's everything you need for the day."""
+status = "Confirmed"
 service_name = "Service"
+price = "Price"
 location = "Location"
+price_free = "Free"
+price_from = "from {{ .Price }}"
 primary_button = "Add to calendar"
 secondary_button = "Manage booking"
 modification_note = """

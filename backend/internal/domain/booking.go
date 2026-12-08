@@ -386,17 +386,21 @@ type BookingSlot struct {
 }
 
 type BookingForEmail struct {
-	Id                int                  `db:"id"`
-	Status            types.BookingStatus  `db:"status"`
-	FromDate          time.Time            `db:"from_date"`
-	ToDate            time.Time            `db:"to_date"`
-	ServiceName       string               `db:"service_name"`
-	MerchantUrl       string               `db:"merchant_url"`
-	Timezone          string               `db:"timezone"`
-	FormattedLocation string               `db:"formatted_location"`
-	CustomerEmail     *string              `db:"customer_email"`
-	ParticipantStatus *types.BookingStatus `db:"participant_status"`
-	UserLanguage      *string              `db:"language"`
+	Id                  int                  `db:"id"`
+	Status              types.BookingStatus  `db:"status"`
+	FromDate            time.Time            `db:"from_date"`
+	ToDate              time.Time            `db:"to_date"`
+	ServiceName         string               `db:"service_name"`
+	PricePerPerson      currencyx.Price      `db:"price_per_person"`
+	PriceType           types.PriceType      `db:"price_type"`
+	MerchantName        string               `db:"merchant_name"`
+	MerchantUrl         string               `db:"merchant_url"`
+	MerchantLogoImageId *uuid.UUID           `db:"merchant_logo_image_id"`
+	Timezone            string               `db:"timezone"`
+	FormattedLocation   string               `db:"formatted_location"`
+	CustomerEmail       *string              `db:"customer_email"`
+	ParticipantStatus   *types.BookingStatus `db:"participant_status"`
+	UserLanguage        *string              `db:"language"`
 }
 
 type BookingSeries struct {

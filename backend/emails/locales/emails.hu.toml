@@ -91,14 +91,18 @@ a tervezett időpont előtt."""
 
 
 [BookingStatusConfirmed]
-subject = "Időpont jóváhagyva"
-preview = "Az időpontját jóváhagyták - {{ .Date }}, {{ .Time }}"
-heading = "Az időpontját jóváhagyták"
+subject = "Időpont megerősítve"
+preview = "Az időpontja megerősítve - {{ .Date }}, {{ .Time }}"
+heading = "Az időpontja megerősítve"
 main_text = """
-Jó hír! Átnéztük a kérését, az időpontja megerősítve. \
-Itt talál mindent, amire szüksége lesz."""
+Jó hír! {{ .MerchantName }} átnézte a kérését, és megerősítette \
+az időpontját. Itt talál mindent, amire szüksége lesz."""
+status = "Megerősítve"
 service_name = "Szolgáltatás"
+price = "Ár"
 location = "Helyszín"
+price_free = "Ingyenes"
+price_from = "{{ .Price }}-tól"
 primary_button = "Naptárhoz adás"
 secondary_button = "Időpont kezelése"
 modification_note = """

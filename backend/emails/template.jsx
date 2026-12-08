@@ -52,3 +52,18 @@ export function If({ field, children }) {
 
   return previewData[field] ? children : null;
 }
+
+// renders children only if the field is empty
+export function IfNot({ field, children }) {
+  if (!isPreview) {
+    return (
+      <>
+        {`{{ if not .${field} }}`}
+        {children}
+        {"{{ end }}"}
+      </>
+    );
+  }
+
+  return previewData[field] ? null : children;
+}

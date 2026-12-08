@@ -11,8 +11,10 @@ import (
 
 	"github.com/BurntSushi/toml"
 	"github.com/miketsu-inc/reservations/backend/emails"
+	"github.com/miketsu-inc/reservations/backend/internal/types"
 	"github.com/miketsu-inc/reservations/backend/internal/utils"
 	"github.com/miketsu-inc/reservations/backend/pkg/assert"
+	"github.com/miketsu-inc/reservations/backend/pkg/currencyx"
 	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"github.com/resend/resend-go/v2"
 	"golang.org/x/text/language"
@@ -101,6 +103,40 @@ func (s *Service) getSubject(templateName string, lang language.Tag) string {
 	})
 }
 
+// formatPrice mirrors getDisplayPrice in the frontend: "Free", "from <price>" or "<price>".
+func (s *Service) formatPrice(templateName string, lang language.Tag, price currencyx.Price, priceType types.PriceType) (string, error) {
+	localizer := i18n.NewLocalizer(s.bundle, lang.String())
+
+	if priceType == types.PriceTypeFree {
+		return localizer.MustLocalize(&i18n.LocalizeConfig{
+			MessageID: fmt.Sprintf("%s.price_free", templateName),
+		}), nil
+	}
+
+	formatted, err := currencyx.Format(price.Amount)
+	if err != nil {
+		return "", err
+	}
+
+	if priceType == types.PriceTypeFrom {
+		return localizer.MustLocalize(&i18n.LocalizeConfig{
+			MessageID:    fmt.Sprintf("%s.price_from", templateName),
+			TemplateData: map[string]string{"Price": formatted},
+		}), nil
+	}
+
+	return formatted, nil
+}
+
+// merchantInitials mirrors the logo fallback in the booking flow: first two letters, uppercased.
+func merchantInitials(name string) string {
+	runes := []rune(strings.TrimSpace(name))
+	if len(runes) > 2 {
+		runes = runes[:2]
+	}
+	return strings.ToUpper(string(runes))
+}
+
 func (s *Service) send(ctx context.Context, to string, body string, subjectText string) error {
 	if !s.enabled {
 		return nil
@@ -176,12 +212,55 @@ func (s *Service) BookingConfirmation(ctx context.Context, lang language.Tag, to
 	return nil
 }
 
-func (s *Service) BookingStatusConfirmed(ctx context.Context, lang language.Tag, to string, data BookingConfirmationData) error {
+type BookingStatusConfirmedData struct {
+	Time            string
+	Date            string
+	Location        string
+	ServiceName     string
+	TimeZone        string
+	ModifyLink      string
+	MerchantName    string
+	MerchantLogoUrl string
+	Price           currencyx.Price
+	PriceType       types.PriceType
+}
+
+type bookingStatusConfirmedTemplateData struct {
+	Time             string
+	Date             string
+	Location         string
+	ServiceName      string
+	TimeZone         string
+	ModifyLink       string
+	MerchantName     string
+	MerchantLogoUrl  string
+	MerchantInitials string
+	PriceDisplay     string
+}
+
+func (s *Service) BookingStatusConfirmed(ctx context.Context, lang language.Tag, to string, data BookingStatusConfirmedData) error {
 	templateName := "BookingStatusConfirmed"
 	subject := s.getSubject(templateName, lang)
-	body := s.executeTemplate(templateName, lang, data)
 
-	err := s.send(ctx, to, body, subject)
+	priceDisplay, err := s.formatPrice(templateName, lang, data.Price, data.PriceType)
+	if err != nil {
+		return err
+	}
+
+	body := s.executeTemplate(templateName, lang, bookingStatusConfirmedTemplateData{
+		Time:             data.Time,
+		Date:             data.Date,
+		Location:         data.Location,
+		ServiceName:      data.ServiceName,
+		TimeZone:         data.TimeZone,
+		ModifyLink:       data.ModifyLink,
+		MerchantName:     data.MerchantName,
+		MerchantLogoUrl:  data.MerchantLogoUrl,
+		MerchantInitials: merchantInitials(data.MerchantName),
+		PriceDisplay:     priceDisplay,
+	})
+
+	err = s.send(ctx, to, body, subject)
 	if err != nil {
 		return err
 	}
