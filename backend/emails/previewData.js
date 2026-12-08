@@ -8,8 +8,6 @@ export const previewData = {
   TimeZone: "Europe/Budapest",
   ServiceName: "Haircut",
   MerchantName: "Bella Hair Studio",
-  MerchantInitials: "BE",
-  MerchantLogoUrl: "",
   PriceDisplay: "12 000 Ft",
   Location: "123 Example Street, Budapest",
   Reason: "The staff member is unavailable",

@@ -128,15 +128,6 @@ func (s *Service) formatPrice(templateName string, lang language.Tag, price curr
 	return formatted, nil
 }
 
-// merchantInitials mirrors the logo fallback in the booking flow: first two letters, uppercased.
-func merchantInitials(name string) string {
-	runes := []rune(strings.TrimSpace(name))
-	if len(runes) > 2 {
-		runes = runes[:2]
-	}
-	return strings.ToUpper(string(runes))
-}
-
 func (s *Service) send(ctx context.Context, to string, body string, subjectText string) error {
 	if !s.enabled {
 		return nil
@@ -213,29 +204,26 @@ func (s *Service) BookingConfirmation(ctx context.Context, lang language.Tag, to
 }
 
 type BookingStatusConfirmedData struct {
-	Time            string
-	Date            string
-	Location        string
-	ServiceName     string
-	TimeZone        string
-	ModifyLink      string
-	MerchantName    string
-	MerchantLogoUrl string
-	Price           currencyx.Price
-	PriceType       types.PriceType
+	Time         string
+	Date         string
+	Location     string
+	ServiceName  string
+	TimeZone     string
+	ModifyLink   string
+	MerchantName string
+	Price        currencyx.Price
+	PriceType    types.PriceType
 }
 
 type bookingStatusConfirmedTemplateData struct {
-	Time             string
-	Date             string
-	Location         string
-	ServiceName      string
-	TimeZone         string
-	ModifyLink       string
-	MerchantName     string
-	MerchantLogoUrl  string
-	MerchantInitials string
-	PriceDisplay     string
+	Time         string
+	Date         string
+	Location     string
+	ServiceName  string
+	TimeZone     string
+	ModifyLink   string
+	MerchantName string
+	PriceDisplay string
 }
 
 func (s *Service) BookingStatusConfirmed(ctx context.Context, lang language.Tag, to string, data BookingStatusConfirmedData) error {
@@ -248,16 +236,14 @@ func (s *Service) BookingStatusConfirmed(ctx context.Context, lang language.Tag,
 	}
 
 	body := s.executeTemplate(templateName, lang, bookingStatusConfirmedTemplateData{
-		Time:             data.Time,
-		Date:             data.Date,
-		Location:         data.Location,
-		ServiceName:      data.ServiceName,
-		TimeZone:         data.TimeZone,
-		ModifyLink:       data.ModifyLink,
-		MerchantName:     data.MerchantName,
-		MerchantLogoUrl:  data.MerchantLogoUrl,
-		MerchantInitials: merchantInitials(data.MerchantName),
-		PriceDisplay:     priceDisplay,
+		Time:         data.Time,
+		Date:         data.Date,
+		Location:     data.Location,
+		ServiceName:  data.ServiceName,
+		TimeZone:     data.TimeZone,
+		ModifyLink:   data.ModifyLink,
+		MerchantName: data.MerchantName,
+		PriceDisplay: priceDisplay,
 	})
 
 	err = s.send(ctx, to, body, subject)

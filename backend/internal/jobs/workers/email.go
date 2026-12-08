@@ -13,7 +13,6 @@ import (
 	"github.com/miketsu-inc/reservations/backend/internal/jobs/args"
 	"github.com/miketsu-inc/reservations/backend/internal/service/auth"
 	"github.com/miketsu-inc/reservations/backend/internal/service/email"
-	"github.com/miketsu-inc/reservations/backend/internal/service/media"
 	"github.com/miketsu-inc/reservations/backend/internal/types"
 	"github.com/miketsu-inc/reservations/backend/pkg/lang"
 	"github.com/riverqueue/river"
@@ -146,22 +145,16 @@ func (w *BookingStatusConfirmedEmail) Work(ctx context.Context, job *river.Job[a
 		}
 	}
 
-	var merchantLogoUrl string
-	if url := media.NewURL(booking.MerchantLogoImageId, media.VariantSmall); url != nil {
-		merchantLogoUrl = *url
-	}
-
 	return w.emailService.BookingStatusConfirmed(ctx, lang, *booking.CustomerEmail, email.BookingStatusConfirmedData{
-		Time:            fmt.Sprintf("%s - %s", fromDateMerchantTz.Format("15:04"), toDateMerchantTz.Format("15:04")),
-		Date:            fromDateMerchantTz.Format("Monday, January 2"),
-		Location:        booking.FormattedLocation,
-		ServiceName:     booking.ServiceName,
-		TimeZone:        merchantTz.String(),
-		ModifyLink:      fmt.Sprintf("%s/bookings/%d", config.LoadEnvVars().TANGO_URL, booking.Id),
-		MerchantName:    booking.MerchantName,
-		MerchantLogoUrl: merchantLogoUrl,
-		Price:           booking.PricePerPerson,
-		PriceType:       booking.PriceType,
+		Time:         fmt.Sprintf("%s - %s", fromDateMerchantTz.Format("15:04"), toDateMerchantTz.Format("15:04")),
+		Date:         fromDateMerchantTz.Format("Monday, January 2"),
+		Location:     booking.FormattedLocation,
+		ServiceName:  booking.ServiceName,
+		TimeZone:     merchantTz.String(),
+		ModifyLink:   fmt.Sprintf("%s/bookings/%d", config.LoadEnvVars().TANGO_URL, booking.Id),
+		MerchantName: booking.MerchantName,
+		Price:        booking.PricePerPerson,
+		PriceType:    booking.PriceType,
 	})
 }
 

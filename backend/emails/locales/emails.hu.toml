@@ -97,7 +97,7 @@ heading = "Az időpontja megerősítve"
 main_text = """
 Jó hír! {{ .MerchantName }} átnézte a kérését, és megerősítette \
 az időpontját. Itt talál mindent, amire szüksége lesz."""
-status = "Megerősítve"
+where = "Hol"
 service_name = "Szolgáltatás"
 price = "Ár"
 price_free = "Ingyenes"

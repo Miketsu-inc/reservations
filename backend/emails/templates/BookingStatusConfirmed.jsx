@@ -6,7 +6,6 @@ import {
   Container,
   Head,
   Heading,
-  Hr,
   Html,
   Img,
   Preview,
@@ -14,7 +13,7 @@ import {
   Section,
   Text,
 } from "react-email";
-import { If, IfNot, t, v } from "../template";
+import { t, v } from "../template";
 import EmailTailwind from "../components/EmailTailwind";
 import Footer from "../components/Footer";
 
@@ -51,43 +50,6 @@ function BrandHeader() {
   );
 }
 
-// Laid out like the merchant header of the booking summary in the booking flow.
-function MerchantRow() {
-  return (
-    <Row>
-      <Column className="w-[60px] align-top">
-        <If field="MerchantLogoUrl">
-          <Img
-            src={v("MerchantLogoUrl")}
-            alt={v("MerchantName")}
-            width="48"
-            height="48"
-            style={{ borderRadius: "10px" }}
-          />
-        </If>
-        {/* same fallback as MerchantLogo in the booking flow */}
-        <IfNot field="MerchantLogoUrl">
-          <Text
-            className="m-0 h-[48px] w-[48px] bg-bg-sunken text-center
-              text-[16px] leading-[48px] font-semibold text-fg-muted"
-            style={{ borderRadius: "10px" }}
-          >
-            {v("MerchantInitials")}
-          </Text>
-        </IfNot>
-      </Column>
-      <Column className="align-middle">
-        <Text className="m-0 text-[16px] leading-[22px] font-semibold text-fg">
-          {v("MerchantName")}
-        </Text>
-        <Text className="m-0 text-[14px] leading-[20px] text-fg-muted">
-          {v("Location")}
-        </Text>
-      </Column>
-    </Row>
-  );
-}
-
 function DetailRow({ label, value, last }) {
   return (
     <Row className={last ? "" : "mb-3"}>
@@ -105,7 +67,8 @@ function DetailRow({ label, value, last }) {
   );
 }
 
-export default function BookingStatusConfirmed() {
+// Merchant as the first detail row, address underneath.
+export default function BookingStatusConfirmedDetailRow() {
   return (
     <EmailTailwind>
       <Html>
@@ -123,14 +86,6 @@ export default function BookingStatusConfirmed() {
                 pt-7 pb-7"
               style={{ borderRadius: "16px" }}
             >
-              {/* same treatment as the app's status badges */}
-              <Text
-                className="m-0 mb-4 inline-block bg-success-subtle px-2.5 py-1
-                  text-[13px] leading-[18px] font-semibold text-fg-success"
-                style={{ borderRadius: "8px" }}
-              >
-                {t("BookingStatusConfirmed.status")}
-              </Text>
               <Heading
                 as="h1"
                 className="m-0 mb-3 text-[26px] leading-[32px] font-bold text-fg"
@@ -168,8 +123,21 @@ export default function BookingStatusConfirmed() {
                   </Text>
                 </Section>
                 <Section className="px-6 py-5">
-                  <MerchantRow />
-                  <Hr className="my-4 border-border-subtle" />
+                  <Row className="mb-3">
+                    <Column className="w-[96px] align-top">
+                      <Text className="m-0 text-[14px] leading-[22px] text-fg-muted">
+                        {t("BookingStatusConfirmed.where")}
+                      </Text>
+                    </Column>
+                    <Column className="align-top">
+                      <Text className="m-0 text-[15px] leading-[22px] font-semibold text-fg">
+                        {v("MerchantName")}
+                      </Text>
+                      <Text className="m-0 text-[14px] leading-[20px] text-fg-muted">
+                        {v("Location")}
+                      </Text>
+                    </Column>
+                  </Row>
                   <DetailRow
                     label={t("BookingStatusConfirmed.service_name")}
                     value={v("ServiceName")}

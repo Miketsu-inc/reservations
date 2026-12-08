@@ -94,7 +94,7 @@ heading = "Your booking is confirmed"
 main_text = """
 Good news! {{ .MerchantName }} has reviewed your request and confirmed \
 your booking. Here's everything you need for the day."""
-status = "Confirmed"
+where = "Where"
 service_name = "Service"
 price = "Price"
 price_free = "Free"
