@@ -58,8 +58,6 @@ export function PopoverContent({
   ...props
 }) {
   return (
-    // TODO: see if removed 'forceMount' from Select is causing problems.
-    // could use 'keepMounted' if required
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Backdrop />
       <PopoverPrimitive.Positioner

@@ -81,7 +81,6 @@ func (s *Service) Edit(ctx context.Context, input EditInput) error {
 	return nil
 }
 
-// TODO: this should be tested at some point.
 func (s *Service) Delete(ctx context.Context) error {
 	userId := jwt.MustGetUserIDFromContext(ctx)
 

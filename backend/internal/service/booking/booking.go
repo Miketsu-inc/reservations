@@ -296,7 +296,6 @@ func (s *Service) CreateByCustomer(ctx context.Context, input CreateByCustomerIn
 
 	fromDate := input.StartsAt.UTC()
 
-	// TODO: we should probably just check by querying the user
 	customerId, err := uuid.NewV7()
 	if err != nil {
 		return fmt.Errorf("unexpected error during creating customer id: %w", err)
