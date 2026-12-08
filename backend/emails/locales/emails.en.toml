@@ -87,6 +87,24 @@ If you'd like to make any changes to your booking, please contact us \
 at least 24 hours before the scheduled time."""
 
 
+[BookingStatusConfirmed]
+subject = "Booking Approved"
+preview = "Your booking has been approved - {{ .Date }}, {{ .Time }}"
+heading = "Your booking has been approved"
+main_text = """
+Good news! Your booking request has been reviewed and confirmed. \
+We look forward to seeing you. Here are the details:"""
+confirmed = "CONFIRMED"
+timezone = "Timezone: "
+service_name = "Service: "
+location = "Location: "
+primary_button = "Add to Calendar"
+secondary_button = "Manage Booking"
+modification_note = """
+If you need to make any changes to your booking, please contact us \
+at least 24 hours before the scheduled time."""
+
+
 [EmailVerification]
 subject = "Email Verification"
 preview = "Verify your email address"

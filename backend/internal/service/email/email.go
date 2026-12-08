@@ -176,8 +176,16 @@ func (s *Service) BookingConfirmation(ctx context.Context, lang language.Tag, to
 	return nil
 }
 
-// TODO: missing email
 func (s *Service) BookingStatusConfirmed(ctx context.Context, lang language.Tag, to string, data BookingConfirmationData) error {
+	templateName := "BookingStatusConfirmed"
+	subject := s.getSubject(templateName, lang)
+	body := s.executeTemplate(templateName, lang, data)
+
+	err := s.send(ctx, to, body, subject)
+	if err != nil {
+		return err
+	}
+
 	return nil
 }
 
