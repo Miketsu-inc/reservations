@@ -2,7 +2,7 @@
 export const previewData = {
   Code: "482 915",
   Date: "Monday, 3 March",
-  Time: "14:30",
+  Time: "14:30 - 15:30",
   OldDate: "Friday, 28 February",
   OldTime: "10:00",
   TimeZone: "Europe/Budapest",

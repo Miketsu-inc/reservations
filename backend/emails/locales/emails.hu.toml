@@ -95,17 +95,15 @@ subject = "Időpont jóváhagyva"
 preview = "Az időpontját jóváhagyták - {{ .Date }}, {{ .Time }}"
 heading = "Az időpontját jóváhagyták"
 main_text = """
-Jó hír! Időpontfoglalási kérelmét áttekintettük és megerősítettük. \
-Várjuk a találkozást. Íme a részletek:"""
-confirmed = "MEGERŐSÍTVE"
-timezone = "Időzóna: "
-service_name = "Szolgáltatás: "
-location = "Helyszín: "
+Jó hír! Átnéztük a kérését, az időpontja megerősítve. \
+Itt talál mindent, amire szüksége lesz."""
+service_name = "Szolgáltatás"
+location = "Helyszín"
 primary_button = "Naptárhoz adás"
 secondary_button = "Időpont kezelése"
 modification_note = """
-Amennyiben bármilyen változtatást szeretne eszközölni az időpontjával kapcsolatban, kérjük, \
-lépjen kapcsolatba velünk legalább 24 órával a tervezett időpont előtt."""
+Változtatna valamin? Kérjük, jelezze legalább 24 órával \
+az időpont előtt."""
 
 
 [EmailVerification]
