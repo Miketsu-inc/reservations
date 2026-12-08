@@ -430,10 +430,9 @@ func buildModificationEmailParams(seriesParticipants map[uuid.UUID]struct{}, boo
 			if _, inSeries := seriesParticipants[cid]; !inSeries {
 				params = append(params, river.InsertManyParams{
 					Args: args.BookingModificationEmail{
-						BookingId:  b.Id,
-						CustomerId: cid,
-						// TODO: replace once it's on booking
-						OldServiceName: "",
+						BookingId:      b.Id,
+						CustomerId:     cid,
+						OldServiceName: b.ServiceName,
 						OldFromDate:    b.FromDate,
 						OldToDate:      b.ToDate,
 					},
