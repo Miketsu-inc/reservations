@@ -52,3 +52,10 @@ export function If({ field, children }) {
 
   return previewData[field] ? children : null;
 }
+
+// text the Go side picks and localizes (field), previewed with a locale key
+export function prepared(field, previewKey) {
+  if (!isPreview) return `{{ .${field} }}`;
+
+  return t(previewKey);
+}

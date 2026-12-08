@@ -13,23 +13,38 @@ const (
 	priorityEmail        = 2
 )
 
-type BookingConfirmationEmail struct {
+// Sent when a booking is created but still waits for the merchant's approval.
+type BookingPendingEmail struct {
 	BookingId  int       `json:"booking_id"`
 	CustomerId uuid.UUID `json:"customer_id"`
 }
 
-func (BookingConfirmationEmail) Kind() string { return "booking_confirmation_email" }
+// Kind keeps the old name so jobs queued before the rename are still picked up.
+func (BookingPendingEmail) Kind() string { return "booking_confirmation_email" }
 
-func (BookingConfirmationEmail) InsertOpts() river.InsertOpts {
+func (BookingPendingEmail) InsertOpts() river.InsertOpts {
 	return river.InsertOpts{
 		Queue:    "email",
 		Priority: priorityEmail,
 	}
 }
 
+// How the booking became confirmed, it decides the email's intro.
+type ConfirmedVia string
+
+const (
+	// the merchant approved a pending booking (also the default for older jobs)
+	ConfirmedViaApproval ConfirmedVia = "approval"
+	// the customer booked and the merchant auto-confirms bookings
+	ConfirmedViaInstant ConfirmedVia = "instant"
+	// the merchant created the booking for the customer
+	ConfirmedViaMerchant ConfirmedVia = "merchant"
+)
+
 type BookingStatusConfirmedEmail struct {
-	BookingId  int       `json:"booking_id"`
-	CustomerId uuid.UUID `json:"customer_id"`
+	BookingId  int          `json:"booking_id"`
+	CustomerId uuid.UUID    `json:"customer_id"`
+	Via        ConfirmedVia `json:"via"`
 }
 
 func (BookingStatusConfirmedEmail) Kind() string { return "booking_status_confirmed_email" }

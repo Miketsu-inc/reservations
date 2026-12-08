@@ -103,6 +103,14 @@ func (s *Service) getSubject(templateName string, lang language.Tag) string {
 	})
 }
 
+func (s *Service) localize(lang language.Tag, messageId string, data any) string {
+	localizer := i18n.NewLocalizer(s.bundle, lang.String())
+	return localizer.MustLocalize(&i18n.LocalizeConfig{
+		MessageID:    messageId,
+		TemplateData: data,
+	})
+}
+
 // formatPrice mirrors getDisplayPrice in the frontend: "Free", "from <price>" or "<price>".
 func (s *Service) formatPrice(templateName string, lang language.Tag, price currencyx.Price, priceType types.PriceType) (string, error) {
 	localizer := i18n.NewLocalizer(s.bundle, lang.String())
@@ -181,7 +189,7 @@ func (s *Service) EmailVerification(ctx context.Context, lang language.Tag, to s
 	return nil
 }
 
-type BookingConfirmationData struct {
+type BookingReminderData struct {
 	Time        string `json:"time"`
 	Date        string `json:"date"`
 	Location    string `json:"location"`
@@ -190,20 +198,8 @@ type BookingConfirmationData struct {
 	ModifyLink  string `json:"modify_link"`
 }
 
-func (s *Service) BookingConfirmation(ctx context.Context, lang language.Tag, to string, data BookingConfirmationData) error {
-	templateName := "BookingConfirmation"
-	subject := s.getSubject(templateName, lang)
-	body := s.executeTemplate(templateName, lang, data)
-
-	err := s.send(ctx, to, body, subject)
-	if err != nil {
-		return err
-	}
-
-	return nil
-}
-
-type BookingStatusConfirmedData struct {
+// BookingDetailsData is the booking shown in the pending and confirmed emails.
+type BookingDetailsData struct {
 	Time         string
 	Date         string
 	Location     string
@@ -215,7 +211,7 @@ type BookingStatusConfirmedData struct {
 	PriceType    types.PriceType
 }
 
-type bookingStatusConfirmedTemplateData struct {
+type bookingDetailsTemplateData struct {
 	Time         string
 	Date         string
 	Location     string
@@ -224,18 +220,16 @@ type bookingStatusConfirmedTemplateData struct {
 	ModifyLink   string
 	MerchantName string
 	PriceDisplay string
+	Intro        string
 }
 
-func (s *Service) BookingStatusConfirmed(ctx context.Context, lang language.Tag, to string, data BookingStatusConfirmedData) error {
-	templateName := "BookingStatusConfirmed"
-	subject := s.getSubject(templateName, lang)
-
+func (s *Service) sendBookingDetails(ctx context.Context, templateName string, introKey string, lang language.Tag, to string, data BookingDetailsData) error {
 	priceDisplay, err := s.formatPrice(templateName, lang, data.Price, data.PriceType)
 	if err != nil {
 		return err
 	}
 
-	body := s.executeTemplate(templateName, lang, bookingStatusConfirmedTemplateData{
+	templateData := bookingDetailsTemplateData{
 		Time:         data.Time,
 		Date:         data.Date,
 		Location:     data.Location,
@@ -244,17 +238,42 @@ func (s *Service) BookingStatusConfirmed(ctx context.Context, lang language.Tag,
 		ModifyLink:   data.ModifyLink,
 		MerchantName: data.MerchantName,
 		PriceDisplay: priceDisplay,
-	})
-
-	err = s.send(ctx, to, body, subject)
-	if err != nil {
-		return err
 	}
+	templateData.Intro = s.localize(lang, fmt.Sprintf("%s.%s", templateName, introKey), templateData)
 
-	return nil
+	subject := s.localize(lang, fmt.Sprintf("%s.subject", templateName), templateData)
+	body := s.executeTemplate(templateName, lang, templateData)
+
+	return s.send(ctx, to, body, subject)
 }
 
-func (s *Service) BookingReminder(ctx context.Context, lang language.Tag, to string, data BookingConfirmationData) error {
+// Sent when a booking is created but the merchant still has to confirm it.
+func (s *Service) BookingPending(ctx context.Context, lang language.Tag, to string, data BookingDetailsData) error {
+	return s.sendBookingDetails(ctx, "BookingPending", "main_text", lang, to, data)
+}
+
+// ConfirmedVia tells how the booking got confirmed, which picks the intro text.
+type ConfirmedVia int
+
+const (
+	ConfirmedViaApproval ConfirmedVia = iota
+	ConfirmedViaInstant
+	ConfirmedViaMerchant
+)
+
+func (s *Service) BookingStatusConfirmed(ctx context.Context, lang language.Tag, to string, data BookingDetailsData, via ConfirmedVia) error {
+	introKey := "main_text_approval"
+	switch via {
+	case ConfirmedViaInstant:
+		introKey = "main_text_instant"
+	case ConfirmedViaMerchant:
+		introKey = "main_text_merchant"
+	}
+
+	return s.sendBookingDetails(ctx, "BookingStatusConfirmed", introKey, lang, to, data)
+}
+
+func (s *Service) BookingReminder(ctx context.Context, lang language.Tag, to string, data BookingReminderData) error {
 	templateName := "BookingReminder"
 	subject := s.getSubject(templateName, lang)
 	body := s.executeTemplate(templateName, lang, data)
@@ -287,6 +306,11 @@ func (s *Service) BookingCancellation(ctx context.Context, lang language.Tag, to
 		return err
 	}
 
+	return nil
+}
+
+// TODO: missing email
+func (s *Service) BookingDeclined(ctx context.Context, lang language.Tag, to string, data BookingCancellationData) error {
 	return nil
 }
 

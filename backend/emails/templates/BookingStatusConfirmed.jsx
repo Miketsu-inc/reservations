@@ -13,7 +13,7 @@ import {
   Section,
   Text,
 } from "react-email";
-import { t, v } from "../template";
+import { prepared, t, v } from "../template";
 import EmailTailwind from "../components/EmailTailwind";
 import Footer from "../components/Footer";
 
@@ -94,7 +94,7 @@ export default function BookingStatusConfirmedDetailRow() {
                 {t("BookingStatusConfirmed.heading")}
               </Heading>
               <Text className="m-0 mb-7 text-[15px] leading-[24px] text-fg-muted">
-                {t("BookingStatusConfirmed.main_text")}
+                {prepared("Intro", "BookingStatusConfirmed.main_text_approval")}
               </Text>
 
               <Section
