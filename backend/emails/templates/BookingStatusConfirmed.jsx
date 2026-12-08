@@ -6,6 +6,7 @@ import {
   Container,
   Head,
   Heading,
+  Hr,
   Html,
   Img,
   Preview,
@@ -26,39 +27,64 @@ const JABULANI_URL = process.env.JABULANI_URL;
 const appFont =
   'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 
-function MerchantHeader() {
+// Our own brand, same placeholder as the other emails until the real logo exists.
+function BrandHeader() {
   return (
     <Section className="mb-4 px-2">
       <Row>
-        <Column className="w-[52px]">
-          <If field="MerchantLogoUrl">
-            <Img
-              src={v("MerchantLogoUrl")}
-              alt={v("MerchantName")}
-              width="40"
-              height="40"
-              style={{ borderRadius: "10px" }}
-            />
-          </If>
-          {/* same fallback as MerchantLogo in the booking flow */}
-          <IfNot field="MerchantLogoUrl">
-            <Text
-              className="m-0 box-border h-[40px] w-[40px] border border-solid
-                border-border bg-bg-raised text-center
-                text-[14px] leading-[40px] font-semibold text-fg-muted"
-              style={{ borderRadius: "10px" }}
-            >
-              {v("MerchantInitials")}
-            </Text>
-          </IfNot>
+        <Column className="w-[40px]">
+          <Img
+            src="https://dummyimage.com/64x64/5b5bd6/ffffff.png&text=%20"
+            alt="Company Name"
+            width="32"
+            height="32"
+            style={{ borderRadius: "8px" }}
+          />
         </Column>
         <Column>
-          <Text className="m-0 text-[16px] font-semibold text-fg">
-            {v("MerchantName")}
+          <Text className="m-0 text-[15px] font-semibold text-fg">
+            Company Name
           </Text>
         </Column>
       </Row>
     </Section>
+  );
+}
+
+// Laid out like the merchant header of the booking summary in the booking flow.
+function MerchantRow() {
+  return (
+    <Row>
+      <Column className="w-[60px] align-top">
+        <If field="MerchantLogoUrl">
+          <Img
+            src={v("MerchantLogoUrl")}
+            alt={v("MerchantName")}
+            width="48"
+            height="48"
+            style={{ borderRadius: "10px" }}
+          />
+        </If>
+        {/* same fallback as MerchantLogo in the booking flow */}
+        <IfNot field="MerchantLogoUrl">
+          <Text
+            className="m-0 h-[48px] w-[48px] bg-bg-sunken text-center
+              text-[16px] leading-[48px] font-semibold text-fg-muted"
+            style={{ borderRadius: "10px" }}
+          >
+            {v("MerchantInitials")}
+          </Text>
+        </IfNot>
+      </Column>
+      <Column className="align-middle">
+        <Text className="m-0 text-[16px] leading-[22px] font-semibold text-fg">
+          {v("MerchantName")}
+        </Text>
+        <Text className="m-0 text-[14px] leading-[20px] text-fg-muted">
+          {v("Location")}
+        </Text>
+      </Column>
+    </Row>
   );
 }
 
@@ -90,7 +116,7 @@ export default function BookingStatusConfirmed() {
           style={{ fontFamily: appFont }}
         >
           <Container className="mx-auto max-w-[480px] px-2">
-            <MerchantHeader />
+            <BrandHeader />
 
             <Section
               className="border border-solid border-border bg-bg-raised px-7
@@ -142,6 +168,8 @@ export default function BookingStatusConfirmed() {
                   </Text>
                 </Section>
                 <Section className="px-6 py-5">
+                  <MerchantRow />
+                  <Hr className="my-4 border-border-subtle" />
                   <DetailRow
                     label={t("BookingStatusConfirmed.service_name")}
                     value={v("ServiceName")}
@@ -149,10 +177,6 @@ export default function BookingStatusConfirmed() {
                   <DetailRow
                     label={t("BookingStatusConfirmed.price")}
                     value={v("PriceDisplay")}
-                  />
-                  <DetailRow
-                    label={t("BookingStatusConfirmed.location")}
-                    value={v("Location")}
                     last
                   />
                 </Section>
