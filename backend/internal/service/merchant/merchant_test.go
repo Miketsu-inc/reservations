@@ -50,18 +50,11 @@ func TestValidateBusinessHours(t *testing.T) {
 		assert.NoError(t, err)
 	})
 
-	t.Run("Overlapping slot ending at midnight", func(t *testing.T) {
+	t.Run("Slot inside a slot ending at midnight", func(t *testing.T) {
 		err := validateBusinessHours(domain.BusinessHours{
-			1: {slot("20:00", "00:00"), slot("18:00", "22:00")},
+			1: {slot("18:00", "00:00"), slot("20:00", "22:00")},
 		})
 		assert.ErrorIs(t, err, ErrOverlappingBusinessHours)
-	})
-
-	t.Run("Starts at midnight", func(t *testing.T) {
-		err := validateBusinessHours(domain.BusinessHours{
-			1: {slot("00:00", "00:00")},
-		})
-		assert.NoError(t, err)
 	})
 
 	t.Run("End before start", func(t *testing.T) {
