@@ -79,17 +79,6 @@ func (ts TimeSlot) EndsAtMidnight() bool {
 	return ts.EndTime.Hour() == 0 && ts.EndTime.Minute() == 0
 }
 
-// Offsets returns the start and end of the slot as durations since the start of the day.
-func (ts TimeSlot) Offsets() (time.Duration, time.Duration) {
-	start := clockOffset(ts.StartTime)
-	end := clockOffset(ts.EndTime)
-	if ts.EndsAtMidnight() {
-		end = 24 * time.Hour
-	}
-
-	return start, end
-}
-
 // On returns the absolute start and end of the slot on the given day in the given timezone.
 func (ts TimeSlot) On(year int, month time.Month, day int, tz *time.Location) (time.Time, time.Time) {
 	start := time.Date(year, month, day, ts.StartTime.Hour(), ts.StartTime.Minute(), 0, 0, tz)
@@ -108,10 +97,6 @@ func (ts TimeSlot) FormatEnd() string {
 	}
 
 	return ts.EndTime.Format("15:04")
-}
-
-func clockOffset(t time.Time) time.Duration {
-	return time.Duration(t.Hour())*time.Hour + time.Duration(t.Minute())*time.Minute
 }
 
 type BusinessHours map[int][]TimeSlot
