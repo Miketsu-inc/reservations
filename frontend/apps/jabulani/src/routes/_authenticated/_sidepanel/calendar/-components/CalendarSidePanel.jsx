@@ -1,11 +1,7 @@
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { Icon, ServerError } from "@reservations/components";
 import { useAuth } from "@reservations/jabulani/lib";
-import {
-  calendarServicesQueryOptions,
-  invalidateLocalStorageAuth,
-  useWindowSize,
-} from "@reservations/lib";
+import { calendarServicesQueryOptions, useWindowSize } from "@reservations/lib";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import BlockedTimePanel from "./BlockedTimePanel";
 import EditBookingPanel from "./EditBookingPanel";
@@ -25,7 +21,6 @@ async function fetchSidePanelResource(merchantId, resource) {
 
   const result = await response.json();
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   } else {
     return result.data;

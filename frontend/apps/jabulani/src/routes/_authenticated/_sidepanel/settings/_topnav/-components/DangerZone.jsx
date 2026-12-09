@@ -1,10 +1,6 @@
 import { Button, Card, DeleteModal } from "@reservations/components";
 import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
-import {
-  invalidateLocalStorageAuth,
-  meQueryOptions,
-  useToast,
-} from "@reservations/lib";
+import { meQueryOptions, useToast } from "@reservations/lib";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import DangerZoneItem from "./DangerZoneItem";
@@ -22,7 +18,6 @@ export default function DangerZone() {
         method: "DELETE",
       });
       if (!response.ok) {
-        invalidateLocalStorageAuth(response.status);
         const result = await response.json();
         showToast({ message: result.error.message, variant: "error" });
         return;
@@ -51,7 +46,6 @@ export default function DangerZone() {
     });
 
     if (!response.ok) {
-      invalidateLocalStorageAuth(response.status);
       const result = await response.json();
       throw result.error;
     }

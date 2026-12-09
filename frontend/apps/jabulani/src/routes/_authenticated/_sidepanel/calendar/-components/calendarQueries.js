@@ -1,4 +1,3 @@
-import { invalidateLocalStorageAuth } from "@reservations/lib";
 import { queryOptions } from "@tanstack/react-query";
 
 async function fetchBookings(merchantId, start, end, timeZone) {
@@ -15,7 +14,6 @@ async function fetchBookings(merchantId, start, end, timeZone) {
   const result = await response.json();
 
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   }
 
@@ -41,7 +39,6 @@ async function fetchBooking(merchantId, bookingId) {
   const result = await response.json();
 
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   }
 

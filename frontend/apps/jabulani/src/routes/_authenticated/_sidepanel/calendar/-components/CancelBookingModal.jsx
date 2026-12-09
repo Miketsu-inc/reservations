@@ -8,7 +8,7 @@ import {
   Textarea,
 } from "@reservations/components";
 import { useAuth } from "@reservations/jabulani/lib";
-import { invalidateLocalStorageAuth, useToast } from "@reservations/lib";
+import { useToast } from "@reservations/lib";
 import { useState } from "react";
 
 const options = [
@@ -53,7 +53,6 @@ export default function CancelBookingModal({
 
     if (!response.ok) {
       const result = await response.json();
-      invalidateLocalStorageAuth(response.status);
       throw result.error;
     }
 

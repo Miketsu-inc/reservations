@@ -5,7 +5,7 @@ import {
   TrashIcon,
 } from "@hugeicons/core-free-icons";
 import { Button, Card, Icon, StarRating } from "@reservations/components";
-import { invalidateLocalStorageAuth, useToast } from "@reservations/lib";
+import { useToast } from "@reservations/lib";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import ReviewModal from "./ReviewModal";
@@ -50,7 +50,6 @@ export default function BookingReview({ booking }) {
       });
 
       if (!response.ok) {
-        invalidateLocalStorageAuth(response.status);
         const result = await response.json().catch(() => null);
         showToast({
           message: result?.error?.message,

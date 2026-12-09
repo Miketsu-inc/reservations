@@ -1,10 +1,6 @@
 import { Loading, ServerError } from "@reservations/components";
 import { useAuth } from "@reservations/jabulani/lib";
-import {
-  invalidateLocalStorageAuth,
-  serviceFormOptionsQueryOptions,
-  useToast,
-} from "@reservations/lib";
+import { serviceFormOptionsQueryOptions, useToast } from "@reservations/lib";
 import { queryOptions, useQueries } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import ServicePage from "../-components/ServicePage";
@@ -23,7 +19,6 @@ async function fetchServiceData(merchantId, id) {
 
   const result = await response.json();
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   } else {
     return result.data;
@@ -105,7 +100,6 @@ function RouteComponent() {
     );
 
     if (!response.ok) {
-      invalidateLocalStorageAuth(response.status);
       const result = await response.json();
       throw result.error;
     }

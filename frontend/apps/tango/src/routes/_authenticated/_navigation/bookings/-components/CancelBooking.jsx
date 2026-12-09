@@ -6,7 +6,6 @@ import { Card, DeleteModal, Icon } from "@reservations/components";
 import {
   CANCEL_DEADLINE_OPTIONS,
   formatDuration,
-  invalidateLocalStorageAuth,
   useToast,
 } from "@reservations/lib";
 import { useQueryClient } from "@tanstack/react-query";
@@ -41,7 +40,6 @@ export default function CancelBooking({ booking, isUpcoming }) {
       });
 
       if (!response.ok) {
-        invalidateLocalStorageAuth(response.status);
         const result = await response.json();
         showToast({
           message: result.error.message,

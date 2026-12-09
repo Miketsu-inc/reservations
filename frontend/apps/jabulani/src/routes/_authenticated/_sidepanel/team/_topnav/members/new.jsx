@@ -1,5 +1,5 @@
 import { useAuth } from "@reservations/jabulani/lib";
-import { invalidateLocalStorageAuth, useToast } from "@reservations/lib";
+import { useToast } from "@reservations/lib";
 import { createFileRoute } from "@tanstack/react-router";
 import TeamMemberPage from "./-components/EmployeePage";
 
@@ -25,7 +25,6 @@ function RouteComponent() {
     });
 
     if (!response.ok) {
-      invalidateLocalStorageAuth(response.status);
       const result = await response.json();
       throw result.error;
     }

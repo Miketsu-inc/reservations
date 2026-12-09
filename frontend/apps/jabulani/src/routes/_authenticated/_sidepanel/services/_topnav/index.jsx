@@ -12,7 +12,7 @@ import {
   ServerError,
 } from "@reservations/components";
 import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
-import { invalidateLocalStorageAuth, useToast } from "@reservations/lib";
+import { useToast } from "@reservations/lib";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -31,7 +31,6 @@ async function fetchServices(merchantId) {
 
   const result = await response.json();
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   } else {
     return result.data;
@@ -140,7 +139,6 @@ function ServicesPage() {
       );
 
       if (!response.ok) {
-        invalidateLocalStorageAuth(response.status);
         const result = await response.json();
         setServerError(result.error.message);
       } else {
@@ -178,7 +176,6 @@ function ServicesPage() {
     );
 
     if (!response.ok) {
-      invalidateLocalStorageAuth(response.status);
       const result = await response.json();
       setServerError(result.error.message);
     } else {
@@ -216,7 +213,6 @@ function ServicesPage() {
     );
 
     if (!response.ok) {
-      invalidateLocalStorageAuth(response.status);
       const result = await response.json();
       setServerError(result.error.message);
     } else {

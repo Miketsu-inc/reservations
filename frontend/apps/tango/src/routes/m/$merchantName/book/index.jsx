@@ -1,7 +1,6 @@
 import { ArrowLeft01Icon, ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { Button, Icon, ServerError, Textarea } from "@reservations/components";
 import {
-  invalidateLocalStorageAuth,
   publicReviewStatsQueryOptions,
   useToast,
   useWindowSize,
@@ -55,7 +54,6 @@ async function fetchSummaryInfo(
 
   const result = await response.json();
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   } else {
     return result.data;
@@ -242,8 +240,6 @@ function BookingFLow() {
       });
 
       if (!response.ok) {
-        invalidateLocalStorageAuth(response.status);
-
         if (response.status === 401) {
           navigate({
             from: Route.fullPath,

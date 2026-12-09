@@ -1,5 +1,4 @@
 import { Loading, ServerError } from "@reservations/components";
-import { invalidateLocalStorageAuth } from "@reservations/lib";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import BookingsList from "./BookingsList";
 
@@ -17,7 +16,6 @@ async function fetchDashboardBookings(merchantId, view) {
 
   const result = await response.json();
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   } else {
     return result.data;

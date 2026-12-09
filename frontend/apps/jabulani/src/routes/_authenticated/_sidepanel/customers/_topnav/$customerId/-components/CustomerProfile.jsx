@@ -23,12 +23,7 @@ import {
   ServerError,
 } from "@reservations/components";
 import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
-import {
-  customersQueryOptions,
-  invalidateLocalStorageAuth,
-  toAvatar,
-  useToast,
-} from "@reservations/lib";
+import { customersQueryOptions, toAvatar, useToast } from "@reservations/lib";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -94,7 +89,6 @@ export default function CustomerProfile({ customerId }) {
       );
 
       if (!response.ok) {
-        invalidateLocalStorageAuth(response.status);
         const result = await response.json();
         setServerError(result.error.message);
         return;
@@ -131,7 +125,6 @@ export default function CustomerProfile({ customerId }) {
       options
     );
     if (!response.ok) {
-      invalidateLocalStorageAuth(response.status);
       const result = await response.json();
       throw result.error;
     }

@@ -1,5 +1,3 @@
-import { invalidateLocalStorageAuth } from "./lib.js";
-
 // 10 MB, has to match the backend limit
 export const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 export const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -36,7 +34,6 @@ async function createUpload(uploadUrl, file) {
   const result = await response.json();
 
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   }
 
@@ -67,7 +64,6 @@ async function completeUpload(imageId, crop) {
 
   if (!response.ok) {
     const result = await response.json();
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   }
 }
@@ -83,7 +79,6 @@ async function fetchUpload(imageId) {
   const result = await response.json();
 
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   }
 

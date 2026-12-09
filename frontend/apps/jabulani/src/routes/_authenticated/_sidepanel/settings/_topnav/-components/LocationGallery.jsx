@@ -23,7 +23,6 @@ import {
 } from "@reservations/components";
 import {
   ACCEPTED_IMAGE_TYPES,
-  invalidateLocalStorageAuth,
   preloadImages,
   uploadImage,
   useToast,
@@ -49,7 +48,6 @@ async function fetchLocationImages(merchantId, locationId) {
   const result = await response.json();
 
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   }
 
@@ -178,7 +176,6 @@ export default function LocationGallery({ merchantId, locationId, canEdit }) {
 
       if (!response.ok) {
         const result = await response.json();
-        invalidateLocalStorageAuth(response.status);
         showToast({ message: result.error.message, variant: "error" });
       } else {
         await refresh();
@@ -215,7 +212,6 @@ export default function LocationGallery({ merchantId, locationId, canEdit }) {
 
       if (!response.ok) {
         const result = await response.json();
-        invalidateLocalStorageAuth(response.status);
         showToast({ message: result.error.message, variant: "error" });
         await refresh();
       }
@@ -241,7 +237,6 @@ export default function LocationGallery({ merchantId, locationId, canEdit }) {
 
     if (!response.ok) {
       const result = await response.json();
-      invalidateLocalStorageAuth(response.status);
       throw result.error;
     }
 

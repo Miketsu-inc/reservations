@@ -10,12 +10,7 @@ import {
   Icon,
   Switch,
 } from "@reservations/components";
-import {
-  invalidateLocalStorageAuth,
-  useTheme,
-  useToast,
-  useWindowSize,
-} from "@reservations/lib";
+import { useTheme, useToast, useWindowSize } from "@reservations/lib";
 import { createFileRoute } from "@tanstack/react-router";
 import ChangePasswordModal from "./-components/ChangePasswordModal";
 
@@ -49,7 +44,6 @@ function RouteComponent() {
         return;
       }
 
-      invalidateLocalStorageAuth(401);
       navigate({
         from: Route.fullPath,
         to: "/",

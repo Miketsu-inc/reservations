@@ -3,7 +3,6 @@ import {
   keepPreviousData,
   queryOptions,
 } from "@tanstack/react-query";
-import { invalidateLocalStorageAuth } from "./lib";
 
 async function fetchPreferences(merchantId, employeeId) {
   const response = await fetch(
@@ -19,7 +18,6 @@ async function fetchPreferences(merchantId, employeeId) {
 
   const result = await response.json();
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   } else {
     return result.data;
@@ -71,7 +69,6 @@ async function fetchCustomers(merchantId) {
 
   const result = await response.json();
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   } else {
     return result.data;
@@ -99,7 +96,6 @@ async function fetchBlockedTimeTypes(merchantId) {
 
   const result = await response.json();
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   } else {
     return result.data;
@@ -127,7 +123,6 @@ async function fetchCalendarTeam(merchantId) {
 
   const result = await response.json();
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   } else {
     return result.data;
@@ -155,7 +150,6 @@ async function fetchCalendarServices(merchantId) {
 
   const result = await response.json();
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   } else {
     return result.data;
@@ -183,7 +177,6 @@ async function fetchServiceFormOptions(merchantId) {
 
   const result = await response.json();
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   } else {
     return result.data;
@@ -321,7 +314,6 @@ export async function addFavorite(merchantId, locationId) {
 
   if (!response.ok) {
     const result = await response.json().catch(() => ({}));
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   }
 }
@@ -340,7 +332,6 @@ export async function removeFavorite(merchantId, locationId) {
 
   if (!response.ok) {
     const result = await response.json();
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   }
 }

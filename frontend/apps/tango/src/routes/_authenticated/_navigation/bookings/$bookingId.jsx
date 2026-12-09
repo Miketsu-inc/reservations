@@ -17,7 +17,6 @@ import {
   formatDuration,
   getBookingStatusStyles,
   getDisplayPrice,
-  invalidateLocalStorageAuth,
   formatShortName,
   timeStringFromDate,
   toAvatar,
@@ -50,7 +49,6 @@ async function fetchUserBookingDetails(bookingId) {
 
   const result = await response.json();
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   }
   return result.data;

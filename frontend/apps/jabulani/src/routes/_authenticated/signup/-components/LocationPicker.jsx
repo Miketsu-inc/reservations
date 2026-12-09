@@ -1,6 +1,5 @@
 import { Button, ServerError } from "@reservations/components";
 import { isLocationComplete } from "@reservations/jabulani/lib";
-import { invalidateLocalStorageAuth } from "@reservations/lib";
 import { lazy, Suspense, useState } from "react";
 
 const LocationEditor = lazy(
@@ -48,7 +47,6 @@ export default function LocationPicker({
       );
 
       if (!response.ok) {
-        invalidateLocalStorageAuth(response.status);
         const result = await response.json();
         setServerError(result.error.message);
         return;

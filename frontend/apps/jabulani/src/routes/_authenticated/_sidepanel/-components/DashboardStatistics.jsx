@@ -1,5 +1,5 @@
 import { Loading, ServerError } from "@reservations/components";
-import { invalidateLocalStorageAuth, useWindowSize } from "@reservations/lib";
+import { useWindowSize } from "@reservations/lib";
 import {
   keepPreviousData,
   queryOptions,
@@ -26,7 +26,6 @@ async function fetchDashboardStatistics(merchantId, period, timeZone) {
 
   const result = await response.json();
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   } else {
     return result.data;

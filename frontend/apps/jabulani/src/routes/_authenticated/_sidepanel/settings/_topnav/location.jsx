@@ -24,7 +24,7 @@ import {
   isLocationComplete,
   useAuth,
 } from "@reservations/jabulani/lib";
-import { invalidateLocalStorageAuth, useToast } from "@reservations/lib";
+import { useToast } from "@reservations/lib";
 import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { lazy, Suspense, useState } from "react";
@@ -40,7 +40,6 @@ async function fetchLocationSettings(merchantId) {
   const result = await response.json();
 
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   }
 
@@ -75,7 +74,6 @@ async function updateLocationSettings(merchantId, location) {
   );
 
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     const result = await response.json();
     throw result.error;
   }

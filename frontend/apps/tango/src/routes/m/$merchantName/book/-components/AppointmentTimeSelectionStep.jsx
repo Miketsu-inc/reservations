@@ -1,9 +1,5 @@
 import { DatePicker, Loading, ServerError } from "@reservations/components";
-import {
-  dateStringToLocalDate,
-  formatToDateString,
-  invalidateLocalStorageAuth,
-} from "@reservations/lib";
+import { dateStringToLocalDate, formatToDateString } from "@reservations/lib";
 import {
   keepPreviousData,
   queryOptions,
@@ -39,7 +35,6 @@ async function fetchAvailableDays(
 
   const result = await response.json();
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   }
   return result.data;
@@ -88,7 +83,6 @@ async function fetchDayTimes(
 
   const result = await response.json();
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   }
   return result.data;

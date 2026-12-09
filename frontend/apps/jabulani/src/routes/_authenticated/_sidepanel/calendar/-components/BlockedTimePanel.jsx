@@ -24,7 +24,6 @@ import {
   formatTimeInputValue,
   formatToDateString,
   generateTimeOptions,
-  invalidateLocalStorageAuth,
   useToast,
   useWindowSize,
 } from "@reservations/lib";
@@ -203,7 +202,6 @@ export default function BlockedTimePanel({
       });
 
       if (!response.ok) {
-        invalidateLocalStorageAuth(response.status);
         const result = await response.json();
         showToast({ message: result.error.message, variant: "error" });
       } else {
@@ -239,7 +237,6 @@ export default function BlockedTimePanel({
 
       if (!response.ok) {
         const result = await response.json();
-        invalidateLocalStorageAuth(response.status);
         showToast({ message: result.error.message, variant: "error" });
       } else {
         showToast({

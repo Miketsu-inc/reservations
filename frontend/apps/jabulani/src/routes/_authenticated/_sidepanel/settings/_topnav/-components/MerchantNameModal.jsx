@@ -8,7 +8,7 @@ import {
   ResponsiveDialogTrigger,
   ServerError,
 } from "@reservations/components";
-import { invalidateLocalStorageAuth, MAX_NAME_LENGTH } from "@reservations/lib";
+import { MAX_NAME_LENGTH } from "@reservations/lib";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const SERVER_ERRORS = {
@@ -54,7 +54,6 @@ export default function MerchantNameModal({ trigger, onSubmit }) {
         if (response.ok) {
           setMerchantUrl({ valid: true, url: result.data.merchant_url });
         } else {
-          invalidateLocalStorageAuth(response.status);
           const takenUrl = result.error?.meta?.merchant_url;
           setMerchantUrl({
             valid: false,

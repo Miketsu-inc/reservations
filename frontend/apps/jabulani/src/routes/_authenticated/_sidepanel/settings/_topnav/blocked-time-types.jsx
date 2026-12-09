@@ -19,7 +19,6 @@ import { useAuth } from "@reservations/jabulani/lib";
 import {
   blockedTimeTypesQueryOptions,
   formatDuration,
-  invalidateLocalStorageAuth,
   useToast,
   useWindowSize,
 } from "@reservations/lib";
@@ -85,7 +84,6 @@ function BlockedTimeTypesPage() {
 
       if (!response.ok) {
         const result = await response.json();
-        invalidateLocalStorageAuth(response.status);
         showToast({ message: result.error.message, variant: "error" });
         return;
       }

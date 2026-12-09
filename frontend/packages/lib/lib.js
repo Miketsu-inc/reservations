@@ -1,11 +1,5 @@
 import { JABULANI_URL, TANGO_URL } from "./constants";
 
-export function invalidateLocalStorageAuth(responseCode) {
-  if (responseCode === 401) {
-    localStorage.setItem("loggedIn", false);
-  }
-}
-
 export function getDisplayPrice(price, type) {
   if (type === "free") {
     return "Free";

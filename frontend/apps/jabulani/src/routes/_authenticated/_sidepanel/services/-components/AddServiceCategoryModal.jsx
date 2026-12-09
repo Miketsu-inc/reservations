@@ -7,7 +7,7 @@ import {
   ResponsiveDialogContent,
 } from "@reservations/components";
 import { useAuth } from "@reservations/jabulani/lib";
-import { invalidateLocalStorageAuth, useToast } from "@reservations/lib";
+import { useToast } from "@reservations/lib";
 
 const SERVER_ERRORS = {
   service_category_name_not_unique: {
@@ -34,7 +34,6 @@ export default function AddServiceCategoryModal({ isOpen, onClose, onAdded }) {
     );
 
     if (!response.ok) {
-      invalidateLocalStorageAuth(response.status);
       const result = await response.json();
       throw result.error;
     }

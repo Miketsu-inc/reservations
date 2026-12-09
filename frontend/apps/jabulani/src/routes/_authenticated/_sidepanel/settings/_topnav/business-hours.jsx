@@ -2,7 +2,6 @@ import { Loading, ServerError } from "@reservations/components";
 import { useAuth } from "@reservations/jabulani/lib";
 import {
   businessHoursQueryOptions,
-  invalidateLocalStorageAuth,
   preferencesQueryOptions,
   useToast,
 } from "@reservations/lib";
@@ -20,7 +19,6 @@ async function fetchBusinessHoursSettings(merchantId) {
   const result = await response.json();
 
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   }
 
@@ -48,7 +46,6 @@ async function updateBusinessHoursSettings(merchantId, businessHours) {
   );
 
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     const result = await response.json();
     throw result.error;
   }

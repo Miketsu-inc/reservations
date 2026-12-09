@@ -1,7 +1,4 @@
-import {
-  invalidateLocalStorageAuth,
-  reviewFiltersToSearchParams,
-} from "@reservations/lib";
+import { reviewFiltersToSearchParams } from "@reservations/lib";
 import {
   infiniteQueryOptions,
   keepPreviousData,
@@ -30,7 +27,6 @@ export async function fetchMerchantReviews(merchantId, filters = {}) {
 
   const result = await response.json();
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   }
 
@@ -77,7 +73,6 @@ export async function fetchMerchantReviewStats(merchantId) {
 
   const result = await response.json();
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   }
 
@@ -105,7 +100,6 @@ export async function replyToReview(merchantId, reviewId, comment) {
   );
 
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     const result = await response.json();
     throw result.error;
   }
@@ -124,7 +118,6 @@ export async function deleteReviewReply(merchantId, reviewId) {
   );
 
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     const result = await response.json();
     throw result.error;
   }
@@ -144,7 +137,6 @@ export async function reportReview(merchantId, reviewId, reason, details) {
   );
 
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     const result = await response.json();
     throw result.error;
   }

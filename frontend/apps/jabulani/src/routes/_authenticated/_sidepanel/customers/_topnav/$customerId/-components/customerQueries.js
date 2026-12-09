@@ -1,7 +1,4 @@
-import {
-  BOOKING_STATUS_OPTIONS,
-  invalidateLocalStorageAuth,
-} from "@reservations/lib";
+import { BOOKING_STATUS_OPTIONS } from "@reservations/lib";
 
 import {
   infiniteQueryOptions,
@@ -29,7 +26,6 @@ async function fetchCustomerResource(merchantId, customerId, resource = "") {
 
   const result = await response.json();
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   }
 
@@ -79,7 +75,6 @@ async function fetchCustomerBookings(
 
   const result = await response.json();
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   }
 

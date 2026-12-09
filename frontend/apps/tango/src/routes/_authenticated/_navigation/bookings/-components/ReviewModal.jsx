@@ -7,7 +7,6 @@ import {
   StarRating,
   Textarea,
 } from "@reservations/components";
-import { invalidateLocalStorageAuth } from "@reservations/lib";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -68,7 +67,6 @@ function ReviewForm({ booking, review, isUpdate, initialRating, onClose }) {
     });
 
     if (!response.ok) {
-      invalidateLocalStorageAuth(response.status);
       const result = await response.json();
       throw result.error;
     }

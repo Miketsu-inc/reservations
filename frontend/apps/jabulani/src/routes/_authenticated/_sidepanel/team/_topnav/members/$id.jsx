@@ -22,7 +22,6 @@ import { RESOURCES, useAuth } from "@reservations/jabulani/lib";
 import {
   calendarTeamMembersQueryOptions,
   employeeQueryOptions,
-  invalidateLocalStorageAuth,
   meQueryOptions,
   toAvatar,
   useToast,
@@ -103,7 +102,6 @@ function RouteComponent() {
       );
 
       if (!response.ok) {
-        invalidateLocalStorageAuth(response.status);
         const result = await response.json();
         setServerError(result.error.message);
       } else {

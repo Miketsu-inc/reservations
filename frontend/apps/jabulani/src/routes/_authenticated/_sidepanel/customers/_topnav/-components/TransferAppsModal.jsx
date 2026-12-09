@@ -10,11 +10,7 @@ import {
   ServerError,
 } from "@reservations/components";
 import { useAuth } from "@reservations/jabulani/lib";
-import {
-  customersQueryOptions,
-  invalidateLocalStorageAuth,
-  useToast,
-} from "@reservations/lib";
+import { customersQueryOptions, useToast } from "@reservations/lib";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -35,7 +31,6 @@ async function transferBookings(merchantId, fromCustomerId, toCustomerId) {
   );
 
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     const result = await response.json();
     throw result.error;
   }

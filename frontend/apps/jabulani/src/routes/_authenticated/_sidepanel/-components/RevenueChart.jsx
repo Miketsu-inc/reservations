@@ -1,8 +1,5 @@
 import { Loading, ServerError } from "@reservations/components";
-import {
-  dateStringToLocalDate,
-  invalidateLocalStorageAuth,
-} from "@reservations/lib";
+import { dateStringToLocalDate } from "@reservations/lib";
 import {
   keepPreviousData,
   queryOptions,
@@ -36,7 +33,6 @@ async function fetchDashboardRevenue(merchantId, period, timeZone) {
 
   const result = await response.json();
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   } else {
     return result.data;

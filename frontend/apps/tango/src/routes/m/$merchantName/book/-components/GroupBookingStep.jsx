@@ -15,7 +15,6 @@ import {
   formatShortName,
   formatToDateString,
   getDisplayPrice,
-  invalidateLocalStorageAuth,
   toAvatar,
 } from "@reservations/lib";
 import {
@@ -53,7 +52,6 @@ async function fetchAvailableGroupBookings(
 
   const result = await response.json();
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   }
   return result.data;

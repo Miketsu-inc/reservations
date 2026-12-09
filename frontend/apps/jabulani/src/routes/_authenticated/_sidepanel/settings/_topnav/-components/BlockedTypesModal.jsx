@@ -9,7 +9,7 @@ import {
   Select,
 } from "@reservations/components";
 import { useAuth } from "@reservations/jabulani/lib";
-import { invalidateLocalStorageAuth, useToast } from "@reservations/lib";
+import { useToast } from "@reservations/lib";
 import { useState } from "react";
 
 const commonEmojis = [
@@ -103,7 +103,6 @@ export default function BlockedTypesModal({
     });
 
     if (!response.ok) {
-      invalidateLocalStorageAuth(response.status);
       const result = await response.json();
       throw result.error;
     }

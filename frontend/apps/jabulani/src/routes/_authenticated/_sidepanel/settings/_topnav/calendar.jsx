@@ -1,10 +1,6 @@
 import { Loading, Select, ServerError } from "@reservations/components";
 import { RESOURCES, useAuth } from "@reservations/jabulani/lib";
-import {
-  invalidateLocalStorageAuth,
-  preferencesQueryOptions,
-  useToast,
-} from "@reservations/lib";
+import { preferencesQueryOptions, useToast } from "@reservations/lib";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
@@ -39,7 +35,6 @@ async function updatePreferences(merchantId, employeeId, preferences) {
   );
 
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     const result = await response.json();
     throw result.error;
   }

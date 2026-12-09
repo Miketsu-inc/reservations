@@ -1,6 +1,6 @@
 import { Loading, ServerError, Textarea } from "@reservations/components";
 import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
-import { invalidateLocalStorageAuth, useToast } from "@reservations/lib";
+import { useToast } from "@reservations/lib";
 import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -24,7 +24,6 @@ async function fetchMerchantProfileSettings(merchantId) {
   const result = await response.json();
 
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   }
 
@@ -52,7 +51,6 @@ async function updateMerchantProfileSettings(merchantId, settings) {
   );
 
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     const result = await response.json();
     throw result.error;
   }

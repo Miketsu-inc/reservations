@@ -8,7 +8,7 @@ import {
 } from "@reservations/components";
 import { TeamMemberMultiSelect } from "@reservations/jabulani/components";
 import { RESOURCES, useAuth } from "@reservations/jabulani/lib";
-import { invalidateLocalStorageAuth, useToast } from "@reservations/lib";
+import { useToast } from "@reservations/lib";
 import { Block, Link, useRouter } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { ServiceBasicDetails } from "./ServiceBasicDetails";
@@ -109,7 +109,6 @@ export default function ServicePage({
     );
 
     if (!response.ok) {
-      invalidateLocalStorageAuth(response.status);
       const result = await response.json();
       showToast({ message: result.error.message, variant: "error" });
     } else {

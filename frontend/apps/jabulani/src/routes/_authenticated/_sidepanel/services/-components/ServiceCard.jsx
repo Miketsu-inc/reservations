@@ -15,12 +15,7 @@ import {
   Switch,
 } from "@reservations/components";
 import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
-import {
-  formatDuration,
-  invalidateLocalStorageAuth,
-  useToast,
-  useWindowSize,
-} from "@reservations/lib";
+import { formatDuration, useToast, useWindowSize } from "@reservations/lib";
 import { Link } from "@tanstack/react-router";
 import { canEditService } from "./servicehooks";
 
@@ -51,7 +46,6 @@ export default function ServiceCard({
 
     if (!response.ok) {
       const result = await response.json();
-      invalidateLocalStorageAuth(response.status);
       showToast({
         variant: "error",
         message: `Something went wrong while ${isActive ? "activating" : "deactivating"} the service ${result.error}`,

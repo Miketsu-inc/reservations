@@ -9,7 +9,6 @@ import {
 } from "react";
 import "./autofill/detect-autofill";
 import { SCREEN_LG } from "./constants";
-import { invalidateLocalStorageAuth } from "./lib";
 import {
   ACCEPTED_IMAGE_TYPES,
   preloadImages,
@@ -253,7 +252,6 @@ export function useCroppedImageUpload({ img, url, label, onChange }) {
 
       if (!response.ok) {
         const result = await response.json();
-        invalidateLocalStorageAuth(response.status);
         showToast({ message: result.error.message, variant: "error" });
       } else {
         await onChange?.();

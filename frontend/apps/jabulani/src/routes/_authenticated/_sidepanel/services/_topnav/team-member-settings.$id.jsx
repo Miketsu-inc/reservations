@@ -15,7 +15,6 @@ import { RESOURCES, useAuth } from "@reservations/jabulani/lib";
 import {
   BUFFER_TIME_OPTIONS,
   formatDuration,
-  invalidateLocalStorageAuth,
   toAvatar,
   useToast,
 } from "@reservations/lib";
@@ -104,7 +103,6 @@ async function fetchTeamMemberSettings(merchantId, serviceId) {
 
   const result = await response.json();
   if (!response.ok) {
-    invalidateLocalStorageAuth(response.status);
     throw result.error;
   }
 
@@ -299,7 +297,6 @@ function TeamMemberSettingsForm({ data, merchantId, serviceId, queryClient }) {
       );
 
       if (!response.ok) {
-        invalidateLocalStorageAuth(response.status);
         const result = await response.json();
         throw result.error;
       }

@@ -1,9 +1,5 @@
 import { Button, Form, Input, ServerError } from "@reservations/components";
-import {
-  invalidateLocalStorageAuth,
-  MAX_EMAIL_LENGTH,
-  MAX_NAME_LENGTH,
-} from "@reservations/lib";
+import { MAX_EMAIL_LENGTH, MAX_NAME_LENGTH } from "@reservations/lib";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const SERVER_ERRORS = {
@@ -53,7 +49,6 @@ export default function MerchantInfoForm({ isCompleted }) {
       const result = await response.json();
 
       if (!response.ok) {
-        invalidateLocalStorageAuth(response.status);
         throw result.error;
       }
 
@@ -87,7 +82,6 @@ export default function MerchantInfoForm({ isCompleted }) {
             url: result.data.merchant_url,
           });
         } else {
-          invalidateLocalStorageAuth(response.status);
           const takenUrl = result.error?.meta?.merchant_url;
           setMerchantUrl({
             valid: false,

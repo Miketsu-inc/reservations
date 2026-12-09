@@ -1,10 +1,6 @@
 import { Loading, ServerError } from "@reservations/components";
 import { useAuth } from "@reservations/jabulani/lib";
-import {
-  employeeQueryOptions,
-  invalidateLocalStorageAuth,
-  useToast,
-} from "@reservations/lib";
+import { employeeQueryOptions, useToast } from "@reservations/lib";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import EmployeePage from "./-components/EmployeePage";
@@ -57,7 +53,6 @@ function RouteComponent() {
     );
 
     if (!response.ok) {
-      invalidateLocalStorageAuth(response.status);
       const result = await response.json();
       throw result.error;
     }

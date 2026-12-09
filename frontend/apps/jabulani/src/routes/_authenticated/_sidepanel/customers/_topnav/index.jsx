@@ -3,7 +3,6 @@ import { Button, Icon, Loading, ServerError } from "@reservations/components";
 import { useAuth } from "@reservations/jabulani/lib";
 import {
   customersQueryOptions,
-  invalidateLocalStorageAuth,
   useToast,
   useWindowSize,
 } from "@reservations/lib";
@@ -84,7 +83,6 @@ function CustomersPage() {
       );
 
       if (!response.ok) {
-        invalidateLocalStorageAuth(response.status);
         const result = await response.json();
         setServerError(result.error.message);
       } else {
@@ -117,7 +115,6 @@ function CustomersPage() {
     );
 
     if (!response.ok) {
-      invalidateLocalStorageAuth(response.status);
       const result = await response.json();
       throw result.error;
     }
