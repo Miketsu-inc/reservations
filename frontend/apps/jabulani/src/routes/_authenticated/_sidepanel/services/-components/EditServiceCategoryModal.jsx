@@ -6,8 +6,10 @@ import {
   ResponsiveDialogClose,
   ResponsiveDialogContent,
 } from "@reservations/components";
+import { serviceMutations } from "@reservations/jabulani/api/services";
 import { useAuth } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
+import { useMutation } from "@tanstack/react-query";
 
 const SERVER_ERRORS = {
   service_category_name_not_unique: {
@@ -20,35 +22,21 @@ export default function EditServiceCategoryModal({
   category,
   isOpen,
   onClose,
-  onModified,
 }) {
   const { showToast } = useToast();
   const { merchantId } = useAuth();
+  const updateCategory = useMutation(
+    serviceMutations.updateCategory(merchantId)
+  );
 
   async function submitHandler({ name }) {
-    const response = await fetch(
-      `/api/v1/merchants/${merchantId}/service-categories/${category.id}`,
-      {
-        method: "PUT",
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({ name }),
-      }
-    );
-
-    if (!response.ok) {
-      const result = await response.json();
-      throw result.error;
-    }
+    await updateCategory.mutateAsync({ categoryId: category.id, name });
 
     showToast({
       variant: "success",
       message: "Service category updated successfully",
     });
 
-    onModified();
     onClose();
   }
 

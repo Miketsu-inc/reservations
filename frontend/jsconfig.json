@@ -4,6 +4,7 @@
       "@reservations/components": ["./packages/components/index.js"],
       "@reservations/assets": ["./packages/assets/index.js"],
       "@reservations/lib": ["./packages/lib/index.js"],
+      "@reservations/jabulani/api/*": ["./apps/jabulani/src/api/*"],
       "@reservations/jabulani/lib": ["./apps/jabulani/src/lib/index.js"],
       "@reservations/jabulani/components": [
         "./apps/jabulani/src/components/index.js"

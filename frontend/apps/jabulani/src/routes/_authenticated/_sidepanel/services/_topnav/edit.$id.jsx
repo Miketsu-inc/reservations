@@ -1,36 +1,13 @@
 import { Loading, ServerError } from "@reservations/components";
+import {
+  serviceMutations,
+  serviceQueries,
+} from "@reservations/jabulani/api/services";
 import { useAuth } from "@reservations/jabulani/lib";
-import { serviceFormOptionsQueryOptions, useToast } from "@reservations/lib";
-import { queryOptions, useQueries } from "@tanstack/react-query";
+import { useToast } from "@reservations/lib";
+import { useMutation, useQueries } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import ServicePage from "../-components/ServicePage";
-
-async function fetchServiceData(merchantId, id) {
-  const response = await fetch(
-    `/api/v1/merchants/${merchantId}/services/${id}`,
-    {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-    }
-  );
-
-  const result = await response.json();
-  if (!response.ok) {
-    throw result.error;
-  } else {
-    return result.data;
-  }
-}
-
-function serviceQueryOptions(merchantId, id) {
-  return queryOptions({
-    queryKey: [merchantId, "service", id],
-    queryFn: () => fetchServiceData(merchantId, id),
-  });
-}
 
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/services/_topnav/edit/$id"
@@ -45,11 +22,11 @@ export const Route = createFileRoute(
   }) => {
     await Promise.all([
       queryClient.query({
-        ...serviceQueryOptions(merchantId, params.id),
+        ...serviceQueries.detail(merchantId, params.id),
         staleTime: "static",
       }),
       queryClient.query({
-        ...serviceFormOptionsQueryOptions(merchantId),
+        ...serviceQueries.formOptions(merchantId),
         staleTime: "static",
       }),
     ]);
@@ -67,46 +44,28 @@ function RouteComponent() {
 
   const queryResults = useQueries({
     queries: [
-      serviceQueryOptions(merchantId, id),
-      serviceFormOptionsQueryOptions(merchantId),
+      serviceQueries.detail(merchantId, id),
+      serviceQueries.formOptions(merchantId),
     ],
   });
+  const updateService = useMutation(serviceMutations.update(merchantId));
 
   if (queryResults.some((r) => r.isLoading)) {
     return <Loading />;
   }
 
   if (queryResults.some((r) => r.isError)) {
-    const error = queryResults.find((r) => r.error);
+    const { error } = queryResults.find((r) => r.isError);
     return <ServerError error={error.message} />;
   }
 
   async function saveServiceHandler(service) {
-    await updateServiceData(service.id, service);
+    await updateService.mutateAsync(service);
 
     showToast({
       message: "Service updated successfully",
       variant: "success",
     });
-  }
-
-  async function updateServiceData(serviceId, serviceData) {
-    const response = await fetch(
-      `/api/v1/merchants/${merchantId}/services/${serviceId}`,
-      {
-        method: "PUT",
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify(serviceData),
-      }
-    );
-
-    if (!response.ok) {
-      const result = await response.json();
-      throw result.error;
-    }
   }
 
   return (

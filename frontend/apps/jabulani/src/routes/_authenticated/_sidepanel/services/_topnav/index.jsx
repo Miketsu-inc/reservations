@@ -11,38 +11,18 @@ import {
   SearchInput,
   ServerError,
 } from "@reservations/components";
+import {
+  serviceMutations,
+  serviceQueries,
+} from "@reservations/jabulani/api/services";
 import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import AddServiceCategoryModal from "../-components/AddServiceCategoryModal";
 import ServiceCard from "../-components/ServiceCard";
 import ServiceCategorySection from "../-components/ServiceCategorySection";
-
-async function fetchServices(merchantId) {
-  const response = await fetch(`/api/v1/merchants/${merchantId}/services`, {
-    method: "GET",
-    headers: {
-      Accept: "application/json",
-      "content-type": "application/json",
-    },
-  });
-
-  const result = await response.json();
-  if (!response.ok) {
-    throw result.error;
-  } else {
-    return result.data;
-  }
-}
-
-function servicesQueryOptions(merchantId) {
-  return queryOptions({
-    queryKey: [merchantId, "services"],
-    queryFn: () => fetchServices(merchantId),
-  });
-}
 
 function reorderArray(items, itemId, direction) {
   const currentIndex = items.findIndex((item) => item.id === itemId);
@@ -78,7 +58,7 @@ export const Route = createFileRoute(
     },
   }) => {
     await queryClient.query({
-      ...servicesQueryOptions(merchantId),
+      ...serviceQueries.list(merchantId),
       staleTime: "static",
     });
   },
@@ -98,14 +78,17 @@ function ServicesPage() {
   const [showAddCategoryModal, setShowAddCategoryModal] = useState(false);
   const [searchText, setSearchText] = useState("");
 
-  const { queryClient } = Route.useRouteContext({ from: Route.id });
-
   const {
     data: services,
     isLoading,
     isError,
     error,
-  } = useQuery(servicesQueryOptions(merchantId));
+  } = useQuery(serviceQueries.list(merchantId));
+  const deleteService = useMutation(serviceMutations.delete(merchantId));
+  const reorderServices = useMutation(serviceMutations.reorder(merchantId));
+  const reorderCategories = useMutation(
+    serviceMutations.reorderCategories(merchantId)
+  );
 
   if (isLoading) {
     return <Loading />;
@@ -115,12 +98,6 @@ function ServicesPage() {
     return <ServerError error={error.message} />;
   }
 
-  async function invalidateServicesQuery() {
-    await queryClient.invalidateQueries({
-      queryKey: [merchantId, "services"],
-    });
-  }
-
   const filteredServicesGroupedByCategories = services.map((category) => ({
     ...category,
     services: category.services.filter((service) =>
@@ -128,70 +105,39 @@ function ServicesPage() {
     ),
   }));
 
-  async function deleteHandler(selected) {
-    try {
-      const response = await fetch(
-        `/api/v1/merchants/${merchantId}/services/${selected.id}`,
-        {
-          method: "DELETE",
-          headers: {
-            Accept: "application/json",
-            "content-type": "application/json",
-          },
-        }
-      );
-
-      if (!response.ok) {
-        const result = await response.json();
-        setServerError(result.error.message);
-      } else {
-        invalidateServicesQuery();
+  function deleteHandler(selected) {
+    deleteService.mutate(selected.id, {
+      onSuccess: () => {
         setServerError();
         showToast({
           message: "Service deleted successfully",
           variant: "success",
         });
-      }
-    } catch (err) {
-      setServerError(err.message);
-    }
+      },
+      onError: (error) => setServerError(error.message),
+    });
   }
 
-  async function moveCategoryHandler(id, direction) {
+  function moveCategoryHandler(id, direction) {
     const categories = services.filter((category) => category.id !== null);
     if (categories.length === 1) return;
 
     const categoryIds = reorderArray(categories, id, direction);
     if (!categoryIds) return;
 
-    const response = await fetch(
-      `/api/v1/merchants/${merchantId}/service-categories/reorder`,
-      {
-        method: "PUT",
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({
-          categories: categoryIds,
-        }),
-      }
-    );
-
-    if (!response.ok) {
-      const result = await response.json();
-      setServerError(result.error.message);
-    } else {
-      invalidateServicesQuery();
-      setServerError();
-      showToast({
-        message: "Service categories reordered successfully",
-        variant: "success",
-      });
-    }
+    reorderCategories.mutate(categoryIds, {
+      onSuccess: () => {
+        setServerError();
+        showToast({
+          message: "Service categories reordered successfully",
+          variant: "success",
+        });
+      },
+      onError: (error) => setServerError(error.message),
+    });
   }
 
-  async function moveServiceHandler(categoryId, id, direction) {
+  function moveServiceHandler(categoryId, id, direction) {
     const servicesInCategory = services.find(
       (category) => category.id === categoryId
     ).services;
@@ -200,32 +146,19 @@ function ServicesPage() {
     const serviceIds = reorderArray(servicesInCategory, id, direction);
     if (!serviceIds) return;
 
-    const response = await fetch(
-      `/api/v1/merchants/${merchantId}/services/reorder`,
+    reorderServices.mutate(
+      { categoryId, serviceIds },
       {
-        method: "PUT",
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
+        onSuccess: () => {
+          setServerError();
+          showToast({
+            message: "Services reordered successfully",
+            variant: "success",
+          });
         },
-        body: JSON.stringify({
-          category_id: categoryId,
-          services: serviceIds,
-        }),
+        onError: (error) => setServerError(error.message),
       }
     );
-
-    if (!response.ok) {
-      const result = await response.json();
-      setServerError(result.error.message);
-    } else {
-      invalidateServicesQuery();
-      setServerError();
-      showToast({
-        message: "Services reordered successfully",
-        variant: "success",
-      });
-    }
   }
 
   return (
@@ -240,7 +173,6 @@ function ServicesPage() {
         <AddServiceCategoryModal
           isOpen={showAddCategoryModal}
           onClose={() => setShowAddCategoryModal(false)}
-          onAdded={invalidateServicesQuery}
         />
         <h1 className="pb-6 text-xl font-semibold">Services</h1>
         <div className="flex flex-col gap-6">
@@ -302,7 +234,6 @@ function ServicesPage() {
                   category={category}
                   // -1 due to uncategorized. Which should always be the last
                   categoryCount={services.length - 1}
-                  refresh={invalidateServicesQuery}
                   onMove={moveCategoryHandler}
                 >
                   <ul className="flex flex-col gap-2">
@@ -315,9 +246,8 @@ function ServicesPage() {
                             setSelected({ name: service.name, id: service.id });
                             setShowDeleteModal(true);
                           }}
-                          refresh={invalidateServicesQuery}
-                          onMove={async (id, direction) =>
-                            await moveServiceHandler(category.id, id, direction)
+                          onMove={(id, direction) =>
+                            moveServiceHandler(category.id, id, direction)
                           }
                         />
                       </li>

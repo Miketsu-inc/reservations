@@ -13,8 +13,10 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@reservations/components";
+import { serviceMutations } from "@reservations/jabulani/api/services";
 import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import EditServiceCategoryModal from "./EditServiceCategoryModal";
 
@@ -22,7 +24,6 @@ export default function ServiceCategorySection({
   children,
   category,
   categoryCount,
-  refresh,
   onMove,
 }) {
   const [isCollapsed, setIsCollapsed] = useState(
@@ -32,30 +33,20 @@ export default function ServiceCategorySection({
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const { showToast } = useToast();
   const { merchantId, can } = useAuth();
+  const deleteCategory = useMutation(
+    serviceMutations.deleteCategory(merchantId)
+  );
 
-  async function deleteHandler() {
-    const response = await fetch(
-      `/api/v1/merchants/${merchantId}/service-categories/${category.id}`,
-      {
-        method: "DELETE",
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
-        },
-      }
-    );
-
-    if (!response.ok) {
-      const result = await response.json();
-      showToast({ message: result.error.message, variant: "error" });
-    } else {
-      showToast({
-        message: "Category deleted successfully",
-        variant: "success",
-      });
-
-      refresh();
-    }
+  function deleteHandler() {
+    deleteCategory.mutate(category.id, {
+      onSuccess: () =>
+        showToast({
+          message: "Category deleted successfully",
+          variant: "success",
+        }),
+      onError: (error) =>
+        showToast({ message: error.message, variant: "error" }),
+    });
   }
 
   return (
@@ -70,7 +61,6 @@ export default function ServiceCategorySection({
         category={category}
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
-        onModified={refresh}
       />
       <div className={"flex flex-row items-center justify-between gap-2"}>
         <div className="flex flex-row items-center">

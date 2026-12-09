@@ -7,8 +7,10 @@ import {
   ScrollSpySection,
 } from "@reservations/components";
 import { TeamMemberMultiSelect } from "@reservations/jabulani/components";
+import { serviceMutations } from "@reservations/jabulani/api/services";
 import { RESOURCES, useAuth } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
+import { useMutation } from "@tanstack/react-query";
 import { Block, Link, useRouter } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { ServiceBasicDetails } from "./ServiceBasicDetails";
@@ -89,6 +91,7 @@ export default function ServicePage({
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const { showToast } = useToast();
+  const deleteService = useMutation(serviceMutations.delete(merchantId));
 
   const isGroupService = serviceData.booking_type !== "appointment";
 
@@ -96,32 +99,22 @@ export default function ServicePage({
     setServiceData((prev) => ({ ...prev, ...data }));
   }
 
-  async function deleteHandler() {
-    const response = await fetch(
-      `/api/v1/merchants/${merchantId}/services/${service.id}`,
-      {
-        method: "DELETE",
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
-        },
-      }
-    );
-
-    if (!response.ok) {
-      const result = await response.json();
-      showToast({ message: result.error.message, variant: "error" });
-    } else {
-      lastSavedData.current = serviceData;
-      router.navigate({
-        from: route.fullPath,
-        to: "/services",
-      });
-      showToast({
-        message: "Service deleted successfully",
-        variant: "success",
-      });
-    }
+  function deleteHandler() {
+    deleteService.mutate(service.id, {
+      onSuccess: () => {
+        lastSavedData.current = serviceData;
+        router.navigate({
+          from: route.fullPath,
+          to: "/services",
+        });
+        showToast({
+          message: "Service deleted successfully",
+          variant: "success",
+        });
+      },
+      onError: (error) =>
+        showToast({ message: error.message, variant: "error" }),
+    });
   }
 
   async function saveService() {

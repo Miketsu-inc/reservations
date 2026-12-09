@@ -163,33 +163,6 @@ export function calendarServicesQueryOptions(merchantId) {
   });
 }
 
-async function fetchServiceFormOptions(merchantId) {
-  const response = await fetch(
-    `/api/v1/merchants/${merchantId}/services/form-options`,
-    {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-    }
-  );
-
-  const result = await response.json();
-  if (!response.ok) {
-    throw result.error;
-  } else {
-    return result.data;
-  }
-}
-
-export function serviceFormOptionsQueryOptions(merchantId) {
-  return queryOptions({
-    queryKey: [merchantId, "service-form-options"],
-    queryFn: () => fetchServiceFormOptions(merchantId),
-  });
-}
-
 async function fetchMe() {
   const response = await fetch("/api/v1/auth/me", {
     method: "GET",
