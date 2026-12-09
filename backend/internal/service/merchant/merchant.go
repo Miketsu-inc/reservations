@@ -309,14 +309,18 @@ func validateBusinessHours(businessHours domain.BusinessHours) error {
 			return a.StartTime.Compare(b.StartTime)
 		})
 
+		var prevEnd time.Duration
 		for i, slot := range sorted {
-			if !slot.EndTime.After(slot.StartTime) {
+			start, end := slot.Offsets()
+			if end <= start {
 				return apperr.Wrap(ErrInvalidBusinessHoursRange, nil).With("day_of_week", day)
 			}
 
-			if i > 0 && sorted[i-1].EndTime.After(slot.StartTime) {
+			if i > 0 && prevEnd > start {
 				return apperr.Wrap(ErrOverlappingBusinessHours, nil).With("day_of_week", day)
 			}
+
+			prevEnd = end
 		}
 	}
 

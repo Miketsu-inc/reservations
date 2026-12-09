@@ -2,6 +2,7 @@ package merchants
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -173,7 +174,7 @@ func mapToBusinessHoursResp(in domain.BusinessHours) map[int][]timeSlotResp {
 		for i, s := range slots {
 			timeSlots[i] = timeSlotResp{
 				StartTime: s.StartTime.Format("15:04"),
-				EndTime:   s.EndTime.Format("15:04"),
+				EndTime:   s.FormatEnd(),
 			}
 		}
 
@@ -199,7 +200,8 @@ func mapToBusinessHours(in map[int][]timeSlotResp) (domain.BusinessHours, error)
 				return nil, err
 			}
 
-			endTime, err := time.Parse("15:04", s.EndTime)
+			// 24:00 marks the end of the day and is stored as 00:00 in the domain
+			endTime, err := time.Parse("15:04", strings.Replace(s.EndTime, "24:00", "00:00", 1))
 			if err != nil {
 				return nil, err
 			}
@@ -222,7 +224,7 @@ func mapToGetNormalizedBusinessHoursResp(in domain.BusinessHours) map[int]timeSl
 	for day, ts := range in {
 		businessHours[day] = timeSlotResp{
 			StartTime: ts[0].StartTime.Format("15:04"),
-			EndTime:   ts[0].EndTime.Format("15:04"),
+			EndTime:   ts[0].FormatEnd(),
 		}
 	}
 

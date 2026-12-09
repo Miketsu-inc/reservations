@@ -477,10 +477,13 @@ func (r *merchantRepository) GetRevenueStats(ctx context.Context, merchantId uui
 	return revenue, nil
 }
 
+// Business hours ending at midnight are stored as 24:00 so that start_time < end_time holds,
+// but represented as 00:00 in Go because time.Time cannot hold 24:00.
 func (r *merchantRepository) NewBusinessHours(ctx context.Context, locationId int, businessHours domain.BusinessHours) error {
 	query := `
 	insert into "BusinessHours" (location_id, day_of_week, start_time, end_time)
-    select $1, unnest($2::int[]), unnest($3::time[]), unnest($4::time[])
+    select $1, bh.day_of_week, bh.start_time, case when bh.end_time = '00:00' then '24:00'::time else bh.end_time end
+    from unnest($2::int[], $3::time[], $4::time[]) as bh(day_of_week, start_time, end_time)
     on conflict (location_id, day_of_week, start_time, end_time) do nothing
 	`
 
@@ -511,7 +514,8 @@ func (r *merchantRepository) DeleteOutdatedBusinessHours(ctx context.Context, lo
 	delete from "BusinessHours"
     where location_id = $1
     and (day_of_week, start_time, end_time) not in (
-        select unnest($2::int[]), unnest($3::time[]), unnest($4::time[])
+        select bh.day_of_week, bh.start_time, case when bh.end_time = '00:00' then '24:00'::time else bh.end_time end
+        from unnest($2::int[], $3::time[], $4::time[]) as bh(day_of_week, start_time, end_time)
     )
 	`
 
@@ -539,7 +543,7 @@ func (r *merchantRepository) DeleteOutdatedBusinessHours(ctx context.Context, lo
 
 func (r *merchantRepository) GetBusinessHours(ctx context.Context, merchantId uuid.UUID, locationId int) (domain.BusinessHours, error) {
 	query := `
-	select bh.day_of_week, bh.start_time, bh.end_time
+	select bh.day_of_week, bh.start_time, case when bh.end_time = '24:00' then '00:00'::time else bh.end_time end
 	from "BusinessHours" bh
 	join "Location" l on l.id = bh.location_id
 	where l.merchant_id = $1 and l.id = $2
@@ -571,7 +575,7 @@ func (r *merchantRepository) GetBusinessHours(ctx context.Context, merchantId uu
 
 func (r *merchantRepository) GetBusinessHoursForDay(ctx context.Context, merchantId uuid.UUID, locationId int, dayOfWeek int) ([]domain.TimeSlot, error) {
 	query := `
-	select bh.start_time, bh.end_time
+	select bh.start_time, case when bh.end_time = '24:00' then '00:00'::time else bh.end_time end
 	from "BusinessHours" bh
 	join "Location" l on l.id = bh.location_id
 	where l.merchant_id = $1 and l.id = $2 and bh.day_of_week = $3
@@ -594,7 +598,8 @@ func (r *merchantRepository) GetBusinessHoursForDay(ctx context.Context, merchan
 func (r *merchantRepository) GetNormalizedBusinessHours(ctx context.Context, merchantId uuid.UUID, locationId int) (domain.BusinessHours, error) {
 	query := `
 	select bh.day_of_week, min(bh.start_time) as start_time,
-	max(bh.end_time) as end_time from "BusinessHours" bh
+	case when max(bh.end_time) = '24:00' then '00:00'::time else max(bh.end_time) end as end_time
+	from "BusinessHours" bh
 	join "Location" l on l.id = bh.location_id
 	where l.merchant_id = $1 and l.id = $2
 	group by bh.day_of_week

@@ -14,6 +14,11 @@ const days = {
 
 export default function BusinessHours({ data, setBusinessHours, preferences }) {
   const timeOptions = generateTimeOptions(preferences?.time_format);
+  // 24:00 lets business hours end at midnight
+  const endTimeOptions = [
+    ...timeOptions,
+    { label: timeOptions[0].label, value: "24:00" },
+  ];
   const dayOrder =
     preferences?.first_day_of_week === "Sunday"
       ? [0, 1, 2, 3, 4, 5, 6]
@@ -72,7 +77,7 @@ export default function BusinessHours({ data, setBusinessHours, preferences }) {
         const currentEndTime = newHours[day][timeSlotIndex].end_time;
 
         if (!currentEndTime || currentEndTime <= newStartTime) {
-          const nextValidTime = timeOptions.find(
+          const nextValidTime = endTimeOptions.find(
             (option) => option.value > newStartTime
           )?.value;
 
@@ -118,9 +123,7 @@ export default function BusinessHours({ data, setBusinessHours, preferences }) {
               day.timeSlots.map((timeSlot, timeSlotIndex) => (
                 <div key={timeSlotIndex} className="flex items-center gap-2">
                   <Select
-                    options={timeOptions.filter(
-                      (option) => option.value !== "23:30"
-                    )}
+                    options={timeOptions}
                     value={timeSlot.start_time}
                     onSelect={(option) =>
                       updateTime(
@@ -135,7 +138,7 @@ export default function BusinessHours({ data, setBusinessHours, preferences }) {
                   />
                   <span className="text-fg-muted text-sm">to</span>
                   <Select
-                    options={timeOptions.filter(
+                    options={endTimeOptions.filter(
                       (option) => option.value > timeSlot.start_time
                     )}
                     value={timeSlot.end_time}

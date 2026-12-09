@@ -74,6 +74,46 @@ type TimeSlot struct {
 	EndTime   time.Time `db:"end_time"`
 }
 
+// An EndTime of 00:00 means the slot runs until midnight (24:00), the end of the day.
+func (ts TimeSlot) EndsAtMidnight() bool {
+	return ts.EndTime.Hour() == 0 && ts.EndTime.Minute() == 0
+}
+
+// Offsets returns the start and end of the slot as durations since the start of the day.
+func (ts TimeSlot) Offsets() (time.Duration, time.Duration) {
+	start := clockOffset(ts.StartTime)
+	end := clockOffset(ts.EndTime)
+	if ts.EndsAtMidnight() {
+		end = 24 * time.Hour
+	}
+
+	return start, end
+}
+
+// On returns the absolute start and end of the slot on the given day in the given timezone.
+func (ts TimeSlot) On(year int, month time.Month, day int, tz *time.Location) (time.Time, time.Time) {
+	start := time.Date(year, month, day, ts.StartTime.Hour(), ts.StartTime.Minute(), 0, 0, tz)
+	end := time.Date(year, month, day, ts.EndTime.Hour(), ts.EndTime.Minute(), 0, 0, tz)
+	if ts.EndsAtMidnight() {
+		end = time.Date(year, month, day+1, 0, 0, 0, 0, tz)
+	}
+
+	return start, end
+}
+
+// FormatEnd formats the end of the slot as HH:MM, using 24:00 for midnight.
+func (ts TimeSlot) FormatEnd() string {
+	if ts.EndsAtMidnight() {
+		return "24:00"
+	}
+
+	return ts.EndTime.Format("15:04")
+}
+
+func clockOffset(t time.Time) time.Duration {
+	return time.Duration(t.Hour())*time.Hour + time.Duration(t.Minute())*time.Minute
+}
+
 type BusinessHours map[int][]TimeSlot
 
 type BusinessHoursStatus struct {

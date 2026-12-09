@@ -234,10 +234,19 @@ func buildOpeningHours(info domain.MerchantInfo) []openingHoursSpecification {
 				Type:      "OpeningHoursSpecification",
 				DayOfWeek: dayNames[day],
 				Opens:     slot.StartTime.Format("15:04"),
-				Closes:    slot.EndTime.Format("15:04"),
+				Closes:    closesAt(slot),
 			})
 		}
 	}
 
 	return openingHours
+}
+
+// schema.org expects 23:59 for businesses closing at midnight
+func closesAt(slot domain.TimeSlot) string {
+	if slot.EndsAtMidnight() {
+		return "23:59"
+	}
+
+	return slot.EndTime.Format("15:04")
 }
