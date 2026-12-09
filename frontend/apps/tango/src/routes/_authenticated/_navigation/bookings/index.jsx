@@ -53,7 +53,10 @@ export const Route = createFileRoute("/_authenticated/_navigation/bookings/")({
     };
   },
   loader: async ({ context: { queryClient } }) => {
-    await queryClient.ensureQueryData(bookingCountsQueryOptions());
+    await queryClient.query({
+      ...bookingCountsQueryOptions(),
+      staleTime: "static",
+    });
   },
   pendingComponent: Loading,
   errorComponent: ({ error }) => <ServerError error={error.message} />,

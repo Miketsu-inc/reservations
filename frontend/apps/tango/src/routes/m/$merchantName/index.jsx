@@ -36,17 +36,22 @@ export const Route = createFileRoute("/m/$merchantName/")({
   component: MerchantPage,
   loader: async ({ params, context: { queryClient } }) => {
     const { merchantName } = params;
-    void queryClient.prefetchQuery(merchantServicesQueryOptions(merchantName));
+    void queryClient
+      .query(merchantServicesQueryOptions(merchantName))
+      .catch(() => {});
 
-    const merchantInfo = await queryClient.ensureQueryData(
-      merchantInfoQueryOptions(merchantName)
-    );
-    void queryClient.prefetchQuery(
-      publicReviewStatsQueryOptions(merchantName, merchantInfo.location_id)
-    );
-    void queryClient.prefetchQuery(
-      activeTeamQueryOptions(merchantName, merchantInfo.location_id)
-    );
+    const merchantInfo = await queryClient.query({
+      ...merchantInfoQueryOptions(merchantName),
+      staleTime: "static",
+    });
+    void queryClient
+      .query(
+        publicReviewStatsQueryOptions(merchantName, merchantInfo.location_id)
+      )
+      .catch(() => {});
+    void queryClient
+      .query(activeTeamQueryOptions(merchantName, merchantInfo.location_id))
+      .catch(() => {});
   },
   errorComponent: ({ error }) => {
     return <ServerError error={error.message} />;

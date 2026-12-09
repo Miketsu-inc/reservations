@@ -38,7 +38,10 @@ export const Route = createFileRoute(
       authContext: { merchantId },
     },
   }) => {
-    await queryClient.ensureQueryData(blockedTimeTypesQueryOptions(merchantId));
+    await queryClient.query({
+      ...blockedTimeTypesQueryOptions(merchantId),
+      staleTime: "static",
+    });
   },
   errorComponent: ({ error }) => <ServerError error={error.message} />,
 });

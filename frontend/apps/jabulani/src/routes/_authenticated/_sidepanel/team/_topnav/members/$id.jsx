@@ -41,9 +41,10 @@ export const Route = createFileRoute(
     },
     params,
   }) => {
-    await queryClient.ensureQueryData(
-      employeeQueryOptions(merchantId, params.id)
-    );
+    await queryClient.query({
+      ...employeeQueryOptions(merchantId, params.id),
+      staleTime: "static",
+    });
   },
   errorComponent: ({ error }) => {
     return <ServerError error={error.message} />;

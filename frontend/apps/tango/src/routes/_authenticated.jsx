@@ -5,7 +5,7 @@ import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 export const Route = createFileRoute("/_authenticated")({
   beforeLoad: async ({ context: { queryClient }, location }) => {
     try {
-      await queryClient.ensureQueryData(meQueryOptions());
+      await queryClient.query({ ...meQueryOptions(), staleTime: "static" });
     } catch (error) {
       if (error.status === 401) {
         throw redirect({

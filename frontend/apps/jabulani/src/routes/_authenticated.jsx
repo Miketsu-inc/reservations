@@ -6,7 +6,10 @@ import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 export const Route = createFileRoute("/_authenticated")({
   beforeLoad: async ({ context: { queryClient }, location }) => {
     try {
-      const me = await queryClient.ensureQueryData(meQueryOptions());
+      const me = await queryClient.query({
+        ...meQueryOptions(),
+        staleTime: "static",
+      });
 
       const stored = localStorage.getItem("activeMerchantId");
       const membership =

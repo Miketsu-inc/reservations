@@ -106,12 +106,14 @@ export const Route = createFileRoute(
     },
   }) => {
     await Promise.all([
-      queryClient.ensureQueryData(
-        businessHoursSettingsQueryOptions(merchantId)
-      ),
-      queryClient.ensureQueryData(
-        preferencesQueryOptions(merchantId, employeeId)
-      ),
+      queryClient.query({
+        ...businessHoursSettingsQueryOptions(merchantId),
+        staleTime: "static",
+      }),
+      queryClient.query({
+        ...preferencesQueryOptions(merchantId, employeeId),
+        staleTime: "static",
+      }),
     ]);
   },
   errorComponent: ({ error }) => <ServerError error={error.message} />,

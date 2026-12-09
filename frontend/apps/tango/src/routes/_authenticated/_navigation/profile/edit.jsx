@@ -32,7 +32,7 @@ export const Route = createFileRoute(
   "/_authenticated/_navigation/profile/edit"
 )({
   loader: async ({ context: { queryClient } }) => {
-    await queryClient.ensureQueryData(meQueryOptions());
+    await queryClient.query({ ...meQueryOptions(), staleTime: "static" });
   },
   component: RouteComponent,
   errorComponent: ({ error }) => {

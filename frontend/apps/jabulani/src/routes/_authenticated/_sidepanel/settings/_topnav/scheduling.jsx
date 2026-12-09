@@ -78,9 +78,10 @@ export const Route = createFileRoute(
       authContext: { merchantId },
     },
   }) => {
-    await queryClient.ensureQueryData(
-      schedulingSettingsQueryOptions(merchantId)
-    );
+    await queryClient.query({
+      ...schedulingSettingsQueryOptions(merchantId),
+      staleTime: "static",
+    });
   },
   errorComponent: ({ error }) => <ServerError error={error.message} />,
 });

@@ -48,14 +48,19 @@ export const Route = createFileRoute(
     importCalendar();
 
     const [preferences] = await Promise.all([
-      queryClient.ensureQueryData(
-        preferencesQueryOptions(merchantId, employeeId)
-      ),
+      queryClient.query({
+        ...preferencesQueryOptions(merchantId, employeeId),
+        staleTime: "static",
+      }),
       can.viewAll(RESOURCES.TEAM) &&
-        queryClient.ensureQueryData(
-          calendarTeamMembersQueryOptions(merchantId)
-        ),
-      queryClient.ensureQueryData(businessHoursQueryOptions(merchantId)),
+        queryClient.query({
+          ...calendarTeamMembersQueryOptions(merchantId),
+          staleTime: "static",
+        }),
+      queryClient.query({
+        ...businessHoursQueryOptions(merchantId),
+        staleTime: "static",
+      }),
     ]);
 
     const view = resolveCalendarRange(
@@ -85,9 +90,10 @@ export const Route = createFileRoute(
       });
     }
 
-    await queryClient.ensureQueryData(
-      calendarBookingsQueryOptions(merchantId, start, end)
-    );
+    await queryClient.query({
+      ...calendarBookingsQueryOptions(merchantId, start, end),
+      staleTime: "static",
+    });
   },
   errorComponent: ({ error }) => <ServerError error={error.message} />,
 });

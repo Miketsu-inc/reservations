@@ -38,7 +38,10 @@ function favoritesQueryOptions() {
 
 export const Route = createFileRoute("/_authenticated/_navigation/favorites")({
   loader: async ({ context: { queryClient } }) => {
-    await queryClient.ensureQueryData(favoritesQueryOptions());
+    await queryClient.query({
+      ...favoritesQueryOptions(),
+      staleTime: "static",
+    });
   },
   pendingComponent: Loading,
   errorComponent: ({ error }) => <ServerError error={error.message} />,

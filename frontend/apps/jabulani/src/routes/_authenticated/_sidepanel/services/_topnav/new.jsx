@@ -15,9 +15,10 @@ export const Route = createFileRoute(
       authContext: { merchantId },
     },
   }) => {
-    await queryClient.ensureQueryData(
-      serviceFormOptionsQueryOptions(merchantId)
-    );
+    await queryClient.query({
+      ...serviceFormOptionsQueryOptions(merchantId),
+      staleTime: "static",
+    });
   },
   errorComponent: ({ error }) => {
     return <ServerError error={error.message} />;

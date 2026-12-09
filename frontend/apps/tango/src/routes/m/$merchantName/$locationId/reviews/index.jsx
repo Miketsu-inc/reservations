@@ -49,21 +49,27 @@ export const Route = createFileRoute("/m/$merchantName/$locationId/reviews/")({
     params: { merchantName, locationId },
     context: { queryClient },
   }) => {
-    void queryClient.prefetchQuery(merchantInfoQueryOptions(merchantName));
-    void queryClient.prefetchQuery(
-      publicReviewStatsQueryOptions(merchantName, locationId)
-    );
-    void queryClient.prefetchInfiniteQuery(
-      publicReviewsInfiniteQueryOptions(
-        merchantName,
-        locationId,
-        INITIAL_FILTERS
+    void queryClient
+      .query(merchantInfoQueryOptions(merchantName))
+      .catch(() => {});
+    void queryClient
+      .query(publicReviewStatsQueryOptions(merchantName, locationId))
+      .catch(() => {});
+    void queryClient
+      .infiniteQuery(
+        publicReviewsInfiniteQueryOptions(
+          merchantName,
+          locationId,
+          INITIAL_FILTERS
+        )
       )
-    );
-    void queryClient.prefetchQuery(
-      activeTeamQueryOptions(merchantName, locationId)
-    );
-    void queryClient.prefetchQuery(merchantServicesQueryOptions(merchantName));
+      .catch(() => {});
+    void queryClient
+      .query(activeTeamQueryOptions(merchantName, locationId))
+      .catch(() => {});
+    void queryClient
+      .query(merchantServicesQueryOptions(merchantName))
+      .catch(() => {});
   },
   errorComponent: ({ error }) => <ServerError error={error.message} />,
 });

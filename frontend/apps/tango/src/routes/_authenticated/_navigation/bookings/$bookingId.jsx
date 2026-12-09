@@ -66,9 +66,10 @@ export const Route = createFileRoute(
 )({
   component: BookingDetailsPage,
   loader: async ({ params: { bookingId }, context: { queryClient } }) => {
-    await queryClient.ensureQueryData(
-      userBookingDetailsQueryOptions(bookingId)
-    );
+    await queryClient.query({
+      ...userBookingDetailsQueryOptions(bookingId),
+      staleTime: "static",
+    });
   },
   pendingComponent: Loading,
   errorComponent: ({ error }) => <ServerError error={error.message} />,

@@ -43,7 +43,7 @@ import { useCallback, useState } from "react";
 export const Route = createFileRoute("/_authenticated/_sidepanel")({
   component: SidePanelLayout,
   loader: async ({ context: { queryClient } }) => {
-    await queryClient.ensureQueryData(meQueryOptions());
+    await queryClient.query({ ...meQueryOptions(), staleTime: "static" });
   },
   pendingComponent: Loading,
   errorComponent: ({ error }) => {

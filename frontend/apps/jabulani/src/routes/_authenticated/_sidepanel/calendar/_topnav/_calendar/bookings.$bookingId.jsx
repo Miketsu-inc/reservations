@@ -26,15 +26,17 @@ export const Route = createFileRoute(
       authContext: { merchantId, employeeId },
     },
   }) => {
-    const booking = await queryClient.ensureQueryData(
-      calendarBookingQueryOptions(merchantId, bookingId)
-    );
+    const booking = await queryClient.query({
+      ...calendarBookingQueryOptions(merchantId, bookingId),
+      staleTime: "static",
+    });
     const bookingDate = new Date(booking.from_date);
 
     if (!isDateInRange(bookingDate, search.start, search.end)) {
-      const preferences = await queryClient.ensureQueryData(
-        preferencesQueryOptions(merchantId, employeeId)
-      );
+      const preferences = await queryClient.query({
+        ...preferencesQueryOptions(merchantId, employeeId),
+        staleTime: "static",
+      });
       const range = calculateStartEndTime(
         search.view,
         preferences?.first_day_of_week,

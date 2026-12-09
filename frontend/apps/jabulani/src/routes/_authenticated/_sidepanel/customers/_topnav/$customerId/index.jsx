@@ -21,19 +21,21 @@ export const Route = createFileRoute(
       authContext: { merchantId },
     },
   }) => {
-    void queryClient.prefetchQuery(
-      customerProfileQueryOptions(merchantId, params.customerId)
-    );
-    void queryClient.prefetchQuery(
-      customerStatsQueryOptions(merchantId, params.customerId)
-    );
-    void queryClient.prefetchInfiniteQuery(
-      customerBookingsQueryOptions(
-        merchantId,
-        params.customerId,
-        ALL_BOOKING_STATUSES
+    void queryClient
+      .query(customerProfileQueryOptions(merchantId, params.customerId))
+      .catch(() => {});
+    void queryClient
+      .query(customerStatsQueryOptions(merchantId, params.customerId))
+      .catch(() => {});
+    void queryClient
+      .infiniteQuery(
+        customerBookingsQueryOptions(
+          merchantId,
+          params.customerId,
+          ALL_BOOKING_STATUSES
+        )
       )
-    );
+      .catch(() => {});
   },
   errorComponent: ({ error }) => <ServerError error={error.message} />,
 });

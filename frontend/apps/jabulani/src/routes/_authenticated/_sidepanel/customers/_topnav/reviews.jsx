@@ -44,12 +44,18 @@ export const Route = createFileRoute(
       authContext: { merchantId },
     },
   }) => {
-    void queryClient.prefetchQuery(merchantReviewStatsQueryOptions(merchantId));
-    void queryClient.prefetchInfiniteQuery(
-      merchantReviewsInfiniteQueryOptions(merchantId)
-    );
-    void queryClient.prefetchQuery(calendarServicesQueryOptions(merchantId));
-    void queryClient.prefetchQuery(calendarTeamMembersQueryOptions(merchantId));
+    void queryClient
+      .query(merchantReviewStatsQueryOptions(merchantId))
+      .catch(() => {});
+    void queryClient
+      .infiniteQuery(merchantReviewsInfiniteQueryOptions(merchantId))
+      .catch(() => {});
+    void queryClient
+      .query(calendarServicesQueryOptions(merchantId))
+      .catch(() => {});
+    void queryClient
+      .query(calendarTeamMembersQueryOptions(merchantId))
+      .catch(() => {});
   },
   errorComponent: ({ error }) => <ServerError error={error.message} />,
 });
