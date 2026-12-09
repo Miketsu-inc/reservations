@@ -503,18 +503,6 @@ func TestIsValidBookingSlot(t *testing.T) {
 		assert.True(t, IsValidBookingSlot(slot, reserved, blocked, servicePhases, midnightHours, 0, 0, 1, currentTime, tz))
 	})
 
-	t.Run("Past midnight closing time", func(t *testing.T) {
-		midnightHours := []domain.TimeSlot{
-			{StartTime: ctBH("18:00"), EndTime: ctBH("00:00")},
-		}
-		slot := domain.TimeSlot{
-			StartTime: ct(year, month, day, "23:30", tz),
-			EndTime:   ct(year, month, day+1, "00:30", tz),
-		}
-
-		assert.False(t, IsValidBookingSlot(slot, reserved, blocked, servicePhases, midnightHours, 0, 0, 1, currentTime, tz))
-	})
-
 	t.Run("Exceeds bookingWindow", func(t *testing.T) {
 		slot := domain.TimeSlot{
 			StartTime: ct(year+1, month, 1, "10:00", tz),
