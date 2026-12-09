@@ -244,6 +244,29 @@ func TestCalculateAvailableTimes(t *testing.T) {
 		assert.ElementsMatch(t, expected, result, "Available times do not match")
 	})
 
+	t.Run("Business hours ending at midnight", func(t *testing.T) {
+		servicePhases := []domain.ServicePhase{
+			{PhaseType: types.ServicePhaseTypeActive, Duration: 30},
+		}
+
+		bookingDay := ct(year, month, day, "00:00", tz)
+
+		businessHours := []domain.TimeSlot{
+			{StartTime: ctBH("22:45"), EndTime: ctBH("00:00")},
+		}
+
+		expected := []time.Time{
+			ct(year, month, day, "22:45", tz), ct(year, month, day, "23:00", tz),
+			ct(year, month, day, "23:15", tz), ct(year, month, day, "23:30", tz),
+		}
+
+		currentTime := ct(2025, time.June, 12, "00:00", time.UTC)
+
+		result := CalculateAvailableTimes([]domain.BookingSlot{}, []domain.BlockedTimes{}, servicePhases, 30, 0, 0, 12, bookingDay, businessHours, currentTime, tz)
+
+		assert.ElementsMatch(t, expected, result, "Available times do not match")
+	})
+
 	t.Run("Close current time", func(t *testing.T) {
 		reserved := []domain.BookingSlot{
 			ctReserved(year, month, day, "10:00", "10:30", tz),
@@ -466,6 +489,18 @@ func TestIsValidBookingSlot(t *testing.T) {
 			EndTime:   ct(year, month, day, "17:30", tz),
 		}
 		assert.False(t, IsValidBookingSlot(slot, reserved, blocked, servicePhases, businessHours, 0, 0, 1, currentTime, tz))
+	})
+
+	t.Run("Ends at midnight closing time", func(t *testing.T) {
+		midnightHours := []domain.TimeSlot{
+			{StartTime: ctBH("18:00"), EndTime: ctBH("00:00")},
+		}
+		slot := domain.TimeSlot{
+			StartTime: ct(year, month, day, "23:00", tz),
+			EndTime:   ct(year, month, day+1, "00:00", tz),
+		}
+
+		assert.True(t, IsValidBookingSlot(slot, reserved, blocked, servicePhases, midnightHours, 0, 0, 1, currentTime, tz))
 	})
 
 	t.Run("Exceeds bookingWindow", func(t *testing.T) {

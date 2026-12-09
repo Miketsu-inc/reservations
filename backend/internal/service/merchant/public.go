@@ -65,8 +65,7 @@ func CalculateBusinessStatus(businessHours domain.BusinessHours, now time.Time) 
 	}
 
 	for _, shift := range shiftsToday {
-		businessStart := time.Date(year, month, day, shift.StartTime.Hour(), shift.StartTime.Minute(), 0, 0, tz)
-		businessEnd := time.Date(year, month, day, shift.EndTime.Hour(), shift.EndTime.Minute(), 0, 0, tz)
+		businessStart, businessEnd := shift.On(year, month, day, tz)
 
 		if (now.Equal(businessStart) || now.After(businessStart)) && now.Before(businessEnd) {
 			status.IsOpen = true

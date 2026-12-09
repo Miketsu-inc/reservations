@@ -155,7 +155,7 @@ func mapToGetNormalizedBusinessHoursResp(in domain.BusinessHours) map[int]timeSl
 	for day, ts := range in {
 		businessHours[day] = timeSlotResp{
 			StartTime: ts[0].StartTime.Format("15:04"),
-			EndTime:   ts[0].EndTime.Format("15:04"),
+			EndTime:   ts[0].FormatEnd(),
 		}
 	}
 

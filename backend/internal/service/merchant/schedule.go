@@ -103,8 +103,7 @@ func iterateAvailableSlots(blocked []domain.BlockedTimes, reserved []domain.Book
 		// buisness hours are NOT an absolute point in time,
 		// their timezone should be in the same timzone as the merchant is in
 		// for golang before/after to work correctly
-		businessStart := time.Date(year, month, day, slot.StartTime.Hour(), slot.StartTime.Minute(), 0, 0, merchantTz)
-		businessEnd := time.Date(year, month, day, slot.EndTime.Hour(), slot.EndTime.Minute(), 0, 0, merchantTz)
+		businessStart, businessEnd := slot.On(year, month, day, merchantTz)
 
 		bookingStart := businessStart
 
@@ -280,8 +279,7 @@ func IsValidBookingSlot(appointmentSlot domain.TimeSlot, reservedTimes []domain.
 	isWithinBusinessHours := false
 
 	for _, slot := range businessHours {
-		businessStart := time.Date(year, month, day, slot.StartTime.Hour(), slot.StartTime.Minute(), 0, 0, merchantTz)
-		businessEnd := time.Date(year, month, day, slot.EndTime.Hour(), slot.EndTime.Minute(), 0, 0, merchantTz)
+		businessStart, businessEnd := slot.On(year, month, day, merchantTz)
 
 		if (appointmentSlot.StartTime.After(businessStart) || appointmentSlot.StartTime.Equal(businessStart)) &&
 			(appointmentSlot.EndTime.Before(businessEnd) || appointmentSlot.EndTime.Equal(businessEnd)) {
