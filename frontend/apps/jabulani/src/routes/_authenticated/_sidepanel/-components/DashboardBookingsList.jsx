@@ -22,7 +22,7 @@ async function fetchDashboardBookings(merchantId, view) {
   }
 }
 
-function dashboardBookingsQueryOptions(merchantId, view) {
+export function dashboardBookingsQueryOptions(merchantId, view) {
   return queryOptions({
     queryKey: [merchantId, "dashboard-bookings", view],
     queryFn: () => fetchDashboardBookings(merchantId, view),

@@ -1,7 +1,9 @@
 import { ArrowLeft01Icon, ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { Button, Icon, ServerError, Textarea } from "@reservations/components";
 import {
+  merchantServicesQueryOptions,
   publicReviewStatsQueryOptions,
+  serviceTeamQueryOptions,
   useToast,
   useWindowSize,
 } from "@reservations/lib";
@@ -83,6 +85,42 @@ function bookingSummaryQueryOptions(
 export const Route = createFileRoute("/m/$merchantName/book/")({
   component: BookingFLow,
   validateSearch: validateSearch,
+  loaderDeps: ({ search: { locationId, serviceId, employeeId } }) => ({
+    locationId,
+    serviceId,
+    employeeId,
+  }),
+  loader: ({
+    params: { merchantName },
+    deps: { locationId, serviceId, employeeId },
+    context: { queryClient },
+  }) => {
+    if (locationId) {
+      void queryClient
+        .query(
+          bookingSummaryQueryOptions(
+            merchantName,
+            locationId,
+            serviceId,
+            employeeId
+          )
+        )
+        .catch(() => {});
+      void queryClient
+        .query(publicReviewStatsQueryOptions(merchantName, locationId))
+        .catch(() => {});
+    }
+
+    if (!serviceId) {
+      void queryClient
+        .query(merchantServicesQueryOptions(merchantName, employeeId))
+        .catch(() => {});
+    } else if (!employeeId && locationId) {
+      void queryClient
+        .query(serviceTeamQueryOptions(merchantName, locationId, serviceId))
+        .catch(() => {});
+    }
+  },
 });
 
 function BookingFLow() {

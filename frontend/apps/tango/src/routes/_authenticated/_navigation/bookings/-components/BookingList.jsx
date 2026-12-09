@@ -11,7 +11,7 @@ import {
   ServerError,
 } from "@reservations/components";
 import { timeStringFromDate } from "@reservations/lib";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { infiniteQueryOptions, useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 
 async function fetchBookings(status, limit, cursor) {
@@ -34,6 +34,16 @@ async function fetchBookings(status, limit, cursor) {
   }
 }
 
+export function userBookingsInfiniteQueryOptions(status) {
+  return infiniteQueryOptions({
+    queryKey: ["user-bookings", status],
+    queryFn: ({ pageParam }) => fetchBookings(status, 10, pageParam),
+    initialPageParam: "",
+    getNextPageParam: (lastPage) =>
+      lastPage.has_next_page ? lastPage.next_cursor : undefined,
+  });
+}
+
 export default function BookingList({ statusFilter, searchText }) {
   const {
     data,
@@ -43,13 +53,7 @@ export default function BookingList({ statusFilter, searchText }) {
     isLoading,
     isError,
     error,
-  } = useInfiniteQuery({
-    queryKey: ["user-bookings", statusFilter],
-    queryFn: ({ pageParam }) => fetchBookings(statusFilter, 10, pageParam),
-    initialPageParam: "",
-    getNextPageParam: (lastPage) =>
-      lastPage.has_next_page ? lastPage.next_cursor : undefined,
-  });
+  } = useInfiniteQuery(userBookingsInfiniteQueryOptions(statusFilter));
 
   const filteredBookings =
     data?.pages

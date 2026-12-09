@@ -13,6 +13,7 @@ import {
   activeTeamQueryOptions,
   merchantInfoQueryOptions,
   merchantServicesQueryOptions,
+  publicReviewsQueryOptions,
   publicReviewStatsQueryOptions,
 } from "@reservations/lib";
 import { useQuery } from "@tanstack/react-query";
@@ -28,7 +29,7 @@ import {
   OpenStatus,
   Section,
 } from "./-components/ReservationPageUtils";
-import ReviewsSection from "./-components/ReviewsSection";
+import ReviewsSection, { PREVIEW_FILTERS } from "./-components/ReviewsSection";
 import ServiceSection from "./-components/ServiceSection";
 import TeamSection from "./-components/TeamSection";
 
@@ -47,6 +48,15 @@ export const Route = createFileRoute("/m/$merchantName/")({
     void queryClient
       .query(
         publicReviewStatsQueryOptions(merchantName, merchantInfo.location_id)
+      )
+      .catch(() => {});
+    void queryClient
+      .query(
+        publicReviewsQueryOptions(
+          merchantName,
+          merchantInfo.location_id,
+          PREVIEW_FILTERS
+        )
       )
       .catch(() => {});
     void queryClient

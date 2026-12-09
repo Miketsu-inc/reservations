@@ -39,7 +39,7 @@ async function fetchDashboardRevenue(merchantId, period, timeZone) {
   }
 }
 
-function dashboardRevenueQueryOptions(merchantId, period) {
+export function dashboardRevenueQueryOptions(merchantId, period) {
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   return queryOptions({

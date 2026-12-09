@@ -8,7 +8,9 @@ import {
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import BookingList from "./-components/BookingList";
+import BookingList, {
+  userBookingsInfiniteQueryOptions,
+} from "./-components/BookingList";
 
 async function fetchBookingCounts() {
   const response = await fetch("/api/v1/users/bookings/counts", {
@@ -52,7 +54,11 @@ export const Route = createFileRoute("/_authenticated/_navigation/bookings/")({
       status,
     };
   },
-  loader: async ({ context: { queryClient } }) => {
+  loaderDeps: ({ search: { status } }) => ({ status }),
+  loader: async ({ deps: { status }, context: { queryClient } }) => {
+    void queryClient
+      .infiniteQuery(userBookingsInfiniteQueryOptions(status))
+      .catch(() => {});
     await queryClient.query({
       ...bookingCountsQueryOptions(),
       staleTime: "static",
