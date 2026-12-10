@@ -1,7 +1,8 @@
 import {
   calendarQueries,
-  invalidateCalendarBookings,
+  invalidateShownBookings,
 } from "@reservations/jabulani/api/calendar";
+import { invalidateDashboard } from "@reservations/jabulani/api/dashboard";
 import { api, BOOKING_STATUS_OPTIONS } from "@reservations/lib";
 import {
   infiniteQueryOptions,
@@ -126,7 +127,7 @@ function invalidateCalendarCustomers(client, merchantId) {
   void client.invalidateQueries({
     queryKey: calendarQueries.customers(merchantId).queryKey,
   });
-  invalidateCalendarBookings(client, merchantId);
+  invalidateShownBookings(client, merchantId);
 }
 
 export const customerMutations = {
@@ -156,7 +157,8 @@ export const customerMutations = {
     }),
 
   // Only customers added by hand can be deleted, and those can't be
-  // blacklisted. Their bookings are deleted with them.
+  // blacklisted. Their bookings are deleted with them, which changes the
+  // dashboard's statistics and revenue too.
   // Not the customer itself: refetching the deleted customer would 404.
   delete: (merchantId) =>
     mutationOptions({
@@ -165,6 +167,7 @@ export const customerMutations = {
       onSuccess: (_data, _customerId, _result, { client }) => {
         invalidateList(client, merchantId);
         invalidateCalendarCustomers(client, merchantId);
+        invalidateDashboard(client, merchantId);
       },
     }),
 

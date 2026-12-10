@@ -1,53 +1,13 @@
 import { Loading, ServerError } from "@reservations/components";
 import { useWindowSize } from "@reservations/lib";
-import {
-  keepPreviousData,
-  queryOptions,
-  useQuery,
-} from "@tanstack/react-query";
+import { dashboardQueries } from "@reservations/jabulani/api/dashboard";
+import { useQuery } from "@tanstack/react-query";
 import StatisticsCard from "./StatisticsCard";
-
-async function fetchDashboardStatistics(merchantId, period, timeZone) {
-  const params = new URLSearchParams({
-    period,
-    time_zone: timeZone,
-  });
-
-  const response = await fetch(
-    `/api/v1/merchants/${merchantId}/dashboard/statistics?${params}`,
-    {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-    }
-  );
-
-  const result = await response.json();
-  if (!response.ok) {
-    throw result.error;
-  } else {
-    return result.data;
-  }
-}
-
-export function dashboardStatisticsQueryOptions(merchantId, period) {
-  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-
-  return queryOptions({
-    queryKey: [merchantId, "dashboard-statistics", period, timeZone],
-    queryFn: () => fetchDashboardStatistics(merchantId, period, timeZone),
-    placeholderData: keepPreviousData,
-    // staleTime: 30_000,
-    // gcTime: 5 * 60 * 1000,
-  });
-}
 
 export default function DashboardStatistics({ merchantId, period }) {
   const { isWindowSmall, windowSize } = useWindowSize();
   const { data, isLoading, isError, error } = useQuery(
-    dashboardStatisticsQueryOptions(merchantId, period)
+    dashboardQueries.statistics(merchantId, period)
   );
 
   if (isError) {

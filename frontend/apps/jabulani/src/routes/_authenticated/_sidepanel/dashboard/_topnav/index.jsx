@@ -4,18 +4,13 @@ import {
   Toggle,
   ToggleGroup,
 } from "@reservations/components";
+import { dashboardQueries } from "@reservations/jabulani/api/dashboard";
 import { useAuth } from "@reservations/jabulani/lib";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import DashboardBookingsList, {
-  dashboardBookingsQueryOptions,
-} from "../../-components/DashboardBookingsList";
-import DashboardStatistics, {
-  dashboardStatisticsQueryOptions,
-} from "../../-components/DashboardStatistics";
-import RevenueChart, {
-  dashboardRevenueQueryOptions,
-} from "../../-components/RevenueChart";
+import DashboardBookingsList from "../../-components/DashboardBookingsList";
+import DashboardStatistics from "../../-components/DashboardStatistics";
+import RevenueChart from "../../-components/RevenueChart";
 
 const DEFAULT_PERIOD = 7;
 
@@ -30,16 +25,16 @@ export const Route = createFileRoute(
     },
   }) => {
     void queryClient
-      .query(dashboardStatisticsQueryOptions(merchantId, DEFAULT_PERIOD))
+      .query(dashboardQueries.statistics(merchantId, DEFAULT_PERIOD))
       .catch(() => {});
     void queryClient
-      .query(dashboardRevenueQueryOptions(merchantId, DEFAULT_PERIOD))
+      .query(dashboardQueries.revenue(merchantId, DEFAULT_PERIOD))
       .catch(() => {});
     void queryClient
-      .query(dashboardBookingsQueryOptions(merchantId, "upcoming"))
+      .query(dashboardQueries.bookings(merchantId, "upcoming"))
       .catch(() => {});
     void queryClient
-      .query(dashboardBookingsQueryOptions(merchantId, "latest"))
+      .query(dashboardQueries.bookings(merchantId, "latest"))
       .catch(() => {});
   },
   errorComponent: ({ error }) => {

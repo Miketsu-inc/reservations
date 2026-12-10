@@ -1,6 +1,6 @@
 import {
   calendarQueries,
-  invalidateCalendarBookings,
+  invalidateShownBookings,
 } from "@reservations/jabulani/api/calendar";
 import { api } from "@reservations/lib";
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
@@ -89,7 +89,7 @@ export const serviceMutations = {
           queryKey: serviceQueries.detail(merchantId, service.id).queryKey,
         });
         invalidateCalendarServices(client, merchantId);
-        invalidateCalendarBookings(client, merchantId);
+        invalidateShownBookings(client, merchantId);
       },
     }),
 
@@ -102,7 +102,7 @@ export const serviceMutations = {
       onSuccess: (_data, _serviceId, _result, { client }) => {
         invalidateList(client, merchantId);
         invalidateCalendarServices(client, merchantId);
-        invalidateCalendarBookings(client, merchantId);
+        invalidateShownBookings(client, merchantId);
       },
     }),
 

@@ -1,4 +1,8 @@
 import { invalidateCustomerBookings } from "@reservations/jabulani/api/customers";
+import {
+  invalidateDashboard,
+  invalidateDashboardBookings,
+} from "@reservations/jabulani/api/dashboard";
 import { api } from "@reservations/lib";
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
 
@@ -66,22 +70,27 @@ function invalidateBooking(client, merchantId, bookingId) {
   });
 }
 
-// The events and the booking details show the service color, the participant
-// names and whether the team member is still active, so changing those
-// refreshes every booking.
-export function invalidateCalendarBookings(client, merchantId) {
+// Every place that shows bookings: the calendar events and booking details,
+// and the dashboard's bookings lists. They show the service color, the
+// participants and the team member, so changing those refreshes them all.
+export function invalidateShownBookings(client, merchantId) {
   invalidateEvents(client, merchantId);
   void client.invalidateQueries({
     queryKey: [...calendarQueries.all(merchantId), "booking"],
   });
+  invalidateDashboardBookings(client, merchantId);
 }
 
-// The booking panel's customer list shows when they last visited.
-function invalidateBookingCustomers(client, merchantId) {
+// What adding, changing or removing a booking changes besides the events:
+// the booking panel's customer list shows when they last visited, the
+// customers their booking counts, stats and bookings, and the dashboard its
+// bookings, statistics and revenue.
+function invalidateBookingTotals(client, merchantId) {
   void client.invalidateQueries({
     queryKey: calendarQueries.customers(merchantId).queryKey,
   });
   invalidateCustomerBookings(client, merchantId);
+  invalidateDashboard(client, merchantId);
 }
 
 export const calendarMutations = {
@@ -91,7 +100,7 @@ export const calendarMutations = {
         api.post(`/merchants/${merchantId}/bookings`, booking),
       onSuccess: (_data, _booking, _result, { client }) => {
         invalidateEvents(client, merchantId);
-        invalidateBookingCustomers(client, merchantId);
+        invalidateBookingTotals(client, merchantId);
       },
     }),
 
@@ -102,7 +111,7 @@ export const calendarMutations = {
       onSuccess: (_data, { bookingId }, _result, { client }) => {
         invalidateEvents(client, merchantId);
         invalidateBooking(client, merchantId, bookingId);
-        invalidateBookingCustomers(client, merchantId);
+        invalidateBookingTotals(client, merchantId);
       },
     }),
 
@@ -116,7 +125,7 @@ export const calendarMutations = {
       // not the booking itself: refetching the cancelled booking would 404
       onSuccess: (_data, _variables, _result, { client }) => {
         invalidateEvents(client, merchantId);
-        invalidateBookingCustomers(client, merchantId);
+        invalidateBookingTotals(client, merchantId);
       },
     }),
 
@@ -130,7 +139,7 @@ export const calendarMutations = {
       onSuccess: (_data, { bookingId }, _result, { client }) => {
         invalidateEvents(client, merchantId);
         invalidateBooking(client, merchantId, bookingId);
-        invalidateBookingCustomers(client, merchantId);
+        invalidateBookingTotals(client, merchantId);
       },
     }),
 

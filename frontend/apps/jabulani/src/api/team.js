@@ -1,7 +1,7 @@
 import { api } from "@reservations/lib";
 import {
   calendarQueries,
-  invalidateCalendarBookings,
+  invalidateShownBookings,
 } from "@reservations/jabulani/api/calendar";
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
 
@@ -69,7 +69,7 @@ export const teamMutations = {
         api.put(`/merchants/${merchantId}/team/${employee.id}`, employee),
       onSuccess: (_data, employee, _result, { client }) => {
         invalidateEmployee(client, merchantId, employee.id);
-        invalidateCalendarBookings(client, merchantId);
+        invalidateShownBookings(client, merchantId);
       },
     }),
 
@@ -81,7 +81,7 @@ export const teamMutations = {
         api.delete(`/merchants/${merchantId}/team/${employeeId}`),
       onSuccess: (_data, _employeeId, _result, { client }) => {
         invalidateList(client, merchantId);
-        invalidateCalendarBookings(client, merchantId);
+        invalidateShownBookings(client, merchantId);
       },
     }),
 

@@ -18,6 +18,7 @@ import {
   PopoverTrigger,
   ServerError,
 } from "@reservations/components";
+import { invalidateDashboardBookings } from "@reservations/jabulani/api/dashboard";
 import {
   invalidateEmployee,
   teamMutations,
@@ -77,6 +78,8 @@ function RouteComponent() {
 
   async function refreshAvatar() {
     invalidateEmployee(queryClient, merchantId, employee.id);
+    // the dashboard's bookings show the team member's avatar
+    invalidateDashboardBookings(queryClient, merchantId);
 
     if (employee.id === employeeId) {
       await queryClient.invalidateQueries(meQueryOptions());
