@@ -64,9 +64,11 @@ export const accountMutations = {
         }),
     }),
 
+  // the account is gone and its session with it, like a logout
   delete: () =>
     mutationOptions({
       mutationFn: () => api.delete("/users"),
+      onSuccess: (_data, _variables, _result, { client }) => client.clear(),
     }),
 
   uploadAvatar: () =>
