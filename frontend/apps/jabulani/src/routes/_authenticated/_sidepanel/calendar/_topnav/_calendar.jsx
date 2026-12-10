@@ -2,12 +2,12 @@ import { Loading, ServerError } from "@reservations/components";
 import {
   businessHoursQueryOptions,
   calculateStartEndTime,
-  calendarTeamMembersQueryOptions,
   dateStringToLocalDate,
   isDurationValid,
   preferencesQueryOptions,
   SCREEN_LG,
 } from "@reservations/lib";
+import { calendarQueries } from "@reservations/jabulani/api/calendar";
 import { createPermissionChecker, RESOURCES } from "@reservations/jabulani/lib";
 import {
   createFileRoute,
@@ -16,7 +16,6 @@ import {
   useRouter,
 } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
-import { calendarBookingsQueryOptions } from "../-components/calendarQueries";
 import {
   getCalendarRanges,
   resolveCalendarRange,
@@ -54,7 +53,7 @@ export const Route = createFileRoute(
       }),
       can.viewAll(RESOURCES.TEAM) &&
         queryClient.query({
-          ...calendarTeamMembersQueryOptions(merchantId),
+          ...calendarQueries.team(merchantId),
           staleTime: "static",
         }),
       queryClient.query({
@@ -91,7 +90,7 @@ export const Route = createFileRoute(
     }
 
     await queryClient.query({
-      ...calendarBookingsQueryOptions(merchantId, start, end),
+      ...calendarQueries.events(merchantId, start, end),
       staleTime: "static",
     });
   },
@@ -104,7 +103,7 @@ function CalendarLayout() {
 
   return (
     <Suspense fallback={<Loading />}>
-      <Calendar router={router} route={Route} search={search} />
+      <Calendar router={router} search={search} />
       <Outlet />
     </Suspense>
   );

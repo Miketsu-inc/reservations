@@ -1,4 +1,5 @@
-import { api, calendarTeamMembersQueryOptions } from "@reservations/lib";
+import { api } from "@reservations/lib";
+import { calendarQueries } from "@reservations/jabulani/api/calendar";
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
 
 export const teamQueries = {
@@ -31,7 +32,7 @@ function invalidateList(client, merchantId) {
     queryKey: teamQueries.list(merchantId).queryKey,
   });
   void client.invalidateQueries({
-    queryKey: calendarTeamMembersQueryOptions(merchantId).queryKey,
+    queryKey: calendarQueries.team(merchantId).queryKey,
   });
 }
 

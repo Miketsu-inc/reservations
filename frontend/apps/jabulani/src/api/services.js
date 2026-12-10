@@ -1,3 +1,4 @@
+import { calendarQueries } from "@reservations/jabulani/api/calendar";
 import { api } from "@reservations/lib";
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
 
@@ -42,9 +43,13 @@ export const serviceQueries = {
 
 // Invalidation isn't awaited, so mutateAsync resolves as soon as the request
 // succeeds and pages can navigate away without waiting for refetches.
+// The calendar's booking panel lists the services too.
 function invalidateList(client, merchantId) {
   void client.invalidateQueries({
     queryKey: serviceQueries.list(merchantId).queryKey,
+  });
+  void client.invalidateQueries({
+    queryKey: calendarQueries.services(merchantId).queryKey,
   });
 }
 
@@ -58,6 +63,9 @@ function invalidateService(client, merchantId, serviceId) {
 
 function invalidateAll(client, merchantId) {
   void client.invalidateQueries({ queryKey: serviceQueries.all(merchantId) });
+  void client.invalidateQueries({
+    queryKey: calendarQueries.services(merchantId).queryKey,
+  });
 }
 
 export const serviceMutations = {

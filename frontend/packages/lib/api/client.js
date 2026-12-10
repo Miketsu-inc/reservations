@@ -39,5 +39,6 @@ export const api = {
   post: (path, body, options) => request("POST", path, { ...options, body }),
   put: (path, body, options) => request("PUT", path, { ...options, body }),
   patch: (path, body, options) => request("PATCH", path, { ...options, body }),
-  delete: (path, options) => request("DELETE", path, options),
+  delete: (path, body, options) =>
+    request("DELETE", path, { ...options, body }),
 };

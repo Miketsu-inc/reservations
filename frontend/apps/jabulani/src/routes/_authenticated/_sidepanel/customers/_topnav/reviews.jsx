@@ -1,11 +1,8 @@
 import { StarIcon } from "@hugeicons/core-free-icons";
 import { Button, Icon, Loading, ServerError } from "@reservations/components";
+import { calendarQueries } from "@reservations/jabulani/api/calendar";
 import { useAuth } from "@reservations/jabulani/lib";
-import {
-  calendarServicesQueryOptions,
-  calendarTeamMembersQueryOptions,
-  useToast,
-} from "@reservations/lib";
+import { useToast } from "@reservations/lib";
 import {
   useInfiniteQuery,
   useQuery,
@@ -51,11 +48,9 @@ export const Route = createFileRoute(
       .infiniteQuery(merchantReviewsInfiniteQueryOptions(merchantId))
       .catch(() => {});
     void queryClient
-      .query(calendarServicesQueryOptions(merchantId))
+      .query(calendarQueries.services(merchantId))
       .catch(() => {});
-    void queryClient
-      .query(calendarTeamMembersQueryOptions(merchantId))
-      .catch(() => {});
+    void queryClient.query(calendarQueries.team(merchantId)).catch(() => {});
   },
   errorComponent: ({ error }) => <ServerError error={error.message} />,
 });
@@ -88,15 +83,13 @@ function MerchantReviewsPage() {
   } = useQuery(merchantReviewStatsQueryOptions(merchantId));
 
   const { data: serviceCategories = [] } = useQuery(
-    calendarServicesQueryOptions(merchantId)
+    calendarQueries.services(merchantId)
   );
   const services = useMemo(
     () => serviceCategories.flatMap((cat) => cat.services || []),
     [serviceCategories]
   );
-  const { data: team = [] } = useQuery(
-    calendarTeamMembersQueryOptions(merchantId)
-  );
+  const { data: team = [] } = useQuery(calendarQueries.team(merchantId));
 
   const allReviews = useMemo(
     () => data?.pages.flatMap((page) => page.reviews) ?? [],

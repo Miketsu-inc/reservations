@@ -7,8 +7,10 @@ import {
   ResponsiveDialogContent,
   Textarea,
 } from "@reservations/components";
+import { calendarMutations } from "@reservations/jabulani/api/calendar";
 import { useAuth } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 
 const options = [
@@ -34,27 +36,16 @@ export default function CancelBookingModal({
   const { showToast } = useToast();
   const { merchantId } = useAuth();
   const [selected, setSelected] = useState("this");
+  const cancelBooking = useMutation(
+    calendarMutations.cancelBooking(merchantId)
+  );
 
   async function deleteBookingHandler({ deletion_reason }) {
-    const response = await fetch(
-      `/api/v1/merchants/${merchantId}/bookings/${bookingId}`,
-      {
-        method: "DELETE",
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({
-          cancel_future: selected === "future",
-          cancellation_reason: deletion_reason,
-        }),
-      }
-    );
-
-    if (!response.ok) {
-      const result = await response.json();
-      throw result.error;
-    }
+    await cancelBooking.mutateAsync({
+      bookingId,
+      cancelFuture: selected === "future",
+      reason: deletion_reason,
+    });
 
     showToast({
       message: "Booking deleted successfully",

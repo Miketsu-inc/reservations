@@ -1,3 +1,4 @@
+import { calendarQueries } from "@reservations/jabulani/api/calendar";
 import { api, BOOKING_STATUS_OPTIONS } from "@reservations/lib";
 import {
   infiniteQueryOptions,
@@ -84,12 +85,16 @@ function startOfNextDay(date) {
 }
 
 // Invalidation isn't awaited, see api/services.js
+// The calendar's booking panel lists the customers too.
 function invalidateLists(client, merchantId) {
   void client.invalidateQueries({
     queryKey: customerQueries.list(merchantId).queryKey,
   });
   void client.invalidateQueries({
     queryKey: customerQueries.blacklist(merchantId).queryKey,
+  });
+  void client.invalidateQueries({
+    queryKey: calendarQueries.customers(merchantId).queryKey,
   });
 }
 

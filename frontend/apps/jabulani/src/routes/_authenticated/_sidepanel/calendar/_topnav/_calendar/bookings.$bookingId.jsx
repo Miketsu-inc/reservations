@@ -4,8 +4,8 @@ import {
   dateStringToLocalDate,
   preferencesQueryOptions,
 } from "@reservations/lib";
+import { calendarQueries } from "@reservations/jabulani/api/calendar";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { calendarBookingQueryOptions } from "../../-components/calendarQueries";
 
 function isDateInRange(date, start, end) {
   const startDate = dateStringToLocalDate(start);
@@ -27,7 +27,7 @@ export const Route = createFileRoute(
     },
   }) => {
     const booking = await queryClient.query({
-      ...calendarBookingQueryOptions(merchantId, bookingId),
+      ...calendarQueries.booking(merchantId, bookingId),
       staleTime: "static",
     });
     const bookingDate = new Date(booking.from_date);

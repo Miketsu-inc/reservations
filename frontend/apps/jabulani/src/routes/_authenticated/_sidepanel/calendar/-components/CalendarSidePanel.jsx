@@ -1,38 +1,12 @@
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { Icon, ServerError } from "@reservations/components";
+import { calendarQueries } from "@reservations/jabulani/api/calendar";
 import { useAuth } from "@reservations/jabulani/lib";
-import { calendarServicesQueryOptions, useWindowSize } from "@reservations/lib";
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { useWindowSize } from "@reservations/lib";
+import { useQuery } from "@tanstack/react-query";
 import BlockedTimePanel from "./BlockedTimePanel";
 import EditBookingPanel from "./EditBookingPanel";
 import NewBookingPanel from "./NewBookingPanel";
-
-async function fetchSidePanelResource(merchantId, resource) {
-  const response = await fetch(
-    `/api/v1/merchants/${merchantId}/calendar/${resource}`,
-    {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-    }
-  );
-
-  const result = await response.json();
-  if (!response.ok) {
-    throw result.error;
-  } else {
-    return result.data;
-  }
-}
-
-function customersForCalendarQueryOptions(merchantId) {
-  return queryOptions({
-    queryKey: [merchantId, "customers-calendar"],
-    queryFn: () => fetchSidePanelResource(merchantId, "customers"),
-  });
-}
 
 export default function CalendarSidePanel({
   isOpen,
@@ -45,7 +19,6 @@ export default function CalendarSidePanel({
   initialAllDay,
   panelKey,
   onSave,
-  onSoftUpdate,
   preferences,
 }) {
   const { isWindowSmall } = useWindowSize();
@@ -58,7 +31,7 @@ export default function CalendarSidePanel({
     isError: customersIsError,
     error: customersError,
   } = useQuery({
-    ...customersForCalendarQueryOptions(merchantId),
+    ...calendarQueries.customers(merchantId),
     enabled: shouldLoadBookingResources,
   });
 
@@ -67,7 +40,7 @@ export default function CalendarSidePanel({
     isError: servicesIsError,
     error: servicesError,
   } = useQuery({
-    ...calendarServicesQueryOptions(merchantId),
+    ...calendarQueries.services(merchantId),
     enabled: shouldLoadBookingResources,
   });
 
@@ -137,7 +110,6 @@ export default function CalendarSidePanel({
               originalBookingData={data}
               onClose={onClose}
               onSave={onSave}
-              onSoftUpdate={onSoftUpdate}
               customers={customers}
               categories={services}
               preferences={preferences}

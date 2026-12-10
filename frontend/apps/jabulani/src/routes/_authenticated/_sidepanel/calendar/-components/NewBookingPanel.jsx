@@ -5,6 +5,7 @@ import {
   Textarea,
 } from "@reservations/components";
 import { TeamMemberSelect } from "@reservations/jabulani/components";
+import { calendarMutations } from "@reservations/jabulani/api/calendar";
 import { getDefaultRecurrenceEnd, useAuth } from "@reservations/jabulani/lib";
 import {
   addTimeToDate,
@@ -14,6 +15,7 @@ import {
   useToast,
   useWindowSize,
 } from "@reservations/lib";
+import { useMutation } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { RecurSummaryCard, ServiceCard } from "./BookingCards";
 import CustomerProfile from "./CustomerProfile";
@@ -67,7 +69,9 @@ export default function NewBookingPanel({
   });
   const { showToast } = useToast();
   const { merchantId, employeeId } = useAuth();
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const createBooking = useMutation(
+    calendarMutations.createBooking(merchantId)
+  );
   const [bookingData, setBookingData] = useState(() =>
     createInitialBookingData(initialStart, initialEmployeeId ?? employeeId)
   );
@@ -147,7 +151,7 @@ export default function NewBookingPanel({
   }
 
   async function submitHandler() {
-    if (isSubmitting) return;
+    if (createBooking.isPending) return;
 
     if (
       !isGroupBooking &&
@@ -196,45 +200,31 @@ export default function NewBookingPanel({
       return payload;
     });
 
-    setIsSubmitting(true);
     try {
-      const response = await fetch(`/api/v1/merchants/${merchantId}/bookings`, {
-        method: "POST",
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
+      await createBooking.mutateAsync({
+        customers: customerInput,
+        service_id: bookingData.serviceId,
+        employee_id: bookingData.employee_id,
+        timestamp: timestamp,
+        merchant_note: bookingData.merchantNote,
+        is_recurring: recurData.isRecurring,
+        recurrence_rule: {
+          frequency: frequency,
+          interval: Number(interval),
+          weekdays: days,
+          until_date: formatToDateString(recurData.endDate),
         },
-        body: JSON.stringify({
-          customers: customerInput,
-          service_id: bookingData.serviceId,
-          employee_id: bookingData.employee_id,
-          timestamp: timestamp,
-          merchant_note: bookingData.merchantNote,
-          is_recurring: recurData.isRecurring,
-          recurrence_rule: {
-            frequency: frequency,
-            interval: Number(interval),
-            weekdays: days,
-            until_date: formatToDateString(recurData.endDate),
-          },
-        }),
       });
-
-      if (!response.ok) {
-        const result = await response.json();
-        showToast({ message: result.error.message, variant: "error" });
-      } else {
-        showToast({
-          message: "Successfully created the booking",
-          variant: "success",
-        });
-        onSave();
-      }
     } catch (err) {
       showToast({ message: err.message, variant: "error" });
-    } finally {
-      setIsSubmitting(false);
+      return;
     }
+
+    showToast({
+      message: "Successfully created the booking",
+      variant: "success",
+    });
+    onSave();
   }
 
   const selectedServiceDuration = useCallback(() => {
@@ -479,8 +469,8 @@ export default function NewBookingPanel({
                   name="createButton"
                   buttonText="Create"
                   onClick={submitHandler}
-                  isLoading={isSubmitting}
-                  disabled={isSubmitting}
+                  isLoading={createBooking.isPending}
+                  disabled={createBooking.isPending}
                 />
               </div>
             </div>

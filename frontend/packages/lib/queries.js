@@ -85,60 +85,6 @@ export function blockedTimeTypesQueryOptions(merchantId) {
   });
 }
 
-async function fetchCalendarTeam(merchantId) {
-  const response = await fetch(
-    `/api/v1/merchants/${merchantId}/calendar/team`,
-    {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-    }
-  );
-
-  const result = await response.json();
-  if (!response.ok) {
-    throw result.error;
-  } else {
-    return result.data;
-  }
-}
-
-export function calendarTeamMembersQueryOptions(merchantId) {
-  return queryOptions({
-    queryKey: [merchantId, "calendar-team"],
-    queryFn: () => fetchCalendarTeam(merchantId),
-  });
-}
-
-async function fetchCalendarServices(merchantId) {
-  const response = await fetch(
-    `/api/v1/merchants/${merchantId}/calendar/services`,
-    {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-    }
-  );
-
-  const result = await response.json();
-  if (!response.ok) {
-    throw result.error;
-  } else {
-    return result.data;
-  }
-}
-
-export function calendarServicesQueryOptions(merchantId) {
-  return queryOptions({
-    queryKey: [merchantId, "services-calendar"],
-    queryFn: () => fetchCalendarServices(merchantId),
-  });
-}
-
 async function fetchMe() {
   const response = await fetch("/api/v1/auth/me", {
     method: "GET",
