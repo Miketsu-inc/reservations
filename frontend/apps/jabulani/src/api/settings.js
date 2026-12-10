@@ -1,5 +1,5 @@
 import { calendarQueries } from "@reservations/jabulani/api/calendar";
-import { api, authQueries } from "@reservations/lib";
+import { api, authQueries, uploadImage } from "@reservations/lib";
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
 
 export const settingsQueries = {
@@ -70,6 +70,9 @@ export const settingsQueries = {
     }),
 };
 
+// a photo that's still processing is refetched again after this long
+const STILL_PROCESSING_REFRESH_MS = 30 * 1000;
+
 // Invalidation isn't awaited, see api/services.js
 // The settings endpoints return no data, so the saved values are put in the
 // cache instead of refetching them.
@@ -77,6 +80,13 @@ export const settingsQueries = {
 function invalidateLocationImages(client, merchantId, locationId) {
   void client.invalidateQueries({
     queryKey: settingsQueries.locationImages(merchantId, locationId).queryKey,
+  });
+}
+
+// only the profile is refetched, its unsaved changes on the page are kept
+function invalidateMerchantProfile(client, merchantId) {
+  void client.invalidateQueries({
+    queryKey: settingsQueries.merchantProfile(merchantId).queryKey,
   });
 }
 
@@ -178,7 +188,45 @@ export const settingsMutations = {
         ),
     }),
 
-  // the gallery uploads with uploadImage and refreshes the images itself
+  // the profile has the logo
+  uploadLogo: (merchantId) =>
+    mutationOptions({
+      mutationFn: ({ file, crop }) =>
+        uploadImage(`/merchants/${merchantId}/logo`, file, crop),
+      onSuccess: (_image, _variables, _result, { client }) =>
+        invalidateMerchantProfile(client, merchantId),
+    }),
+
+  removeLogo: (merchantId) =>
+    mutationOptions({
+      mutationFn: () => api.delete(`/merchants/${merchantId}/logo`),
+      onSuccess: (_data, _variables, _result, { client }) =>
+        invalidateMerchantProfile(client, merchantId),
+    }),
+
+  // Awaited, so the gallery keeps the upload's placeholder until the photo is
+  // in the list. One still processing shows up after a later refetch.
+  uploadLocationImage: (merchantId) =>
+    mutationOptions({
+      mutationFn: ({ locationId, file }) =>
+        uploadImage(
+          `/merchants/${merchantId}/locations/${locationId}/images`,
+          file
+        ),
+      onSuccess: (image, { locationId }, _result, { client }) => {
+        if (!image) {
+          setTimeout(
+            () => invalidateLocationImages(client, merchantId, locationId),
+            STILL_PROCESSING_REFRESH_MS
+          );
+        }
+        return client.invalidateQueries({
+          queryKey: settingsQueries.locationImages(merchantId, locationId)
+            .queryKey,
+        });
+      },
+    }),
+
   deleteLocationImage: (merchantId) =>
     mutationOptions({
       mutationFn: ({ locationId, imageId }) =>

@@ -27,21 +27,19 @@ import {
 } from "@reservations/jabulani/api/settings";
 import {
   ACCEPTED_IMAGE_TYPES,
-  preloadImages,
-  uploadImage,
   useToast,
   validateImageFile,
 } from "@reservations/lib";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
 const ALT_TEXT_MAX_LENGTH = 150;
-const STILL_PROCESSING_REFRESH_MS = 30 * 1000;
 
 export default function LocationGallery({ merchantId, locationId, canEdit }) {
-  const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const imagesQuery = settingsQueries.locationImages(merchantId, locationId);
+  const uploadImage = useMutation(
+    settingsMutations.uploadLocationImage(merchantId)
+  );
   const deleteImage = useMutation(
     settingsMutations.deleteLocationImage(merchantId)
   );
@@ -51,7 +49,9 @@ export default function LocationGallery({ merchantId, locationId, canEdit }) {
   const updateAltText = useMutation(
     settingsMutations.updateLocationImageAltText(merchantId)
   );
-  const { data, isLoading } = useQuery(imagesQuery);
+  const { data, isLoading } = useQuery(
+    settingsQueries.locationImages(merchantId, locationId)
+  );
   const inputRef = useRef(null);
   const [uploads, setUploads] = useState([]);
   const [isDragging, setIsDragging] = useState(false);
@@ -81,10 +81,6 @@ export default function LocationGallery({ merchantId, locationId, canEdit }) {
       return "aspect-4/3 sm:row-span-2 sm:aspect-auto";
     }
     return "aspect-4/3";
-  }
-
-  function refresh() {
-    return queryClient.invalidateQueries(imagesQuery);
   }
 
   function openFilePicker() {
@@ -121,20 +117,16 @@ export default function LocationGallery({ merchantId, locationId, canEdit }) {
     await Promise.all(
       newUploads.map(async (upload) => {
         try {
-          const image = await uploadImage(
-            `/merchants/${merchantId}/locations/${locationId}/images`,
-            upload.file
-          );
-          if (image) {
-            await preloadImages(image.url, image.thumbnail_url);
-          } else {
+          const image = await uploadImage.mutateAsync({
+            locationId,
+            file: upload.file,
+          });
+          if (!image) {
             showToast({
               message: `${upload.file.name} is still processing, it will show up shortly`,
               variant: "info",
             });
-            setTimeout(refresh, STILL_PROCESSING_REFRESH_MS);
           }
-          await refresh();
         } catch (error) {
           showToast({
             message: `${upload.file.name}: ${error.message}`,

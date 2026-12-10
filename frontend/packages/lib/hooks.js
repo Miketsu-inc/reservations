@@ -1,4 +1,5 @@
 import { ToastContext } from "@reservations/components/ToastProvider.jsx";
+import { useMutation } from "@tanstack/react-query";
 import {
   useCallback,
   useContext,
@@ -7,15 +8,9 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { api } from "./api/client.js";
 import "./autofill/detect-autofill";
 import { SCREEN_LG } from "./constants";
-import {
-  ACCEPTED_IMAGE_TYPES,
-  preloadImages,
-  uploadImage,
-  validateImageFile,
-} from "./media";
+import { ACCEPTED_IMAGE_TYPES, validateImageFile } from "./media";
 import { getBreakPoint } from "./utils";
 
 export function useMultiStepForm(steps) {
@@ -181,12 +176,23 @@ export function useActiveSection(sectionIds) {
   return sectionIds.includes(activeSection) ? activeSection : sectionIds[0];
 }
 
-export function useCroppedImageUpload({ img, path, label, onChange }) {
+// uploadMutation takes { file, crop } and resolves with the uploaded image, or
+// null while it's still processing. removeMutation deletes the image. onChange
+// is for UI work after either one succeeded.
+export function useCroppedImageUpload({
+  img,
+  label,
+  uploadMutation,
+  removeMutation,
+  onChange,
+}) {
   const inputRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
   const [cropping, setCropping] = useState(null);
   const [pending, setPending] = useState(null);
-  const [isSaving, setIsSaving] = useState(false);
+  const upload = useMutation(uploadMutation);
+  const removal = useMutation(removeMutation);
+  const isSaving = upload.isPending;
   const { showToast } = useToast();
 
   if (pending && img !== pending.replacedImg) {
@@ -218,16 +224,15 @@ export function useCroppedImageUpload({ img, path, label, onChange }) {
     setCropping(null);
   }
 
+  // the cropped preview stays until the new image replaces img
   async function save(crop, area) {
+    const { file, url } = cropping;
     setCropping(null);
-    setPending({ url: cropping.url, area, replacedImg: img });
-    setIsSaving(true);
+    setPending({ url, area, replacedImg: img });
 
     try {
-      const image = await uploadImage(path, cropping.file, crop);
-      if (image) {
-        await preloadImages(image.url, image.thumbnail_url);
-      } else {
+      const image = await upload.mutateAsync({ file, crop });
+      if (!image) {
         showToast({
           message: `Your ${label} is still processing, it will show up shortly`,
           variant: "info",
@@ -237,14 +242,12 @@ export function useCroppedImageUpload({ img, path, label, onChange }) {
     } catch (error) {
       showToast({ message: error.message, variant: "error" });
       setPending(null);
-    } finally {
-      setIsSaving(false);
     }
   }
 
   async function remove() {
     try {
-      await api.delete(path);
+      await removal.mutateAsync();
       await onChange?.();
     } catch (error) {
       showToast({ message: error.message, variant: "error" });

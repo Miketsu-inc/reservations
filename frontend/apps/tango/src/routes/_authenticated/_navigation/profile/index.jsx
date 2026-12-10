@@ -17,7 +17,8 @@ import {
   useWindowSize,
 } from "@reservations/lib";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, useRouteContext } from "@tanstack/react-router";
+import { accountMutations } from "@reservations/tango/api/account";
+import { createFileRoute, Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/_navigation/profile/")({
   loader: async ({ context: { queryClient } }) => {
@@ -32,7 +33,6 @@ export const Route = createFileRoute("/_authenticated/_navigation/profile/")({
 function RouteComponent() {
   const { data: user, isLoading } = useQuery(authQueries.me());
   const { isWindowSmall } = useWindowSize();
-  const { queryClient } = useRouteContext({ from: Route.id });
 
   if (isLoading) {
     return <Loading />;
@@ -62,9 +62,9 @@ function RouteComponent() {
               img={img}
               initials={initials}
               alt={name}
-              path="/users/avatar"
+              uploadMutation={accountMutations.uploadAvatar()}
+              removeMutation={accountMutations.removeAvatar()}
               canRemove={!!img}
-              onChange={() => queryClient.invalidateQueries(authQueries.me())}
             />
             <p className="text-xl font-semibold">{name}</p>
           </div>

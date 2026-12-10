@@ -50,7 +50,21 @@ function fetchUpload(imageId) {
   return api.get(`/images/uploads/${imageId}`);
 }
 
-// uploadPath is the api path that starts the upload, e.g. "/users/avatar"
+// Loads the processed image before it replaces the local preview, otherwise it
+// would be empty until it loads
+function preloadImages(...urls) {
+  return Promise.all(
+    urls.map((url) => {
+      const img = new Image();
+      img.src = url;
+      return img.decode().catch(() => {});
+    })
+  );
+}
+
+// uploadPath is the api path that starts the upload, e.g. "/users/avatar".
+// Resolves with the processed image once it's loaded, or with null when it's
+// still processing after the timeout.
 export async function uploadImage(uploadPath, file, crop) {
   const validationError = validateImageFile(file);
   if (validationError) {
@@ -69,6 +83,7 @@ export async function uploadImage(uploadPath, file, crop) {
     const image = await fetchUpload(upload.image_id);
 
     if (image.status === "ready") {
+      await preloadImages(image.url, image.thumbnail_url);
       return image;
     }
 
@@ -79,16 +94,4 @@ export async function uploadImage(uploadPath, file, crop) {
 
   // do not error on timeout
   return null;
-}
-
-// Loads the processed image before it replaces the local preview, otherwise it would be empty
-// until it loads
-export function preloadImages(...urls) {
-  return Promise.all(
-    urls.map((url) => {
-      const img = new Image();
-      img.src = url;
-      return img.decode().catch(() => {});
-    })
-  );
 }

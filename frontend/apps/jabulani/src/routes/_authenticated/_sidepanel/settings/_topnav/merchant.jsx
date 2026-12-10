@@ -34,7 +34,6 @@ export const Route = createFileRoute(
 
 function MerchantPage() {
   const { merchantId, can } = useAuth();
-  const { queryClient } = Route.useRouteContext({ from: Route.id });
   const { showToast } = useToast();
   const { data: profileSettings, isLoading } = useQuery(
     settingsQueries.merchantProfile(merchantId)
@@ -64,13 +63,6 @@ function MerchantPage() {
 
   function handleInputData({ name, value }) {
     setChanges((current) => ({ ...current, [name]: value }));
-  }
-
-  async function refreshLogo() {
-    // only the logo is refetched, unsaved text changes are kept
-    await queryClient.invalidateQueries(
-      settingsQueries.merchantProfile(merchantId)
-    );
   }
 
   if (isLoading) return <Loading />;
@@ -112,8 +104,8 @@ function MerchantPage() {
           <LogoUpload
             img={profileSettings.logo_url}
             alt="Logo"
-            path={`/merchants/${merchantId}/logo`}
-            onChange={refreshLogo}
+            uploadMutation={settingsMutations.uploadLogo(merchantId)}
+            removeMutation={settingsMutations.removeLogo(merchantId)}
           >
             <p className="text-fg-muted max-w-sm text-sm">
               A square image works best, at least 512 × 512 px. JPG, PNG or

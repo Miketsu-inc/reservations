@@ -18,14 +18,9 @@ import {
   PopoverTrigger,
   ServerError,
 } from "@reservations/components";
-import { invalidateDashboardBookings } from "@reservations/jabulani/api/dashboard";
-import {
-  invalidateEmployee,
-  teamMutations,
-  teamQueries,
-} from "@reservations/jabulani/api/team";
+import { teamMutations, teamQueries } from "@reservations/jabulani/api/team";
 import { RESOURCES, useAuth } from "@reservations/jabulani/lib";
-import { authQueries, toAvatar, useToast } from "@reservations/lib";
+import { toAvatar, useToast } from "@reservations/lib";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
@@ -58,7 +53,6 @@ function RouteComponent() {
   const [serverError, setServerError] = useState();
   const { showToast } = useToast();
   const { merchantId, employeeId, can } = useAuth();
-  const { queryClient } = Route.useRouteContext({ from: Route.id });
 
   const {
     data: employee,
@@ -76,16 +70,8 @@ function RouteComponent() {
     return <ServerError error={error.message} />;
   }
 
-  async function refreshAvatar() {
-    invalidateEmployee(queryClient, merchantId, employee.id);
-    // the dashboard's bookings show the team member's avatar
-    invalidateDashboardBookings(queryClient, merchantId);
-
-    if (employee.id === employeeId) {
-      await queryClient.invalidateQueries(authQueries.me());
-      await router.invalidate();
-    }
-  }
+  // the route context has your own avatar, from "me"
+  const isCurrentUser = employee.id === employeeId;
 
   function deleteHandler() {
     deleteEmployee.mutate(employee.id, {
@@ -128,9 +114,20 @@ function RouteComponent() {
                   img={img}
                   initials={initials}
                   alt={name}
-                  path={`/merchants/${merchantId}/team/${employee.id}/avatar`}
+                  uploadMutation={teamMutations.uploadAvatar(
+                    merchantId,
+                    employee.id,
+                    isCurrentUser
+                  )}
+                  removeMutation={teamMutations.removeAvatar(
+                    merchantId,
+                    employee.id,
+                    isCurrentUser
+                  )}
                   canRemove={employee.has_own_avatar}
-                  onChange={refreshAvatar}
+                  onChange={
+                    isCurrentUser ? () => router.invalidate() : undefined
+                  }
                 />
               ) : (
                 <Avatar img={img} initials={initials} alt={name} />

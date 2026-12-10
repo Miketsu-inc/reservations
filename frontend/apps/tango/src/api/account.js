@@ -1,4 +1,4 @@
-import { api, authQueries } from "@reservations/lib";
+import { api, authQueries, uploadImage } from "@reservations/lib";
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
 
 export const invitationQueries = {
@@ -9,6 +9,10 @@ export const invitationQueries = {
       enabled: Boolean(token),
     }),
 };
+
+function invalidateMe(client) {
+  void client.invalidateQueries({ queryKey: authQueries.me().queryKey });
+}
 
 export const accountMutations = {
   signup: () =>
@@ -48,6 +52,21 @@ export const accountMutations = {
   delete: () =>
     mutationOptions({
       mutationFn: () => api.delete("/users"),
+    }),
+
+  // "me" has the avatar
+  uploadAvatar: () =>
+    mutationOptions({
+      mutationFn: ({ file, crop }) => uploadImage("/users/avatar", file, crop),
+      onSuccess: (_image, _variables, _result, { client }) =>
+        invalidateMe(client),
+    }),
+
+  removeAvatar: () =>
+    mutationOptions({
+      mutationFn: () => api.delete("/users/avatar"),
+      onSuccess: (_data, _variables, _result, { client }) =>
+        invalidateMe(client),
     }),
 
   // accepting opens the business app, which loads "me" again

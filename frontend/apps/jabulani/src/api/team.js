@@ -1,8 +1,9 @@
-import { api } from "@reservations/lib";
+import { api, authQueries, uploadImage } from "@reservations/lib";
 import {
   calendarQueries,
   invalidateShownBookings,
 } from "@reservations/jabulani/api/calendar";
+import { invalidateDashboardBookings } from "@reservations/jabulani/api/dashboard";
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
 
 export const teamQueries = {
@@ -40,11 +41,20 @@ function invalidateList(client, merchantId) {
 }
 
 // used by the avatar upload too
-export function invalidateEmployee(client, merchantId, employeeId) {
+function invalidateEmployee(client, merchantId, employeeId) {
   invalidateList(client, merchantId);
   void client.invalidateQueries({
     queryKey: teamQueries.detail(merchantId, employeeId).queryKey,
   });
+}
+
+// the dashboard's bookings show the team member's avatar
+function invalidateAvatar(client, merchantId, employeeId, isCurrentUser) {
+  invalidateEmployee(client, merchantId, employeeId);
+  invalidateDashboardBookings(client, merchantId);
+  if (isCurrentUser) {
+    return client.invalidateQueries({ queryKey: authQueries.me().queryKey });
+  }
 }
 
 function invalidateInvitations(client, merchantId) {
@@ -111,5 +121,27 @@ export const teamMutations = {
         ),
       onSuccess: (_data, _invitationId, _result, { client }) =>
         invalidateInvitations(client, merchantId),
+    }),
+
+  // Your own avatar is in "me" too, which the routes read when they load.
+  // That refetch is awaited, so mutateAsync resolves once "me" is fresh.
+  uploadAvatar: (merchantId, employeeId, isCurrentUser) =>
+    mutationOptions({
+      mutationFn: ({ file, crop }) =>
+        uploadImage(
+          `/merchants/${merchantId}/team/${employeeId}/avatar`,
+          file,
+          crop
+        ),
+      onSuccess: (_image, _variables, _result, { client }) =>
+        invalidateAvatar(client, merchantId, employeeId, isCurrentUser),
+    }),
+
+  removeAvatar: (merchantId, employeeId, isCurrentUser) =>
+    mutationOptions({
+      mutationFn: () =>
+        api.delete(`/merchants/${merchantId}/team/${employeeId}/avatar`),
+      onSuccess: (_data, _variables, _result, { client }) =>
+        invalidateAvatar(client, merchantId, employeeId, isCurrentUser),
     }),
 };
