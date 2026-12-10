@@ -9,12 +9,8 @@ import {
   ResponsiveDialogContent,
   ServerError,
 } from "@reservations/components";
-import {
-  serviceTeamQueryOptions,
-  formatShortName,
-  toAvatar,
-  useWindowSize,
-} from "@reservations/lib";
+import { merchantQueries } from "@reservations/tango/api/merchants";
+import { formatShortName, toAvatar, useWindowSize } from "@reservations/lib";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { EmployeeItem } from "./EmployeeSelectionStep";
@@ -36,7 +32,7 @@ export default function EmployeePicker({
     isError,
     error,
   } = useQuery({
-    ...serviceTeamQueryOptions(merchantName, locationId, serviceId),
+    ...merchantQueries.serviceTeam(merchantName, locationId, serviceId),
     enabled: isOpen && Boolean(merchantName && locationId && serviceId),
   });
 

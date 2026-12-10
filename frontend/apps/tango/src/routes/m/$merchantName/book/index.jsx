@@ -1,13 +1,9 @@
 import { ArrowLeft01Icon, ArrowRight02Icon } from "@hugeicons/core-free-icons";
 import { Button, Icon, ServerError, Textarea } from "@reservations/components";
-import {
-  merchantServicesQueryOptions,
-  publicReviewStatsQueryOptions,
-  serviceTeamQueryOptions,
-  useToast,
-  useWindowSize,
-} from "@reservations/lib";
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { merchantQueries } from "@reservations/tango/api/merchants";
+import { useToast, useWindowSize } from "@reservations/lib";
+import { bookingMutations } from "@reservations/tango/api/bookings";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import AppointmentTimeSelectionStep from "./-components/AppointmentTimeSelectionStep";
@@ -32,56 +28,6 @@ function validateSearch(search) {
   };
 }
 
-async function fetchSummaryInfo(
-  merchantName,
-  locationId,
-  serviceId,
-  employeeId
-) {
-  const params = new URLSearchParams();
-  if (serviceId) params.append("serviceId", serviceId);
-  if (employeeId != "no-pref" && employeeId)
-    params.append("employeeId", employeeId);
-
-  const queryString = params.toString();
-  const url = `/api/v1/public/merchants/${merchantName}/locations/${locationId}/summary${queryString ? `?${queryString}` : ""}`;
-
-  const response = await fetch(url, {
-    method: "GET",
-    headers: {
-      Accept: "application/json",
-      "content-type": "application/json",
-    },
-  });
-
-  const result = await response.json();
-  if (!response.ok) {
-    throw result.error;
-  } else {
-    return result.data;
-  }
-}
-
-function bookingSummaryQueryOptions(
-  merchantName,
-  locationId,
-  serviceId,
-  employeeId
-) {
-  return queryOptions({
-    queryKey: [
-      "booking-summary",
-      merchantName,
-      locationId,
-      serviceId,
-      employeeId,
-    ],
-    queryFn: () =>
-      fetchSummaryInfo(merchantName, locationId, serviceId, employeeId),
-    enabled: Boolean(merchantName && locationId),
-  });
-}
-
 export const Route = createFileRoute("/m/$merchantName/book/")({
   component: BookingFLow,
   validateSearch: validateSearch,
@@ -98,7 +44,7 @@ export const Route = createFileRoute("/m/$merchantName/book/")({
     if (locationId) {
       void queryClient
         .query(
-          bookingSummaryQueryOptions(
+          merchantQueries.bookingSummary(
             merchantName,
             locationId,
             serviceId,
@@ -107,17 +53,17 @@ export const Route = createFileRoute("/m/$merchantName/book/")({
         )
         .catch(() => {});
       void queryClient
-        .query(publicReviewStatsQueryOptions(merchantName, locationId))
+        .query(merchantQueries.reviewStats(merchantName, locationId))
         .catch(() => {});
     }
 
     if (!serviceId) {
       void queryClient
-        .query(merchantServicesQueryOptions(merchantName, employeeId))
+        .query(merchantQueries.services(merchantName, employeeId))
         .catch(() => {});
     } else if (!employeeId && locationId) {
       void queryClient
-        .query(serviceTeamQueryOptions(merchantName, locationId, serviceId))
+        .query(merchantQueries.serviceTeam(merchantName, locationId, serviceId))
         .catch(() => {});
     }
   },
@@ -134,7 +80,7 @@ function BookingFLow() {
     employee: null,
     time: null,
   });
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const createBooking = useMutation(bookingMutations.create());
   const [customerNote, setCustomerNote] = useState("");
   const { isWindowSmall } = useWindowSize();
 
@@ -176,7 +122,7 @@ function BookingFLow() {
     isError,
     error,
   } = useQuery(
-    bookingSummaryQueryOptions(
+    merchantQueries.bookingSummary(
       merchantName,
       search.locationId,
       search.serviceId,
@@ -185,7 +131,7 @@ function BookingFLow() {
   );
 
   const { data: reviewStats } = useQuery({
-    ...publicReviewStatsQueryOptions(merchantName, search.locationId),
+    ...merchantQueries.reviewStats(merchantName, search.locationId),
     enabled: Boolean(search.locationId),
   });
 
@@ -241,7 +187,7 @@ function BookingFLow() {
     }
   }
 
-  async function onSubmitHandler() {
+  function onSubmitHandler() {
     if (!selectedSummary.time?.starts_at) {
       showToast({
         message: "Please select a date and time",
@@ -250,64 +196,40 @@ function BookingFLow() {
       return;
     }
 
-    setIsSubmitting(true);
+    createBooking.mutate(
+      {
+        merchant_name: merchantName,
+        service_id: search.serviceId,
+        location_id: search.locationId,
+        starts_at: selectedSummary.time.starts_at,
+        customer_note: customerNote,
+        // For group bookings, "no-pref" in the URL does not mean the
+        // selected booking has no employee.
+        employee_id:
+          selectedSummary.employee?.id &&
+          selectedSummary.employee.id !== "no-pref"
+            ? selectedSummary.employee.id
+            : search.employeeId !== "no-pref"
+              ? search.employeeId
+              : undefined,
+        booking_id: selectedSummary.time?.bookingId,
+      },
+      {
+        onSuccess: () => navigate({ from: Route.fullPath, to: "completed" }),
+        onError: (error) => {
+          if (error.status === 401) {
+            navigate({
+              from: Route.fullPath,
+              to: "/login",
+              search: { redirect: router.history.location.href },
+            });
+            return;
+          }
 
-    try {
-      const response = await fetch("/api/v1/public/bookings", {
-        method: "POST",
-        headers: {
-          "Content-type": "application/json; charset=UTF-8",
+          showToast({ message: error.message, variant: "error" });
         },
-        body: JSON.stringify({
-          merchant_name: merchantName,
-          service_id: search.serviceId,
-          location_id: search.locationId,
-          starts_at: selectedSummary.time.starts_at,
-          customer_note: customerNote,
-          // For group bookings, "no-pref" in the URL does not mean the
-          // selected booking has no employee.
-          employee_id:
-            selectedSummary.employee?.id &&
-            selectedSummary.employee.id !== "no-pref"
-              ? selectedSummary.employee.id
-              : search.employeeId !== "no-pref"
-                ? search.employeeId
-                : undefined,
-          booking_id: selectedSummary.time?.bookingId,
-        }),
-      });
-
-      if (!response.ok) {
-        if (response.status === 401) {
-          navigate({
-            from: Route.fullPath,
-            to: "/login",
-            search: {
-              redirect: router.history.location.href,
-            },
-          });
-          return;
-        }
-
-        const result = await response.json();
-        showToast({
-          message: result.error.message,
-          variant: "error",
-        });
-      } else {
-        navigate({
-          from: Route.fullPath,
-          to: "completed",
-        });
       }
-    } catch (err) {
-      showToast({
-        message: err.message,
-        variant: "error",
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
+    );
   }
 
   const summaryInfo = getBookingSummaryDisplayInfo({
@@ -438,7 +360,7 @@ function BookingFLow() {
                 isLoading={isLoading}
                 onContinue={handleContinue}
                 canContinue={canContinue}
-                isSubmitting={isSubmitting}
+                isSubmitting={createBooking.isPending}
                 currentStep={currentStep}
                 customerNote={customerNote}
               />
@@ -476,7 +398,7 @@ function BookingFLow() {
             variant="primary"
             onClick={handleContinue}
             disabled={!canContinue}
-            isLoading={isSubmitting}
+            isLoading={createBooking.isPending}
             childSide="right"
           >
             <Icon icon={ArrowRight02Icon} styles="size-4.5" />

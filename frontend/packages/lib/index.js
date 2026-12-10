@@ -5,7 +5,7 @@ export * from "./datetime.js";
 export * from "./hooks.js";
 export * from "./lib.js";
 export * from "./media.js";
-export * from "./queries.js";
+export * from "./reviews.js";
 // export * from "./theme.js";
 export * from "./booking.js";
 export * from "./units.js";

@@ -1,10 +1,7 @@
 import { DatePicker, Loading, ServerError } from "@reservations/components";
+import { merchantQueries } from "@reservations/tango/api/merchants";
 import { dateStringToLocalDate, formatToDateString } from "@reservations/lib";
-import {
-  keepPreviousData,
-  queryOptions,
-  useQuery,
-} from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import "react-day-picker/style.css";
 import AvailableTimeSection from "./AvailableTimeSection";
@@ -12,103 +9,6 @@ import DaySelector from "./DaySelector";
 import EmployeePicker from "./EmployeePicker";
 import { StepContentSkeleton } from "./StepContentSkeleton";
 import TimezoneWarning from "./TimezoneWarning";
-
-async function fetchAvailableDays(
-  merchantName,
-  locationId,
-  serviceId,
-  employeeId
-) {
-  const params = new URLSearchParams();
-  if (employeeId !== "no-pref") params.append("employee_id", employeeId);
-
-  const response = await fetch(
-    `/api/v1/public/merchants/${merchantName}/locations/${locationId}/services/${serviceId}/availability/available-days?${params.toString()}`,
-    {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-    }
-  );
-
-  const result = await response.json();
-  if (!response.ok) {
-    throw result.error;
-  }
-  return result.data;
-}
-
-function availableDaysQueryOptions(
-  merchantName,
-  locationId,
-  serviceId,
-  employeeId
-) {
-  return queryOptions({
-    queryKey: [
-      "available-times",
-      merchantName,
-      locationId,
-      serviceId,
-      employeeId,
-    ],
-    queryFn: () =>
-      fetchAvailableDays(merchantName, locationId, serviceId, employeeId),
-  });
-}
-
-async function fetchDayTimes(
-  merchantName,
-  locationId,
-  serviceId,
-  employeeId,
-  date
-) {
-  const params = new URLSearchParams();
-  params.append("date", date);
-  if (employeeId !== "no-pref") params.append("employee_id", employeeId);
-
-  const response = await fetch(
-    `/api/v1/public/merchants/${merchantName}/locations/${locationId}/services/${serviceId}/availability?${params.toString()}`,
-    {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-    }
-  );
-
-  const result = await response.json();
-  if (!response.ok) {
-    throw result.error;
-  }
-  return result.data;
-}
-
-function dayTimesQueryOptions(
-  merchantName,
-  locationId,
-  serviceId,
-  employeeId,
-  date
-) {
-  return queryOptions({
-    queryKey: [
-      "day-times",
-      merchantName,
-      locationId,
-      serviceId,
-      employeeId,
-      date,
-    ],
-    queryFn: () =>
-      fetchDayTimes(merchantName, locationId, serviceId, employeeId, date),
-    enabled: !!date,
-  });
-}
 
 export default function AppointmentTimeSelectionStep({
   merchantName,
@@ -138,7 +38,7 @@ export default function AppointmentTimeSelectionStep({
     isError: daysIsError,
     error: daysError,
   } = useQuery({
-    ...availableDaysQueryOptions(
+    ...merchantQueries.availableDays(
       merchantName,
       locationId,
       serviceId,
@@ -156,7 +56,7 @@ export default function AppointmentTimeSelectionStep({
     isError: timesIsError,
     error: timesError,
   } = useQuery(
-    dayTimesQueryOptions(
+    merchantQueries.dayTimes(
       merchantName,
       locationId,
       serviceId,

@@ -9,6 +9,7 @@ import {
   Icon,
   ServerError,
 } from "@reservations/components";
+import { merchantQueries } from "@reservations/tango/api/merchants";
 import {
   dateStringToLocalDate,
   formatDuration,
@@ -17,70 +18,12 @@ import {
   getDisplayPrice,
   toAvatar,
 } from "@reservations/lib";
-import {
-  keepPreviousData,
-  queryOptions,
-  useQuery,
-} from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import "react-day-picker/style.css";
 import EmployeePicker from "./EmployeePicker";
 import { StepContentSkeleton } from "./StepContentSkeleton";
 import TimezoneWarning from "./TimezoneWarning";
-
-async function fetchAvailableGroupBookings(
-  merchantName,
-  locationId,
-  serviceId,
-  employeeId
-) {
-  const params = new URLSearchParams();
-  if (employeeId !== "no-pref" && employeeId) {
-    params.append("employee_id", employeeId);
-  }
-
-  const response = await fetch(
-    `/api/v1/public/merchants/${merchantName}/locations/${locationId}/services/${serviceId}/availability/group?${params.toString()}`,
-    {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-    }
-  );
-
-  const result = await response.json();
-  if (!response.ok) {
-    throw result.error;
-  }
-  return result.data;
-}
-
-function availableGroupBookingsQueryOptions(
-  merchantName,
-  locationId,
-  serviceId,
-  employeeId
-) {
-  return queryOptions({
-    queryKey: [
-      "available-group-bookings",
-      merchantName,
-      locationId,
-      serviceId,
-      employeeId,
-    ],
-    queryFn: () =>
-      fetchAvailableGroupBookings(
-        merchantName,
-        locationId,
-        serviceId,
-        employeeId
-      ),
-    enabled: Boolean(merchantName && locationId && serviceId),
-  });
-}
 
 export default function GroupBookingStep({
   merchantName,
@@ -99,7 +42,7 @@ export default function GroupBookingStep({
     isError,
     error,
   } = useQuery({
-    ...availableGroupBookingsQueryOptions(
+    ...merchantQueries.groupSessions(
       merchantName,
       locationId,
       serviceId,

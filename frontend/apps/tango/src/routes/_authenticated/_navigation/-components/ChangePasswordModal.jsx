@@ -8,6 +8,8 @@ import {
   ResponsiveDialogTrigger,
 } from "@reservations/components";
 import { MIN_PASSWORD_LENGTH, useToast } from "@reservations/lib";
+import { accountMutations } from "@reservations/tango/api/account";
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 
 const SERVER_ERRORS = {
@@ -20,21 +22,13 @@ const SERVER_ERRORS = {
 export default function ChangePasswordModal({ trigger }) {
   const [isOpen, setIsOpen] = useState(false);
   const { showToast } = useToast();
+  const changePassword = useMutation(accountMutations.changePassword());
 
   async function submitHandler({ old_password, new_password }) {
-    const response = await fetch("/api/v1/users/password", {
-      method: "PUT",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({ old_password, new_password }),
+    await changePassword.mutateAsync({
+      oldPassword: old_password,
+      newPassword: new_password,
     });
-
-    if (!response.ok) {
-      const result = await response.json();
-      throw result.error;
-    }
 
     setIsOpen(false);
     showToast({

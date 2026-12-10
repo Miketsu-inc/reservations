@@ -7,7 +7,8 @@ import {
   StarRating,
   Textarea,
 } from "@reservations/components";
-import { useQueryClient } from "@tanstack/react-query";
+import { bookingMutations } from "@reservations/tango/api/bookings";
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 
 export default function ReviewModal({
@@ -37,7 +38,8 @@ export default function ReviewModal({
 }
 
 function ReviewForm({ booking, review, isUpdate, initialRating, onClose }) {
-  const queryClient = useQueryClient();
+  const createReview = useMutation(bookingMutations.createReview());
+  const updateReview = useMutation(bookingMutations.updateReview());
 
   const [rating, setRating] = useState(
     isUpdate ? (review?.rating ?? 5) : initialRating
@@ -49,33 +51,14 @@ function ReviewForm({ booking, review, isUpdate, initialRating, onClose }) {
   async function handleSubmit() {
     if (!rating) return;
 
-    const url = isUpdate
-      ? `/api/v1/users/reviews/${review.id}`
-      : `/api/v1/users/bookings/${booking.id}/review`;
-
-    const response = await fetch(url, {
-      method: isUpdate ? "PUT" : "POST",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        rating,
-        comment: comment.trim(),
-        ...(isUpdate && { booking_id: booking.id }),
-      }),
-    });
-
-    if (!response.ok) {
-      const result = await response.json();
-      throw result.error;
+    const variables = { booking, review, rating, comment: comment.trim() };
+    if (isUpdate) {
+      await updateReview.mutateAsync(variables);
+    } else {
+      await createReview.mutateAsync(variables);
     }
 
     onClose();
-
-    await queryClient.invalidateQueries({
-      queryKey: ["user-booking-details", String(booking.id)],
-    });
   }
 
   return (

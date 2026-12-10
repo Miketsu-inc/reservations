@@ -10,7 +10,14 @@ import {
   Icon,
   Switch,
 } from "@reservations/components";
-import { useTheme, useToast, useWindowSize } from "@reservations/lib";
+import { accountMutations } from "@reservations/tango/api/account";
+import {
+  authMutations,
+  useTheme,
+  useToast,
+  useWindowSize,
+} from "@reservations/lib";
+import { useMutation } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import ChangePasswordModal from "./-components/ChangePasswordModal";
 
@@ -22,55 +29,28 @@ function RouteComponent() {
   const navigate = Route.useNavigate();
   const { isWindowSmall } = useWindowSize();
   const { showToast } = useToast();
+  const logout = useMutation(authMutations.logout());
+  const deleteAccount = useMutation(accountMutations.delete());
 
   const { isDarkTheme, switchTheme } = useTheme();
 
-  async function logoutHandler(allDevices = false) {
-    try {
-      const response = await fetch(
-        allDevices ? "/api/v1/auth/logout/all" : "/api/v1/auth/logout",
-        {
-          method: "POST",
-          headers: {
-            Accept: "application/json",
-            "content-type": "application/json",
-          },
-        }
-      );
-
-      if (!response.ok) {
-        const result = await response.json();
-        showToast({ message: result.error.message, variant: "error" });
-        return;
+  function logoutHandler(allDevices = false) {
+    logout.mutate(
+      { allDevices },
+      {
+        onSuccess: () => navigate({ from: Route.fullPath, to: "/" }),
+        onError: (error) =>
+          showToast({ message: error.message, variant: "error" }),
       }
-
-      navigate({
-        from: Route.fullPath,
-        to: "/",
-      });
-    } catch (error) {
-      showToast({ message: error.message, variant: "error" });
-    }
+    );
   }
 
-  async function deleteHandler() {
-    const response = await fetch("/api/v1/users", {
-      method: "DELETE",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
+  function deleteHandler() {
+    deleteAccount.mutate(undefined, {
+      onSuccess: () => navigate({ from: Route.fullPath, to: "/" }),
+      onError: (error) =>
+        showToast({ message: error.message, variant: "error" }),
     });
-
-    if (!response.ok) {
-      const result = await response.json();
-      showToast({ message: result.error.message, variant: "error" });
-    } else {
-      navigate({
-        from: Route.fullPath,
-        to: "/",
-      });
-    }
   }
 
   return (

@@ -18,8 +18,10 @@ export const authMutations = {
         api.post("/auth/login", { email, password }),
     }),
 
+  // allDevices also ends the sessions on the user's other devices
   logout: () =>
     mutationOptions({
-      mutationFn: () => api.post("/auth/logout"),
+      mutationFn: ({ allDevices = false } = {}) =>
+        api.post(allDevices ? "/auth/logout/all" : "/auth/logout"),
     }),
 };

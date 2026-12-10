@@ -21,7 +21,8 @@ import {
   timeStringFromDate,
   toAvatar,
 } from "@reservations/lib";
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { bookingQueries } from "@reservations/tango/api/bookings";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import MapboxMap from "../../../m/$merchantName/-components/MapboxMap";
 import BookingReview from "./-components/BookingReview";
@@ -38,36 +39,13 @@ function thumbnailWidth(image) {
   return Math.round(image.width * scale);
 }
 
-async function fetchUserBookingDetails(bookingId) {
-  const response = await fetch(`/api/v1/users/bookings/${bookingId}`, {
-    method: "GET",
-    headers: {
-      Accept: "application/json",
-      "content-type": "application/json",
-    },
-  });
-
-  const result = await response.json();
-  if (!response.ok) {
-    throw result.error;
-  }
-  return result.data;
-}
-
-function userBookingDetailsQueryOptions(bookingId) {
-  return queryOptions({
-    queryKey: ["user-booking-details", bookingId],
-    queryFn: () => fetchUserBookingDetails(bookingId),
-  });
-}
-
 export const Route = createFileRoute(
   "/_authenticated/_navigation/bookings/$bookingId"
 )({
   component: BookingDetailsPage,
   loader: async ({ params: { bookingId }, context: { queryClient } }) => {
     await queryClient.query({
-      ...userBookingDetailsQueryOptions(bookingId),
+      ...bookingQueries.detail(bookingId),
       staleTime: "static",
     });
   },
@@ -77,9 +55,7 @@ export const Route = createFileRoute(
 
 function BookingDetailsPage() {
   const { bookingId } = Route.useParams();
-  const { data: booking } = useSuspenseQuery(
-    userBookingDetailsQueryOptions(bookingId)
-  );
+  const { data: booking } = useSuspenseQuery(bookingQueries.detail(bookingId));
 
   const coverImage = booking.images?.[0];
   const employee = booking.employee && toAvatar(booking.employee);

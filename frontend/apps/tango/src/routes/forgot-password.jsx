@@ -1,5 +1,7 @@
 import { Button, Form, Input } from "@reservations/components";
 import { useToast } from "@reservations/lib";
+import { accountMutations } from "@reservations/tango/api/account";
+import { useMutation } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/forgot-password")({
@@ -8,21 +10,10 @@ export const Route = createFileRoute("/forgot-password")({
 
 function RouteComponent() {
   const { showToast } = useToast();
+  const forgotPassword = useMutation(accountMutations.forgotPassword());
 
   async function submitHandler({ email }) {
-    const response = await fetch("/api/v1/auth/forgot-password", {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({ email }),
-    });
-
-    if (!response.ok) {
-      const result = await response.json();
-      throw result.error;
-    }
+    await forgotPassword.mutateAsync(email);
 
     showToast({
       message: "Email has been sent",

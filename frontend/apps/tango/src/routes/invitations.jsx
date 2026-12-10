@@ -1,32 +1,11 @@
 import { Avatar, Button, Loading, ServerError } from "@reservations/components";
 import { JABULANI_URL, authQueries, useToast } from "@reservations/lib";
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import {
+  accountMutations,
+  invitationQueries,
+} from "@reservations/tango/api/account";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-
-async function fetchInvitation(token) {
-  const response = await fetch(`/api/v1/invitations/${token}`, {
-    method: "GET",
-    headers: {
-      Accept: "application/json",
-      "content-type": "application/json",
-    },
-  });
-
-  const result = await response.json();
-  if (!response.ok) {
-    throw result.error;
-  } else {
-    return result.data;
-  }
-}
-
-function invitationQueryOptions(token) {
-  return queryOptions({
-    queryKey: [token, "get-invitation"],
-    queryFn: () => fetchInvitation(token),
-    enabled: Boolean(token),
-  });
-}
 
 export const Route = createFileRoute("/invitations")({
   component: RouteComponent,
@@ -49,7 +28,7 @@ export const Route = createFileRoute("/invitations")({
   loader: async ({ context: { queryClient }, deps: search }) => {
     if (search.token) {
       await queryClient.query({
-        ...invitationQueryOptions(search.token),
+        ...invitationQueries.detail(search.token),
         staleTime: "static",
       });
     }
@@ -65,53 +44,29 @@ function RouteComponent() {
   const navigate = Route.useNavigate();
 
   const { data: invitation, isLoading } = useQuery(
-    invitationQueryOptions(token)
+    invitationQueries.detail(token)
   );
+  const acceptInvitation = useMutation(accountMutations.acceptInvitation());
+  const declineInvitation = useMutation(accountMutations.declineInvitation());
 
   if (isLoading) {
     return <Loading />;
   }
 
-  async function acceptHandler() {
-    try {
-      const response = await fetch(`/api/v1/invitations/${token}/accept`, {
-        method: "POST",
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
-        },
-      });
-
-      if (!response.ok) {
-        const result = await response.json();
-        showToast({ message: result.error.message, variant: "error" });
-        return;
-      }
-
-      window.location.assign(JABULANI_URL);
-    } catch (error) {
-      showToast({ message: error.message, variant: "error" });
-    }
+  function acceptHandler() {
+    acceptInvitation.mutate(token, {
+      onSuccess: () => window.location.assign(JABULANI_URL),
+      onError: (error) =>
+        showToast({ message: error.message, variant: "error" }),
+    });
   }
 
-  async function declineHandler() {
-    const response = await fetch(`/api/v1/invitations/${token}/decline`, {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
+  function declineHandler() {
+    declineInvitation.mutate(token, {
+      onSuccess: () => navigate({ from: Route.fullPath, to: "/" }),
+      onError: (error) =>
+        showToast({ message: error.message, variant: "error" }),
     });
-
-    if (!response.ok) {
-      const result = await response.json();
-      showToast({ message: result.error.message, variant: "error" });
-    } else {
-      navigate({
-        from: Route.fullPath,
-        to: "/",
-      });
-    }
   }
 
   if (!token) {

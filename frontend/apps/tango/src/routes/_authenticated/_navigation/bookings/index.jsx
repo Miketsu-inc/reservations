@@ -5,36 +5,11 @@ import {
   Toggle,
   ToggleGroup,
 } from "@reservations/components";
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { bookingQueries } from "@reservations/tango/api/bookings";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import BookingList, {
-  userBookingsInfiniteQueryOptions,
-} from "./-components/BookingList";
-
-async function fetchBookingCounts() {
-  const response = await fetch("/api/v1/users/bookings/counts", {
-    method: "GET",
-    headers: {
-      Accept: "application/json",
-      "content-type": "application/json",
-    },
-  });
-
-  const result = await response.json();
-  if (!response.ok) {
-    throw result.error;
-  }
-
-  return result.data;
-}
-
-function bookingCountsQueryOptions() {
-  return queryOptions({
-    queryKey: ["user-booking-counts"],
-    queryFn: fetchBookingCounts,
-  });
-}
+import BookingList from "./-components/BookingList";
 
 export const Route = createFileRoute("/_authenticated/_navigation/bookings/")({
   validateSearch: (search) => {
@@ -56,11 +31,9 @@ export const Route = createFileRoute("/_authenticated/_navigation/bookings/")({
   },
   loaderDeps: ({ search: { status } }) => ({ status }),
   loader: async ({ deps: { status }, context: { queryClient } }) => {
-    void queryClient
-      .infiniteQuery(userBookingsInfiniteQueryOptions(status))
-      .catch(() => {});
+    void queryClient.infiniteQuery(bookingQueries.list(status)).catch(() => {});
     await queryClient.query({
-      ...bookingCountsQueryOptions(),
+      ...bookingQueries.counts(),
       staleTime: "static",
     });
   },
@@ -73,7 +46,7 @@ function RouteComponent() {
   const navigate = Route.useNavigate();
   const { status } = Route.useSearch();
   const [searchText, setSearchText] = useState("");
-  const { data: bookingCounts } = useQuery(bookingCountsQueryOptions());
+  const { data: bookingCounts } = useQuery(bookingQueries.counts());
 
   function statusChangeHandler(s) {
     navigate({

@@ -8,7 +8,8 @@
       "@reservations/jabulani/lib": ["./apps/jabulani/src/lib/index.js"],
       "@reservations/jabulani/components": [
         "./apps/jabulani/src/components/index.js"
-      ]
+      ],
+      "@reservations/tango/api/*": ["./apps/tango/src/api/*"]
     }
   },
   "include": ["apps/**/*", "packages/**/*"]
