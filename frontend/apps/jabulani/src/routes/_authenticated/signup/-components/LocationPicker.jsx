@@ -1,5 +1,7 @@
 import { Button, ServerError } from "@reservations/components";
+import { settingsMutations } from "@reservations/jabulani/api/settings";
 import { isLocationComplete } from "@reservations/jabulani/lib";
+import { useMutation } from "@tanstack/react-query";
 import { lazy, Suspense, useState } from "react";
 
 const LocationEditor = lazy(
@@ -13,53 +15,38 @@ export default function LocationPicker({
   redirect,
 }) {
   const [location, setLocation] = useState(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const createLocation = useMutation(
+    settingsMutations.createLocation(merchantId)
+  );
   const [serverError, setServerError] = useState("");
 
-  async function submitHandler() {
+  function submitHandler() {
     if (!isLocationComplete(location)) return;
 
-    setIsLoading(true);
     setServerError("");
 
-    try {
-      const response = await fetch(
-        `/api/v1/merchants/${merchantId}/locations`,
-        {
-          method: "POST",
-          headers: {
-            Accept: "application/json",
-            "content-type": "application/json",
-          },
-          body: JSON.stringify({
-            country: location.country,
-            country_code: location.country_code,
-            region: location.region,
-            city: location.city,
-            postal_code: location.postal_code,
-            address: location.address,
-            geo_point: location.geo_point,
-            geocoding_provider: location.geocoding_provider,
-            provider_place_id: location.provider_place_id,
-            formatted_location: location.formatted_location.trim(),
-          }),
-        }
-      );
-
-      if (!response.ok) {
-        const result = await response.json();
-        setServerError(result.error.message);
-        return;
+    createLocation.mutate(
+      {
+        country: location.country,
+        country_code: location.country_code,
+        region: location.region,
+        city: location.city,
+        postal_code: location.postal_code,
+        address: location.address,
+        geo_point: location.geo_point,
+        geocoding_provider: location.geocoding_provider,
+        provider_place_id: location.provider_place_id,
+        formatted_location: location.formatted_location.trim(),
+      },
+      {
+        onSuccess: () => {
+          isCompleted(true);
+          isSubmitDone(true);
+          redirect();
+        },
+        onError: (error) => setServerError(error.message),
       }
-
-      isCompleted(true);
-      isSubmitDone(true);
-      redirect();
-    } catch (error) {
-      setServerError(error.message);
-    } finally {
-      setIsLoading(false);
-    }
+    );
   }
 
   return (
@@ -90,7 +77,7 @@ export default function LocationPicker({
           variant="primary"
           buttonText="Continue"
           disabled={!isLocationComplete(location)}
-          isLoading={isLoading}
+          isLoading={createLocation.isPending}
           onClick={submitHandler}
         />
       </div>

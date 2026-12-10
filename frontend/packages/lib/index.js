@@ -1,3 +1,4 @@
+export * from "./api/auth.js";
 export * from "./api/client.js";
 export * from "./constants.js";
 export * from "./datetime.js";

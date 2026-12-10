@@ -1,5 +1,5 @@
 import { Avatar, Button, Loading, ServerError } from "@reservations/components";
-import { JABULANI_URL, meQueryOptions, useToast } from "@reservations/lib";
+import { JABULANI_URL, authQueries, useToast } from "@reservations/lib";
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 
@@ -33,7 +33,7 @@ export const Route = createFileRoute("/invitations")({
   loaderDeps: ({ search }) => search,
   beforeLoad: async ({ context: { queryClient }, location }) => {
     try {
-      await queryClient.query({ ...meQueryOptions(), staleTime: "static" });
+      await queryClient.query({ ...authQueries.me(), staleTime: "static" });
     } catch (error) {
       if (error.status === 401) {
         throw redirect({

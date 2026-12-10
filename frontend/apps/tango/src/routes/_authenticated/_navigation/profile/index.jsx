@@ -12,7 +12,7 @@ import {
 } from "@reservations/components";
 import {
   JABULANI_URL,
-  meQueryOptions,
+  authQueries,
   toAvatar,
   useWindowSize,
 } from "@reservations/lib";
@@ -21,7 +21,7 @@ import { createFileRoute, Link, useRouteContext } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/_navigation/profile/")({
   loader: async ({ context: { queryClient } }) => {
-    await queryClient.query({ ...meQueryOptions(), staleTime: "static" });
+    await queryClient.query({ ...authQueries.me(), staleTime: "static" });
   },
   component: RouteComponent,
   errorComponent: ({ error }) => {
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/_authenticated/_navigation/profile/")({
 });
 
 function RouteComponent() {
-  const { data: user, isLoading } = useQuery(meQueryOptions());
+  const { data: user, isLoading } = useQuery(authQueries.me());
   const { isWindowSmall } = useWindowSize();
   const { queryClient } = useRouteContext({ from: Route.id });
 
@@ -64,7 +64,7 @@ function RouteComponent() {
               alt={name}
               url="/api/v1/users/avatar"
               canRemove={!!img}
-              onChange={() => queryClient.invalidateQueries(meQueryOptions())}
+              onChange={() => queryClient.invalidateQueries(authQueries.me())}
             />
             <p className="text-xl font-semibold">{name}</p>
           </div>

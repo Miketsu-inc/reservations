@@ -1,5 +1,5 @@
 import { calendarQueries } from "@reservations/jabulani/api/calendar";
-import { api, meQueryOptions } from "@reservations/lib";
+import { api, authQueries } from "@reservations/lib";
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
 
 export const settingsQueries = {
@@ -151,6 +151,16 @@ export const settingsMutations = {
         ),
     }),
 
+  createLocation: (merchantId) =>
+    mutationOptions({
+      mutationFn: (location) =>
+        api.post(`/merchants/${merchantId}/locations`, location),
+      onSuccess: (_data, _location, _result, { client }) =>
+        void client.invalidateQueries({
+          queryKey: settingsQueries.locations(merchantId).queryKey,
+        }),
+    }),
+
   updateLocation: (merchantId) =>
     mutationOptions({
       mutationFn: (location) =>
@@ -265,7 +275,7 @@ export const settingsMutations = {
       mutationFn: (name) =>
         api.patch(`/merchants/${merchantId}/name`, { name }),
       onSuccess: (_data, _name, _result, { client }) =>
-        client.invalidateQueries({ queryKey: meQueryOptions().queryKey }),
+        client.invalidateQueries({ queryKey: authQueries.me().queryKey }),
     }),
 
   // awaited too, so the redirect after the delete sees the merchant gone
@@ -273,6 +283,6 @@ export const settingsMutations = {
     mutationOptions({
       mutationFn: () => api.delete(`/merchants/${merchantId}`),
       onSuccess: (_data, _variables, _result, { client }) =>
-        client.invalidateQueries({ queryKey: meQueryOptions().queryKey }),
+        client.invalidateQueries({ queryKey: authQueries.me().queryKey }),
     }),
 };

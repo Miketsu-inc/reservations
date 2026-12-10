@@ -4,31 +4,6 @@ import {
   queryOptions,
 } from "@tanstack/react-query";
 
-async function fetchMe() {
-  const response = await fetch("/api/v1/auth/me", {
-    method: "GET",
-    headers: {
-      Accept: "application/json",
-      "content-type": "application/json",
-    },
-  });
-
-  const result = await response.json();
-
-  if (!response.ok) {
-    throw result.error;
-  } else {
-    return result.data;
-  }
-}
-
-export function meQueryOptions() {
-  return queryOptions({
-    queryKey: ["me"],
-    queryFn: fetchMe,
-  });
-}
-
 async function fetchPublicTeam(path) {
   const response = await fetch(`/api/v1/public/merchants/${path}`, {
     method: "GET",

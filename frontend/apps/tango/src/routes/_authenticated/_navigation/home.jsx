@@ -1,4 +1,4 @@
-import { meQueryOptions } from "@reservations/lib";
+import { authQueries } from "@reservations/lib";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
@@ -7,7 +7,7 @@ export const Route = createFileRoute("/_authenticated/_navigation/home")({
 });
 
 function RouteComponent() {
-  const { data: user } = useQuery(meQueryOptions());
+  const { data: user } = useQuery(authQueries.me());
 
   return (
     <div className="flex justify-center">

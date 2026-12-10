@@ -1,5 +1,10 @@
 import { Button, Form, Input, ServerError } from "@reservations/components";
+import {
+  checkMerchantUrl as requestUrlCheck,
+  merchantMutations,
+} from "@reservations/jabulani/api/merchants";
 import { MAX_EMAIL_LENGTH, MAX_NAME_LENGTH } from "@reservations/lib";
+import { useMutation } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const SERVER_ERRORS = {
@@ -19,7 +24,7 @@ const defaultMerchantUrl = {
 };
 
 export default function MerchantInfoForm({ isCompleted }) {
-  const [isLoading, setIsLoading] = useState(false);
+  const createMerchant = useMutation(merchantMutations.create());
   const [urlCheckError, setUrlCheckError] = useState("");
   const [merchantUrl, setMerchantUrl] = useState(defaultMerchantUrl);
 
@@ -31,69 +36,32 @@ export default function MerchantInfoForm({ isCompleted }) {
   }, []);
 
   async function handleSubmit({ name, contact_email }) {
-    setIsLoading(true);
-    try {
-      const response = await fetch("/api/v1/auth/merchants", {
-        method: "POST",
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({
-          name,
-          contact_email,
-          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        }),
-      });
+    const { merchant_id } = await createMerchant.mutateAsync({
+      name,
+      contactEmail: contact_email,
+    });
 
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw result.error;
-      }
-
-      isCompleted(true, result.data.merchant_id);
-    } finally {
-      setIsLoading(false);
-    }
+    isCompleted(true, merchant_id);
   }
 
   const checkMerchantUrl = useCallback(async (merchantName) => {
     const currentRequestId = ++requestId.current;
     if (merchantName !== "") {
       try {
-        const response = await fetch("/api/v1/merchants/check-url", {
-          method: "POST",
-          headers: {
-            Accept: "application/json",
-            "content-type": "application/json",
-          },
-          body: JSON.stringify({
-            merchant_name: merchantName,
-          }),
-        });
-
-        const result = await response.json();
+        const data = await requestUrlCheck(merchantName);
         if (currentRequestId !== requestId.current) return;
 
-        if (response.ok) {
-          setMerchantUrl({
-            valid: true,
-            url: result.data.merchant_url,
-          });
-        } else {
-          const takenUrl = result.error?.meta?.merchant_url;
-          setMerchantUrl({
-            valid: false,
-            url: takenUrl ?? "",
-            errorCode: result.error?.code,
-          });
-          if (!takenUrl) setUrlCheckError(result.error?.message ?? "");
-        }
+        setMerchantUrl({ valid: true, url: data.merchant_url });
       } catch (err) {
-        if (currentRequestId === requestId.current) {
-          setUrlCheckError(err.message);
-        }
+        if (currentRequestId !== requestId.current) return;
+
+        const takenUrl = err.meta?.merchant_url;
+        setMerchantUrl({
+          valid: false,
+          url: takenUrl ?? "",
+          errorCode: err.code,
+        });
+        if (!takenUrl) setUrlCheckError(err.message);
       }
     } else {
       setMerchantUrl({
@@ -160,7 +128,7 @@ export default function MerchantInfoForm({ isCompleted }) {
             styles="py-2 mt-8 w-full"
             type="submit"
             buttonText="Continue"
-            isLoading={isLoading}
+            isLoading={createMerchant.isPending}
           />
         </Form>
       </div>

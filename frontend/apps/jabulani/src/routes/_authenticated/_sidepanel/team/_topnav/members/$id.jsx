@@ -25,7 +25,7 @@ import {
   teamQueries,
 } from "@reservations/jabulani/api/team";
 import { RESOURCES, useAuth } from "@reservations/jabulani/lib";
-import { meQueryOptions, toAvatar, useToast } from "@reservations/lib";
+import { authQueries, toAvatar, useToast } from "@reservations/lib";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
@@ -82,7 +82,7 @@ function RouteComponent() {
     invalidateDashboardBookings(queryClient, merchantId);
 
     if (employee.id === employeeId) {
-      await queryClient.invalidateQueries(meQueryOptions());
+      await queryClient.invalidateQueries(authQueries.me());
       await router.invalidate();
     }
   }

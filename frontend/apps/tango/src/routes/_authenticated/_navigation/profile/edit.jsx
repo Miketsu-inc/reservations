@@ -11,7 +11,7 @@ import {
 import {
   MAX_EMAIL_LENGTH,
   MAX_NAME_LENGTH,
-  meQueryOptions,
+  authQueries,
   useWindowSize,
 } from "@reservations/lib";
 import { useQuery } from "@tanstack/react-query";
@@ -32,7 +32,7 @@ export const Route = createFileRoute(
   "/_authenticated/_navigation/profile/edit"
 )({
   loader: async ({ context: { queryClient } }) => {
-    await queryClient.query({ ...meQueryOptions(), staleTime: "static" });
+    await queryClient.query({ ...authQueries.me(), staleTime: "static" });
   },
   component: RouteComponent,
   errorComponent: ({ error }) => {
@@ -41,7 +41,7 @@ export const Route = createFileRoute(
 });
 
 function RouteComponent() {
-  const { data: user, isLoading } = useQuery(meQueryOptions());
+  const { data: user, isLoading } = useQuery(authQueries.me());
   const navigate = Route.useNavigate();
   const { queryClient } = useRouteContext({ from: Route.id });
   const { isWindowSmall } = useWindowSize();
@@ -61,7 +61,7 @@ function RouteComponent() {
       throw result.error;
     }
 
-    await queryClient.invalidateQueries(meQueryOptions());
+    await queryClient.invalidateQueries(authQueries.me());
 
     navigate({
       from: Route.fullPath,

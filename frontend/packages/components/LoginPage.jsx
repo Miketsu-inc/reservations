@@ -1,6 +1,11 @@
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { FacebookIcon, GoogleIcon } from "@reservations/assets";
-import { getSafeRedirectUrl, meQueryOptions } from "@reservations/lib";
+import {
+  authMutations,
+  authQueries,
+  getSafeRedirectUrl,
+} from "@reservations/lib";
+import { useMutation } from "@tanstack/react-query";
 import { Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import Button from "./Button.jsx";
@@ -45,7 +50,7 @@ export function redirectIfLoggedIn(fallbackHref) {
     try {
       // no staleTime: "static" here, so a stale "me" left over from
       // a logout doesn't bounce the user back into the app
-      await queryClient.query(meQueryOptions());
+      await queryClient.query(authQueries.me());
     } catch {
       return;
     }
@@ -127,6 +132,8 @@ export default function LoginPage({
   highlights,
 }) {
   const navigate = useNavigate();
+  const login = useMutation(authMutations.login());
+  // not login.isPending: it stays on after a successful login, see below
   const [isLoading, setIsLoading] = useState(false);
   const [isCapsLockOn, setIsCapsLockOn] = useState(false);
 
@@ -147,19 +154,7 @@ export default function LoginPage({
     }
 
     try {
-      const response = await fetch("/api/v1/auth/login", {
-        method: "POST",
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({ email, password }),
-      });
-
-      if (!response.ok) {
-        const result = await response.json();
-        throw result.error;
-      }
+      await login.mutateAsync({ email, password });
     } catch (err) {
       setIsLoading(false);
       throw err;
