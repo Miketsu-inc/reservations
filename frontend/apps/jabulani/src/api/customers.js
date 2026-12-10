@@ -1,0 +1,163 @@
+import { api, BOOKING_STATUS_OPTIONS } from "@reservations/lib";
+import {
+  infiniteQueryOptions,
+  keepPreviousData,
+  mutationOptions,
+  queryOptions,
+} from "@tanstack/react-query";
+
+const BOOKINGS_PAGE_SIZE = 8;
+
+export const ALL_BOOKING_STATUSES = BOOKING_STATUS_OPTIONS.map(
+  ({ value }) => value
+);
+
+export const customerQueries = {
+  all: (merchantId) => [merchantId, "customers"],
+
+  list: (merchantId) =>
+    queryOptions({
+      queryKey: [...customerQueries.all(merchantId), "list"],
+      queryFn: () => api.get(`/merchants/${merchantId}/customers`),
+    }),
+
+  blacklist: (merchantId) =>
+    queryOptions({
+      queryKey: [...customerQueries.all(merchantId), "blacklist"],
+      queryFn: () => api.get(`/merchants/${merchantId}/customers/blacklist`),
+    }),
+
+  detail: (merchantId, customerId) =>
+    queryOptions({
+      queryKey: [...customerQueries.all(merchantId), "detail", customerId],
+      queryFn: () =>
+        api.get(`/merchants/${merchantId}/customers/${customerId}`),
+    }),
+
+  stats: (merchantId, customerId) =>
+    queryOptions({
+      queryKey: [
+        ...customerQueries.detail(merchantId, customerId).queryKey,
+        "stats",
+      ],
+      queryFn: () =>
+        api.get(`/merchants/${merchantId}/customers/${customerId}/stats`),
+    }),
+
+  bookings: (
+    merchantId,
+    customerId,
+    statuses = ALL_BOOKING_STATUSES,
+    beforeDate = null
+  ) =>
+    infiniteQueryOptions({
+      queryKey: [
+        ...customerQueries.detail(merchantId, customerId).queryKey,
+        "bookings",
+        statuses,
+        beforeDate?.toISOString(),
+      ],
+      queryFn: ({ pageParam }) =>
+        api.get(`/merchants/${merchantId}/bookings`, {
+          params: {
+            customer_id: customerId,
+            status: statuses.join(","),
+            limit: BOOKINGS_PAGE_SIZE,
+            cursor: pageParam,
+            ...(beforeDate && {
+              before: startOfNextDay(beforeDate).toISOString(),
+            }),
+          },
+        }),
+      initialPageParam: "",
+      getNextPageParam: (lastPage) =>
+        lastPage.has_next_page ? lastPage.next_cursor : undefined,
+      placeholderData: keepPreviousData,
+    }),
+};
+
+function startOfNextDay(date) {
+  const result = new Date(date);
+  result.setHours(0, 0, 0, 0);
+  result.setDate(result.getDate() + 1);
+  return result;
+}
+
+// Invalidation isn't awaited, see api/services.js
+function invalidateLists(client, merchantId) {
+  void client.invalidateQueries({
+    queryKey: customerQueries.list(merchantId).queryKey,
+  });
+  void client.invalidateQueries({
+    queryKey: customerQueries.blacklist(merchantId).queryKey,
+  });
+}
+
+// the detail key also prefixes the customer's stats and bookings
+function invalidateCustomer(client, merchantId, customerId) {
+  invalidateLists(client, merchantId);
+  void client.invalidateQueries({
+    queryKey: customerQueries.detail(merchantId, customerId).queryKey,
+  });
+}
+
+export const customerMutations = {
+  create: (merchantId) =>
+    mutationOptions({
+      mutationFn: (customer) =>
+        api.post(`/merchants/${merchantId}/customers`, customer),
+      onSuccess: (_data, _customer, _result, { client }) =>
+        invalidateLists(client, merchantId),
+    }),
+
+  update: (merchantId) =>
+    mutationOptions({
+      mutationFn: (customer) =>
+        api.put(`/merchants/${merchantId}/customers/${customer.id}`, customer),
+      onSuccess: (_data, customer, _result, { client }) =>
+        invalidateCustomer(client, merchantId, customer.id),
+    }),
+
+  delete: (merchantId) =>
+    mutationOptions({
+      mutationFn: (customerId) =>
+        api.delete(`/merchants/${merchantId}/customers/${customerId}`),
+      // only the lists: refetching the deleted customer would 404
+      onSuccess: (_data, _customerId, _result, { client }) =>
+        invalidateLists(client, merchantId),
+    }),
+
+  blacklist: (merchantId) =>
+    mutationOptions({
+      mutationFn: ({ customerId, reason }) =>
+        api.put(`/merchants/${merchantId}/customers/${customerId}/blacklist`, {
+          id: customerId,
+          blacklist_reason: reason,
+        }),
+      onSuccess: (_data, { customerId }, _result, { client }) =>
+        invalidateCustomer(client, merchantId, customerId),
+    }),
+
+  unblacklist: (merchantId) =>
+    mutationOptions({
+      mutationFn: (customerId) =>
+        api.delete(
+          `/merchants/${merchantId}/customers/${customerId}/blacklist`
+        ),
+      onSuccess: (_data, customerId, _result, { client }) =>
+        invalidateCustomer(client, merchantId, customerId),
+    }),
+
+  transferBookings: (merchantId) =>
+    mutationOptions({
+      mutationFn: ({ fromCustomerId, toCustomerId }) =>
+        api.put(`/merchants/${merchantId}/customers/transfer`, {
+          from_customer_id: fromCustomerId,
+          to_customer_id: toCustomerId,
+        }),
+      onSuccess: (_data, _variables, _result, { client }) =>
+        void client.invalidateQueries({
+          queryKey: customerQueries.all(merchantId),
+        }),
+    }),
+};

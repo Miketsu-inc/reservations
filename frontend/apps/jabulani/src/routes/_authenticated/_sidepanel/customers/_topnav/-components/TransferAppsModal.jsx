@@ -9,67 +9,38 @@ import {
   ResponsiveDialogContent,
   ServerError,
 } from "@reservations/components";
+import {
+  customerMutations,
+  customerQueries,
+} from "@reservations/jabulani/api/customers";
 import { useAuth } from "@reservations/jabulani/lib";
-import { customersQueryOptions, useToast } from "@reservations/lib";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@reservations/lib";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-
-async function transferBookings(merchantId, fromCustomerId, toCustomerId) {
-  const response = await fetch(
-    `/api/v1/merchants/${merchantId}/customers/transfer`,
-    {
-      method: "PUT",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        from_customer_id: fromCustomerId,
-        to_customer_id: toCustomerId,
-      }),
-    }
-  );
-
-  if (!response.ok) {
-    const result = await response.json();
-    throw result.error;
-  }
-}
 
 export default function TransferAppsModal({ fromCustomerId, isOpen, onClose }) {
   const [toCustomerId, setToCustomerId] = useState("");
   const { merchantId } = useAuth();
   const { showToast } = useToast();
-  const queryClient = useQueryClient();
 
   const customersQuery = useQuery({
-    ...customersQueryOptions(merchantId),
+    ...customerQueries.list(merchantId),
     enabled: isOpen && Boolean(merchantId),
   });
 
-  const transferMutation = useMutation({
-    mutationFn: () =>
-      transferBookings(merchantId, fromCustomerId, toCustomerId),
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries(customersQueryOptions(merchantId)),
-        queryClient.invalidateQueries({
-          queryKey: [merchantId, "customer-profile"],
-        }),
-        queryClient.invalidateQueries({
-          queryKey: [merchantId, "customer-stats"],
-        }),
-        queryClient.invalidateQueries({
-          queryKey: [merchantId, "customer-bookings"],
-        }),
-      ]);
-      showToast({
-        message: "Bookings transferred successfully",
-        variant: "success",
-      });
-      handleClose();
-    },
-  });
+  const transferMutation = useMutation(
+    customerMutations.transferBookings(merchantId)
+  );
+
+  async function handleTransfer() {
+    await transferMutation.mutateAsync({ fromCustomerId, toCustomerId });
+
+    showToast({
+      message: "Bookings transferred successfully",
+      variant: "success",
+    });
+    handleClose();
+  }
 
   const customers = customersQuery.data || [];
   const fromCustomer = customers.find(
@@ -102,7 +73,7 @@ export default function TransferAppsModal({ fromCustomerId, isOpen, onClose }) {
       <ResponsiveDialogContent>
         <div className="m-3 sm:w-md">
           <p className="pb-6 text-xl font-semibold">Transfer bookings</p>
-          <Form onSubmit={() => transferMutation.mutateAsync()}>
+          <Form onSubmit={handleTransfer}>
             <ServerError styles="mb-4" error={customersQuery.error?.message} />
             <div className="flex items-center justify-center gap-6 py-2 sm:px-4">
               <p className="w-fit text-lg font-semibold sm:text-nowrap">

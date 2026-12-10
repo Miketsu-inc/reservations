@@ -9,14 +9,13 @@ import {
 } from "@reservations/components";
 import { useAuth } from "@reservations/jabulani/lib";
 import { BOOKING_STATUS_OPTIONS, toAvatar } from "@reservations/lib";
+import {
+  ALL_BOOKING_STATUSES,
+  customerQueries,
+} from "@reservations/jabulani/api/customers";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import BookingsList from "../../../../-components/BookingsList";
-import {
-  ALL_BOOKING_STATUSES,
-  customerBookingsQueryOptions,
-  customerStatsQueryOptions,
-} from "./customerQueries";
 
 const STATUS_COUNT_KEYS = {
   booked: "times_booked",
@@ -32,7 +31,7 @@ export default function CustomerBookings({ customerId, route }) {
   const [searchText, setSearchText] = useState("");
   const [beforeDate, setBeforeDate] = useState(null);
   const { data: counts } = useQuery(
-    customerStatsQueryOptions(merchantId, customerId)
+    customerQueries.stats(merchantId, customerId)
   );
   const {
     data,
@@ -43,7 +42,7 @@ export default function CustomerBookings({ customerId, route }) {
     isFetchingNextPage,
     isLoading,
   } = useInfiniteQuery(
-    customerBookingsQueryOptions(merchantId, customerId, statuses, beforeDate)
+    customerQueries.bookings(merchantId, customerId, statuses, beforeDate)
   );
 
   const allBookings = useMemo(

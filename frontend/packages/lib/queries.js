@@ -58,30 +58,6 @@ export function businessHoursQueryOptions(merchantId) {
   });
 }
 
-async function fetchCustomers(merchantId) {
-  const response = await fetch(`/api/v1/merchants/${merchantId}/customers`, {
-    method: "GET",
-    headers: {
-      Accept: "application/json",
-      "content-type": "application/json",
-    },
-  });
-
-  const result = await response.json();
-  if (!response.ok) {
-    throw result.error;
-  } else {
-    return result.data;
-  }
-}
-
-export function customersQueryOptions(merchantId) {
-  return queryOptions({
-    queryKey: [merchantId, "customers"],
-    queryFn: () => fetchCustomers(merchantId),
-  });
-}
-
 async function fetchBlockedTimeTypes(merchantId) {
   const response = await fetch(
     `/api/v1/merchants/${merchantId}/blocked-time-types`,

@@ -1,14 +1,9 @@
 import { ServerError } from "@reservations/components";
+import { customerQueries } from "@reservations/jabulani/api/customers";
 import { createFileRoute } from "@tanstack/react-router";
 import CustomerBookings from "./-components/CustomerBookings";
 import CustomerProfile from "./-components/CustomerProfile";
 import CustomerStats from "./-components/CustomerStats";
-import {
-  ALL_BOOKING_STATUSES,
-  customerBookingsQueryOptions,
-  customerProfileQueryOptions,
-  customerStatsQueryOptions,
-} from "./-components/customerQueries";
 
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/customers/_topnav/$customerId/"
@@ -22,19 +17,13 @@ export const Route = createFileRoute(
     },
   }) => {
     void queryClient
-      .query(customerProfileQueryOptions(merchantId, params.customerId))
+      .query(customerQueries.detail(merchantId, params.customerId))
       .catch(() => {});
     void queryClient
-      .query(customerStatsQueryOptions(merchantId, params.customerId))
+      .query(customerQueries.stats(merchantId, params.customerId))
       .catch(() => {});
     void queryClient
-      .infiniteQuery(
-        customerBookingsQueryOptions(
-          merchantId,
-          params.customerId,
-          ALL_BOOKING_STATUSES
-        )
-      )
+      .infiniteQuery(customerQueries.bookings(merchantId, params.customerId))
       .catch(() => {});
   },
   errorComponent: ({ error }) => <ServerError error={error.message} />,

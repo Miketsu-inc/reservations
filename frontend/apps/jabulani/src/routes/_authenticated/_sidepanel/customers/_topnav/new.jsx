@@ -1,5 +1,7 @@
+import { customerMutations } from "@reservations/jabulani/api/customers";
 import { useAuth } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
+import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import CustomerPage from "./-components/CustomerPage";
 
@@ -13,21 +15,10 @@ function RouteComponent() {
   const router = useRouter();
   const { showToast } = useToast();
   const { merchantId } = useAuth();
+  const createCustomer = useMutation(customerMutations.create(merchantId));
 
   async function saveCustomerHandler(customer) {
-    const response = await fetch(`/api/v1/merchants/${merchantId}/customers`, {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify(customer),
-    });
-
-    if (!response.ok) {
-      const result = await response.json();
-      throw result.error;
-    }
+    await createCustomer.mutateAsync(customer);
 
     showToast({
       message: "Customer added successfully",
