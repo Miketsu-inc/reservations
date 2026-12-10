@@ -6,10 +6,22 @@ import {
 } from "@tanstack/react-query";
 
 // "no-pref" means any team member, which the api expects as no employee id
+function hasEmployee(employeeId) {
+  return Boolean(employeeId) && employeeId !== "no-pref";
+}
+
 function employeeParam(employeeId) {
-  return employeeId && employeeId !== "no-pref"
-    ? { employee_id: employeeId }
-    : {};
+  return hasEmployee(employeeId) ? { employee_id: employeeId } : {};
+}
+
+// Route params are strings and search params numbers, so the keys turn ids
+// into numbers. Any team member is null, whether it's "no-pref" or not set.
+function idKey(id) {
+  return id == null ? null : Number(id);
+}
+
+function employeeKey(employeeId) {
+  return hasEmployee(employeeId) ? Number(employeeId) : null;
 }
 
 // The public pages and the booking flow, keyed by the merchant's url name.
@@ -25,16 +37,24 @@ export const merchantQueries = {
   // the services a team member does, or all of them without one
   services: (merchantName, employeeId) =>
     queryOptions({
-      queryKey: [...merchantQueries.all(merchantName), "services", employeeId],
+      queryKey: [
+        ...merchantQueries.all(merchantName),
+        "services",
+        employeeKey(employeeId),
+      ],
       queryFn: () =>
         api.get(`/public/merchants/${merchantName}/services`, {
-          params: employeeId ? { employeeId } : {},
+          params: hasEmployee(employeeId) ? { employeeId } : {},
         }),
     }),
 
   activeTeam: (merchantName, locationId) =>
     queryOptions({
-      queryKey: [...merchantQueries.all(merchantName), "team", locationId],
+      queryKey: [
+        ...merchantQueries.all(merchantName),
+        "active-team",
+        idKey(locationId),
+      ],
       queryFn: () =>
         api.get(
           `/public/merchants/${merchantName}/locations/${locationId}/team`
@@ -47,8 +67,8 @@ export const merchantQueries = {
       queryKey: [
         ...merchantQueries.all(merchantName),
         "service-team",
-        locationId,
-        serviceId,
+        idKey(locationId),
+        idKey(serviceId),
       ],
       queryFn: () =>
         api.get(
@@ -61,9 +81,9 @@ export const merchantQueries = {
       queryKey: [
         ...merchantQueries.all(merchantName),
         "booking-summary",
-        locationId,
-        serviceId,
-        employeeId,
+        idKey(locationId),
+        idKey(serviceId),
+        employeeKey(employeeId),
       ],
       queryFn: () =>
         api.get(
@@ -71,7 +91,7 @@ export const merchantQueries = {
           {
             params: {
               ...(serviceId && { serviceId }),
-              ...(employeeId && employeeId !== "no-pref" && { employeeId }),
+              ...(hasEmployee(employeeId) && { employeeId }),
             },
           }
         ),
@@ -82,8 +102,8 @@ export const merchantQueries = {
   availability: (merchantName, locationId, serviceId) => [
     ...merchantQueries.all(merchantName),
     "availability",
-    locationId,
-    serviceId,
+    idKey(locationId),
+    idKey(serviceId),
   ],
 
   nextAvailable: (merchantName, locationId, serviceId) =>
@@ -103,7 +123,7 @@ export const merchantQueries = {
       queryKey: [
         ...merchantQueries.availability(merchantName, locationId, serviceId),
         "days",
-        employeeId,
+        employeeKey(employeeId),
       ],
       queryFn: () =>
         api.get(
@@ -117,7 +137,7 @@ export const merchantQueries = {
       queryKey: [
         ...merchantQueries.availability(merchantName, locationId, serviceId),
         "times",
-        employeeId,
+        employeeKey(employeeId),
         date,
       ],
       queryFn: () =>
@@ -133,7 +153,7 @@ export const merchantQueries = {
       queryKey: [
         ...merchantQueries.availability(merchantName, locationId, serviceId),
         "group",
-        employeeId,
+        employeeKey(employeeId),
       ],
       queryFn: () =>
         api.get(
@@ -147,7 +167,7 @@ export const merchantQueries = {
   reviews: (merchantName, locationId) => [
     ...merchantQueries.all(merchantName),
     "reviews",
-    locationId,
+    idKey(locationId),
   ],
 
   reviewStats: (merchantName, locationId) =>
@@ -159,13 +179,14 @@ export const merchantQueries = {
         ),
     }),
 
-  // a fixed number of reviews, for the preview on the merchant page
+  // A fixed number of reviews, for the preview on the merchant page. Both
+  // review queries are keyed by the params they send, the cursor aside.
   reviewsPreview: (merchantName, locationId, filters) =>
     queryOptions({
       queryKey: [
         ...merchantQueries.reviews(merchantName, locationId),
         "preview",
-        filters,
+        reviewFiltersToSearchParams(filters).toString(),
       ],
       queryFn: () =>
         api.get(
@@ -179,7 +200,7 @@ export const merchantQueries = {
       queryKey: [
         ...merchantQueries.reviews(merchantName, locationId),
         "list",
-        filters,
+        reviewFiltersToSearchParams(filters).toString(),
       ],
       queryFn: ({ pageParam }) =>
         api.get(

@@ -11,29 +11,19 @@ const PAGE_SIZE = 10;
 export const reviewQueries = {
   all: (merchantId) => [merchantId, "reviews"],
 
+  // keyed by the params it sends, the cursor aside
   list: (merchantId, filters = {}) => {
-    const employeeIdsKey =
-      filters.employeeIds?.slice().sort().join(",") || "all";
-    const serviceIdsKey = filters.serviceIds?.slice().sort().join(",") || "all";
+    const params = { sort: "newest", limit: PAGE_SIZE, ...filters };
 
     return infiniteQueryOptions({
       queryKey: [
         ...reviewQueries.all(merchantId),
         "list",
-        filters.stars ?? "all",
-        employeeIdsKey,
-        serviceIdsKey,
-        filters.hasReply ?? "all",
-        filters.sort ?? "newest",
+        reviewFiltersToSearchParams(params).toString(),
       ],
       queryFn: ({ pageParam }) =>
         api.get(`/merchants/${merchantId}/reviews`, {
-          params: reviewFiltersToSearchParams({
-            sort: "newest",
-            limit: PAGE_SIZE,
-            ...filters,
-            cursor: pageParam,
-          }),
+          params: reviewFiltersToSearchParams({ ...params, cursor: pageParam }),
         }),
       initialPageParam: "",
       getNextPageParam: (lastPage) =>

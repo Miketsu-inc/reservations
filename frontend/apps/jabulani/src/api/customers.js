@@ -49,36 +49,38 @@ export const customerQueries = {
         api.get(`/merchants/${merchantId}/customers/${customerId}/stats`),
     }),
 
+  // Keyed by the params it sends: any time on the same day sends the same
+  // "before", and the statuses in any order are the same filter.
   bookings: (
     merchantId,
     customerId,
     statuses = ALL_BOOKING_STATUSES,
     beforeDate = null
-  ) =>
-    infiniteQueryOptions({
+  ) => {
+    const params = {
+      customer_id: customerId,
+      status: statuses.slice().sort().join(","),
+      limit: BOOKINGS_PAGE_SIZE,
+      ...(beforeDate && { before: startOfNextDay(beforeDate).toISOString() }),
+    };
+
+    return infiniteQueryOptions({
       queryKey: [
         ...customerQueries.detail(merchantId, customerId).queryKey,
         "bookings",
-        statuses,
-        beforeDate?.toISOString(),
+        params.status,
+        params.before ?? null,
       ],
       queryFn: ({ pageParam }) =>
         api.get(`/merchants/${merchantId}/bookings`, {
-          params: {
-            customer_id: customerId,
-            status: statuses.join(","),
-            limit: BOOKINGS_PAGE_SIZE,
-            cursor: pageParam,
-            ...(beforeDate && {
-              before: startOfNextDay(beforeDate).toISOString(),
-            }),
-          },
+          params: { ...params, cursor: pageParam },
         }),
       initialPageParam: "",
       getNextPageParam: (lastPage) =>
         lastPage.has_next_page ? lastPage.next_cursor : undefined,
       placeholderData: keepPreviousData,
-    }),
+    });
+  },
 };
 
 function startOfNextDay(date) {

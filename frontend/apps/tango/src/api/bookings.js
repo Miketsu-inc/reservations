@@ -58,7 +58,7 @@ function invalidateDetail(client, bookingId) {
 // booking doesn't say which location it was at. The team lists show each
 // member's rating and review count.
 function invalidateMerchantReviews(client, merchantName) {
-  for (const key of ["reviews", "team", "service-team"]) {
+  for (const key of ["reviews", "active-team", "service-team"]) {
     void client.invalidateQueries({
       queryKey: [...merchantQueries.all(merchantName), key],
     });

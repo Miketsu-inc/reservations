@@ -1,4 +1,5 @@
-// shared by both apps
+// Shared by both apps. The ids are sorted, so the same selection gives the
+// same params, which the query keys are made of.
 export function reviewFiltersToSearchParams({
   stars,
   employeeIds,
@@ -11,8 +12,8 @@ export function reviewFiltersToSearchParams({
   const params = new URLSearchParams();
 
   if (stars && stars !== "all") params.set("stars", String(stars));
-  if (employeeIds?.length) params.set("employee_ids", employeeIds.join(","));
-  if (serviceIds?.length) params.set("service_ids", serviceIds.join(","));
+  if (employeeIds?.length) params.set("employee_ids", sortedIds(employeeIds));
+  if (serviceIds?.length) params.set("service_ids", sortedIds(serviceIds));
   if (hasReply && hasReply !== "all") {
     params.set("has_reply", String(hasReply === "replied"));
   }
@@ -21,4 +22,11 @@ export function reviewFiltersToSearchParams({
   if (cursor) params.set("cursor", cursor);
 
   return params;
+}
+
+function sortedIds(ids) {
+  return ids
+    .slice()
+    .sort((a, b) => a - b)
+    .join(",");
 }
