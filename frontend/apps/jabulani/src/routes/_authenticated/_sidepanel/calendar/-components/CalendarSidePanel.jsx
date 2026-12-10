@@ -1,6 +1,7 @@
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { Icon, ServerError } from "@reservations/components";
-import { calendarQueries } from "@reservations/jabulani/api/calendar";
+import { customerQueries } from "@reservations/jabulani/api/customers";
+import { serviceQueries } from "@reservations/jabulani/api/services";
 import { useAuth } from "@reservations/jabulani/lib";
 import { useWindowSize } from "@reservations/lib";
 import { useQuery } from "@tanstack/react-query";
@@ -31,7 +32,7 @@ export default function CalendarSidePanel({
     isError: customersIsError,
     error: customersError,
   } = useQuery({
-    ...calendarQueries.customers(merchantId),
+    ...customerQueries.forBooking(merchantId),
     enabled: shouldLoadBookingResources,
   });
 
@@ -40,7 +41,7 @@ export default function CalendarSidePanel({
     isError: servicesIsError,
     error: servicesError,
   } = useQuery({
-    ...calendarQueries.services(merchantId),
+    ...serviceQueries.active(merchantId),
     enabled: shouldLoadBookingResources,
   });
 

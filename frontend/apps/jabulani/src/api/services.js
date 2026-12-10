@@ -1,7 +1,4 @@
-import {
-  calendarQueries,
-  invalidateShownBookings,
-} from "@reservations/jabulani/api/calendar";
+import { invalidateShownBookings } from "@reservations/jabulani/api/calendar";
 import { invalidateCustomerBookingLists } from "@reservations/jabulani/api/customers";
 import { api } from "@reservations/lib";
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
@@ -38,6 +35,14 @@ export const serviceQueries = {
         ),
     }),
 
+  // The active services by category, with their team members, durations and
+  // prices, for the calendar's booking panel and the review filters.
+  active: (merchantId) =>
+    queryOptions({
+      queryKey: [...serviceQueries.all(merchantId), "active"],
+      queryFn: () => api.get(`/merchants/${merchantId}/calendar/services`),
+    }),
+
   formOptions: (merchantId) =>
     queryOptions({
       queryKey: [...serviceQueries.all(merchantId), "form-options"],
@@ -59,11 +64,9 @@ function invalidateFormOptions(client, merchantId) {
   });
 }
 
-// The calendar's booking panel lists the services with their categories,
-// team members and durations.
-function invalidateCalendarServices(client, merchantId) {
+function invalidateActive(client, merchantId) {
   void client.invalidateQueries({
-    queryKey: calendarQueries.services(merchantId).queryKey,
+    queryKey: serviceQueries.active(merchantId).queryKey,
   });
 }
 
@@ -81,7 +84,7 @@ export const serviceMutations = {
         api.post(`/merchants/${merchantId}/services`, service),
       onSuccess: (_data, _service, _result, { client }) => {
         invalidateList(client, merchantId);
-        invalidateCalendarServices(client, merchantId);
+        invalidateActive(client, merchantId);
       },
     }),
 
@@ -100,7 +103,7 @@ export const serviceMutations = {
         const previousColor = client.getQueryData(detailKey)?.color;
         invalidateList(client, merchantId);
         void client.invalidateQueries({ queryKey: detailKey });
-        invalidateCalendarServices(client, merchantId);
+        invalidateActive(client, merchantId);
         if (previousColor !== service.color) {
           invalidateServiceColor(client, merchantId);
         }
@@ -115,7 +118,7 @@ export const serviceMutations = {
         api.delete(`/merchants/${merchantId}/services/${serviceId}`),
       onSuccess: (_data, _serviceId, _result, { client }) => {
         invalidateList(client, merchantId);
-        invalidateCalendarServices(client, merchantId);
+        invalidateActive(client, merchantId);
         invalidateServiceColor(client, merchantId);
       },
     }),
@@ -132,7 +135,7 @@ export const serviceMutations = {
           queryKey: serviceQueries.detail(merchantId, serviceId).queryKey,
           exact: true,
         });
-        invalidateCalendarServices(client, merchantId);
+        invalidateActive(client, merchantId);
       },
     }),
 
@@ -145,7 +148,7 @@ export const serviceMutations = {
         }),
       onSuccess: (_data, _variables, _result, { client }) => {
         invalidateList(client, merchantId);
-        invalidateCalendarServices(client, merchantId);
+        invalidateActive(client, merchantId);
       },
     }),
 
@@ -162,7 +165,7 @@ export const serviceMutations = {
         void client.invalidateQueries({
           queryKey: serviceQueries.detail(merchantId, serviceId).queryKey,
         });
-        invalidateCalendarServices(client, merchantId);
+        invalidateActive(client, merchantId);
       },
     }),
 
@@ -186,7 +189,7 @@ export const serviceMutations = {
       onSuccess: (_data, _variables, _result, { client }) => {
         invalidateList(client, merchantId);
         invalidateFormOptions(client, merchantId);
-        invalidateCalendarServices(client, merchantId);
+        invalidateActive(client, merchantId);
       },
     }),
 
@@ -204,7 +207,7 @@ export const serviceMutations = {
           predicate: ({ queryKey, state }) =>
             queryKey.length === 4 && state.data?.category_id === categoryId,
         });
-        invalidateCalendarServices(client, merchantId);
+        invalidateActive(client, merchantId);
       },
     }),
 
@@ -217,7 +220,7 @@ export const serviceMutations = {
       onSuccess: (_data, _categoryIds, _result, { client }) => {
         invalidateList(client, merchantId);
         invalidateFormOptions(client, merchantId);
-        invalidateCalendarServices(client, merchantId);
+        invalidateActive(client, merchantId);
       },
     }),
 };

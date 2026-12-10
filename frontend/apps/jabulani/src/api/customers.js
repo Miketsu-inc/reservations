@@ -1,7 +1,4 @@
-import {
-  calendarQueries,
-  invalidateShownBookings,
-} from "@reservations/jabulani/api/calendar";
+import { invalidateShownBookings } from "@reservations/jabulani/api/calendar";
 import { invalidateDashboard } from "@reservations/jabulani/api/dashboard";
 import { api, BOOKING_STATUS_OPTIONS } from "@reservations/lib";
 import {
@@ -30,6 +27,13 @@ export const customerQueries = {
     queryOptions({
       queryKey: [...customerQueries.all(merchantId), "blacklist"],
       queryFn: () => api.get(`/merchants/${merchantId}/customers/blacklist`),
+    }),
+
+  // the calendar's booking panel picks from these, with when they last visited
+  forBooking: (merchantId) =>
+    queryOptions({
+      queryKey: [...customerQueries.all(merchantId), "for-booking"],
+      queryFn: () => api.get(`/merchants/${merchantId}/calendar/customers`),
     }),
 
   detail: (merchantId, customerId) =>
@@ -133,12 +137,16 @@ export function invalidateCustomerBookingLists(client, merchantId) {
   });
 }
 
-// The calendar's booking panel lists the customers, and its bookings show the
-// participants' names.
-function invalidateCalendarCustomers(client, merchantId) {
+function invalidateForBooking(client, merchantId) {
   void client.invalidateQueries({
-    queryKey: calendarQueries.customers(merchantId).queryKey,
+    queryKey: customerQueries.forBooking(merchantId).queryKey,
   });
+}
+
+// The booking panel lists the customers, and the bookings show the
+// participants' names.
+function invalidateShownCustomer(client, merchantId) {
+  invalidateForBooking(client, merchantId);
   invalidateShownBookings(client, merchantId);
 }
 
@@ -149,9 +157,7 @@ export const customerMutations = {
         api.post(`/merchants/${merchantId}/customers`, customer),
       onSuccess: (_data, _customer, _result, { client }) => {
         invalidateList(client, merchantId);
-        void client.invalidateQueries({
-          queryKey: calendarQueries.customers(merchantId).queryKey,
-        });
+        invalidateForBooking(client, merchantId);
       },
     }),
 
@@ -168,7 +174,7 @@ export const customerMutations = {
         if (isBlacklisted !== true) invalidateList(client, merchantId);
         if (isBlacklisted !== false) invalidateBlacklist(client, merchantId);
         invalidateProfile(client, merchantId, customer.id);
-        invalidateCalendarCustomers(client, merchantId);
+        invalidateShownCustomer(client, merchantId);
       },
     }),
 
@@ -182,7 +188,7 @@ export const customerMutations = {
         api.delete(`/merchants/${merchantId}/customers/${customerId}`),
       onSuccess: (_data, _customerId, _result, { client }) => {
         invalidateList(client, merchantId);
-        invalidateCalendarCustomers(client, merchantId);
+        invalidateShownCustomer(client, merchantId);
         invalidateDashboard(client, merchantId);
       },
     }),
@@ -231,7 +237,7 @@ export const customerMutations = {
           fromCustomerId,
           toCustomerId,
         ]);
-        invalidateCalendarCustomers(client, merchantId);
+        invalidateShownCustomer(client, merchantId);
       },
     }),
 };

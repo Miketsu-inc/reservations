@@ -7,6 +7,7 @@ import {
   SCREEN_LG,
 } from "@reservations/lib";
 import { calendarQueries } from "@reservations/jabulani/api/calendar";
+import { teamQueries } from "@reservations/jabulani/api/team";
 import { createPermissionChecker, RESOURCES } from "@reservations/jabulani/lib";
 import {
   createFileRoute,
@@ -52,7 +53,7 @@ export const Route = createFileRoute(
       }),
       can.viewAll(RESOURCES.TEAM) &&
         queryClient.query({
-          ...calendarQueries.team(merchantId),
+          ...teamQueries.active(merchantId),
           staleTime: "static",
         }),
       queryClient.query({

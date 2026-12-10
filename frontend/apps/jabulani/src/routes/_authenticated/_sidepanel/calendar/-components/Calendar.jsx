@@ -4,6 +4,7 @@ import listPlugin from "@fullcalendar/react/list";
 import { ServerError } from "@reservations/components";
 import { settingsQueries } from "@reservations/jabulani/api/settings";
 import { calendarQueries } from "@reservations/jabulani/api/calendar";
+import { teamQueries } from "@reservations/jabulani/api/team";
 import { RESOURCES, useAuth } from "@reservations/jabulani/lib";
 import {
   dateStringToLocalDate,
@@ -126,7 +127,7 @@ export default function Calendar({ router, search }) {
       queries: [
         settingsQueries.preferences(merchantId, employeeId),
         settingsQueries.normalizedBusinessHours(merchantId),
-        ...(canViewTeam ? [calendarQueries.team(merchantId)] : []),
+        ...(canViewTeam ? [teamQueries.active(merchantId)] : []),
       ],
     });
   const teamMembers = teamQuery?.data ?? NO_TEAM_MEMBERS;

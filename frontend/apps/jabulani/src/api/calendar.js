@@ -1,4 +1,7 @@
-import { invalidateCustomerBookings } from "@reservations/jabulani/api/customers";
+import {
+  customerQueries,
+  invalidateCustomerBookings,
+} from "@reservations/jabulani/api/customers";
 import {
   invalidateDashboard,
   invalidateDashboardBookings,
@@ -37,24 +40,6 @@ export const calendarQueries = {
       ],
       queryFn: () => api.get(`/merchants/${merchantId}/bookings/${bookingId}`),
     }),
-
-  team: (merchantId) =>
-    queryOptions({
-      queryKey: [...calendarQueries.all(merchantId), "team"],
-      queryFn: () => api.get(`/merchants/${merchantId}/calendar/team`),
-    }),
-
-  services: (merchantId) =>
-    queryOptions({
-      queryKey: [...calendarQueries.all(merchantId), "services"],
-      queryFn: () => api.get(`/merchants/${merchantId}/calendar/services`),
-    }),
-
-  customers: (merchantId) =>
-    queryOptions({
-      queryKey: [...calendarQueries.all(merchantId), "customers"],
-      queryFn: () => api.get(`/merchants/${merchantId}/calendar/customers`),
-    }),
 };
 
 // Invalidation isn't awaited, see api/services.js
@@ -87,7 +72,7 @@ export function invalidateShownBookings(client, merchantId) {
 // bookings, statistics and revenue.
 function invalidateBookingTotals(client, merchantId, customerIds) {
   void client.invalidateQueries({
-    queryKey: calendarQueries.customers(merchantId).queryKey,
+    queryKey: customerQueries.forBooking(merchantId).queryKey,
   });
   invalidateCustomerBookings(client, merchantId, customerIds);
   invalidateDashboard(client, merchantId);

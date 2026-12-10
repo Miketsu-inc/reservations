@@ -1,5 +1,5 @@
 import { Avatar, Select, ServerError } from "@reservations/components";
-import { calendarQueries } from "@reservations/jabulani/api/calendar";
+import { teamQueries } from "@reservations/jabulani/api/team";
 import { useAuth } from "@reservations/jabulani/lib";
 import { toAvatar } from "@reservations/lib";
 import { useQuery } from "@tanstack/react-query";
@@ -20,7 +20,7 @@ export default function TeamMemberSelect({
     isLoading,
     isError,
     error,
-  } = useQuery(calendarQueries.team(merchantId));
+  } = useQuery(teamQueries.active(merchantId));
 
   if (isError) {
     return <ServerError error={error.message || error} />;

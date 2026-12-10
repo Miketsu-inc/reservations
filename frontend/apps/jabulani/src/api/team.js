@@ -1,8 +1,5 @@
 import { api, authQueries, uploadImage } from "@reservations/lib";
-import {
-  calendarQueries,
-  invalidateShownBookings,
-} from "@reservations/jabulani/api/calendar";
+import { invalidateShownBookings } from "@reservations/jabulani/api/calendar";
 import { invalidateCustomerBookingLists } from "@reservations/jabulani/api/customers";
 import { invalidateDashboardBookings } from "@reservations/jabulani/api/dashboard";
 import { reviewQueries } from "@reservations/jabulani/api/reviews";
@@ -25,6 +22,14 @@ export const teamQueries = {
       queryFn: () => api.get(`/merchants/${merchantId}/team/${employeeId}`),
     }),
 
+  // The members the calendar, the team member pickers and the review filters
+  // show. Without permission to see the whole team, it's only yourself.
+  active: (merchantId) =>
+    queryOptions({
+      queryKey: [...teamQueries.all(merchantId), "active"],
+      queryFn: () => api.get(`/merchants/${merchantId}/calendar/team`),
+    }),
+
   invitations: (merchantId) =>
     queryOptions({
       queryKey: [...teamQueries.all(merchantId), "invitations"],
@@ -33,14 +38,14 @@ export const teamQueries = {
 };
 
 // Invalidation isn't awaited, see api/services.js
-// The calendar's team member list and each service's team member settings
-// list the active members too, with their names and avatars.
+// The active members and each service's team member settings list the
+// members too, with their names and avatars.
 function invalidateList(client, merchantId) {
   void client.invalidateQueries({
     queryKey: teamQueries.list(merchantId).queryKey,
   });
   void client.invalidateQueries({
-    queryKey: calendarQueries.team(merchantId).queryKey,
+    queryKey: teamQueries.active(merchantId).queryKey,
   });
   void client.invalidateQueries({
     queryKey: serviceQueries.all(merchantId),
@@ -73,7 +78,7 @@ function invalidateAssignments(client, merchantId) {
     queryKey: [...serviceQueries.all(merchantId), "detail"],
   });
   void client.invalidateQueries({
-    queryKey: calendarQueries.services(merchantId).queryKey,
+    queryKey: serviceQueries.active(merchantId).queryKey,
   });
   invalidateShownBookings(client, merchantId);
 }
