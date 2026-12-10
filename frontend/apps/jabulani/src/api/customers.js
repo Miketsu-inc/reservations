@@ -110,14 +110,24 @@ function invalidateProfile(client, merchantId, customerId) {
 }
 
 // Both lists show the booking counts, and the customer pages show the stats
-// and bookings, so booking changes refresh those for every customer.
-export function invalidateCustomerBookings(client, merchantId) {
+// and bookings. Without customerIds every customer's are refreshed: changing
+// or cancelling a booking can change customers the request doesn't name.
+export function invalidateCustomerBookings(client, merchantId, customerIds) {
   invalidateList(client, merchantId);
   invalidateBlacklist(client, merchantId);
   void client.invalidateQueries({
     queryKey: [...customerQueries.all(merchantId), "detail"],
     predicate: ({ queryKey }) =>
-      queryKey[4] === "stats" || queryKey[4] === "bookings",
+      (!customerIds || customerIds.includes(queryKey[3])) &&
+      (queryKey[4] === "stats" || queryKey[4] === "bookings"),
+  });
+}
+
+// The customer pages' bookings show the service color and the team member.
+export function invalidateCustomerBookingLists(client, merchantId) {
+  void client.invalidateQueries({
+    queryKey: [...customerQueries.all(merchantId), "detail"],
+    predicate: ({ queryKey }) => queryKey[4] === "bookings",
   });
 }
 
@@ -143,14 +153,18 @@ export const customerMutations = {
       },
     }),
 
-  // either list can show the customer
+  // The customer is in one of the lists, the cached profile tells which.
+  // Reviews show the user's own name, so they don't change.
   update: (merchantId) =>
     mutationOptions({
       mutationFn: (customer) =>
         api.put(`/merchants/${merchantId}/customers/${customer.id}`, customer),
       onSuccess: (_data, customer, _result, { client }) => {
-        invalidateList(client, merchantId);
-        invalidateBlacklist(client, merchantId);
+        const isBlacklisted = client.getQueryData(
+          customerQueries.detail(merchantId, customer.id).queryKey
+        )?.is_blacklisted;
+        if (isBlacklisted !== true) invalidateList(client, merchantId);
+        if (isBlacklisted !== false) invalidateBlacklist(client, merchantId);
         invalidateProfile(client, merchantId, customer.id);
         invalidateCalendarCustomers(client, merchantId);
       },
@@ -205,8 +219,16 @@ export const customerMutations = {
           from_customer_id: fromCustomerId,
           to_customer_id: toCustomerId,
         }),
-      onSuccess: (_data, _variables, _result, { client }) => {
-        invalidateCustomerBookings(client, merchantId);
+      onSuccess: (
+        _data,
+        { fromCustomerId, toCustomerId },
+        _result,
+        { client }
+      ) => {
+        invalidateCustomerBookings(client, merchantId, [
+          fromCustomerId,
+          toCustomerId,
+        ]);
         invalidateCalendarCustomers(client, merchantId);
       },
     }),

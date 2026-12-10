@@ -31,7 +31,7 @@ function RouteComponent() {
   const { id } = Route.useParams({ from: Route.id });
   const router = useRouter();
   const { showToast } = useToast();
-  const { merchantId } = useAuth();
+  const { merchantId, employeeId } = useAuth();
 
   const {
     data: employee,
@@ -39,7 +39,9 @@ function RouteComponent() {
     isError,
     error,
   } = useQuery(teamQueries.detail(merchantId, id));
-  const updateEmployee = useMutation(teamMutations.update(merchantId));
+  const updateEmployee = useMutation(
+    teamMutations.update(merchantId, employeeId)
+  );
 
   async function saveEmployee(employee) {
     await updateEmployee.mutateAsync(employee);

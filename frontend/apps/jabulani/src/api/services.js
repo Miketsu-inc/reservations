@@ -2,6 +2,7 @@ import {
   calendarQueries,
   invalidateShownBookings,
 } from "@reservations/jabulani/api/calendar";
+import { invalidateCustomerBookingLists } from "@reservations/jabulani/api/customers";
 import { api } from "@reservations/lib";
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
 
@@ -66,6 +67,13 @@ function invalidateCalendarServices(client, merchantId) {
   });
 }
 
+// Bookings keep the service name they were made with, but show the service's
+// current color.
+function invalidateServiceColor(client, merchantId) {
+  invalidateShownBookings(client, merchantId);
+  invalidateCustomerBookingLists(client, merchantId);
+}
+
 export const serviceMutations = {
   create: (merchantId) =>
     mutationOptions({
@@ -78,18 +86,24 @@ export const serviceMutations = {
     }),
 
   // The detail key also prefixes the team member settings, which show the
-  // service's duration and price as defaults. Bookings show the service color.
+  // service's duration and price as defaults. The bookings only change with
+  // the color, which the cached details still have the old one of.
   update: (merchantId) =>
     mutationOptions({
       mutationFn: (service) =>
         api.put(`/merchants/${merchantId}/services/${service.id}`, service),
       onSuccess: (_data, service, _result, { client }) => {
+        const detailKey = serviceQueries.detail(
+          merchantId,
+          service.id
+        ).queryKey;
+        const previousColor = client.getQueryData(detailKey)?.color;
         invalidateList(client, merchantId);
-        void client.invalidateQueries({
-          queryKey: serviceQueries.detail(merchantId, service.id).queryKey,
-        });
+        void client.invalidateQueries({ queryKey: detailKey });
         invalidateCalendarServices(client, merchantId);
-        invalidateShownBookings(client, merchantId);
+        if (previousColor !== service.color) {
+          invalidateServiceColor(client, merchantId);
+        }
       },
     }),
 
@@ -102,7 +116,7 @@ export const serviceMutations = {
       onSuccess: (_data, _serviceId, _result, { client }) => {
         invalidateList(client, merchantId);
         invalidateCalendarServices(client, merchantId);
-        invalidateShownBookings(client, merchantId);
+        invalidateServiceColor(client, merchantId);
       },
     }),
 
@@ -176,16 +190,19 @@ export const serviceMutations = {
       },
     }),
 
-  // its services become uncategorized, which changes their details too
+  // Its services become uncategorized, which changes their details too, but
+  // not their team member settings.
   deleteCategory: (merchantId) =>
     mutationOptions({
       mutationFn: (categoryId) =>
         api.delete(`/merchants/${merchantId}/service-categories/${categoryId}`),
-      onSuccess: (_data, _categoryId, _result, { client }) => {
+      onSuccess: (_data, categoryId, _result, { client }) => {
         invalidateList(client, merchantId);
         invalidateFormOptions(client, merchantId);
         void client.invalidateQueries({
           queryKey: [...serviceQueries.all(merchantId), "detail"],
+          predicate: ({ queryKey, state }) =>
+            queryKey.length === 4 && state.data?.category_id === categoryId,
         });
         invalidateCalendarServices(client, merchantId);
       },

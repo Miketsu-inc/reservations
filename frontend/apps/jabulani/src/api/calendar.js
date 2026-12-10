@@ -85,11 +85,11 @@ export function invalidateShownBookings(client, merchantId) {
 // the booking panel's customer list shows when they last visited, the
 // customers their booking counts, stats and bookings, and the dashboard its
 // bookings, statistics and revenue.
-function invalidateBookingTotals(client, merchantId) {
+function invalidateBookingTotals(client, merchantId, customerIds) {
   void client.invalidateQueries({
     queryKey: calendarQueries.customers(merchantId).queryKey,
   });
-  invalidateCustomerBookings(client, merchantId);
+  invalidateCustomerBookings(client, merchantId, customerIds);
   invalidateDashboard(client, merchantId);
 }
 
@@ -98,9 +98,14 @@ export const calendarMutations = {
     mutationOptions({
       mutationFn: (booking) =>
         api.post(`/merchants/${merchantId}/bookings`, booking),
-      onSuccess: (_data, _booking, _result, { client }) => {
+      // new customers have no pages cached yet
+      onSuccess: (_data, { customers }, _result, { client }) => {
         invalidateEvents(client, merchantId);
-        invalidateBookingTotals(client, merchantId);
+        invalidateBookingTotals(
+          client,
+          merchantId,
+          customers.filter(({ id }) => id).map(({ id }) => id)
+        );
       },
     }),
 
@@ -108,9 +113,21 @@ export const calendarMutations = {
     mutationOptions({
       mutationFn: ({ bookingId, ...booking }) =>
         api.patch(`/merchants/${merchantId}/bookings/${bookingId}`, booking),
-      onSuccess: (_data, { bookingId }, _result, { client }) => {
+      // changing the following ones too changes their details
+      onSuccess: (
+        _data,
+        { bookingId, update_all_future: updateAllFuture },
+        _result,
+        { client }
+      ) => {
         invalidateEvents(client, merchantId);
-        invalidateBooking(client, merchantId, bookingId);
+        if (updateAllFuture) {
+          void client.invalidateQueries({
+            queryKey: [...calendarQueries.all(merchantId), "booking"],
+          });
+        } else {
+          invalidateBooking(client, merchantId, bookingId);
+        }
         invalidateBookingTotals(client, merchantId);
       },
     }),

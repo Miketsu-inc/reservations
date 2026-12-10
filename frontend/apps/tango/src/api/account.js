@@ -10,7 +10,18 @@ export const invitationQueries = {
     }),
 };
 
-function invalidateMe(client) {
+// The user's reviews show their name and avatar, on any merchant's page.
+// The review stats only count ratings.
+function invalidateReviews(client) {
+  void client.invalidateQueries({
+    queryKey: ["merchant"],
+    predicate: ({ queryKey }) =>
+      queryKey[2] === "reviews" && queryKey[4] !== "stats",
+  });
+}
+
+function invalidateAvatar(client) {
+  invalidateReviews(client);
   void client.invalidateQueries({ queryKey: authQueries.me().queryKey });
 }
 
@@ -36,8 +47,12 @@ export const accountMutations = {
   update: () =>
     mutationOptions({
       mutationFn: (user) => api.put("/users", user),
-      onSuccess: (_data, _user, _result, { client }) =>
-        client.invalidateQueries({ queryKey: authQueries.me().queryKey }),
+      onSuccess: (_data, _user, _result, { client }) => {
+        invalidateReviews(client);
+        return client.invalidateQueries({
+          queryKey: authQueries.me().queryKey,
+        });
+      },
     }),
 
   changePassword: () =>
@@ -54,19 +69,18 @@ export const accountMutations = {
       mutationFn: () => api.delete("/users"),
     }),
 
-  // "me" has the avatar
   uploadAvatar: () =>
     mutationOptions({
       mutationFn: ({ file, crop }) => uploadImage("/users/avatar", file, crop),
       onSuccess: (_image, _variables, _result, { client }) =>
-        invalidateMe(client),
+        invalidateAvatar(client),
     }),
 
   removeAvatar: () =>
     mutationOptions({
       mutationFn: () => api.delete("/users/avatar"),
       onSuccess: (_data, _variables, _result, { client }) =>
-        invalidateMe(client),
+        invalidateAvatar(client),
     }),
 
   // accepting opens the business app, which loads "me" again

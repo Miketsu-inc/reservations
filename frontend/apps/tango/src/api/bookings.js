@@ -54,10 +54,22 @@ function invalidateDetail(client, bookingId) {
   });
 }
 
-// the merchant's public reviews and their stats, on every location
+// The merchant's public reviews and their stats, on every location: the
+// booking doesn't say which location it was at. The team lists show each
+// member's rating and review count.
 function invalidateMerchantReviews(client, merchantName) {
+  for (const key of ["reviews", "team", "service-team"]) {
+    void client.invalidateQueries({
+      queryKey: [...merchantQueries.all(merchantName), key],
+    });
+  }
+}
+
+// A booked or freed up time changes the team member's availability for
+// every service, not just the booked one.
+function invalidateAvailability(client, merchantName) {
   void client.invalidateQueries({
-    queryKey: [...merchantQueries.all(merchantName), "reviews"],
+    queryKey: [...merchantQueries.all(merchantName), "availability"],
   });
 }
 
@@ -68,13 +80,7 @@ export const bookingMutations = {
     mutationOptions({
       mutationFn: (booking) => api.post("/public/bookings", booking),
       onSuccess: (_data, booking, _result, { client }) => {
-        void client.invalidateQueries({
-          queryKey: merchantQueries.availability(
-            booking.merchant_name,
-            booking.location_id,
-            booking.service_id
-          ),
-        });
+        invalidateAvailability(client, booking.merchant_name);
         invalidateLists(client);
       },
     }),
@@ -86,12 +92,7 @@ export const bookingMutations = {
       onSuccess: (_data, booking, _result, { client }) => {
         invalidateLists(client);
         invalidateDetail(client, booking.id);
-        void client.invalidateQueries({
-          queryKey: [
-            ...merchantQueries.all(booking.merchant_url),
-            "availability",
-          ],
-        });
+        invalidateAvailability(client, booking.merchant_url);
       },
     }),
 
