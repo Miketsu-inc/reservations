@@ -8,7 +8,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request(method, path, { body, params, signal } = {}) {
+async function request(method, path, { body, params } = {}) {
   let url = `/api/v1${path}`;
   if (params) {
     const query = new URLSearchParams(params).toString();
@@ -17,7 +17,6 @@ async function request(method, path, { body, params, signal } = {}) {
 
   const response = await fetch(url, {
     method,
-    signal,
     headers: {
       Accept: "application/json",
       ...(body !== undefined && { "Content-Type": "application/json" }),

@@ -7,15 +7,13 @@ export const serviceQueries = {
   list: (merchantId) =>
     queryOptions({
       queryKey: [...serviceQueries.all(merchantId), "list"],
-      queryFn: ({ signal }) =>
-        api.get(`/merchants/${merchantId}/services`, { signal }),
+      queryFn: () => api.get(`/merchants/${merchantId}/services`),
     }),
 
   detail: (merchantId, serviceId) =>
     queryOptions({
       queryKey: [...serviceQueries.all(merchantId), "detail", serviceId],
-      queryFn: ({ signal }) =>
-        api.get(`/merchants/${merchantId}/services/${serviceId}`, { signal }),
+      queryFn: () => api.get(`/merchants/${merchantId}/services/${serviceId}`),
     }),
 
   teamMemberSettings: (merchantId, serviceId) =>
@@ -24,18 +22,16 @@ export const serviceQueries = {
         ...serviceQueries.detail(merchantId, serviceId).queryKey,
         "team-member-settings",
       ],
-      queryFn: ({ signal }) =>
+      queryFn: () =>
         api.get(
-          `/merchants/${merchantId}/services/${serviceId}/team-member-settings`,
-          { signal }
+          `/merchants/${merchantId}/services/${serviceId}/team-member-settings`
         ),
     }),
 
   formOptions: (merchantId) =>
     queryOptions({
       queryKey: [...serviceQueries.all(merchantId), "form-options"],
-      queryFn: ({ signal }) =>
-        api.get(`/merchants/${merchantId}/services/form-options`, { signal }),
+      queryFn: () => api.get(`/merchants/${merchantId}/services/form-options`),
     }),
 };
 
