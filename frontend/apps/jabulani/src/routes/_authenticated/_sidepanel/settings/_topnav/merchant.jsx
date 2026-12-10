@@ -112,7 +112,7 @@ function MerchantPage() {
           <LogoUpload
             img={profileSettings.logo_url}
             alt="Logo"
-            url={`/api/v1/merchants/${merchantId}/logo`}
+            path={`/merchants/${merchantId}/logo`}
             onChange={refreshLogo}
           >
             <p className="text-fg-muted max-w-sm text-sm">

@@ -62,7 +62,7 @@ function RouteComponent() {
               img={img}
               initials={initials}
               alt={name}
-              url="/api/v1/users/avatar"
+              path="/users/avatar"
               canRemove={!!img}
               onChange={() => queryClient.invalidateQueries(authQueries.me())}
             />

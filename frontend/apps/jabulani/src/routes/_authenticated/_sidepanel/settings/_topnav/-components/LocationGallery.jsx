@@ -122,7 +122,7 @@ export default function LocationGallery({ merchantId, locationId, canEdit }) {
       newUploads.map(async (upload) => {
         try {
           const image = await uploadImage(
-            `/api/v1/merchants/${merchantId}/locations/${locationId}/images`,
+            `/merchants/${merchantId}/locations/${locationId}/images`,
             upload.file
           );
           if (image) {

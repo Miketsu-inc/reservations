@@ -128,7 +128,7 @@ function RouteComponent() {
                   img={img}
                   initials={initials}
                   alt={name}
-                  url={`/api/v1/merchants/${merchantId}/team/${employee.id}/avatar`}
+                  path={`/merchants/${merchantId}/team/${employee.id}/avatar`}
                   canRemove={employee.has_own_avatar}
                   onChange={refreshAvatar}
                 />

@@ -1,3 +1,5 @@
+import { api } from "./api/client.js";
+
 // 10 MB, has to match the backend limit
 export const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 export const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -21,25 +23,11 @@ function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function createUpload(uploadUrl, file) {
-  const response = await fetch(uploadUrl, {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({ content_type: file.type, size: file.size }),
-  });
-
-  const result = await response.json();
-
-  if (!response.ok) {
-    throw result.error;
-  }
-
-  return result.data;
+function createUpload(uploadPath, file) {
+  return api.post(uploadPath, { content_type: file.type, size: file.size });
 }
 
+// straight to the storage's presigned url, not to our api
 async function sendToStorage(upload, file) {
   const response = await fetch(upload.upload_url, {
     method: upload.method,
@@ -52,46 +40,24 @@ async function sendToStorage(upload, file) {
   }
 }
 
-async function completeUpload(imageId, crop) {
-  const response = await fetch(`/api/v1/images/uploads/${imageId}/complete`, {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({ crop: crop ?? null }),
+function completeUpload(imageId, crop) {
+  return api.post(`/images/uploads/${imageId}/complete`, {
+    crop: crop ?? null,
   });
-
-  if (!response.ok) {
-    const result = await response.json();
-    throw result.error;
-  }
 }
 
-async function fetchUpload(imageId) {
-  const response = await fetch(`/api/v1/images/uploads/${imageId}`, {
-    method: "GET",
-    headers: {
-      Accept: "application/json",
-    },
-  });
-
-  const result = await response.json();
-
-  if (!response.ok) {
-    throw result.error;
-  }
-
-  return result.data;
+function fetchUpload(imageId) {
+  return api.get(`/images/uploads/${imageId}`);
 }
 
-export async function uploadImage(uploadUrl, file, crop) {
+// uploadPath is the api path that starts the upload, e.g. "/users/avatar"
+export async function uploadImage(uploadPath, file, crop) {
   const validationError = validateImageFile(file);
   if (validationError) {
     throw new Error(validationError);
   }
 
-  const upload = await createUpload(uploadUrl, file);
+  const upload = await createUpload(uploadPath, file);
   await sendToStorage(upload, file);
   await completeUpload(upload.image_id, crop);
 

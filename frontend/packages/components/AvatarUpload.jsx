@@ -17,7 +17,7 @@ export default function AvatarUpload({
   initials,
   alt,
   styles = "",
-  url,
+  path,
   canRemove = !!img,
   onChange,
 }) {
@@ -25,7 +25,7 @@ export default function AvatarUpload({
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const upload = useCroppedImageUpload({
     img,
-    url,
+    path,
     label: "picture",
     onChange,
   });

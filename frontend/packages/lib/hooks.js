@@ -7,6 +7,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { api } from "./api/client.js";
 import "./autofill/detect-autofill";
 import { SCREEN_LG } from "./constants";
 import {
@@ -180,7 +181,7 @@ export function useActiveSection(sectionIds) {
   return sectionIds.includes(activeSection) ? activeSection : sectionIds[0];
 }
 
-export function useCroppedImageUpload({ img, url, label, onChange }) {
+export function useCroppedImageUpload({ img, path, label, onChange }) {
   const inputRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
   const [cropping, setCropping] = useState(null);
@@ -223,7 +224,7 @@ export function useCroppedImageUpload({ img, url, label, onChange }) {
     setIsSaving(true);
 
     try {
-      const image = await uploadImage(url, cropping.file, crop);
+      const image = await uploadImage(path, cropping.file, crop);
       if (image) {
         await preloadImages(image.url, image.thumbnail_url);
       } else {
@@ -243,19 +244,8 @@ export function useCroppedImageUpload({ img, url, label, onChange }) {
 
   async function remove() {
     try {
-      const response = await fetch(url, {
-        method: "DELETE",
-        headers: {
-          Accept: "application/json",
-        },
-      });
-
-      if (!response.ok) {
-        const result = await response.json();
-        showToast({ message: result.error.message, variant: "error" });
-      } else {
-        await onChange?.();
-      }
+      await api.delete(path);
+      await onChange?.();
     } catch (error) {
       showToast({ message: error.message, variant: "error" });
     }

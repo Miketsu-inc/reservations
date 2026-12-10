@@ -13,9 +13,9 @@ import {
 import { useCroppedImageUpload } from "@reservations/lib";
 import { useState } from "react";
 
-export default function LogoUpload({ img, alt, url, onChange, children }) {
+export default function LogoUpload({ img, alt, path, onChange, children }) {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-  const upload = useCroppedImageUpload({ img, url, label: "logo", onChange });
+  const upload = useCroppedImageUpload({ img, path, label: "logo", onChange });
   const [failedImg, setFailedImg] = useState(null);
 
   return (
