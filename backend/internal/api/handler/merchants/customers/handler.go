@@ -263,7 +263,7 @@ func (h *Handler) GetAll(w http.ResponseWriter, r *http.Request) error {
 
 type transferBookingsReq struct {
 	FromCustomerId uuid.UUID `json:"from_customer_id" validate:"required"`
-	ToCustomerId   uuid.UUID `json:"to_customer_id" validate:"required,nefield=FromCustomerId"`
+	ToCustomerId   uuid.UUID `json:"to_customer_id" validate:"required"`
 }
 
 func (h *Handler) TransferBookings(w http.ResponseWriter, r *http.Request) error {
@@ -271,6 +271,12 @@ func (h *Handler) TransferBookings(w http.ResponseWriter, r *http.Request) error
 
 	if err := validate.ParseStruct(r, &req); err != nil {
 		return err
+	}
+
+	// not a nefield tag: the validator compares uuid arrays by length, so it
+	// would reject every transfer
+	if req.FromCustomerId == req.ToCustomerId {
+		return validate.NewError("'to_customer_id': Must be different from 'from_customer_id'")
 	}
 
 	err := h.service.TransferBookings(r.Context(), mapToTransferBookingsInput(req))
