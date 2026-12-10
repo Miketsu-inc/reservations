@@ -1,5 +1,8 @@
 import { api } from "@reservations/lib";
-import { calendarQueries } from "@reservations/jabulani/api/calendar";
+import {
+  calendarQueries,
+  invalidateCalendarBookings,
+} from "@reservations/jabulani/api/calendar";
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
 
 export const teamQueries = {
@@ -36,6 +39,7 @@ function invalidateList(client, merchantId) {
   });
 }
 
+// used by the avatar upload too
 export function invalidateEmployee(client, merchantId, employeeId) {
   invalidateList(client, merchantId);
   void client.invalidateQueries({
@@ -58,21 +62,27 @@ export const teamMutations = {
         invalidateList(client, merchantId),
     }),
 
+  // deactivating a member shows their bookings as unassigned
   update: (merchantId) =>
     mutationOptions({
       mutationFn: (employee) =>
         api.put(`/merchants/${merchantId}/team/${employee.id}`, employee),
-      onSuccess: (_data, employee, _result, { client }) =>
-        invalidateEmployee(client, merchantId, employee.id),
+      onSuccess: (_data, employee, _result, { client }) => {
+        invalidateEmployee(client, merchantId, employee.id);
+        invalidateCalendarBookings(client, merchantId);
+      },
     }),
 
+  // The deleted member's bookings become unassigned.
+  // Not the member itself: refetching the deleted member would 404.
   delete: (merchantId) =>
     mutationOptions({
       mutationFn: (employeeId) =>
         api.delete(`/merchants/${merchantId}/team/${employeeId}`),
-      // only the lists: refetching the deleted employee would 404
-      onSuccess: (_data, _employeeId, _result, { client }) =>
-        invalidateList(client, merchantId),
+      onSuccess: (_data, _employeeId, _result, { client }) => {
+        invalidateList(client, merchantId);
+        invalidateCalendarBookings(client, merchantId);
+      },
     }),
 
   invite: (merchantId) =>

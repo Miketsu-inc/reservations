@@ -1,4 +1,7 @@
-import { calendarQueries } from "@reservations/jabulani/api/calendar";
+import {
+  calendarQueries,
+  invalidateCalendarBookings,
+} from "@reservations/jabulani/api/calendar";
 import { api, BOOKING_STATUS_OPTIONS } from "@reservations/lib";
 import {
   infiniteQueryOptions,
@@ -85,25 +88,45 @@ function startOfNextDay(date) {
 }
 
 // Invalidation isn't awaited, see api/services.js
-// The calendar's booking panel lists the customers too.
-function invalidateLists(client, merchantId) {
+function invalidateList(client, merchantId) {
   void client.invalidateQueries({
     queryKey: customerQueries.list(merchantId).queryKey,
   });
+}
+
+function invalidateBlacklist(client, merchantId) {
   void client.invalidateQueries({
     queryKey: customerQueries.blacklist(merchantId).queryKey,
   });
+}
+
+// exact, so the customer's stats and bookings aren't refetched with it
+function invalidateProfile(client, merchantId, customerId) {
   void client.invalidateQueries({
-    queryKey: calendarQueries.customers(merchantId).queryKey,
+    queryKey: customerQueries.detail(merchantId, customerId).queryKey,
+    exact: true,
   });
 }
 
-// the detail key also prefixes the customer's stats and bookings
-function invalidateCustomer(client, merchantId, customerId) {
-  invalidateLists(client, merchantId);
+// Both lists show the booking counts, and the customer pages show the stats
+// and bookings, so booking changes refresh those for every customer.
+export function invalidateCustomerBookings(client, merchantId) {
+  invalidateList(client, merchantId);
+  invalidateBlacklist(client, merchantId);
   void client.invalidateQueries({
-    queryKey: customerQueries.detail(merchantId, customerId).queryKey,
+    queryKey: [...customerQueries.all(merchantId), "detail"],
+    predicate: ({ queryKey }) =>
+      queryKey[4] === "stats" || queryKey[4] === "bookings",
   });
+}
+
+// The calendar's booking panel lists the customers, and its bookings show the
+// participants' names.
+function invalidateCalendarCustomers(client, merchantId) {
+  void client.invalidateQueries({
+    queryKey: calendarQueries.customers(merchantId).queryKey,
+  });
+  invalidateCalendarBookings(client, merchantId);
 }
 
 export const customerMutations = {
@@ -111,25 +134,38 @@ export const customerMutations = {
     mutationOptions({
       mutationFn: (customer) =>
         api.post(`/merchants/${merchantId}/customers`, customer),
-      onSuccess: (_data, _customer, _result, { client }) =>
-        invalidateLists(client, merchantId),
+      onSuccess: (_data, _customer, _result, { client }) => {
+        invalidateList(client, merchantId);
+        void client.invalidateQueries({
+          queryKey: calendarQueries.customers(merchantId).queryKey,
+        });
+      },
     }),
 
+  // either list can show the customer
   update: (merchantId) =>
     mutationOptions({
       mutationFn: (customer) =>
         api.put(`/merchants/${merchantId}/customers/${customer.id}`, customer),
-      onSuccess: (_data, customer, _result, { client }) =>
-        invalidateCustomer(client, merchantId, customer.id),
+      onSuccess: (_data, customer, _result, { client }) => {
+        invalidateList(client, merchantId);
+        invalidateBlacklist(client, merchantId);
+        invalidateProfile(client, merchantId, customer.id);
+        invalidateCalendarCustomers(client, merchantId);
+      },
     }),
 
+  // Only customers added by hand can be deleted, and those can't be
+  // blacklisted. Their bookings are deleted with them.
+  // Not the customer itself: refetching the deleted customer would 404.
   delete: (merchantId) =>
     mutationOptions({
       mutationFn: (customerId) =>
         api.delete(`/merchants/${merchantId}/customers/${customerId}`),
-      // only the lists: refetching the deleted customer would 404
-      onSuccess: (_data, _customerId, _result, { client }) =>
-        invalidateLists(client, merchantId),
+      onSuccess: (_data, _customerId, _result, { client }) => {
+        invalidateList(client, merchantId);
+        invalidateCalendarCustomers(client, merchantId);
+      },
     }),
 
   blacklist: (merchantId) =>
@@ -139,8 +175,11 @@ export const customerMutations = {
           id: customerId,
           blacklist_reason: reason,
         }),
-      onSuccess: (_data, { customerId }, _result, { client }) =>
-        invalidateCustomer(client, merchantId, customerId),
+      onSuccess: (_data, { customerId }, _result, { client }) => {
+        invalidateList(client, merchantId);
+        invalidateBlacklist(client, merchantId);
+        invalidateProfile(client, merchantId, customerId);
+      },
     }),
 
   unblacklist: (merchantId) =>
@@ -149,8 +188,11 @@ export const customerMutations = {
         api.delete(
           `/merchants/${merchantId}/customers/${customerId}/blacklist`
         ),
-      onSuccess: (_data, customerId, _result, { client }) =>
-        invalidateCustomer(client, merchantId, customerId),
+      onSuccess: (_data, customerId, _result, { client }) => {
+        invalidateList(client, merchantId);
+        invalidateBlacklist(client, merchantId);
+        invalidateProfile(client, merchantId, customerId);
+      },
     }),
 
   transferBookings: (merchantId) =>
@@ -160,9 +202,9 @@ export const customerMutations = {
           from_customer_id: fromCustomerId,
           to_customer_id: toCustomerId,
         }),
-      onSuccess: (_data, _variables, _result, { client }) =>
-        void client.invalidateQueries({
-          queryKey: customerQueries.all(merchantId),
-        }),
+      onSuccess: (_data, _variables, _result, { client }) => {
+        invalidateCustomerBookings(client, merchantId);
+        invalidateCalendarCustomers(client, merchantId);
+      },
     }),
 };
