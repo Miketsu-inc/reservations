@@ -22,49 +22,35 @@ import {
   Textarea,
 } from "@reservations/components";
 import {
+  settingsMutations,
+  settingsQueries,
+} from "@reservations/jabulani/api/settings";
+import {
   ACCEPTED_IMAGE_TYPES,
   preloadImages,
   uploadImage,
   useToast,
   validateImageFile,
 } from "@reservations/lib";
-import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
 const ALT_TEXT_MAX_LENGTH = 150;
 const STILL_PROCESSING_REFRESH_MS = 30 * 1000;
 
-async function fetchLocationImages(merchantId, locationId) {
-  const response = await fetch(
-    `/api/v1/merchants/${merchantId}/locations/${locationId}/images`,
-    {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-    }
-  );
-  const result = await response.json();
-
-  if (!response.ok) {
-    throw result.error;
-  }
-
-  return result.data;
-}
-
-function locationImagesQueryOptions(merchantId, locationId) {
-  return queryOptions({
-    queryKey: [merchantId, "location-images", locationId],
-    queryFn: () => fetchLocationImages(merchantId, locationId),
-  });
-}
-
 export default function LocationGallery({ merchantId, locationId, canEdit }) {
   const queryClient = useQueryClient();
   const { showToast } = useToast();
-  const imagesQuery = locationImagesQueryOptions(merchantId, locationId);
+  const imagesQuery = settingsQueries.locationImages(merchantId, locationId);
+  const deleteImage = useMutation(
+    settingsMutations.deleteLocationImage(merchantId)
+  );
+  const reorderImages = useMutation(
+    settingsMutations.reorderLocationImages(merchantId)
+  );
+  const updateAltText = useMutation(
+    settingsMutations.updateLocationImageAltText(merchantId)
+  );
   const { data, isLoading } = useQuery(imagesQuery);
   const inputRef = useRef(null);
   const [uploads, setUploads] = useState([]);
@@ -162,90 +148,37 @@ export default function LocationGallery({ merchantId, locationId, canEdit }) {
     );
   }
 
-  async function removeImage(image) {
-    try {
-      const response = await fetch(
-        `/api/v1/merchants/${merchantId}/locations/${locationId}/images/${image.image_id}`,
-        {
-          method: "DELETE",
-          headers: {
-            Accept: "application/json",
-          },
-        }
-      );
-
-      if (!response.ok) {
-        const result = await response.json();
-        showToast({ message: result.error.message, variant: "error" });
-      } else {
-        await refresh();
+  function removeImage(image) {
+    deleteImage.mutate(
+      { locationId, imageId: image.image_id },
+      {
+        onError: (error) =>
+          showToast({ message: error.message, variant: "error" }),
       }
-    } catch (error) {
-      showToast({ message: error.message, variant: "error" });
-    }
+    );
   }
 
-  async function moveImage(index, newIndex) {
+  function moveImage(index, newIndex) {
     const reordered = [...images];
     const [moved] = reordered.splice(index, 1);
     reordered.splice(newIndex, 0, moved);
 
-    queryClient.setQueryData(imagesQuery.queryKey, {
-      ...data,
-      images: reordered,
-    });
-
-    try {
-      const response = await fetch(
-        `/api/v1/merchants/${merchantId}/locations/${locationId}/images/order`,
-        {
-          method: "PUT",
-          headers: {
-            Accept: "application/json",
-            "content-type": "application/json",
-          },
-          body: JSON.stringify({
-            image_ids: reordered.map((image) => image.image_id),
-          }),
-        }
-      );
-
-      if (!response.ok) {
-        const result = await response.json();
-        showToast({ message: result.error.message, variant: "error" });
-        await refresh();
+    reorderImages.mutate(
+      { locationId, images: reordered },
+      {
+        onError: (error) =>
+          showToast({ message: error.message, variant: "error" }),
       }
-    } catch (error) {
-      showToast({ message: error.message, variant: "error" });
-      await refresh();
-    }
+    );
   }
 
   // throws so the description dialog stays open and shows the error
   async function saveAltText(image, altText) {
-    const response = await fetch(
-      `/api/v1/merchants/${merchantId}/locations/${locationId}/images/${image.image_id}`,
-      {
-        method: "PATCH",
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({ alt_text: altText }),
-      }
-    );
-
-    if (!response.ok) {
-      const result = await response.json();
-      throw result.error;
-    }
-
-    queryClient.setQueryData(imagesQuery.queryKey, (current) => ({
-      ...current,
-      images: current.images.map((img) =>
-        img.image_id === image.image_id ? { ...img, alt_text: altText } : img
-      ),
-    }));
+    await updateAltText.mutateAsync({
+      locationId,
+      imageId: image.image_id,
+      altText,
+    });
   }
 
   // also active at the limit, otherwise the browser would open the dropped file instead

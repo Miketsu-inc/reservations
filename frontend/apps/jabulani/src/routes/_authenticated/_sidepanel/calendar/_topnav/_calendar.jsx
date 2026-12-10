@@ -1,10 +1,9 @@
 import { Loading, ServerError } from "@reservations/components";
+import { settingsQueries } from "@reservations/jabulani/api/settings";
 import {
-  businessHoursQueryOptions,
   calculateStartEndTime,
   dateStringToLocalDate,
   isDurationValid,
-  preferencesQueryOptions,
   SCREEN_LG,
 } from "@reservations/lib";
 import { calendarQueries } from "@reservations/jabulani/api/calendar";
@@ -48,7 +47,7 @@ export const Route = createFileRoute(
 
     const [preferences] = await Promise.all([
       queryClient.query({
-        ...preferencesQueryOptions(merchantId, employeeId),
+        ...settingsQueries.preferences(merchantId, employeeId),
         staleTime: "static",
       }),
       can.viewAll(RESOURCES.TEAM) &&
@@ -57,7 +56,7 @@ export const Route = createFileRoute(
           staleTime: "static",
         }),
       queryClient.query({
-        ...businessHoursQueryOptions(merchantId),
+        ...settingsQueries.normalizedBusinessHours(merchantId),
         staleTime: "static",
       }),
     ]);

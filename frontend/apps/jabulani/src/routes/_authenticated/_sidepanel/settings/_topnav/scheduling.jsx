@@ -1,54 +1,17 @@
 import { Loading, ServerError } from "@reservations/components";
+import {
+  settingsMutations,
+  settingsQueries,
+} from "@reservations/jabulani/api/settings";
 import { useAuth } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
-import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import SchedulingSettings from "./-components/SchedulingSettings";
 import SettingsPageHeader from "./-components/SettingsPageHeader";
 import SettingsSaveAction from "./-components/SettingsSaveAction";
 import SettingsSection from "./-components/SettingsSection";
-
-async function fetchSchedulingSettings(merchantId) {
-  const response = await fetch(
-    `/api/v1/merchants/${merchantId}/settings/scheduling`
-  );
-  const result = await response.json();
-
-  if (!response.ok) {
-    throw result.error;
-  }
-
-  return result.data;
-}
-
-function schedulingSettingsQueryOptions(merchantId) {
-  return queryOptions({
-    queryKey: [merchantId, "scheduling-settings"],
-    queryFn: () => fetchSchedulingSettings(merchantId),
-  });
-}
-
-async function updateSchedulingSettings(merchantId, settings) {
-  const response = await fetch(
-    `/api/v1/merchants/${merchantId}/settings/scheduling`,
-    {
-      method: "PATCH",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify(settings),
-    }
-  );
-
-  if (!response.ok) {
-    const result = await response.json();
-    throw result.error;
-  }
-
-  return settings;
-}
 
 const approvalOptions = [
   {
@@ -79,7 +42,7 @@ export const Route = createFileRoute(
     },
   }) => {
     await queryClient.query({
-      ...schedulingSettingsQueryOptions(merchantId),
+      ...settingsQueries.scheduling(merchantId),
       staleTime: "static",
     });
   },
@@ -88,28 +51,28 @@ export const Route = createFileRoute(
 
 function SchedulingPage() {
   const { merchantId } = useAuth();
-  const { queryClient } = Route.useRouteContext({ from: Route.id });
   const { showToast } = useToast();
   const { data: savedSettings, isLoading } = useQuery(
-    schedulingSettingsQueryOptions(merchantId)
+    settingsQueries.scheduling(merchantId)
   );
   const [changes, setChanges] = useState({});
   const settings = { ...savedSettings, ...changes };
 
-  const updateMutation = useMutation({
-    mutationFn: () => updateSchedulingSettings(merchantId, settings),
-    onSuccess: (updatedSettings) => {
-      queryClient.setQueryData(
-        schedulingSettingsQueryOptions(merchantId).queryKey,
-        updatedSettings
-      );
-      setChanges({});
-      showToast({
-        message: "Scheduling settings updated successfully",
-        variant: "success",
-      });
-    },
-  });
+  const updateMutation = useMutation(
+    settingsMutations.updateScheduling(merchantId)
+  );
+
+  function handleSave() {
+    updateMutation.mutate(settings, {
+      onSuccess: () => {
+        setChanges({});
+        showToast({
+          message: "Scheduling settings updated successfully",
+          variant: "success",
+        });
+      },
+    });
+  }
 
   function handleChange({ name, value }) {
     setChanges((current) => ({ ...current, [name]: value }));
@@ -125,7 +88,7 @@ function SchedulingPage() {
         action={
           <SettingsSaveAction
             buttonText="Save"
-            onClick={() => updateMutation.mutate()}
+            onClick={handleSave}
             disabled={Object.keys(changes).length === 0}
             isLoading={updateMutation.isPending}
             error={updateMutation.error}

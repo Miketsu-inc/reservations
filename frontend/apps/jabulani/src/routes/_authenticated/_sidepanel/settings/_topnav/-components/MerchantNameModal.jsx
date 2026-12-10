@@ -9,6 +9,7 @@ import {
   ServerError,
 } from "@reservations/components";
 import { MAX_NAME_LENGTH } from "@reservations/lib";
+import { checkMerchantUrl as requestUrlCheck } from "@reservations/jabulani/api/merchants";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const SERVER_ERRORS = {
@@ -39,33 +40,20 @@ export default function MerchantNameModal({ trigger, onSubmit }) {
     const currentRequestId = ++requestId.current;
     if (name !== "") {
       try {
-        const response = await fetch("/api/v1/merchants/check-url", {
-          method: "POST",
-          headers: {
-            Accept: "application/json",
-            "content-type": "application/json",
-          },
-          body: JSON.stringify({ merchant_name: name }),
-        });
-
-        const result = await response.json();
+        const data = await requestUrlCheck(name);
         if (currentRequestId !== requestId.current) return;
 
-        if (response.ok) {
-          setMerchantUrl({ valid: true, url: result.data.merchant_url });
-        } else {
-          const takenUrl = result.error?.meta?.merchant_url;
-          setMerchantUrl({
-            valid: false,
-            url: takenUrl ?? "",
-            errorCode: result.error?.code,
-          });
-          if (!takenUrl) setUrlCheckError(result.error?.message ?? "");
-        }
+        setMerchantUrl({ valid: true, url: data.merchant_url });
       } catch (err) {
-        if (currentRequestId === requestId.current) {
-          setUrlCheckError(err.message);
-        }
+        if (currentRequestId !== requestId.current) return;
+
+        const takenUrl = err.meta?.merchant_url;
+        setMerchantUrl({
+          valid: false,
+          url: takenUrl ?? "",
+          errorCode: err.code,
+        });
+        if (!takenUrl) setUrlCheckError(err.message);
       }
     } else {
       setMerchantUrl({ valid: false, url: "" });

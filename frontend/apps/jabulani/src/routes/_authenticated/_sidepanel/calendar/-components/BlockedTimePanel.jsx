@@ -15,11 +15,11 @@ import {
   ServerError,
   Switch,
 } from "@reservations/components";
+import { settingsQueries } from "@reservations/jabulani/api/settings";
 import { TeamMemberMultiSelect } from "@reservations/jabulani/components";
 import { calendarMutations } from "@reservations/jabulani/api/calendar";
 import { useAuth } from "@reservations/jabulani/lib";
 import {
-  blockedTimeTypesQueryOptions,
   combineDateTimeLocal,
   formatDuration,
   formatTimeInputValue,
@@ -405,7 +405,7 @@ function BlockedTypeSection({ onSelect, activeType }) {
     isLoading,
     isError,
     error,
-  } = useQuery(blockedTimeTypesQueryOptions(merchantId));
+  } = useQuery(settingsQueries.blockedTimeTypes(merchantId));
 
   const scrollRef = useRef(null);
   const hasTypes = blockedTypes && blockedTypes.length > 0;

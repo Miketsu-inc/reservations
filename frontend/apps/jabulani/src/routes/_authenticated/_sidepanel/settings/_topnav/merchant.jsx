@@ -1,7 +1,11 @@
 import { Loading, ServerError, Textarea } from "@reservations/components";
+import {
+  settingsMutations,
+  settingsQueries,
+} from "@reservations/jabulani/api/settings";
 import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
-import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import DangerZone from "./-components/DangerZone";
@@ -9,54 +13,6 @@ import LogoUpload from "./-components/LogoUpload";
 import SettingsPageHeader from "./-components/SettingsPageHeader";
 import SettingsSaveAction from "./-components/SettingsSaveAction";
 import SettingsSection from "./-components/SettingsSection";
-
-async function fetchMerchantProfileSettings(merchantId) {
-  const response = await fetch(
-    `/api/v1/merchants/${merchantId}/settings/merchant-profile`,
-    {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-    }
-  );
-  const result = await response.json();
-
-  if (!response.ok) {
-    throw result.error;
-  }
-
-  return result.data;
-}
-
-function merchantProfileSettingsQueryOptions(merchantId) {
-  return queryOptions({
-    queryKey: [merchantId, "merchant-profile-settings"],
-    queryFn: () => fetchMerchantProfileSettings(merchantId),
-  });
-}
-
-async function updateMerchantProfileSettings(merchantId, settings) {
-  const response = await fetch(
-    `/api/v1/merchants/${merchantId}/settings/merchant-profile`,
-    {
-      method: "PATCH",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify(settings),
-    }
-  );
-
-  if (!response.ok) {
-    const result = await response.json();
-    throw result.error;
-  }
-
-  return settings;
-}
 
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/settings/_topnav/merchant"
@@ -69,7 +25,7 @@ export const Route = createFileRoute(
     },
   }) => {
     await queryClient.query({
-      ...merchantProfileSettingsQueryOptions(merchantId),
+      ...settingsQueries.merchantProfile(merchantId),
       staleTime: "static",
     });
   },
@@ -81,27 +37,28 @@ function MerchantPage() {
   const { queryClient } = Route.useRouteContext({ from: Route.id });
   const { showToast } = useToast();
   const { data: profileSettings, isLoading } = useQuery(
-    merchantProfileSettingsQueryOptions(merchantId)
+    settingsQueries.merchantProfile(merchantId)
   );
   const [changes, setChanges] = useState({});
 
   const merchantInfo = { ...profileSettings, ...changes };
   const hasUnsavedChanges = Object.keys(changes).length > 0;
 
-  const updateMutation = useMutation({
-    mutationFn: () => updateMerchantProfileSettings(merchantId, merchantInfo),
-    onSuccess: (updatedSettings) => {
-      queryClient.setQueryData(
-        merchantProfileSettingsQueryOptions(merchantId).queryKey,
-        updatedSettings
-      );
-      setChanges({});
-      showToast({
-        message: "Merchant profile updated successfully",
-        variant: "success",
-      });
-    },
-  });
+  const updateMutation = useMutation(
+    settingsMutations.updateMerchantProfile(merchantId)
+  );
+
+  function handleSave() {
+    updateMutation.mutate(merchantInfo, {
+      onSuccess: () => {
+        setChanges({});
+        showToast({
+          message: "Merchant profile updated successfully",
+          variant: "success",
+        });
+      },
+    });
+  }
 
   const canEditLogo = can.do(ACTIONS.EDIT_SETTINGS);
 
@@ -112,7 +69,7 @@ function MerchantPage() {
   async function refreshLogo() {
     // only the logo is refetched, unsaved text changes are kept
     await queryClient.invalidateQueries(
-      merchantProfileSettingsQueryOptions(merchantId)
+      settingsQueries.merchantProfile(merchantId)
     );
   }
 
@@ -126,7 +83,7 @@ function MerchantPage() {
         action={
           <SettingsSaveAction
             buttonText="Save"
-            onClick={() => updateMutation.mutate()}
+            onClick={handleSave}
             disabled={!hasUnsavedChanges}
             isLoading={updateMutation.isPending}
             error={updateMutation.error}

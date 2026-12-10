@@ -1,56 +1,39 @@
 import { Button, Card, DeleteModal } from "@reservations/components";
+import { settingsMutations } from "@reservations/jabulani/api/settings";
 import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
-import { meQueryOptions, useToast } from "@reservations/lib";
-import { useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@reservations/lib";
+import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import DangerZoneItem from "./DangerZoneItem";
 import MerchantNameModal from "./MerchantNameModal";
 
 export default function DangerZone() {
   const router = useRouter();
-  const queryClient = useQueryClient();
   const { showToast } = useToast();
   const { merchantId, can } = useAuth();
+  const deleteMerchant = useMutation(settingsMutations.delete(merchantId));
+  const renameMerchant = useMutation(settingsMutations.rename(merchantId));
 
-  async function deletehandler() {
-    try {
-      const response = await fetch(`/api/v1/merchants/${merchantId}`, {
-        method: "DELETE",
-      });
-      if (!response.ok) {
-        const result = await response.json();
-        showToast({ message: result.error.message, variant: "error" });
-        return;
-      }
-
-      localStorage.removeItem("activeMerchantId");
-      await queryClient.invalidateQueries(meQueryOptions());
-      showToast({
-        message: "Merchant deleted successfully",
-        variant: "success",
-      });
-      router.navigate({ to: "/" });
-    } catch (error) {
-      showToast({ message: error.message, variant: "error" });
-    }
+  function deletehandler() {
+    deleteMerchant.mutate(undefined, {
+      onSuccess: () => {
+        localStorage.removeItem("activeMerchantId");
+        showToast({
+          message: "Merchant deleted successfully",
+          variant: "success",
+        });
+        router.navigate({ to: "/" });
+      },
+      onError: (error) =>
+        showToast({ message: error.message, variant: "error" }),
+    });
   }
 
   async function handleNameChange(newName) {
-    const response = await fetch(`/api/v1/merchants/${merchantId}/name`, {
-      method: "PATCH",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({ name: newName }),
-    });
-
-    if (!response.ok) {
-      const result = await response.json();
-      throw result.error;
-    }
-
-    await queryClient.invalidateQueries(meQueryOptions());
+    await renameMerchant.mutateAsync(newName);
+    // the auth context with the merchant's name and url is built from "me"
+    // when the routes load
+    await router.invalidate();
     showToast({
       message: "Name changed successfully",
       variant: "success",

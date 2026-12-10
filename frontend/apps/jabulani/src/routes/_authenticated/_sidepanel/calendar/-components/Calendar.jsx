@@ -2,13 +2,12 @@ import { Calendar as FullCalendar } from "@fullcalendar/react";
 import interactionPlugin from "@fullcalendar/react/interaction";
 import listPlugin from "@fullcalendar/react/list";
 import { ServerError } from "@reservations/components";
+import { settingsQueries } from "@reservations/jabulani/api/settings";
 import { calendarQueries } from "@reservations/jabulani/api/calendar";
 import { RESOURCES, useAuth } from "@reservations/jabulani/lib";
 import {
-  businessHoursQueryOptions,
   dateStringToLocalDate,
   formatToDateString,
-  preferencesQueryOptions,
   useWindowSize,
 } from "@reservations/lib";
 import {
@@ -125,8 +124,8 @@ export default function Calendar({ router, search }) {
   const [{ data: preferences }, { data: businessHours }, teamQuery] =
     useSuspenseQueries({
       queries: [
-        preferencesQueryOptions(merchantId, employeeId),
-        businessHoursQueryOptions(merchantId),
+        settingsQueries.preferences(merchantId, employeeId),
+        settingsQueries.normalizedBusinessHours(merchantId),
         ...(canViewTeam ? [calendarQueries.team(merchantId)] : []),
       ],
     });

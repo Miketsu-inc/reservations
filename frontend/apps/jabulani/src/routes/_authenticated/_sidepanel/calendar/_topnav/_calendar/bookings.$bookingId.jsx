@@ -1,8 +1,8 @@
 import { ServerError } from "@reservations/components";
+import { settingsQueries } from "@reservations/jabulani/api/settings";
 import {
   calculateStartEndTime,
   dateStringToLocalDate,
-  preferencesQueryOptions,
 } from "@reservations/lib";
 import { calendarQueries } from "@reservations/jabulani/api/calendar";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -34,7 +34,7 @@ export const Route = createFileRoute(
 
     if (!isDateInRange(bookingDate, search.start, search.end)) {
       const preferences = await queryClient.query({
-        ...preferencesQueryOptions(merchantId, employeeId),
+        ...settingsQueries.preferences(merchantId, employeeId),
         staleTime: "static",
       });
       const range = calculateStartEndTime(
