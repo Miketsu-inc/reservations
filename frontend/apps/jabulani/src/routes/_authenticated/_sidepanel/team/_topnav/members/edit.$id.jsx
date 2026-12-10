@@ -1,7 +1,8 @@
 import { Loading, ServerError } from "@reservations/components";
+import { teamMutations, teamQueries } from "@reservations/jabulani/api/team";
 import { useAuth } from "@reservations/jabulani/lib";
-import { employeeQueryOptions, useToast } from "@reservations/lib";
-import { useQuery } from "@tanstack/react-query";
+import { useToast } from "@reservations/lib";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import EmployeePage from "./-components/EmployeePage";
 
@@ -17,7 +18,7 @@ export const Route = createFileRoute(
     params,
   }) => {
     await queryClient.query({
-      ...employeeQueryOptions(merchantId, params.id),
+      ...teamQueries.detail(merchantId, params.id),
       staleTime: "static",
     });
   },
@@ -29,7 +30,6 @@ export const Route = createFileRoute(
 function RouteComponent() {
   const { id } = Route.useParams({ from: Route.id });
   const router = useRouter();
-  const { queryClient } = Route.useRouteContext({ from: Route.id });
   const { showToast } = useToast();
   const { merchantId } = useAuth();
 
@@ -38,29 +38,11 @@ function RouteComponent() {
     isLoading,
     isError,
     error,
-  } = useQuery(employeeQueryOptions(merchantId, id));
+  } = useQuery(teamQueries.detail(merchantId, id));
+  const updateEmployee = useMutation(teamMutations.update(merchantId));
 
   async function saveEmployee(employee) {
-    const response = await fetch(
-      `/api/v1/merchants/${merchantId}/team/${employee.id}`,
-      {
-        method: "PUT",
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify(employee),
-      }
-    );
-
-    if (!response.ok) {
-      const result = await response.json();
-      throw result.error;
-    }
-
-    await queryClient.invalidateQueries({
-      queryKey: [merchantId, "employee", id],
-    });
+    await updateEmployee.mutateAsync(employee);
     showToast({
       message: "Employee modified successfully",
       variant: "success",

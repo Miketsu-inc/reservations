@@ -18,15 +18,14 @@ import {
   PopoverTrigger,
   ServerError,
 } from "@reservations/components";
-import { RESOURCES, useAuth } from "@reservations/jabulani/lib";
 import {
-  calendarTeamMembersQueryOptions,
-  employeeQueryOptions,
-  meQueryOptions,
-  toAvatar,
-  useToast,
-} from "@reservations/lib";
-import { useQuery } from "@tanstack/react-query";
+  invalidateEmployee,
+  teamMutations,
+  teamQueries,
+} from "@reservations/jabulani/api/team";
+import { RESOURCES, useAuth } from "@reservations/jabulani/lib";
+import { meQueryOptions, toAvatar, useToast } from "@reservations/lib";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 
@@ -42,7 +41,7 @@ export const Route = createFileRoute(
     params,
   }) => {
     await queryClient.query({
-      ...employeeQueryOptions(merchantId, params.id),
+      ...teamQueries.detail(merchantId, params.id),
       staleTime: "static",
     });
   },
@@ -65,7 +64,8 @@ function RouteComponent() {
     isLoading,
     isError,
     error,
-  } = useQuery(employeeQueryOptions(merchantId, id));
+  } = useQuery(teamQueries.detail(merchantId, id));
+  const deleteEmployee = useMutation(teamMutations.delete(merchantId));
 
   if (isLoading) {
     return <Loading />;
@@ -76,12 +76,7 @@ function RouteComponent() {
   }
 
   async function refreshAvatar() {
-    await Promise.all([
-      queryClient.invalidateQueries(employeeQueryOptions(merchantId, id)),
-      queryClient.invalidateQueries(
-        calendarTeamMembersQueryOptions(merchantId)
-      ),
-    ]);
+    invalidateEmployee(queryClient, merchantId, employee.id);
 
     if (employee.id === employeeId) {
       await queryClient.invalidateQueries(meQueryOptions());
@@ -89,23 +84,9 @@ function RouteComponent() {
     }
   }
 
-  async function deleteHandler() {
-    try {
-      const response = await fetch(
-        `/api/v1/merchants/${merchantId}/team/${employee.id}`,
-        {
-          method: "DELETE",
-          headers: {
-            Accept: "application/json",
-            "content-type": "application/json",
-          },
-        }
-      );
-
-      if (!response.ok) {
-        const result = await response.json();
-        setServerError(result.error.message);
-      } else {
+  function deleteHandler() {
+    deleteEmployee.mutate(employee.id, {
+      onSuccess: () => {
         showToast({
           message: "Team member deleted successfully",
           variant: "success",
@@ -115,10 +96,9 @@ function RouteComponent() {
           to: "/team",
         });
         setServerError();
-      }
-    } catch (err) {
-      setServerError(err.message);
-    }
+      },
+      onError: (error) => setServerError(error.message),
+    });
   }
 
   const { img, initials, name } = toAvatar(employee);

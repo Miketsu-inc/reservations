@@ -12,7 +12,12 @@ export const serviceQueries = {
 
   detail: (merchantId, serviceId) =>
     queryOptions({
-      queryKey: [...serviceQueries.all(merchantId), "detail", serviceId],
+      // route params are strings, service ids in responses are numbers
+      queryKey: [
+        ...serviceQueries.all(merchantId),
+        "detail",
+        Number(serviceId),
+      ],
       queryFn: () => api.get(`/merchants/${merchantId}/services/${serviceId}`),
     }),
 
