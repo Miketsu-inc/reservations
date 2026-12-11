@@ -26,6 +26,7 @@ import {
   authQueries,
   toAvatar,
   useTheme,
+  useToast,
   useWindowSize,
 } from "@reservations/lib";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -72,13 +73,16 @@ function NavLayout() {
     });
   }, [canGoBack, navigate, router]);
 
+  const { showToast } = useToast();
   const logout = useMutation(authMutations.logout());
 
   const handleLogout = useCallback(() => {
     logout.mutate(undefined, {
       onSuccess: () => navigate({ from: Route.fullPath, to: "/" }),
+      onError: (error) =>
+        showToast({ message: error.message, variant: "error" }),
     });
-  }, [logout, navigate]);
+  }, [logout, navigate, showToast]);
 
   const navigation = [
     {

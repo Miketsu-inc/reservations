@@ -35,6 +35,7 @@ import {
   TANGO_URL,
   toAvatar,
   useTheme,
+  useToast,
   useWindowSize,
 } from "@reservations/lib";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -67,13 +68,16 @@ function SidePanelLayout() {
 
   const { isDarkTheme, switchTheme } = useTheme();
 
+  const { showToast } = useToast();
   const logout = useMutation(authMutations.logout());
 
   const handleLogout = useCallback(() => {
     logout.mutate(undefined, {
-      onSettled: () => navigate({ from: Route.fullPath, to: "/login" }),
+      onSuccess: () => navigate({ from: Route.fullPath, to: "/login" }),
+      onError: (error) =>
+        showToast({ message: error.message, variant: "error" }),
     });
-  }, [logout, navigate]);
+  }, [logout, navigate, showToast]);
 
   function closeSidePanelHandler() {
     if (isWindowSmall) {
