@@ -31,13 +31,14 @@ export const favoriteQueries = {
     }),
 };
 
+// awaited, so the buttons stay disabled until the new state is shown
 function invalidateFavorite(client, merchantId, locationId) {
-  void client.invalidateQueries({
-    queryKey: favoriteQueries.list().queryKey,
-  });
-  void client.invalidateQueries({
-    queryKey: favoriteQueries.status(merchantId, locationId).queryKey,
-  });
+  return Promise.all([
+    client.invalidateQueries({ queryKey: favoriteQueries.list().queryKey }),
+    client.invalidateQueries({
+      queryKey: favoriteQueries.status(merchantId, locationId).queryKey,
+    }),
+  ]);
 }
 
 export const favoriteMutations = {

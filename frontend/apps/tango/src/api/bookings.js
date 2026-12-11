@@ -37,14 +37,14 @@ export const bookingQueries = {
 };
 
 function invalidateLists(client) {
-  void client.invalidateQueries({
-    queryKey: [...bookingQueries.all(), "list"],
-  });
-  void client.invalidateQueries({ queryKey: bookingQueries.counts().queryKey });
+  return Promise.all([
+    client.invalidateQueries({ queryKey: [...bookingQueries.all(), "list"] }),
+    client.invalidateQueries({ queryKey: bookingQueries.counts().queryKey }),
+  ]);
 }
 
 function invalidateDetail(client, bookingId) {
-  void client.invalidateQueries({
+  return client.invalidateQueries({
     queryKey: bookingQueries.detail(bookingId).queryKey,
   });
 }
@@ -71,7 +71,7 @@ export const bookingMutations = {
       mutationFn: (booking) => api.post("/public/bookings", booking),
       onSuccess: (_data, booking, _result, { client }) => {
         invalidateAvailability(client, booking.merchant_name);
-        invalidateLists(client);
+        void invalidateLists(client);
       },
     }),
 
@@ -79,8 +79,8 @@ export const bookingMutations = {
     mutationOptions({
       mutationFn: (booking) => api.delete(`/users/bookings/${booking.id}`),
       onSuccess: (_data, booking, _result, { client }) => {
-        invalidateLists(client);
-        invalidateDetail(client, booking.id);
+        void invalidateLists(client);
+        void invalidateDetail(client, booking.id);
         invalidateAvailability(client, booking.merchant_url);
       },
     }),
@@ -90,7 +90,7 @@ export const bookingMutations = {
       mutationFn: ({ booking, rating, comment }) =>
         api.post(`/users/bookings/${booking.id}/review`, { rating, comment }),
       onSuccess: (_data, { booking }, _result, { client }) => {
-        invalidateDetail(client, booking.id);
+        void invalidateDetail(client, booking.id);
         invalidateMerchantReviews(client, booking.merchant_url);
       },
     }),
@@ -104,17 +104,18 @@ export const bookingMutations = {
           booking_id: booking.id,
         }),
       onSuccess: (_data, { booking }, _result, { client }) => {
-        invalidateDetail(client, booking.id);
+        void invalidateDetail(client, booking.id);
         invalidateMerchantReviews(client, booking.merchant_url);
       },
     }),
 
+  // awaited, so the deleted review's buttons stay disabled until it's gone
   deleteReview: () =>
     mutationOptions({
       mutationFn: ({ review }) => api.delete(`/users/reviews/${review.id}`),
       onSuccess: (_data, { booking }, _result, { client }) => {
-        invalidateDetail(client, booking.id);
         invalidateMerchantReviews(client, booking.merchant_url);
+        return invalidateDetail(client, booking.id);
       },
     }),
 };
