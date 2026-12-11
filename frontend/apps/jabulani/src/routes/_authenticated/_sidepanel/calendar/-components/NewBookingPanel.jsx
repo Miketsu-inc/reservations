@@ -150,7 +150,7 @@ export default function NewBookingPanel({
     setNestedPageState((prev) => ({ ...prev, isOpen: false }));
   }
 
-  async function submitHandler() {
+  function submitHandler() {
     if (createBooking.isPending) return;
 
     if (
@@ -200,8 +200,8 @@ export default function NewBookingPanel({
       return payload;
     });
 
-    try {
-      await createBooking.mutateAsync({
+    createBooking.mutate(
+      {
         customers: customerInput,
         service_id: bookingData.serviceId,
         employee_id: bookingData.employee_id,
@@ -214,17 +214,19 @@ export default function NewBookingPanel({
           weekdays: days,
           until_date: formatToDateString(recurData.endDate),
         },
-      });
-    } catch (err) {
-      showToast({ message: err.message, variant: "error" });
-      return;
-    }
-
-    showToast({
-      message: "Successfully created the booking",
-      variant: "success",
-    });
-    onSave();
+      },
+      {
+        onSuccess: () => {
+          showToast({
+            message: "Successfully created the booking",
+            variant: "success",
+          });
+          onSave();
+        },
+        onError: (error) =>
+          showToast({ message: error.message, variant: "error" }),
+      }
+    );
   }
 
   const selectedServiceDuration = useCallback(() => {

@@ -163,7 +163,7 @@ export default function EditBookingPanel({
     updateBookingData({ participants: newCustomers });
   }
 
-  async function handleSave(option = "this") {
+  function handleSave(option = "this") {
     setIsRecurModalOpen(false);
 
     if (updateBooking.isPending) return;
@@ -208,8 +208,8 @@ export default function EditBookingPanel({
       return payload;
     });
 
-    try {
-      await updateBooking.mutateAsync({
+    updateBooking.mutate(
+      {
         bookingId: originalBookingData.extendedProps.id,
         customers: customerInput,
         timestamp: timestamp,
@@ -217,17 +217,19 @@ export default function EditBookingPanel({
         employee_id: bookingData.employeeId,
         booking_status: bookingData.bookingStatus,
         update_all_future: option !== "this",
-      });
-    } catch (err) {
-      showToast({ message: err.message, variant: "error" });
-      return;
-    }
-
-    showToast({
-      message: "Successfully updated the booking",
-      variant: "success",
-    });
-    onSave();
+      },
+      {
+        onSuccess: () => {
+          showToast({
+            message: "Successfully updated the booking",
+            variant: "success",
+          });
+          onSave();
+        },
+        onError: (error) =>
+          showToast({ message: error.message, variant: "error" }),
+      }
+    );
   }
 
   function updateParticipantStatus(id, status) {
