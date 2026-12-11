@@ -69,9 +69,6 @@ export const settingsQueries = {
 
 const STILL_PROCESSING_REFRESH_MS = 30 * 1000;
 
-// The settings endpoints return no data, so the saved values are put in the
-// cache instead of refetching them.
-
 function invalidateLocationImages(client, merchantId, locationId) {
   void client.invalidateQueries({
     queryKey: settingsQueries.locationImages(merchantId, locationId).queryKey,
@@ -96,6 +93,8 @@ function invalidateCalendarEvents(client, merchantId) {
   });
 }
 
+// The settings endpoints return no data, so the saved values are put in the
+// cache instead of refetching them.
 export const settingsMutations = {
   updateMerchantProfile: (merchantId) =>
     mutationOptions({

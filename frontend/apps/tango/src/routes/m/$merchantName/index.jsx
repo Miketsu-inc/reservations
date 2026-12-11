@@ -10,7 +10,6 @@ import {
 } from "@hugeicons/core-free-icons";
 import { Button, Icon, Loading, ServerError } from "@reservations/components";
 import { merchantQueries } from "@reservations/tango/api/merchants";
-
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import BusinessHours from "./-components/BusinessHours";
