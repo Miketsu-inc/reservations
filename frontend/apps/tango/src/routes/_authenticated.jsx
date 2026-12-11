@@ -1,11 +1,11 @@
 import { Loading, ServerError } from "@reservations/components";
-import { meQueryOptions } from "@reservations/lib";
+import { authQueries } from "@reservations/lib";
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated")({
   beforeLoad: async ({ context: { queryClient }, location }) => {
     try {
-      await queryClient.ensureQueryData(meQueryOptions());
+      await queryClient.query({ ...authQueries.me(), staleTime: "static" });
     } catch (error) {
       if (error.status === 401) {
         throw redirect({

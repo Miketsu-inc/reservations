@@ -22,34 +22,34 @@ import {
   PopoverTrigger,
   ServerError,
 } from "@reservations/components";
+import {
+  customerMutations,
+  customerQueries,
+} from "@reservations/jabulani/api/customers";
 import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
-import { customersQueryOptions, toAvatar, useToast } from "@reservations/lib";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toAvatar, useToast } from "@reservations/lib";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import BlacklistModal from "../../-components/BlacklistModal";
 import TransferAppsModal from "../../-components/TransferAppsModal";
 import ExpandableNote from "./ExpandableNote";
-import {
-  customerProfileQueryOptions,
-  customerStatsQueryOptions,
-} from "./customerQueries";
 
 export default function CustomerProfile({ customerId }) {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const [showBlacklistModal, setShowBlacklistModal] = useState(false);
   const [showTransferModal, setShowTransferModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [serverError, setServerError] = useState();
   const { showToast } = useToast();
   const { merchantId } = useAuth();
-  const profileQuery = useQuery(
-    customerProfileQueryOptions(merchantId, customerId)
-  );
+  const profileQuery = useQuery(customerQueries.detail(merchantId, customerId));
   const { data: stats } = useQuery(
-    customerStatsQueryOptions(merchantId, customerId)
+    customerQueries.stats(merchantId, customerId)
   );
+  const deleteCustomer = useMutation(customerMutations.delete(merchantId));
+  const blacklist = useMutation(customerMutations.blacklist(merchantId));
+  const unblacklist = useMutation(customerMutations.unblacklist(merchantId));
 
   if (profileQuery.isLoading) {
     return (
@@ -81,65 +81,33 @@ export default function CustomerProfile({ customerId }) {
     (stats?.times_cancelled ?? 0) > 0 ||
     (stats?.times_no_show ?? 0) > 0;
 
-  async function deleteHandler() {
-    try {
-      const response = await fetch(
-        `/api/v1/merchants/${merchantId}/customers/${customer.id}`,
-        { method: "DELETE" }
-      );
-
-      if (!response.ok) {
-        const result = await response.json();
-        setServerError(result.error.message);
-        return;
-      }
-
-      await queryClient.invalidateQueries(customersQueryOptions(merchantId));
-      showToast({
-        message: "Customer deleted successfully",
-        variant: "success",
-      });
-      navigate({ to: "/customers" });
-    } catch (error) {
-      setServerError(error.message);
-    }
+  function deleteHandler() {
+    deleteCustomer.mutate(customer.id, {
+      onSuccess: () => {
+        showToast({
+          message: "Customer deleted successfully",
+          variant: "success",
+        });
+        navigate({ to: "/customers" });
+      },
+      onError: (error) => setServerError(error.message),
+    });
   }
 
-  async function blacklistHandler(data) {
-    const options = {
-      method: data.method,
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-    };
-    if (data.method === "PUT") {
-      options.body = JSON.stringify({
-        id: data.id,
-        blacklist_reason: data.blacklistReason,
+  async function blacklistHandler(selectedCustomer) {
+    if (selectedCustomer.is_blacklisted) {
+      await unblacklist.mutateAsync(selectedCustomer.id);
+    } else {
+      await blacklist.mutateAsync({
+        customerId: selectedCustomer.id,
+        reason: selectedCustomer.blacklist_reason,
       });
     }
 
-    const response = await fetch(
-      `/api/v1/merchants/${merchantId}/customers/${data.id}/blacklist`,
-      options
-    );
-    if (!response.ok) {
-      const result = await response.json();
-      throw result.error;
-    }
-
-    await Promise.all([
-      queryClient.invalidateQueries(
-        customerProfileQueryOptions(merchantId, customerId)
-      ),
-      queryClient.invalidateQueries(customersQueryOptions(merchantId)),
-    ]);
     showToast({
-      message:
-        data.method === "PUT"
-          ? "Customer blacklisted successfully"
-          : "Customer removed from blacklist successfully",
+      message: selectedCustomer.is_blacklisted
+        ? "Customer removed from blacklist successfully"
+        : "Customer blacklisted successfully",
       variant: "success",
     });
   }
@@ -156,13 +124,7 @@ export default function CustomerProfile({ customerId }) {
         data={customer}
         isOpen={showBlacklistModal}
         onClose={() => setShowBlacklistModal(false)}
-        onSubmit={(selectedCustomer) =>
-          blacklistHandler({
-            method: selectedCustomer.is_blacklisted ? "DELETE" : "PUT",
-            id: selectedCustomer.id,
-            blacklistReason: selectedCustomer.blacklist_reason,
-          })
-        }
+        onSubmit={blacklistHandler}
       />
       <DeleteModal
         itemName={fullName}

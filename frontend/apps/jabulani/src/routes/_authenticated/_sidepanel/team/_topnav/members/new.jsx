@@ -1,5 +1,7 @@
+import { teamMutations } from "@reservations/jabulani/api/team";
 import { useAuth } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
+import { useMutation } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import TeamMemberPage from "./-components/EmployeePage";
 
@@ -13,21 +15,10 @@ function RouteComponent() {
   const navigate = Route.useNavigate();
   const { showToast } = useToast();
   const { merchantId } = useAuth();
+  const createEmployee = useMutation(teamMutations.create(merchantId));
 
   async function saveHandler(employee) {
-    const response = await fetch(`/api/v1/merchants/${merchantId}/team`, {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify(employee),
-    });
-
-    if (!response.ok) {
-      const result = await response.json();
-      throw result.error;
-    }
+    await createEmployee.mutateAsync(employee);
 
     showToast({
       message: "Team member added successfully",

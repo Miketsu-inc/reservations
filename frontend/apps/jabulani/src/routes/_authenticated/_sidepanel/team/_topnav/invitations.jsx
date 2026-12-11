@@ -1,38 +1,12 @@
 import { Loading, ServerError } from "@reservations/components";
+import { teamMutations, teamQueries } from "@reservations/jabulani/api/team";
 import { useAuth } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import InvitationsTable from "./-components/InvitationsTable";
 import NewInvitationDialog from "./-components/NewInvitationDialog";
-
-async function fetchInvitations(merchantId) {
-  const response = await fetch(
-    `/api/v1/merchants/${merchantId}/team/invitations`,
-    {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-    }
-  );
-
-  const result = await response.json();
-  if (!response.ok) {
-    throw result.error;
-  } else {
-    return result.data;
-  }
-}
-
-function invitationsQueryOptions(merchantId) {
-  return queryOptions({
-    queryKey: [merchantId, "invitations"],
-    queryFn: () => fetchInvitations(merchantId),
-  });
-}
 
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/team/_topnav/invitations"
@@ -44,7 +18,10 @@ export const Route = createFileRoute(
       authContext: { merchantId },
     },
   }) => {
-    await queryClient.ensureQueryData(invitationsQueryOptions(merchantId));
+    await queryClient.query({
+      ...teamQueries.invitations(merchantId),
+      staleTime: "static",
+    });
   },
   errorComponent: ({ error }) => {
     return <ServerError error={error.message} />;
@@ -53,8 +30,13 @@ export const Route = createFileRoute(
 
 function RouteComponent() {
   const { showToast } = useToast();
-  const { queryClient } = Route.useRouteContext({ from: Route.id });
   const { merchantId } = useAuth();
+  const revokeInvitation = useMutation(
+    teamMutations.revokeInvitation(merchantId)
+  );
+  const resendInvitation = useMutation(
+    teamMutations.resendInvitation(merchantId)
+  );
 
   const [showNewInvitationDialog, setShowNewInvitationDialog] = useState(false);
 
@@ -63,7 +45,7 @@ function RouteComponent() {
     isLoading,
     isError,
     error,
-  } = useQuery(invitationsQueryOptions(merchantId));
+  } = useQuery(teamQueries.invitations(merchantId));
 
   if (isLoading) {
     return <Loading />;
@@ -73,63 +55,34 @@ function RouteComponent() {
     return <ServerError error={error.message} />;
   }
 
-  async function revokeHandler(invitation) {
-    const response = await fetch(
-      `/api/v1/merchants/${merchantId}/team/invitations/${invitation.id}/revoke`,
-      {
-        method: "POST",
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
-        },
-      }
-    );
-
-    if (!response.ok) {
-      const result = await response.json();
-      showToast({ message: result.error.message, variant: "error" });
-    } else {
-      await queryClient.invalidateQueries({
-        queryKey: [merchantId, "invitations"],
-      });
-      showToast({
-        message: "Team member invitation revoked successfully",
-        variant: "success",
-      });
-    }
+  function revokeHandler(invitation) {
+    revokeInvitation.mutate(invitation.id, {
+      onSuccess: () =>
+        showToast({
+          message: "Team member invitation revoked successfully",
+          variant: "success",
+        }),
+      onError: (error) =>
+        showToast({ message: error.message, variant: "error" }),
+    });
   }
 
-  async function resendHandler(invitation) {
-    const response = await fetch(
-      `/api/v1/merchants/${merchantId}/team/invitations/${invitation.id}/resend`,
-      {
-        method: "POST",
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
-        },
-      }
-    );
-
-    if (!response.ok) {
-      const result = await response.json();
-      showToast({ message: result.error.message, variant: "error" });
-    } else {
-      await queryClient.invalidateQueries({
-        queryKey: [merchantId, "invitations"],
-      });
-      showToast({
-        message: "Team member invitation resent successfully",
-        variant: "success",
-      });
-    }
+  function resendHandler(invitation) {
+    resendInvitation.mutate(invitation.id, {
+      onSuccess: () =>
+        showToast({
+          message: "Team member invitation resent successfully",
+          variant: "success",
+        }),
+      onError: (error) =>
+        showToast({ message: error.message, variant: "error" }),
+    });
   }
 
   return (
     <>
       <h1 className="pb-4 text-xl font-semibold">Invitations</h1>
       <NewInvitationDialog
-        Route={Route}
         isOpen={showNewInvitationDialog}
         onClose={() => setShowNewInvitationDialog(false)}
       />

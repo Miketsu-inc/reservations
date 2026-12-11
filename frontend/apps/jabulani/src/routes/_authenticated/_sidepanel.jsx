@@ -30,20 +30,22 @@ import {
 } from "@reservations/components";
 import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
 import {
-  meQueryOptions,
+  authMutations,
+  authQueries,
   TANGO_URL,
   toAvatar,
   useTheme,
+  useToast,
   useWindowSize,
 } from "@reservations/lib";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 
 export const Route = createFileRoute("/_authenticated/_sidepanel")({
   component: SidePanelLayout,
   loader: async ({ context: { queryClient } }) => {
-    await queryClient.ensureQueryData(meQueryOptions());
+    await queryClient.query({ ...authQueries.me(), staleTime: "static" });
   },
   pendingComponent: Loading,
   errorComponent: ({ error }) => {
@@ -59,31 +61,23 @@ function SidePanelLayout() {
     localStorage.getItem("sidepanel_collapsed") === "true"
   );
 
-  const { data: user, isLoading } = useQuery(meQueryOptions());
+  const { data: user, isLoading } = useQuery(authQueries.me());
   const { role, merchantUrlName, employeeAvatarUrl, can } = useAuth();
 
   const isOpen = isWindowSmall ? isOpenend : true;
 
   const { isDarkTheme, switchTheme } = useTheme();
 
-  const handleLogout = useCallback(async () => {
-    try {
-      await fetch("/api/v1/auth/logout", {
-        method: "POST",
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
-        },
-      });
+  const { showToast } = useToast();
+  const logout = useMutation(authMutations.logout());
 
-      navigate({
-        from: Route.fullPath,
-        to: "/login",
-      });
-    } catch (err) {
-      console.log(err.message);
-    }
-  }, [navigate]);
+  const handleLogout = useCallback(() => {
+    logout.mutate(undefined, {
+      onSuccess: () => navigate({ from: Route.fullPath, to: "/login" }),
+      onError: (error) =>
+        showToast({ message: error.message, variant: "error" }),
+    });
+  }, [logout, navigate, showToast]);
 
   function closeSidePanelHandler() {
     if (isWindowSmall) {

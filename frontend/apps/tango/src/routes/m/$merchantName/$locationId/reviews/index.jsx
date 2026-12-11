@@ -12,15 +12,8 @@ import {
   Select,
   ServerError,
 } from "@reservations/components";
-import {
-  activeTeamQueryOptions,
-  formatShortName,
-  merchantInfoQueryOptions,
-  merchantServicesQueryOptions,
-  publicReviewsInfiniteQueryOptions,
-  publicReviewStatsQueryOptions,
-  toAvatar,
-} from "@reservations/lib";
+import { merchantQueries } from "@reservations/tango/api/merchants";
+import { formatShortName, toAvatar } from "@reservations/lib";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -49,21 +42,21 @@ export const Route = createFileRoute("/m/$merchantName/$locationId/reviews/")({
     params: { merchantName, locationId },
     context: { queryClient },
   }) => {
-    void queryClient.prefetchQuery(merchantInfoQueryOptions(merchantName));
-    void queryClient.prefetchQuery(
-      publicReviewStatsQueryOptions(merchantName, locationId)
-    );
-    void queryClient.prefetchInfiniteQuery(
-      publicReviewsInfiniteQueryOptions(
-        merchantName,
-        locationId,
-        INITIAL_FILTERS
+    void queryClient.query(merchantQueries.info(merchantName)).catch(() => {});
+    void queryClient
+      .query(merchantQueries.reviewStats(merchantName, locationId))
+      .catch(() => {});
+    void queryClient
+      .infiniteQuery(
+        merchantQueries.reviewsList(merchantName, locationId, INITIAL_FILTERS)
       )
-    );
-    void queryClient.prefetchQuery(
-      activeTeamQueryOptions(merchantName, locationId)
-    );
-    void queryClient.prefetchQuery(merchantServicesQueryOptions(merchantName));
+      .catch(() => {});
+    void queryClient
+      .query(merchantQueries.activeTeam(merchantName, locationId))
+      .catch(() => {});
+    void queryClient
+      .query(merchantQueries.services(merchantName))
+      .catch(() => {});
   },
   errorComponent: ({ error }) => <ServerError error={error.message} />,
 });
@@ -88,14 +81,14 @@ function ReviewsPage() {
     isLoading: isMerchantInfoLoading,
     isError: isMerchantInfoError,
     error: merchantInfoError,
-  } = useQuery(merchantInfoQueryOptions(merchantName));
+  } = useQuery(merchantQueries.info(merchantName));
 
   const {
     data: stats,
     isLoading: isStatsLoading,
     isError: isStatsError,
     error: statsError,
-  } = useQuery(publicReviewStatsQueryOptions(merchantName, locationId));
+  } = useQuery(merchantQueries.reviewStats(merchantName, locationId));
 
   const {
     data,
@@ -106,15 +99,15 @@ function ReviewsPage() {
     hasNextPage,
     isFetchingNextPage,
   } = useInfiniteQuery(
-    publicReviewsInfiniteQueryOptions(merchantName, locationId, filters)
+    merchantQueries.reviewsList(merchantName, locationId, filters)
   );
 
   const { data: team = [] } = useQuery(
-    activeTeamQueryOptions(merchantName, locationId)
+    merchantQueries.activeTeam(merchantName, locationId)
   );
 
   const { data: serviceCategories = [] } = useQuery(
-    merchantServicesQueryOptions(merchantName)
+    merchantQueries.services(merchantName)
   );
 
   const services = serviceCategories.flatMap((category) => category.services);

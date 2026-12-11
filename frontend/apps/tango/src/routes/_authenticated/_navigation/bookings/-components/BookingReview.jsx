@@ -6,7 +6,8 @@ import {
 } from "@hugeicons/core-free-icons";
 import { Button, Card, Icon, StarRating } from "@reservations/components";
 import { useToast } from "@reservations/lib";
-import { useQueryClient } from "@tanstack/react-query";
+import { bookingMutations } from "@reservations/tango/api/bookings";
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import ReviewModal from "./ReviewModal";
 
@@ -23,10 +24,10 @@ function getReviewView(review, bookingId, isWithin15Days) {
 const CLOSED_MODAL = { open: false, mode: "create", rating: 5 };
 
 export default function BookingReview({ booking }) {
-  const queryClient = useQueryClient();
   const { showToast } = useToast();
   const [modal, setModal] = useState(CLOSED_MODAL);
-  const [isDeleting, setIsDeleting] = useState(false);
+  const deleteReview = useMutation(bookingMutations.deleteReview());
+  const isDeleting = deleteReview.isPending;
 
   const toDate = booking?.to_date ? new Date(booking.to_date) : null;
   const isWithin15Days = toDate
@@ -39,36 +40,16 @@ export default function BookingReview({ booking }) {
   const openModal = (mode, rating = 5) =>
     setModal({ open: true, mode, rating });
 
-  async function handleDelete() {
+  function handleDelete() {
     if (!review?.id || isDeleting) return;
 
-    setIsDeleting(true);
-    try {
-      const response = await fetch(`/api/v1/users/reviews/${review.id}`, {
-        method: "DELETE",
-        headers: { Accept: "application/json" },
-      });
-
-      if (!response.ok) {
-        const result = await response.json().catch(() => null);
-        showToast({
-          message: result?.error?.message,
-          variant: "error",
-        });
-        return;
+    deleteReview.mutate(
+      { booking, review },
+      {
+        onError: (error) =>
+          showToast({ message: error.message, variant: "error" }),
       }
-
-      await queryClient.invalidateQueries({
-        queryKey: ["user-booking-details", String(booking.id)],
-      });
-    } catch (err) {
-      showToast({
-        message: err.message,
-        variant: "error",
-      });
-    } finally {
-      setIsDeleting(false);
-    }
+    );
   }
 
   if (view === "hidden") return null;

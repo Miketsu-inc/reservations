@@ -4,6 +4,7 @@ import {
   Toggle,
   ToggleGroup,
 } from "@reservations/components";
+import { dashboardQueries } from "@reservations/jabulani/api/dashboard";
 import { useAuth } from "@reservations/jabulani/lib";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
@@ -11,17 +12,38 @@ import DashboardBookingsList from "../../-components/DashboardBookingsList";
 import DashboardStatistics from "../../-components/DashboardStatistics";
 import RevenueChart from "../../-components/RevenueChart";
 
+const DEFAULT_PERIOD = 7;
+
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/dashboard/_topnav/"
 )({
   component: DashboardPage,
+  loader: ({
+    context: {
+      queryClient,
+      authContext: { merchantId },
+    },
+  }) => {
+    void queryClient
+      .query(dashboardQueries.statistics(merchantId, DEFAULT_PERIOD))
+      .catch(() => {});
+    void queryClient
+      .query(dashboardQueries.revenue(merchantId, DEFAULT_PERIOD))
+      .catch(() => {});
+    void queryClient
+      .query(dashboardQueries.bookings(merchantId, "upcoming"))
+      .catch(() => {});
+    void queryClient
+      .query(dashboardQueries.bookings(merchantId, "latest"))
+      .catch(() => {});
+  },
   errorComponent: ({ error }) => {
     return <ServerError error={error.message} />;
   },
 });
 
 function DashboardPage() {
-  const [period, setPeriod] = useState(7);
+  const [period, setPeriod] = useState(DEFAULT_PERIOD);
   const { merchantId } = useAuth();
 
   return (

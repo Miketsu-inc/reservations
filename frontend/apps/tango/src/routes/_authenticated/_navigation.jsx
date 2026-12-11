@@ -22,12 +22,14 @@ import {
 } from "@reservations/components";
 import {
   JABULANI_URL,
-  meQueryOptions,
+  authMutations,
+  authQueries,
   toAvatar,
   useTheme,
+  useToast,
   useWindowSize,
 } from "@reservations/lib";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   createFileRoute,
   Link,
@@ -40,7 +42,7 @@ import { useCallback } from "react";
 export const Route = createFileRoute("/_authenticated/_navigation")({
   component: NavLayout,
   loader: async ({ context: { queryClient } }) => {
-    await queryClient.ensureQueryData(meQueryOptions());
+    await queryClient.query({ ...authQueries.me(), staleTime: "static" });
   },
   pendingComponent: Loading,
   errorComponent: ({ error }) => {
@@ -54,7 +56,7 @@ function NavLayout() {
   const canGoBack = useCanGoBack();
   const { isWindowSmall } = useWindowSize();
 
-  const { data: user, isLoading } = useQuery(meQueryOptions());
+  const { data: user, isLoading } = useQuery(authQueries.me());
 
   const { isDarkTheme, switchTheme } = useTheme();
 
@@ -71,22 +73,16 @@ function NavLayout() {
     });
   }, [canGoBack, navigate, router]);
 
-  const handleLogout = useCallback(async () => {
-    const response = await fetch("/api/v1/auth/logout", {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-    });
+  const { showToast } = useToast();
+  const logout = useMutation(authMutations.logout());
 
-    if (response.ok) {
-      navigate({
-        from: Route.fullPath,
-        to: "/",
-      });
-    }
-  }, [navigate]);
+  const handleLogout = useCallback(() => {
+    logout.mutate(undefined, {
+      onSuccess: () => navigate({ from: Route.fullPath, to: "/" }),
+      onError: (error) =>
+        showToast({ message: error.message, variant: "error" }),
+    });
+  }, [logout, navigate, showToast]);
 
   const navigation = [
     {

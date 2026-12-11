@@ -1,9 +1,9 @@
 import { Loading, ServerError } from "@reservations/components";
 import { useAuth } from "@reservations/jabulani/lib";
 import { BOOKING_STATUS_OPTIONS } from "@reservations/lib";
+import { customerQueries } from "@reservations/jabulani/api/customers";
 import { useQuery } from "@tanstack/react-query";
 import BookingDonutChart from "./BookingDonutChart";
-import { customerStatsQueryOptions } from "./customerQueries";
 
 export default function CustomerStats({ customerId }) {
   const { merchantId } = useAuth();
@@ -11,7 +11,7 @@ export default function CustomerStats({ customerId }) {
     data: stats,
     isLoading,
     error,
-  } = useQuery(customerStatsQueryOptions(merchantId, customerId));
+  } = useQuery(customerQueries.stats(merchantId, customerId));
 
   return (
     <section>

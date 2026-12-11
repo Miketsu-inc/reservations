@@ -1,9 +1,6 @@
 import { Avatar, Loading, ServerError } from "@reservations/components";
-import {
-  activeTeamQueryOptions,
-  formatShortName,
-  toAvatar,
-} from "@reservations/lib";
+import { merchantQueries } from "@reservations/tango/api/merchants";
+import { formatShortName, toAvatar } from "@reservations/lib";
 import { useQuery } from "@tanstack/react-query";
 import RatingSummary from "./RatingSummary";
 
@@ -13,7 +10,7 @@ export default function TeamSection({ merchantName, locationId }) {
     isLoading,
     isError,
     error,
-  } = useQuery(activeTeamQueryOptions(merchantName, locationId));
+  } = useQuery(merchantQueries.activeTeam(merchantName, locationId));
 
   if (isError) {
     return <ServerError error={error.message} />;

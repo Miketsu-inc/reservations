@@ -20,12 +20,16 @@ import {
   ToggleGroup,
 } from "@reservations/components";
 import {
+  settingsMutations,
+  settingsQueries,
+} from "@reservations/jabulani/api/settings";
+import {
   ACTIONS,
   isLocationComplete,
   useAuth,
 } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
-import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { lazy, Suspense, useState } from "react";
 import LocationGallery from "./-components/LocationGallery";
@@ -35,50 +39,15 @@ const LocationEditor = lazy(
   () => import("@reservations/jabulani/components/LocationEditor.jsx")
 );
 
-async function fetchLocationSettings(merchantId) {
-  const response = await fetch(`/api/v1/merchants/${merchantId}/locations`);
-  const result = await response.json();
-
-  if (!response.ok) {
-    throw result.error;
-  }
-
-  return result.data;
-}
-
-function locationSettingsQueryOptions(merchantId) {
-  return queryOptions({
-    queryKey: [merchantId, "location-settings"],
-    queryFn: () => fetchLocationSettings(merchantId),
-  });
-}
-
-async function updateLocationSettings(merchantId, location) {
-  const updatedLocation = {
+// the server stores the location as sent, so it's trimmed here
+function normalizeLocation(location) {
+  return {
     ...location,
     name: location.name.trim(),
     contact_email: location.contact_email?.trim() || null,
     phone_number: location.phone_number?.trim() || null,
     formatted_location: location.formatted_location.trim(),
   };
-  const response = await fetch(
-    `/api/v1/merchants/${merchantId}/locations/${location.id}`,
-    {
-      method: "PATCH",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify(updatedLocation),
-    }
-  );
-
-  if (!response.ok) {
-    const result = await response.json();
-    throw result.error;
-  }
-
-  return updatedLocation;
 }
 
 const SERVER_ERRORS = {
@@ -126,7 +95,10 @@ export const Route = createFileRoute(
       authContext: { merchantId },
     },
   }) => {
-    await queryClient.ensureQueryData(locationSettingsQueryOptions(merchantId));
+    await queryClient.query({
+      ...settingsQueries.locations(merchantId),
+      staleTime: "static",
+    });
   },
   errorComponent: ({ error }) => <ServerError error={error.message} />,
 });
@@ -208,33 +180,28 @@ function LocationCard({ location, merchantId, canEditPhotos, onEdit }) {
 
 function LocationPage() {
   const { merchantId, can } = useAuth();
-  const { queryClient } = Route.useRouteContext({ from: Route.id });
   const { showToast } = useToast();
   const { data: locations, isLoading } = useQuery(
-    locationSettingsQueryOptions(merchantId)
+    settingsQueries.locations(merchantId)
   );
   const [editingLocation, setEditingLocation] = useState(null);
   const [draftLocation, setDraftLocation] = useState(null);
   const [editorSection, setEditorSection] = useState("details");
 
-  const updateMutation = useMutation({
-    mutationFn: (location) => updateLocationSettings(merchantId, location),
-    onSuccess: (updatedLocation) => {
-      queryClient.setQueryData(
-        locationSettingsQueryOptions(merchantId).queryKey,
-        (currentLocations) =>
-          currentLocations.map((location) =>
-            location.id === updatedLocation.id ? updatedLocation : location
-          )
-      );
-      setEditingLocation(null);
-      setDraftLocation(null);
-      showToast({
-        message: "Location updated successfully",
-        variant: "success",
-      });
-    },
-  });
+  const updateMutation = useMutation(
+    settingsMutations.updateLocation(merchantId)
+  );
+
+  async function saveLocation() {
+    await updateMutation.mutateAsync(normalizeLocation(draftLocation));
+
+    setEditingLocation(null);
+    setDraftLocation(null);
+    showToast({
+      message: "Location updated successfully",
+      variant: "success",
+    });
+  }
 
   if (isLoading) return <Loading />;
 
@@ -319,7 +286,7 @@ function LocationPage() {
               <Form
                 className="contents"
                 serverErrors={SERVER_ERRORS}
-                onSubmit={() => updateMutation.mutateAsync(draftLocation)}
+                onSubmit={saveLocation}
                 onInvalid={([first]) =>
                   setEditorSection(first === "location" ? "address" : "details")
                 }

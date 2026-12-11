@@ -1,3 +1,5 @@
+import { api } from "./api/client.js";
+
 // 10 MB, has to match the backend limit
 export const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
 export const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -21,23 +23,8 @@ function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function createUpload(uploadUrl, file) {
-  const response = await fetch(uploadUrl, {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({ content_type: file.type, size: file.size }),
-  });
-
-  const result = await response.json();
-
-  if (!response.ok) {
-    throw result.error;
-  }
-
-  return result.data;
+function createUpload(uploadPath, file) {
+  return api.post(uploadPath, { content_type: file.type, size: file.size });
 }
 
 async function sendToStorage(upload, file) {
@@ -52,46 +39,34 @@ async function sendToStorage(upload, file) {
   }
 }
 
-async function completeUpload(imageId, crop) {
-  const response = await fetch(`/api/v1/images/uploads/${imageId}/complete`, {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({ crop: crop ?? null }),
+function completeUpload(imageId, crop) {
+  return api.post(`/images/uploads/${imageId}/complete`, {
+    crop: crop ?? null,
   });
-
-  if (!response.ok) {
-    const result = await response.json();
-    throw result.error;
-  }
 }
 
-async function fetchUpload(imageId) {
-  const response = await fetch(`/api/v1/images/uploads/${imageId}`, {
-    method: "GET",
-    headers: {
-      Accept: "application/json",
-    },
-  });
-
-  const result = await response.json();
-
-  if (!response.ok) {
-    throw result.error;
-  }
-
-  return result.data;
+function fetchUpload(imageId) {
+  return api.get(`/images/uploads/${imageId}`);
 }
 
-export async function uploadImage(uploadUrl, file, crop) {
+// otherwise the preview goes blank until the processed image loads
+function preloadImages(...urls) {
+  return Promise.all(
+    urls.map((url) => {
+      const img = new Image();
+      img.src = url;
+      return img.decode().catch(() => {});
+    })
+  );
+}
+
+export async function uploadImage(uploadPath, file, crop) {
   const validationError = validateImageFile(file);
   if (validationError) {
     throw new Error(validationError);
   }
 
-  const upload = await createUpload(uploadUrl, file);
+  const upload = await createUpload(uploadPath, file);
   await sendToStorage(upload, file);
   await completeUpload(upload.image_id, crop);
 
@@ -103,6 +78,7 @@ export async function uploadImage(uploadUrl, file, crop) {
     const image = await fetchUpload(upload.image_id);
 
     if (image.status === "ready") {
+      await preloadImages(image.url, image.thumbnail_url);
       return image;
     }
 
@@ -113,16 +89,4 @@ export async function uploadImage(uploadUrl, file, crop) {
 
   // do not error on timeout
   return null;
-}
-
-// Loads the processed image before it replaces the local preview, otherwise it would be empty
-// until it loads
-export function preloadImages(...urls) {
-  return Promise.all(
-    urls.map((url) => {
-      const img = new Image();
-      img.src = url;
-      return img.decode().catch(() => {});
-    })
-  );
 }

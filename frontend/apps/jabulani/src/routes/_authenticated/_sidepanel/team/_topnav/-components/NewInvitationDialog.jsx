@@ -7,37 +7,20 @@ import {
   ResponsiveDialogContent,
   Select,
 } from "@reservations/components";
+import { teamMutations } from "@reservations/jabulani/api/team";
 import { useAuth } from "@reservations/jabulani/lib";
 import { MAX_EMAIL_LENGTH, useToast } from "@reservations/lib";
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 
-export default function NewInvitationDialog({ Route, isOpen, onClose }) {
+export default function NewInvitationDialog({ isOpen, onClose }) {
   const { showToast } = useToast();
-  const { queryClient } = Route.useRouteContext({ from: Route.id });
   const { merchantId, can } = useAuth();
   const [role, setRole] = useState("staff");
+  const invite = useMutation(teamMutations.invite(merchantId));
 
   async function inviteMember({ email }) {
-    const response = await fetch(
-      `/api/v1/merchants/${merchantId}/team/invitations`,
-      {
-        method: "POST",
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({ email, role }),
-      }
-    );
-
-    if (!response.ok) {
-      const result = await response.json();
-      throw result.error;
-    }
-
-    await queryClient.invalidateQueries({
-      queryKey: [merchantId, "invitations"],
-    });
+    await invite.mutateAsync({ email, role });
     showToast({
       message: "Team member invited successfully",
       variant: "success",

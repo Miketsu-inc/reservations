@@ -1,6 +1,7 @@
 import { MultiSelect, ServerError } from "@reservations/components";
+import { teamQueries } from "@reservations/jabulani/api/team";
 import { useAuth } from "@reservations/jabulani/lib";
-import { calendarTeamMembersQueryOptions, toAvatar } from "@reservations/lib";
+import { toAvatar } from "@reservations/lib";
 import { useQuery } from "@tanstack/react-query";
 
 export default function TeamMemberMultiSelect({
@@ -20,7 +21,7 @@ export default function TeamMemberMultiSelect({
     isLoading,
     isError,
     error,
-  } = useQuery(calendarTeamMembersQueryOptions(merchantId));
+  } = useQuery(teamQueries.active(merchantId));
 
   if (isError) {
     return <ServerError error={error.message || error} />;

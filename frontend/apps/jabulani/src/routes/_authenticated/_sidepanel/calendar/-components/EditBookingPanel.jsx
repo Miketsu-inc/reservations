@@ -18,6 +18,7 @@ import {
   Textarea,
 } from "@reservations/components";
 import { TeamMemberSelect } from "@reservations/jabulani/components";
+import { calendarMutations } from "@reservations/jabulani/api/calendar";
 import { useAuth } from "@reservations/jabulani/lib";
 import {
   combineDateTimeLocal,
@@ -27,6 +28,7 @@ import {
   useToast,
   useWindowSize,
 } from "@reservations/lib";
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { ServiceCard } from "./BookingCards";
 import CancelBookingModal from "./CancelBookingModal";
@@ -66,7 +68,6 @@ export default function EditBookingPanel({
   categories,
   onClose,
   onSave,
-  onSoftUpdate,
   preferences,
 }) {
   const { showToast } = useToast();
@@ -84,7 +85,12 @@ export default function EditBookingPanel({
   });
   const [isRecurModalOpen, setIsRecurModalOpen] = useState(false);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
+  const updateBooking = useMutation(
+    calendarMutations.updateBooking(merchantId)
+  );
+  const updateParticipantStatusMutation = useMutation(
+    calendarMutations.updateParticipantStatus(merchantId)
+  );
 
   const { isWindowSmall } = useWindowSize();
 
@@ -157,10 +163,10 @@ export default function EditBookingPanel({
     updateBookingData({ participants: newCustomers });
   }
 
-  async function handleSave(option = "this") {
+  function handleSave(option = "this") {
     setIsRecurModalOpen(false);
 
-    if (isSaving) return;
+    if (updateBooking.isPending) return;
 
     if (isBookingCompleted) {
       showToast({
@@ -202,42 +208,28 @@ export default function EditBookingPanel({
       return payload;
     });
 
-    setIsSaving(true);
-    try {
-      const response = await fetch(
-        `/api/v1/merchants/${merchantId}/bookings/${originalBookingData.extendedProps.id}`,
-        {
-          method: "PATCH",
-          headers: {
-            Accept: "application/json",
-            "content-type": "application/json",
-          },
-          body: JSON.stringify({
-            customers: customerInput,
-            timestamp: timestamp,
-            merchant_note: bookingData.merchantNote,
-            employee_id: bookingData.employeeId,
-            booking_status: bookingData.bookingStatus,
-            update_all_future: option !== "this",
-          }),
-        }
-      );
-
-      if (!response.ok) {
-        const result = await response.json();
-        showToast({ message: result.error.message, variant: "error" });
-      } else {
-        showToast({
-          message: "Successfully updated the booking",
-          variant: "success",
-        });
-        onSave();
+    updateBooking.mutate(
+      {
+        bookingId: originalBookingData.extendedProps.id,
+        customers: customerInput,
+        timestamp: timestamp,
+        merchant_note: bookingData.merchantNote,
+        employee_id: bookingData.employeeId,
+        booking_status: bookingData.bookingStatus,
+        update_all_future: option !== "this",
+      },
+      {
+        onSuccess: () => {
+          showToast({
+            message: "Successfully updated the booking",
+            variant: "success",
+          });
+          onSave();
+        },
+        onError: (error) =>
+          showToast({ message: error.message, variant: "error" }),
       }
-    } catch (err) {
-      showToast({ message: err.message, variant: "error" });
-    } finally {
-      setIsSaving(false);
-    }
+    );
   }
 
   function updateParticipantStatus(id, status) {
@@ -249,39 +241,28 @@ export default function EditBookingPanel({
     }));
   }
 
-  async function handleStatusChange(participantId, newStatus, oldStatus) {
+  function handleStatusChange(participantId, newStatus, oldStatus) {
     updateParticipantStatus(participantId, newStatus);
 
-    try {
-      const response = await fetch(
-        `/api/v1/merchants/${merchantId}/bookings/${originalBookingData.extendedProps.id}/participant/${participantId}`,
-        {
-          method: "PATCH",
-          headers: {
-            Accept: "application/json",
-            "content-type": "application/json",
-          },
-          body: JSON.stringify({
-            status: newStatus,
-          }),
-        }
-      );
-
-      if (!response.ok) {
-        updateParticipantStatus(participantId, oldStatus);
-        const result = await response.json();
-        showToast({ message: result.error.message, variant: "error" });
-      } else {
-        showToast({
-          message: "Participant status updated successfully",
-          variant: "success",
-        });
-        onSoftUpdate();
+    updateParticipantStatusMutation.mutate(
+      {
+        bookingId: originalBookingData.extendedProps.id,
+        participantId,
+        status: newStatus,
+      },
+      {
+        onSuccess: () => {
+          showToast({
+            message: "Participant status updated successfully",
+            variant: "success",
+          });
+        },
+        onError: (error) => {
+          updateParticipantStatus(participantId, oldStatus);
+          showToast({ message: error.message, variant: "error" });
+        },
       }
-    } catch (err) {
-      updateParticipantStatus(participantId, oldStatus);
-      showToast({ message: err.message, variant: "error" });
-    }
+    );
   }
 
   return (
@@ -533,8 +514,8 @@ export default function EditBookingPanel({
                   handleSave();
                 }
               }}
-              isLoading={isSaving}
-              disabled={isSaving}
+              isLoading={updateBooking.isPending}
+              disabled={updateBooking.isPending}
             />
           </div>
         )}

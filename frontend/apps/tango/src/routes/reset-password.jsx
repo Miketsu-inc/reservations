@@ -1,5 +1,7 @@
 import { Button, Form, Input } from "@reservations/components";
 import { MIN_PASSWORD_LENGTH, useToast } from "@reservations/lib";
+import { accountMutations } from "@reservations/tango/api/account";
+import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 const SERVER_ERRORS = {
@@ -16,21 +18,10 @@ function RouteComponent() {
   const { token } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { showToast } = useToast();
+  const resetPassword = useMutation(accountMutations.resetPassword());
 
   async function submitHandler({ password }) {
-    const response = await fetch("/api/v1/auth/reset-password", {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({ token, password }),
-    });
-
-    if (!response.ok) {
-      const result = await response.json();
-      throw result.error;
-    }
+    await resetPassword.mutateAsync({ token, password });
 
     showToast({
       message: "Password successfully updated",

@@ -11,11 +11,12 @@ import {
 import {
   MAX_EMAIL_LENGTH,
   MAX_NAME_LENGTH,
-  meQueryOptions,
+  authQueries,
   useWindowSize,
 } from "@reservations/lib";
-import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, useRouteContext } from "@tanstack/react-router";
+import { accountMutations } from "@reservations/tango/api/account";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
 
 const SERVER_ERRORS = {
   email_not_unique: {
@@ -32,7 +33,7 @@ export const Route = createFileRoute(
   "/_authenticated/_navigation/profile/edit"
 )({
   loader: async ({ context: { queryClient } }) => {
-    await queryClient.ensureQueryData(meQueryOptions());
+    await queryClient.query({ ...authQueries.me(), staleTime: "static" });
   },
   component: RouteComponent,
   errorComponent: ({ error }) => {
@@ -41,27 +42,13 @@ export const Route = createFileRoute(
 });
 
 function RouteComponent() {
-  const { data: user, isLoading } = useQuery(meQueryOptions());
+  const { data: user, isLoading } = useQuery(authQueries.me());
   const navigate = Route.useNavigate();
-  const { queryClient } = useRouteContext({ from: Route.id });
+  const updateUser = useMutation(accountMutations.update());
   const { isWindowSmall } = useWindowSize();
 
   async function submitHandler(values) {
-    const response = await fetch("/api/v1/users", {
-      method: "PUT",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify(values),
-    });
-
-    if (!response.ok) {
-      const result = await response.json();
-      throw result.error;
-    }
-
-    await queryClient.invalidateQueries(meQueryOptions());
+    await updateUser.mutateAsync(values);
 
     navigate({
       from: Route.fullPath,

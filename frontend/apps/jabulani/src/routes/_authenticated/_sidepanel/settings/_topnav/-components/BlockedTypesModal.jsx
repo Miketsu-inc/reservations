@@ -8,8 +8,10 @@ import {
   ResponsiveDialogContent,
   Select,
 } from "@reservations/components";
+import { settingsMutations } from "@reservations/jabulani/api/settings";
 import { useAuth } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 
 const commonEmojis = [
@@ -42,14 +44,12 @@ const SERVER_ERRORS = {
   },
 };
 
-export default function BlockedTypesModal({
-  isOpen,
-  onClose,
-  onSubmit,
-  editData,
-}) {
+export default function BlockedTypesModal({ isOpen, onClose, editData }) {
   const { showToast } = useToast();
   const { merchantId } = useAuth();
+  const saveBlockedTimeType = useMutation(
+    settingsMutations.saveBlockedTimeType(merchantId)
+  );
   const [formData, setFormData] = useState({
     id: editData?.id || null,
     icon: editData?.icon || "⏰",
@@ -80,41 +80,15 @@ export default function BlockedTypesModal({
       duration: Number(durationInMinutes),
     };
 
-    let url = "";
-    let method = "";
-
-    if (formData.id != null) {
-      url = `/api/v1/merchants/${merchantId}/blocked-time-types/${formData.id}`;
-      method = "PUT";
-    } else {
-      // for correct json sending
-      delete body.id;
-      url = `/api/v1/merchants/${merchantId}/blocked-time-types`;
-      method = "POST";
-    }
-
-    const response = await fetch(url, {
-      method: method,
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify(body),
-    });
-
-    if (!response.ok) {
-      const result = await response.json();
-      throw result.error;
-    }
+    await saveBlockedTimeType.mutateAsync(body);
 
     showToast({
       message:
-        method === "POST"
+        formData.id == null
           ? "Blocked time type added successfully"
           : "Blocked time type modified successfully",
       variant: "success",
     });
-    onSubmit();
     handleClose();
   }
 

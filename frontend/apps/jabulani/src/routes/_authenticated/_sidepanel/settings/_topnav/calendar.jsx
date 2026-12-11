@@ -1,6 +1,10 @@
 import { Loading, Select, ServerError } from "@reservations/components";
+import {
+  settingsMutations,
+  settingsQueries,
+} from "@reservations/jabulani/api/settings";
 import { RESOURCES, useAuth } from "@reservations/jabulani/lib";
-import { preferencesQueryOptions, useToast } from "@reservations/lib";
+import { useToast } from "@reservations/lib";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
@@ -21,25 +25,6 @@ const TimeFrequencyOptions = [
   { value: "00:30", label: "30 minute" },
 ];
 
-async function updatePreferences(merchantId, employeeId, preferences) {
-  const response = await fetch(
-    `/api/v1/merchants/${merchantId}/team/${employeeId}/preferences`,
-    {
-      method: "PATCH",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify(preferences),
-    }
-  );
-
-  if (!response.ok) {
-    const result = await response.json();
-    throw result.error;
-  }
-}
-
 const defaultPreferences = {
   first_day_of_week: "",
   time_format: "",
@@ -57,9 +42,10 @@ export const Route = createFileRoute(
       authContext: { merchantId, employeeId },
     },
   }) => {
-    await queryClient.ensureQueryData(
-      preferencesQueryOptions(merchantId, employeeId)
-    );
+    await queryClient.query({
+      ...settingsQueries.preferences(merchantId, employeeId),
+      staleTime: "static",
+    });
   },
 });
 
@@ -68,35 +54,30 @@ function CalendarPage() {
 
   const { merchantId, employeeId, can } = useAuth();
   const { showToast } = useToast();
-  const { queryClient } = Route.useRouteContext({ from: Route.id });
   const { data, isLoading, isError, error } = useQuery(
-    preferencesQueryOptions(merchantId, employeeId)
+    settingsQueries.preferences(merchantId, employeeId)
   );
 
   const preferences = { ...(data || defaultPreferences), ...unsavedChanges };
 
-  const updateMutation = useMutation({
-    mutationFn: (preferences) =>
-      updatePreferences(merchantId, employeeId, preferences),
-    onSuccess: () => {
-      queryClient.setQueryData(
-        [merchantId, employeeId, "preferences"],
-        preferences
-      );
-      setUnsavedChanges({});
-      showToast({
-        message: "Calendar preferences updated successfully",
-        variant: "success",
-      });
-    },
-  });
+  const updateMutation = useMutation(
+    settingsMutations.updatePreferences(merchantId, employeeId)
+  );
 
   function handleUpdate() {
     if (Object.keys(unsavedChanges).length === 0) {
       return;
     }
 
-    updateMutation.mutate(preferences);
+    updateMutation.mutate(preferences, {
+      onSuccess: () => {
+        setUnsavedChanges({});
+        showToast({
+          message: "Calendar preferences updated successfully",
+          variant: "success",
+        });
+      },
+    });
   }
 
   function handleInputChange(key, value) {

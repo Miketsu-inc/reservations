@@ -8,10 +8,10 @@ import {
   Toggle,
   ToggleGroup,
 } from "@reservations/components";
+import { merchantQueries } from "@reservations/tango/api/merchants";
 import {
   formatServiceDurationWithEmployeeOverrides,
   getDisplayPrice,
-  merchantServicesQueryOptions,
 } from "@reservations/lib";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
@@ -24,7 +24,7 @@ export default function ServiceSection({ router, merchantInfo, merchantName }) {
     isLoading,
     isError,
     error,
-  } = useQuery({ ...merchantServicesQueryOptions(merchantName) });
+  } = useQuery({ ...merchantQueries.services(merchantName) });
 
   const [activeCategoryId, setActiveCategoryId] = useState("");
   const [searchText, setSearchText] = useState("");

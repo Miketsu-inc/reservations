@@ -15,10 +15,11 @@ import {
   ServerError,
   Switch,
 } from "@reservations/components";
+import { settingsQueries } from "@reservations/jabulani/api/settings";
 import { TeamMemberMultiSelect } from "@reservations/jabulani/components";
+import { calendarMutations } from "@reservations/jabulani/api/calendar";
 import { useAuth } from "@reservations/jabulani/lib";
 import {
-  blockedTimeTypesQueryOptions,
   combineDateTimeLocal,
   formatDuration,
   formatTimeInputValue,
@@ -27,7 +28,7 @@ import {
   useToast,
   useWindowSize,
 } from "@reservations/lib";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
@@ -94,6 +95,12 @@ export default function BlockedTimePanel({
   const { isWindowSmall } = useWindowSize();
   const { showToast } = useToast();
   const { merchantId, employeeId } = useAuth();
+  const saveBlockedTime = useMutation(
+    calendarMutations.saveBlockedTime(merchantId)
+  );
+  const deleteBlockedTime = useMutation(
+    calendarMutations.deleteBlockedTime(merchantId)
+  );
 
   const isEditing = blockedTime !== null;
   const originalTimeOptions = generateTimeOptions(preferences?.time_format);
@@ -157,7 +164,7 @@ export default function BlockedTimePanel({
         : formData.blocked_time_type_id;
 
     const body = {
-      id: blockedTime?.extendedProps?.id ?? undefined,
+      id: formData.id,
       blocked_time_type_id: blockedTypeId,
       name: formData.name,
       is_all_day: formData.is_all_day,
@@ -178,67 +185,24 @@ export default function BlockedTimePanel({
       ).toISOString();
     }
 
-    let url = "";
-    let method = "";
+    await saveBlockedTime.mutateAsync(body);
 
-    if (formData.id != null) {
-      url = `/api/v1/merchants/${merchantId}/blocked-times/${formData.id}`;
-      method = "PUT";
-    } else {
-      // for correct json sending
-      delete body.id;
-      url = `/api/v1/merchants/${merchantId}/blocked-times`;
-      method = "POST";
-    }
-
-    try {
-      const response = await fetch(url, {
-        method: method,
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify(body),
-      });
-
-      if (!response.ok) {
-        const result = await response.json();
-        showToast({ message: result.error.message, variant: "error" });
-      } else {
-        showToast({
-          message:
-            method === "POST"
-              ? "Blocked Time added successfully"
-              : "Blocked Time modified successfully",
-          variant: "success",
-        });
-        setActiveType(null);
-        setFormData(defaultFormData);
-        onSubmitted();
-        onClose();
-      }
-    } catch (err) {
-      showToast({ message: err.message, variant: "error" });
-    }
+    showToast({
+      message:
+        formData.id == null
+          ? "Blocked Time added successfully"
+          : "Blocked Time modified successfully",
+      variant: "success",
+    });
+    setActiveType(null);
+    setFormData(defaultFormData);
+    onSubmitted();
+    onClose();
   }
 
-  async function handleDelete(bt) {
-    try {
-      const response = await fetch(
-        `/api/v1/merchants/${merchantId}/blocked-times/${bt.id}`,
-        {
-          method: "DELETE",
-          headers: {
-            Accept: "application/json",
-            "content-type": "application/json",
-          },
-        }
-      );
-
-      if (!response.ok) {
-        const result = await response.json();
-        showToast({ message: result.error.message, variant: "error" });
-      } else {
+  function handleDelete(bt) {
+    deleteBlockedTime.mutate(bt.id, {
+      onSuccess: () => {
         showToast({
           message: "Blocked Time deleted successfully",
           variant: "success",
@@ -247,10 +211,10 @@ export default function BlockedTimePanel({
         setFormData(defaultFormData);
         onDeleted();
         onClose();
-      }
-    } catch (err) {
-      showToast({ message: err.message, variant: "error" });
-    }
+      },
+      onError: (error) =>
+        showToast({ message: error.message, variant: "error" }),
+    });
   }
 
   function updateBlockedTimeData(data) {
@@ -436,7 +400,7 @@ function BlockedTypeSection({ onSelect, activeType }) {
     isLoading,
     isError,
     error,
-  } = useQuery(blockedTimeTypesQueryOptions(merchantId));
+  } = useQuery(settingsQueries.blockedTimeTypes(merchantId));
 
   const scrollRef = useRef(null);
   const hasTypes = blockedTypes && blockedTypes.length > 0;

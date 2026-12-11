@@ -15,16 +15,15 @@ import {
   PopoverTrigger,
   ServerError,
 } from "@reservations/components";
-import { useAuth } from "@reservations/jabulani/lib";
 import {
-  blockedTimeTypesQueryOptions,
-  formatDuration,
-  useToast,
-  useWindowSize,
-} from "@reservations/lib";
-import { useQuery } from "@tanstack/react-query";
+  settingsMutations,
+  settingsQueries,
+} from "@reservations/jabulani/api/settings";
+import { useAuth } from "@reservations/jabulani/lib";
+import { formatDuration, useToast, useWindowSize } from "@reservations/lib";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import BlockedTypesModal from "./-components/BlockedTypesModal";
 import SettingsPageHeader from "./-components/SettingsPageHeader";
 
@@ -38,13 +37,15 @@ export const Route = createFileRoute(
       authContext: { merchantId },
     },
   }) => {
-    await queryClient.ensureQueryData(blockedTimeTypesQueryOptions(merchantId));
+    await queryClient.query({
+      ...settingsQueries.blockedTimeTypes(merchantId),
+      staleTime: "static",
+    });
   },
   errorComponent: ({ error }) => <ServerError error={error.message} />,
 });
 
 function BlockedTimeTypesPage() {
-  const { queryClient } = Route.useRouteContext();
   const { merchantId } = useAuth();
   const { showToast } = useToast();
   const { isWindowSmall } = useWindowSize();
@@ -55,47 +56,28 @@ function BlockedTimeTypesPage() {
     isLoading,
     isError,
     error,
-  } = useQuery(blockedTimeTypesQueryOptions(merchantId));
+  } = useQuery(settingsQueries.blockedTimeTypes(merchantId));
+  const deleteBlockedTimeType = useMutation(
+    settingsMutations.deleteBlockedTimeType(merchantId)
+  );
 
   const hasData = blockedTypes?.length > 0;
-  const refreshBlockedTypes = useCallback(async () => {
-    await queryClient.invalidateQueries(
-      blockedTimeTypesQueryOptions(merchantId)
-    );
-  }, [merchantId, queryClient]);
 
   function openModal(timeType = null) {
     setEditingData(timeType);
     setIsModalOpen(true);
   }
 
-  async function handleDelete(id) {
-    try {
-      const response = await fetch(
-        `/api/v1/merchants/${merchantId}/blocked-time-types/${id}`,
-        {
-          method: "DELETE",
-          headers: {
-            Accept: "application/json",
-            "content-type": "application/json",
-          },
-        }
-      );
-
-      if (!response.ok) {
-        const result = await response.json();
-        showToast({ message: result.error.message, variant: "error" });
-        return;
-      }
-
-      showToast({
-        message: "Blocked time type deleted successfully",
-        variant: "success",
-      });
-      refreshBlockedTypes();
-    } catch (err) {
-      showToast({ message: err.message, variant: "error" });
-    }
+  function handleDelete(id) {
+    deleteBlockedTimeType.mutate(id, {
+      onSuccess: () =>
+        showToast({
+          message: "Blocked time type deleted successfully",
+          variant: "success",
+        }),
+      onError: (error) =>
+        showToast({ message: error.message, variant: "error" }),
+    });
   }
 
   if (isLoading) return <Loading />;
@@ -219,7 +201,6 @@ function BlockedTimeTypesPage() {
           setEditingData(null);
         }}
         editData={editingData}
-        onSubmit={refreshBlockedTypes}
       />
     </div>
   );

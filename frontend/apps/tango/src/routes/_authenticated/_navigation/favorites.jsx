@@ -6,39 +6,22 @@ import {
   SearchInput,
   ServerError,
 } from "@reservations/components";
-import { removeFavorite, useToast } from "@reservations/lib";
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import {
+  favoriteMutations,
+  favoriteQueries,
+} from "@reservations/tango/api/favorites";
+import { useToast } from "@reservations/lib";
+import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import RatingSummary from "../../m/$merchantName/-components/RatingSummary";
 
-async function fetchFavorites() {
-  const response = await fetch("/api/v1/favorites", {
-    method: "GET",
-    headers: {
-      Accept: "application/json",
-      "content-type": "application/json",
-    },
-  });
-
-  const result = await response.json();
-  if (!response.ok) {
-    throw result.error;
-  } else {
-    return result.data;
-  }
-}
-
-function favoritesQueryOptions() {
-  return queryOptions({
-    queryKey: ["favourites"],
-    queryFn: fetchFavorites,
-  });
-}
-
 export const Route = createFileRoute("/_authenticated/_navigation/favorites")({
   loader: async ({ context: { queryClient } }) => {
-    await queryClient.ensureQueryData(favoritesQueryOptions());
+    await queryClient.query({
+      ...favoriteQueries.list(),
+      staleTime: "static",
+    });
   },
   pendingComponent: Loading,
   errorComponent: ({ error }) => <ServerError error={error.message} />,
@@ -47,24 +30,22 @@ export const Route = createFileRoute("/_authenticated/_navigation/favorites")({
 
 function FavoritesPage() {
   const [searchText, setSearchText] = useState("");
-  const [removingId, setRemovingId] = useState(null);
-  const { data: favorites } = useSuspenseQuery(favoritesQueryOptions());
-  const { queryClient } = Route.useRouteContext();
+  const { data: favorites } = useSuspenseQuery(favoriteQueries.list());
+  const removeFavorite = useMutation(favoriteMutations.remove());
+  const removingId =
+    removeFavorite.isPending && removeFavorite.variables.locationId;
   const { showToast } = useToast();
 
-  async function handleRemoveFavorite(merchantId, locationId) {
+  function handleRemoveFavorite(merchantId, locationId) {
     if (removingId) return;
-    try {
-      setRemovingId(locationId);
 
-      await removeFavorite(merchantId, locationId);
-
-      await queryClient.invalidateQueries({ queryKey: ["favourites"] });
-    } catch {
-      showToast({ message: "Failed to remove favorite", variant: "error" });
-    } finally {
-      setRemovingId(null);
-    }
+    removeFavorite.mutate(
+      { merchantId, locationId },
+      {
+        onError: () =>
+          showToast({ message: "Failed to remove favorite", variant: "error" }),
+      }
+    );
   }
 
   const filteredFavorites = favorites.filter((fav) => {

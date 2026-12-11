@@ -14,8 +14,10 @@ import {
   PopoverTrigger,
   Switch,
 } from "@reservations/components";
+import { serviceMutations } from "@reservations/jabulani/api/services";
 import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
 import { formatDuration, useToast, useWindowSize } from "@reservations/lib";
+import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { canEditService } from "./servicehooks";
 
@@ -23,7 +25,6 @@ export default function ServiceCard({
   service,
   serviceCount,
   onDelete,
-  refresh,
   onMove,
 }) {
   const { isWindowSmall } = useWindowSize();
@@ -31,28 +32,19 @@ export default function ServiceCard({
   const { merchantId, can } = useAuth();
   const canEdit = canEditService(can, service.employee_ids);
   const canReorder = can.do(ACTIONS.MANAGE_SERVICES);
+  const setActive = useMutation(serviceMutations.setActive(merchantId));
 
-  async function serviceStatusHandler(isActive) {
-    const response = await fetch(
-      `/api/v1/merchants/${merchantId}/services/${service.id}/${isActive ? "activate" : "deactivate"}`,
+  function serviceStatusHandler(isActive) {
+    setActive.mutate(
+      { serviceId: service.id, isActive },
       {
-        method: "PATCH",
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
-        },
+        onError: (error) =>
+          showToast({
+            variant: "error",
+            message: `Something went wrong while ${isActive ? "activating" : "deactivating"} the service: ${error.message}`,
+          }),
       }
     );
-
-    if (!response.ok) {
-      const result = await response.json();
-      showToast({
-        variant: "error",
-        message: `Something went wrong while ${isActive ? "activating" : "deactivating"} the service ${result.error}`,
-      });
-    } else {
-      refresh();
-    }
   }
 
   return (

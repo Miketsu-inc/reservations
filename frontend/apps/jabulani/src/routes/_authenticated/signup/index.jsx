@@ -1,4 +1,4 @@
-import { meQueryOptions, useMultiStepForm } from "@reservations/lib";
+import { useMultiStepForm } from "@reservations/lib";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import LocationPicker from "./-components/LocationPicker";
@@ -10,7 +10,6 @@ export const Route = createFileRoute("/_authenticated/signup/")({
 
 function MerchantSignup() {
   const navigate = useNavigate({ from: Route.fullPath });
-  const { queryClient } = Route.useRouteContext();
   const [isSubmitDone, setIsSubmitDone] = useState(false);
   const [merchantId, setMerchantId] = useState(null);
   const { step, stepIndex, nextStep } = useMultiStepForm([
@@ -24,12 +23,11 @@ function MerchantSignup() {
     />,
   ]);
 
-  async function isCompletedHandler(isCompleted, newMerchantId) {
+  function isCompletedHandler(isCompleted, newMerchantId) {
     if (isCompleted) {
       if (stepIndex === 0) {
         setMerchantId(newMerchantId);
         localStorage.setItem("activeMerchantId", newMerchantId);
-        await queryClient.refetchQueries(meQueryOptions());
       }
       nextStep();
     }

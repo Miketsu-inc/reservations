@@ -11,28 +11,9 @@ import {
   ServerError,
 } from "@reservations/components";
 import { timeStringFromDate } from "@reservations/lib";
+import { bookingQueries } from "@reservations/tango/api/bookings";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-
-async function fetchBookings(status, limit, cursor) {
-  const response = await fetch(
-    `/api/v1/users/bookings?status=${status}&limit=${limit}&cursor=${cursor}`,
-    {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-    }
-  );
-
-  const result = await response.json();
-  if (!response.ok) {
-    throw result.error;
-  } else {
-    return result.data;
-  }
-}
 
 export default function BookingList({ statusFilter, searchText }) {
   const {
@@ -43,13 +24,7 @@ export default function BookingList({ statusFilter, searchText }) {
     isLoading,
     isError,
     error,
-  } = useInfiniteQuery({
-    queryKey: ["user-bookings", statusFilter],
-    queryFn: ({ pageParam }) => fetchBookings(statusFilter, 10, pageParam),
-    initialPageParam: "",
-    getNextPageParam: (lastPage) =>
-      lastPage.has_next_page ? lastPage.next_cursor : undefined,
-  });
+  } = useInfiniteQuery(bookingQueries.list(statusFilter));
 
   const filteredBookings =
     data?.pages

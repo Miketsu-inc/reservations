@@ -12,16 +12,17 @@ import {
 } from "@reservations/components";
 import {
   JABULANI_URL,
-  meQueryOptions,
+  authQueries,
   toAvatar,
   useWindowSize,
 } from "@reservations/lib";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, useRouteContext } from "@tanstack/react-router";
+import { accountMutations } from "@reservations/tango/api/account";
+import { createFileRoute, Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/_navigation/profile/")({
   loader: async ({ context: { queryClient } }) => {
-    await queryClient.ensureQueryData(meQueryOptions());
+    await queryClient.query({ ...authQueries.me(), staleTime: "static" });
   },
   component: RouteComponent,
   errorComponent: ({ error }) => {
@@ -30,9 +31,8 @@ export const Route = createFileRoute("/_authenticated/_navigation/profile/")({
 });
 
 function RouteComponent() {
-  const { data: user, isLoading } = useQuery(meQueryOptions());
+  const { data: user, isLoading } = useQuery(authQueries.me());
   const { isWindowSmall } = useWindowSize();
-  const { queryClient } = useRouteContext({ from: Route.id });
 
   if (isLoading) {
     return <Loading />;
@@ -62,9 +62,9 @@ function RouteComponent() {
               img={img}
               initials={initials}
               alt={name}
-              url="/api/v1/users/avatar"
+              uploadMutation={accountMutations.uploadAvatar()}
+              removeMutation={accountMutations.removeAvatar()}
               canRemove={!!img}
-              onChange={() => queryClient.invalidateQueries(meQueryOptions())}
             />
             <p className="text-xl font-semibold">{name}</p>
           </div>

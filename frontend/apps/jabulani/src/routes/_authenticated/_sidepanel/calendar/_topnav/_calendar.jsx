@@ -1,13 +1,13 @@
 import { Loading, ServerError } from "@reservations/components";
+import { settingsQueries } from "@reservations/jabulani/api/settings";
 import {
-  businessHoursQueryOptions,
   calculateStartEndTime,
-  calendarTeamMembersQueryOptions,
   dateStringToLocalDate,
   isDurationValid,
-  preferencesQueryOptions,
   SCREEN_LG,
 } from "@reservations/lib";
+import { calendarQueries } from "@reservations/jabulani/api/calendar";
+import { teamQueries } from "@reservations/jabulani/api/team";
 import { createPermissionChecker, RESOURCES } from "@reservations/jabulani/lib";
 import {
   createFileRoute,
@@ -16,7 +16,6 @@ import {
   useRouter,
 } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
-import { calendarBookingsQueryOptions } from "../-components/calendarQueries";
 import {
   getCalendarRanges,
   resolveCalendarRange,
@@ -48,14 +47,19 @@ export const Route = createFileRoute(
     importCalendar();
 
     const [preferences] = await Promise.all([
-      queryClient.ensureQueryData(
-        preferencesQueryOptions(merchantId, employeeId)
-      ),
+      queryClient.query({
+        ...settingsQueries.preferences(merchantId, employeeId),
+        staleTime: "static",
+      }),
       can.viewAll(RESOURCES.TEAM) &&
-        queryClient.ensureQueryData(
-          calendarTeamMembersQueryOptions(merchantId)
-        ),
-      queryClient.ensureQueryData(businessHoursQueryOptions(merchantId)),
+        queryClient.query({
+          ...teamQueries.active(merchantId),
+          staleTime: "static",
+        }),
+      queryClient.query({
+        ...settingsQueries.normalizedBusinessHours(merchantId),
+        staleTime: "static",
+      }),
     ]);
 
     const view = resolveCalendarRange(
@@ -85,9 +89,10 @@ export const Route = createFileRoute(
       });
     }
 
-    await queryClient.ensureQueryData(
-      calendarBookingsQueryOptions(merchantId, start, end)
-    );
+    await queryClient.query({
+      ...calendarQueries.events(merchantId, start, end),
+      staleTime: "static",
+    });
   },
   errorComponent: ({ error }) => <ServerError error={error.message} />,
 });
@@ -98,7 +103,7 @@ function CalendarLayout() {
 
   return (
     <Suspense fallback={<Loading />}>
-      <Calendar router={router} route={Route} search={search} />
+      <Calendar router={router} search={search} />
       <Outlet />
     </Suspense>
   );

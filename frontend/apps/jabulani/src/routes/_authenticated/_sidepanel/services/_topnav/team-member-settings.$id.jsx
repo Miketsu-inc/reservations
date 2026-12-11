@@ -11,6 +11,10 @@ import {
   Select,
   ServerError,
 } from "@reservations/components";
+import {
+  serviceMutations,
+  serviceQueries,
+} from "@reservations/jabulani/api/services";
 import { RESOURCES, useAuth } from "@reservations/jabulani/lib";
 import {
   BUFFER_TIME_OPTIONS,
@@ -18,7 +22,7 @@ import {
   toAvatar,
   useToast,
 } from "@reservations/lib";
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Block, createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { canEditService } from "../-components/servicehooks";
@@ -90,32 +94,6 @@ function resetOverrides(employee) {
   };
 }
 
-async function fetchTeamMemberSettings(merchantId, serviceId) {
-  const response = await fetch(
-    `/api/v1/merchants/${merchantId}/services/${serviceId}/team-member-settings`,
-    {
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-    }
-  );
-
-  const result = await response.json();
-  if (!response.ok) {
-    throw result.error;
-  }
-
-  return result.data;
-}
-
-function teamMemberSettingsQueryOptions(merchantId, serviceId) {
-  return queryOptions({
-    queryKey: [merchantId, "service", serviceId, "team-member-settings"],
-    queryFn: () => fetchTeamMemberSettings(merchantId, serviceId),
-  });
-}
-
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/services/_topnav/team-member-settings/$id"
 )({
@@ -127,20 +105,20 @@ export const Route = createFileRoute(
       authContext: { merchantId },
     },
   }) => {
-    await queryClient.ensureQueryData(
-      teamMemberSettingsQueryOptions(merchantId, params.id)
-    );
+    await queryClient.query({
+      ...serviceQueries.teamMemberSettings(merchantId, params.id),
+      staleTime: "static",
+    });
   },
   errorComponent: ({ error }) => <ServerError error={error.message} />,
 });
 
 function TeamMemberSettingsPage() {
   const { id } = Route.useParams({ from: Route.id });
-  const { queryClient } = Route.useRouteContext({ from: Route.id });
   const { merchantId } = useAuth();
 
   const { data, isLoading, isError, error } = useQuery(
-    teamMemberSettingsQueryOptions(merchantId, id)
+    serviceQueries.teamMemberSettings(merchantId, id)
   );
 
   if (isLoading) return <Loading />;
@@ -152,16 +130,17 @@ function TeamMemberSettingsPage() {
       data={data}
       merchantId={merchantId}
       serviceId={id}
-      queryClient={queryClient}
     />
   );
 }
 
-function TeamMemberSettingsForm({ data, merchantId, serviceId, queryClient }) {
+function TeamMemberSettingsForm({ data, merchantId, serviceId }) {
   const { showToast } = useToast();
   const { can } = useAuth();
   const [searchText, setSearchText] = useState("");
-  const [isSaving, setIsSaving] = useState(false);
+  const updateTeamMemberSettings = useMutation(
+    serviceMutations.updateTeamMemberSettings(merchantId)
+  );
   const [expandedEmployeeIds, setExpandedEmployeeIds] = useState(
     () => new Set()
   );
@@ -266,63 +245,25 @@ function TeamMemberSettingsForm({ data, merchantId, serviceId, queryClient }) {
       throw { code: "invalid_team_member_settings", message: validationError };
     }
 
-    setIsSaving(true);
+    await updateTeamMemberSettings.mutateAsync({
+      serviceId,
+      employees: editableEmployees.map((employee) => ({
+        employee_id: employee.employee_id,
+        is_assigned: employee.is_assigned,
+        price: employee.price,
+        price_type: employee.price_type,
+        min_participants: isGroupService ? employee.min_participants : null,
+        max_participants: isGroupService ? employee.max_participants : null,
+        buffer_time: employee.buffer_time,
+        phase_overrides: employee.phase_overrides,
+      })),
+    });
 
-    try {
-      const response = await fetch(
-        `/api/v1/merchants/${merchantId}/services/${serviceId}/team-member-settings`,
-        {
-          method: "PUT",
-          headers: {
-            Accept: "application/json",
-            "content-type": "application/json",
-          },
-          body: JSON.stringify({
-            employees: editableEmployees.map((employee) => ({
-              employee_id: employee.employee_id,
-              is_assigned: employee.is_assigned,
-              price: employee.price,
-              price_type: employee.price_type,
-              min_participants: isGroupService
-                ? employee.min_participants
-                : null,
-              max_participants: isGroupService
-                ? employee.max_participants
-                : null,
-              buffer_time: employee.buffer_time,
-              phase_overrides: employee.phase_overrides,
-            })),
-          }),
-        }
-      );
-
-      if (!response.ok) {
-        const result = await response.json();
-        throw result.error;
-      }
-
-      queryClient.setQueryData(
-        teamMemberSettingsQueryOptions(merchantId, serviceId),
-        (current) => ({ ...current, employees })
-      );
-      queryClient.setQueryData([merchantId, "service", serviceId], (current) =>
-        current
-          ? {
-              ...current,
-              employee_ids: employees
-                .filter((employee) => employee.is_assigned)
-                .map((employee) => employee.employee_id),
-            }
-          : current
-      );
-      setLastSavedEmployees(employees);
-      showToast({
-        message: "Team member settings updated successfully",
-        variant: "success",
-      });
-    } finally {
-      setIsSaving(false);
-    }
+    setLastSavedEmployees(employees);
+    showToast({
+      message: "Team member settings updated successfully",
+      variant: "success",
+    });
   }
 
   return (
@@ -348,7 +289,7 @@ function TeamMemberSettingsForm({ data, merchantId, serviceId, queryClient }) {
             form={SETTINGS_FORM_ID}
             styles="px-6 py-2 shrink-0"
             buttonText="Save"
-            isLoading={isSaving}
+            isLoading={updateTeamMemberSettings.isPending}
             disabled={!hasUnsavedChanges}
           />
         </div>

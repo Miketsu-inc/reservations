@@ -1,28 +1,19 @@
 import { StarIcon } from "@hugeicons/core-free-icons";
 import { Button, Icon, Loading, ServerError } from "@reservations/components";
+import { serviceQueries } from "@reservations/jabulani/api/services";
+import { teamQueries } from "@reservations/jabulani/api/team";
+import {
+  reviewMutations,
+  reviewQueries,
+} from "@reservations/jabulani/api/reviews";
 import { useAuth } from "@reservations/jabulani/lib";
-import {
-  calendarServicesQueryOptions,
-  calendarTeamMembersQueryOptions,
-  useToast,
-} from "@reservations/lib";
-import {
-  useInfiniteQuery,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useToast } from "@reservations/lib";
+import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import ReportReviewModal from "./reviews/-components/ReportReviewModal";
 import ReviewCard from "./reviews/-components/ReviewCard";
 import ReviewFilters from "./reviews/-components/ReviewFilters";
-import {
-  deleteReviewReply,
-  merchantReviewsInfiniteQueryOptions,
-  merchantReviewStatsQueryOptions,
-  replyToReview,
-  reportReview,
-} from "./reviews/-components/reviewQueries";
 import ReviewSummary from "./reviews/-components/ReviewSummary";
 
 const INITIAL_FILTERS = {
@@ -44,19 +35,18 @@ export const Route = createFileRoute(
       authContext: { merchantId },
     },
   }) => {
-    void queryClient.prefetchQuery(merchantReviewStatsQueryOptions(merchantId));
-    void queryClient.prefetchInfiniteQuery(
-      merchantReviewsInfiniteQueryOptions(merchantId)
-    );
-    void queryClient.prefetchQuery(calendarServicesQueryOptions(merchantId));
-    void queryClient.prefetchQuery(calendarTeamMembersQueryOptions(merchantId));
+    void queryClient.query(reviewQueries.stats(merchantId)).catch(() => {});
+    void queryClient
+      .infiniteQuery(reviewQueries.list(merchantId))
+      .catch(() => {});
+    void queryClient.query(serviceQueries.active(merchantId)).catch(() => {});
+    void queryClient.query(teamQueries.active(merchantId)).catch(() => {});
   },
   errorComponent: ({ error }) => <ServerError error={error.message} />,
 });
 
 function MerchantReviewsPage() {
   const { merchantId } = useAuth();
-  const queryClient = useQueryClient();
   const { showToast } = useToast();
 
   const [filters, setFilters] = useState(INITIAL_FILTERS);
@@ -70,27 +60,26 @@ function MerchantReviewsPage() {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useInfiniteQuery(
-    merchantReviewsInfiniteQueryOptions(merchantId, filters)
-  );
+  } = useInfiniteQuery(reviewQueries.list(merchantId, filters));
 
   const {
     data: stats,
     isLoading: isStatsLoading,
     isError: isStatsError,
     error: statsError,
-  } = useQuery(merchantReviewStatsQueryOptions(merchantId));
+  } = useQuery(reviewQueries.stats(merchantId));
+  const reply = useMutation(reviewMutations.reply(merchantId));
+  const deleteReply = useMutation(reviewMutations.deleteReply(merchantId));
+  const report = useMutation(reviewMutations.report(merchantId));
 
   const { data: serviceCategories = [] } = useQuery(
-    calendarServicesQueryOptions(merchantId)
+    serviceQueries.active(merchantId)
   );
   const services = useMemo(
     () => serviceCategories.flatMap((cat) => cat.services || []),
     [serviceCategories]
   );
-  const { data: team = [] } = useQuery(
-    calendarTeamMembersQueryOptions(merchantId)
-  );
+  const { data: team = [] } = useQuery(teamQueries.active(merchantId));
 
   const allReviews = useMemo(
     () => data?.pages.flatMap((page) => page.reviews) ?? [],
@@ -123,39 +112,32 @@ function MerchantReviewsPage() {
     setFilters((prev) => ({ ...prev, ...changes }));
   }
 
-  async function refreshReviews(success) {
-    await Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: [merchantId, "merchant-reviews"],
-      }),
-      queryClient.invalidateQueries({
-        queryKey: [merchantId, "merchant-reviews-stats"],
-      }),
-    ]);
-    showToast({ message: success, variant: "success" });
-  }
-
   async function handleReply(reviewId, comment) {
-    await replyToReview(merchantId, reviewId, comment);
-    await refreshReviews("Reply saved successfully");
+    await reply.mutateAsync({ reviewId, comment });
+    showToast({ message: "Reply saved successfully", variant: "success" });
   }
 
   async function handleReport(reviewId, reason, details) {
-    await reportReview(merchantId, reviewId, reason, details);
-    await refreshReviews("Review reported for moderation");
+    await report.mutateAsync({ reviewId, reason, details });
+    showToast({
+      message: "Review reported for moderation",
+      variant: "success",
+    });
   }
 
-  async function handleDeleteReply(reviewId) {
-    try {
-      await deleteReviewReply(merchantId, reviewId);
-    } catch (err) {
-      showToast({
-        message: err?.message || "Failed to delete reply",
-        variant: "error",
-      });
-      return;
-    }
-    await refreshReviews("Reply deleted successfully");
+  function handleDeleteReply(reviewId) {
+    deleteReply.mutate(reviewId, {
+      onSuccess: () =>
+        showToast({
+          message: "Reply deleted successfully",
+          variant: "success",
+        }),
+      onError: (error) =>
+        showToast({
+          message: error.message || "Failed to delete reply",
+          variant: "error",
+        }),
+    });
   }
 
   return (

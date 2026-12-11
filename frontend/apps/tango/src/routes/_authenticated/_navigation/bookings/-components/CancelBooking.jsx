@@ -8,13 +8,14 @@ import {
   formatDuration,
   useToast,
 } from "@reservations/lib";
-import { useQueryClient } from "@tanstack/react-query";
+import { bookingMutations } from "@reservations/tango/api/bookings";
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 
 export default function CancelBooking({ booking, isUpcoming }) {
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const { showToast } = useToast();
-  const queryClient = useQueryClient();
+  const cancelBooking = useMutation(bookingMutations.cancel());
 
   const fromDate = new Date(booking.from_date);
   const now = new Date();
@@ -29,40 +30,12 @@ export default function CancelBooking({ booking, isUpcoming }) {
     CANCEL_DEADLINE_OPTIONS.find((opt) => opt.value === booking.cancel_deadline)
       ?.label ?? formatDuration(booking.cancel_deadline);
 
-  async function handleCancel() {
-    try {
-      const response = await fetch(`/api/v1/users/bookings/${booking.id}`, {
-        method: "DELETE",
-        headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
-        },
-      });
-
-      if (!response.ok) {
-        const result = await response.json();
-        showToast({
-          message: result.error.message,
-          variant: "error",
-        });
-        return;
-      }
-
-      await Promise.all([
-        queryClient.invalidateQueries({
-          queryKey: ["user-booking-details", String(booking.id)],
-        }),
-        queryClient.invalidateQueries({ queryKey: ["user-bookings"] }),
-        queryClient.invalidateQueries({ queryKey: ["user-booking-counts"] }),
-      ]);
-    } catch (err) {
-      showToast({
-        message: err.message,
-        variant: "error",
-      });
-    } finally {
-      setIsCancelModalOpen(false);
-    }
+  function handleCancel() {
+    cancelBooking.mutate(booking, {
+      onError: (error) =>
+        showToast({ message: error.message, variant: "error" }),
+      onSettled: () => setIsCancelModalOpen(false),
+    });
   }
 
   return (

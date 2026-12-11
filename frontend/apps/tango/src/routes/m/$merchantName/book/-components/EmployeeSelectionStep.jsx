@@ -5,12 +5,8 @@ import {
   UserQuestion02Icon,
 } from "@hugeicons/core-free-icons";
 import { Avatar, Icon, ServerError } from "@reservations/components";
-import {
-  formatDuration,
-  getDisplayPrice,
-  serviceTeamQueryOptions,
-  toAvatar,
-} from "@reservations/lib";
+import { merchantQueries } from "@reservations/tango/api/merchants";
+import { formatDuration, getDisplayPrice, toAvatar } from "@reservations/lib";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import RatingSummary from "../../-components/RatingSummary";
@@ -29,7 +25,9 @@ export default function EmployeeSelectionStep({
     isLoading,
     isError,
     error,
-  } = useQuery(serviceTeamQueryOptions(merchantName, locationId, serviceId));
+  } = useQuery(
+    merchantQueries.serviceTeam(merchantName, locationId, serviceId)
+  );
 
   const [selectedEmployee, setSelectedEmployee] = useState();
 

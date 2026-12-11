@@ -1,34 +1,11 @@
 import { Loading, ServerError } from "@reservations/components";
+import { teamMutations, teamQueries } from "@reservations/jabulani/api/team";
 import { useAuth } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import EmployeeTable from "./-components/EmployeeTable";
-
-async function fetchEmployees(merchantId) {
-  const response = await fetch(`/api/v1/merchants/${merchantId}/team`, {
-    method: "GET",
-    headers: {
-      Accept: "application/json",
-      "content-type": "application/json",
-    },
-  });
-
-  const result = await response.json();
-  if (!response.ok) {
-    throw result.error;
-  } else {
-    return result.data;
-  }
-}
-
-function employeesQueryOptions(merchantId) {
-  return queryOptions({
-    queryKey: [merchantId, "employees"],
-    queryFn: () => fetchEmployees(merchantId),
-  });
-}
 
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/team/_topnav/members/"
@@ -40,7 +17,10 @@ export const Route = createFileRoute(
       authContext: { merchantId },
     },
   }) => {
-    await queryClient.ensureQueryData(employeesQueryOptions(merchantId));
+    await queryClient.query({
+      ...teamQueries.list(merchantId),
+      staleTime: "static",
+    });
   },
   errorComponent: ({ error }) => {
     return <ServerError error={error.message} />;
@@ -52,15 +32,15 @@ function RouteComponent() {
   const [serverError, setServerError] = useState();
   const { showToast } = useToast();
 
-  const { queryClient } = Route.useRouteContext({ from: Route.id });
   const { merchantId } = useAuth();
+  const deleteEmployee = useMutation(teamMutations.delete(merchantId));
 
   const {
     data: employees,
     isLoading,
     isError,
     error,
-  } = useQuery(employeesQueryOptions(merchantId));
+  } = useQuery(teamQueries.list(merchantId));
 
   if (isLoading) {
     return <Loading />;
@@ -85,34 +65,17 @@ function RouteComponent() {
     });
   }
 
-  async function deleteHandler(employee) {
-    try {
-      const response = await fetch(
-        `/api/v1/merchants/${merchantId}/team/${employee.id}`,
-        {
-          method: "DELETE",
-          headers: {
-            Accept: "application/json",
-            "content-type": "application/json",
-          },
-        }
-      );
-
-      if (!response.ok) {
-        const result = await response.json();
-        setServerError(result.error.message);
-      } else {
-        await queryClient.invalidateQueries({
-          queryKey: [merchantId, "employees"],
-        });
+  function deleteHandler(employee) {
+    deleteEmployee.mutate(employee.id, {
+      onSuccess: () => {
         showToast({
           message: "Employee deleted successfully",
           variant: "success",
         });
-      }
-    } catch (err) {
-      setServerError(err.message);
-    }
+        setServerError();
+      },
+      onError: (error) => setServerError(error.message),
+    });
   }
 
   return (

@@ -12,8 +12,8 @@ import {
   ResponsiveDialogContent,
   ServerError,
 } from "@reservations/components";
+import { merchantQueries } from "@reservations/tango/api/merchants";
 import {
-  activeTeamQueryOptions,
   dateStringToLocalDate,
   formatServiceDurationWithEmployeeOverrides,
   formatShortName,
@@ -21,35 +21,8 @@ import {
   toAvatar,
   useWindowSize,
 } from "@reservations/lib";
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-
-async function fetchNextAvailable(merchantName, locationId, serviceId) {
-  const response = await fetch(
-    `/api/v1/public/merchants/${merchantName}/locations/${locationId}/services/${serviceId}/availability/next`,
-    {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-    }
-  );
-
-  const result = await response.json();
-  if (!response.ok) {
-    throw result.error;
-  } else {
-    return result.data;
-  }
-}
-
-function nextAvailableQueryOptions(merchantName, locationId, serviceId) {
-  return queryOptions({
-    queryKey: ["next-available", merchantName, locationId, serviceId],
-    queryFn: () => fetchNextAvailable(merchantName, locationId, serviceId),
-  });
-}
 
 export default function ServiceDetails({
   merchantName,
@@ -68,12 +41,12 @@ export default function ServiceDetails({
     isError,
     error,
   } = useQuery({
-    ...nextAvailableQueryOptions(merchantName, locationId, service?.id),
+    ...merchantQueries.nextAvailable(merchantName, locationId, service?.id),
     enabled: isOpen && Boolean(service),
   });
 
   const { data: teamMembers } = useQuery({
-    ...activeTeamQueryOptions(merchantName, locationId),
+    ...merchantQueries.activeTeam(merchantName, locationId),
     enabled: isOpen && !!merchantName,
   });
 

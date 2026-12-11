@@ -5,24 +5,24 @@ import {
   ServerError,
   StarRating,
 } from "@reservations/components";
+import { merchantQueries } from "@reservations/tango/api/merchants";
 import {
   formatRelativeDate,
   formatShortName,
-  publicReviewsQueryOptions,
   toAvatar,
 } from "@reservations/lib";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 
 const PREVIEW_LIMIT = 4;
-const PREVIEW_FILTERS = { sort: "most_relevant", limit: PREVIEW_LIMIT };
+export const PREVIEW_FILTERS = { sort: "most_relevant", limit: PREVIEW_LIMIT };
 
 export default function ReviewsSection({ merchantName, merchantInfo, stats }) {
   const locationId = merchantInfo.location_id;
   const total = stats.total_reviews;
 
   const { data, isLoading, isError, error } = useQuery(
-    publicReviewsQueryOptions(merchantName, locationId, PREVIEW_FILTERS)
+    merchantQueries.reviewsPreview(merchantName, locationId, PREVIEW_FILTERS)
   );
 
   if (isError) {

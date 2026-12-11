@@ -1,7 +1,11 @@
 import { Loading, ServerError } from "@reservations/components";
+import {
+  serviceMutations,
+  serviceQueries,
+} from "@reservations/jabulani/api/services";
 import { useAuth } from "@reservations/jabulani/lib";
-import { serviceFormOptionsQueryOptions, useToast } from "@reservations/lib";
-import { useQuery } from "@tanstack/react-query";
+import { useToast } from "@reservations/lib";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import ServicePage from "../-components/ServicePage";
 
@@ -15,9 +19,10 @@ export const Route = createFileRoute(
       authContext: { merchantId },
     },
   }) => {
-    await queryClient.ensureQueryData(
-      serviceFormOptionsQueryOptions(merchantId)
-    );
+    await queryClient.query({
+      ...serviceQueries.formOptions(merchantId),
+      staleTime: "static",
+    });
   },
   errorComponent: ({ error }) => {
     return <ServerError error={error.message} />;
@@ -33,7 +38,8 @@ function RouteComponent() {
     isLoading,
     isError,
     error,
-  } = useQuery(serviceFormOptionsQueryOptions(merchantId));
+  } = useQuery(serviceQueries.formOptions(merchantId));
+  const createService = useMutation(serviceMutations.create(merchantId));
 
   if (isLoading) {
     return <Loading />;
@@ -44,19 +50,7 @@ function RouteComponent() {
   }
 
   async function saveServiceHandler(service) {
-    const response = await fetch(`/api/v1/merchants/${merchantId}/services`, {
-      method: "POST",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify(service),
-    });
-
-    if (!response.ok) {
-      const result = await response.json();
-      throw result.error;
-    }
+    await createService.mutateAsync(service);
 
     showToast({
       message: "Service added successfully",

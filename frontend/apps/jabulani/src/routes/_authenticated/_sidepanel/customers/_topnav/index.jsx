@@ -1,12 +1,12 @@
 import { PlusSignIcon } from "@hugeicons/core-free-icons";
 import { Button, Icon, Loading, ServerError } from "@reservations/components";
-import { useAuth } from "@reservations/jabulani/lib";
 import {
-  customersQueryOptions,
-  useToast,
-  useWindowSize,
-} from "@reservations/lib";
-import { useQuery } from "@tanstack/react-query";
+  customerMutations,
+  customerQueries,
+} from "@reservations/jabulani/api/customers";
+import { useAuth } from "@reservations/jabulani/lib";
+import { useToast, useWindowSize } from "@reservations/lib";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import BlacklistModal from "./-components/BlacklistModal";
@@ -23,7 +23,10 @@ export const Route = createFileRoute(
       authContext: { merchantId },
     },
   }) => {
-    await queryClient.ensureQueryData(customersQueryOptions(merchantId));
+    await queryClient.query({
+      ...customerQueries.list(merchantId),
+      staleTime: "static",
+    });
   },
   errorComponent: ({ error }) => {
     return <ServerError error={error.message} />;
@@ -41,10 +44,11 @@ function CustomersPage() {
   const { merchantId } = useAuth();
   const { windowSize } = useWindowSize();
 
-  const { queryClient } = Route.useRouteContext({ from: Route.id });
   const { data, isLoading, isError, error } = useQuery(
-    customersQueryOptions(merchantId)
+    customerQueries.list(merchantId)
   );
+  const deleteCustomer = useMutation(customerMutations.delete(merchantId));
+  const blacklist = useMutation(customerMutations.blacklist(merchantId));
 
   if (isLoading) {
     return <Loading />;
@@ -69,57 +73,25 @@ function CustomersPage() {
     });
   }
 
-  async function deleteHandler(selected) {
-    try {
-      const response = await fetch(
-        `/api/v1/merchants/${merchantId}/customers/${selected.id}`,
-        {
-          method: "DELETE",
-          headers: {
-            Accept: "application/json",
-            "content-type": "application/json",
-          },
-        }
-      );
-
-      if (!response.ok) {
-        const result = await response.json();
-        setServerError(result.error.message);
-      } else {
-        await queryClient.invalidateQueries(customersQueryOptions(merchantId));
+  function deleteHandler(selected) {
+    deleteCustomer.mutate(selected.id, {
+      onSuccess: () => {
         showToast({
           message: "Customer deleted successfully",
           variant: "success",
         });
         setServerError();
-      }
-    } catch (err) {
-      setServerError(err.message);
-    }
+      },
+      onError: (error) => setServerError(error.message),
+    });
   }
 
-  async function blacklistHandler(data) {
-    const response = await fetch(
-      `/api/v1/merchants/${merchantId}/customers/${data.id}/blacklist`,
-      {
-        method: "PUT",
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({
-          id: data.id,
-          blacklist_reason: data.blacklist_reason,
-        }),
-      }
-    );
+  async function blacklistHandler(customer) {
+    await blacklist.mutateAsync({
+      customerId: customer.id,
+      reason: customer.blacklist_reason,
+    });
 
-    if (!response.ok) {
-      const result = await response.json();
-      throw result.error;
-    }
-
-    await queryClient.invalidateQueries(customersQueryOptions(merchantId));
     showToast({
       message: "Customer blacklisted successfully",
       variant: "success",
@@ -154,14 +126,7 @@ function CustomersPage() {
           data={blacklistModalData}
           isOpen={showBlacklistModal}
           onClose={() => setShowBlacklistModal(false)}
-          // both adding to and removing from blacklist goes through the same modal and handler
-          // so the customer.is_blacklisted field determines the action
-          onSubmit={(customer) =>
-            blacklistHandler({
-              id: customer.id,
-              blacklist_reason: customer.blacklist_reason,
-            })
-          }
+          onSubmit={blacklistHandler}
         />
         <div className="flex min-h-0 w-full flex-1 flex-col gap-5">
           <ServerError error={serverError} />

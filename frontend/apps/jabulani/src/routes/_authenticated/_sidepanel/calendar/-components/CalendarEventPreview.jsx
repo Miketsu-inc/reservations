@@ -11,9 +11,9 @@ import {
   PreviewCardContent,
   PreviewCardTrigger,
 } from "@reservations/components";
+import { teamQueries } from "@reservations/jabulani/api/team";
 import { useAuth } from "@reservations/jabulani/lib";
 import {
-  calendarTeamMembersQueryOptions,
   formatDuration,
   getBookingStatusStyles,
   getDisplayPrice,
@@ -281,7 +281,7 @@ function BlockedTimePreview({ event, isOpen, timeFormat }) {
   const { merchantId } = useAuth();
   const employeeIds = extendedProps.employee_ids ?? [];
   const { data: teamMembers = [], isPending } = useQuery({
-    ...calendarTeamMembersQueryOptions(merchantId),
+    ...teamQueries.active(merchantId),
     enabled: isOpen && employeeIds.length > 0,
   });
 

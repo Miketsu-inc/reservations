@@ -2,13 +2,13 @@ import { Calendar as FullCalendar } from "@fullcalendar/react";
 import interactionPlugin from "@fullcalendar/react/interaction";
 import listPlugin from "@fullcalendar/react/list";
 import { ServerError } from "@reservations/components";
+import { settingsQueries } from "@reservations/jabulani/api/settings";
+import { calendarQueries } from "@reservations/jabulani/api/calendar";
+import { teamQueries } from "@reservations/jabulani/api/team";
 import { RESOURCES, useAuth } from "@reservations/jabulani/lib";
 import {
-  businessHoursQueryOptions,
-  calendarTeamMembersQueryOptions,
   dateStringToLocalDate,
   formatToDateString,
-  preferencesQueryOptions,
   useWindowSize,
 } from "@reservations/lib";
 import {
@@ -37,10 +37,6 @@ import {
 } from "./calendarEvents";
 import { DayHeader, ListDayHeader, ResourceHeader } from "./CalendarHeaders";
 import CalendarMemberFilter, { UNASSIGNED_ID } from "./CalendarMemberFilter";
-import {
-  calendarBookingQueryOptions,
-  calendarBookingsQueryOptions,
-} from "./calendarQueries";
 import { observeCurrentTime, scrollToDay } from "./calendarScroll";
 import CalendarSidePanel from "./CalendarSidePanel";
 import calendarTheme from "./calendarTheme";
@@ -98,7 +94,7 @@ function getInitialCalendarDate(search) {
   return dateStringToLocalDate(search.start) ?? new Date();
 }
 
-export default function Calendar({ router, route, search }) {
+export default function Calendar({ router, search }) {
   const { bookingId } = useParams({ strict: false });
   const [sidePanelState, setSidePanelState] = useState(() =>
     bookingId ? createBookingPanelState(bookingId) : defaultSidePanelState
@@ -114,25 +110,24 @@ export default function Calendar({ router, route, search }) {
 
   const { merchantId, employeeId, can } = useAuth();
   const canViewTeam = can.viewAll(RESOURCES.TEAM);
-  const { queryClient } = route.useRouteContext({ from: route.id });
   const {
     data: events = { bookings: [], blocked_times: [] },
     isError,
     error,
   } = useQuery({
-    ...calendarBookingsQueryOptions(merchantId, search.start, search.end),
+    ...calendarQueries.events(merchantId, search.start, search.end),
     placeholderData: keepPreviousData,
   });
   const { data: selectedBooking } = useQuery({
-    ...calendarBookingQueryOptions(merchantId, sidePanelState.bookingId),
+    ...calendarQueries.booking(merchantId, sidePanelState.bookingId),
     enabled: Boolean(sidePanelState.bookingId),
   });
   const [{ data: preferences }, { data: businessHours }, teamQuery] =
     useSuspenseQueries({
       queries: [
-        preferencesQueryOptions(merchantId, employeeId),
-        businessHoursQueryOptions(merchantId),
-        ...(canViewTeam ? [calendarTeamMembersQueryOptions(merchantId)] : []),
+        settingsQueries.preferences(merchantId, employeeId),
+        settingsQueries.normalizedBusinessHours(merchantId),
+        ...(canViewTeam ? [teamQueries.active(merchantId)] : []),
       ],
     });
   const teamMembers = teamQuery?.data ?? NO_TEAM_MEMBERS;
@@ -245,20 +240,6 @@ export default function Calendar({ router, route, search }) {
       ? null
       : sidePanelState.type;
 
-  const invalidateBookingsQuery = useCallback(async () => {
-    await queryClient.invalidateQueries(
-      calendarBookingsQueryOptions(merchantId, search.start, search.end)
-    );
-  }, [merchantId, queryClient, search]);
-
-  const invalidateSelectedBookingQuery = useCallback(async () => {
-    if (!sidePanelState.bookingId) return;
-
-    await queryClient.invalidateQueries(
-      calendarBookingQueryOptions(merchantId, sidePanelState.bookingId)
-    );
-  }, [sidePanelState.bookingId, merchantId, queryClient]);
-
   const closeCreateMenu = useCallback(() => {
     setCreateSelection(null);
   }, []);
@@ -334,10 +315,8 @@ export default function Calendar({ router, route, search }) {
 
   function saveSidePanel() {
     dragRevertRef.current = null;
-    invalidateBookingsQuery();
 
     if (sidePanelState.bookingId) {
-      invalidateSelectedBookingQuery();
       router.navigate({ to: "/calendar", search });
       return;
     }
@@ -443,10 +422,6 @@ export default function Calendar({ router, route, search }) {
         onClose={closeSidePanel}
         onTransitionEnd={finishSidePanelClose}
         onSave={saveSidePanel}
-        onSoftUpdate={() => {
-          invalidateBookingsQuery();
-          invalidateSelectedBookingQuery();
-        }}
         preferences={preferences}
       />
       {createSelection && (

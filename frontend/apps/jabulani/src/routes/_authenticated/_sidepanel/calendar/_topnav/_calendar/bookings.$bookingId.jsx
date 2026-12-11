@@ -1,11 +1,11 @@
 import { ServerError } from "@reservations/components";
+import { settingsQueries } from "@reservations/jabulani/api/settings";
 import {
   calculateStartEndTime,
   dateStringToLocalDate,
-  preferencesQueryOptions,
 } from "@reservations/lib";
+import { calendarQueries } from "@reservations/jabulani/api/calendar";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { calendarBookingQueryOptions } from "../../-components/calendarQueries";
 
 function isDateInRange(date, start, end) {
   const startDate = dateStringToLocalDate(start);
@@ -26,15 +26,17 @@ export const Route = createFileRoute(
       authContext: { merchantId, employeeId },
     },
   }) => {
-    const booking = await queryClient.ensureQueryData(
-      calendarBookingQueryOptions(merchantId, bookingId)
-    );
+    const booking = await queryClient.query({
+      ...calendarQueries.booking(merchantId, bookingId),
+      staleTime: "static",
+    });
     const bookingDate = new Date(booking.from_date);
 
     if (!isDateInRange(bookingDate, search.start, search.end)) {
-      const preferences = await queryClient.ensureQueryData(
-        preferencesQueryOptions(merchantId, employeeId)
-      );
+      const preferences = await queryClient.query({
+        ...settingsQueries.preferences(merchantId, employeeId),
+        staleTime: "static",
+      });
       const range = calculateStartEndTime(
         search.view,
         preferences?.first_day_of_week,

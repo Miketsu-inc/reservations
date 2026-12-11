@@ -9,12 +9,7 @@ import {
   Youtube,
 } from "@hugeicons/core-free-icons";
 import { Button, Icon, Loading, ServerError } from "@reservations/components";
-import {
-  activeTeamQueryOptions,
-  merchantInfoQueryOptions,
-  merchantServicesQueryOptions,
-  publicReviewStatsQueryOptions,
-} from "@reservations/lib";
+import { merchantQueries } from "@reservations/tango/api/merchants";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import BusinessHours from "./-components/BusinessHours";
@@ -28,7 +23,7 @@ import {
   OpenStatus,
   Section,
 } from "./-components/ReservationPageUtils";
-import ReviewsSection from "./-components/ReviewsSection";
+import ReviewsSection, { PREVIEW_FILTERS } from "./-components/ReviewsSection";
 import ServiceSection from "./-components/ServiceSection";
 import TeamSection from "./-components/TeamSection";
 
@@ -36,17 +31,31 @@ export const Route = createFileRoute("/m/$merchantName/")({
   component: MerchantPage,
   loader: async ({ params, context: { queryClient } }) => {
     const { merchantName } = params;
-    void queryClient.prefetchQuery(merchantServicesQueryOptions(merchantName));
+    void queryClient
+      .query(merchantQueries.services(merchantName))
+      .catch(() => {});
 
-    const merchantInfo = await queryClient.ensureQueryData(
-      merchantInfoQueryOptions(merchantName)
-    );
-    void queryClient.prefetchQuery(
-      publicReviewStatsQueryOptions(merchantName, merchantInfo.location_id)
-    );
-    void queryClient.prefetchQuery(
-      activeTeamQueryOptions(merchantName, merchantInfo.location_id)
-    );
+    const merchantInfo = await queryClient.query({
+      ...merchantQueries.info(merchantName),
+      staleTime: "static",
+    });
+    void queryClient
+      .query(
+        merchantQueries.reviewStats(merchantName, merchantInfo.location_id)
+      )
+      .catch(() => {});
+    void queryClient
+      .query(
+        merchantQueries.reviewsPreview(
+          merchantName,
+          merchantInfo.location_id,
+          PREVIEW_FILTERS
+        )
+      )
+      .catch(() => {});
+    void queryClient
+      .query(merchantQueries.activeTeam(merchantName, merchantInfo.location_id))
+      .catch(() => {});
   },
   errorComponent: ({ error }) => {
     return <ServerError error={error.message} />;
@@ -61,10 +70,10 @@ function MerchantPage() {
     isLoading,
     isError,
     error,
-  } = useQuery(merchantInfoQueryOptions(merchantName));
+  } = useQuery(merchantQueries.info(merchantName));
 
   const { data: reviewStats } = useQuery({
-    ...publicReviewStatsQueryOptions(merchantName, merchantInfo?.location_id),
+    ...merchantQueries.reviewStats(merchantName, merchantInfo?.location_id),
     enabled: Boolean(merchantInfo),
   });
 

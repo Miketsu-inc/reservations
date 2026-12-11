@@ -7,11 +7,11 @@ import {
   UserGroupIcon,
 } from "@hugeicons/core-free-icons";
 import { Avatar, AvatarStack, Icon } from "@reservations/components";
+import { settingsQueries } from "@reservations/jabulani/api/settings";
 import { useAuth } from "@reservations/jabulani/lib";
 import {
   DEFAULT_SERVICE_COLOR,
   getBookingStatusStyles,
-  preferencesQueryOptions,
   timeStringFromDate,
   toAvatar,
   useWindowSize,
@@ -30,7 +30,7 @@ export default function BookingsList({
   const { isWindowSmall } = useWindowSize();
   const { merchantId, employeeId } = useAuth();
   const { data: preferences } = useQuery(
-    preferencesQueryOptions(merchantId, employeeId)
+    settingsQueries.preferences(merchantId, employeeId)
   );
 
   return (

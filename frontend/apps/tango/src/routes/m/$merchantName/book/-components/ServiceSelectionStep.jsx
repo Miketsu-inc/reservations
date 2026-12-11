@@ -13,11 +13,11 @@ import {
   Toggle,
   ToggleGroup,
 } from "@reservations/components";
+import { merchantQueries } from "@reservations/tango/api/merchants";
 import {
   formatServiceDurationWithEmployeeOverrides,
   formatShortName,
   getDisplayPrice,
-  merchantServicesQueryOptions,
   toAvatar,
   useActiveSection,
 } from "@reservations/lib";
@@ -38,7 +38,7 @@ export default function ServiceSelectionStep({
     isLoading,
     isError,
     error,
-  } = useQuery({ ...merchantServicesQueryOptions(merchantName, employeeId) });
+  } = useQuery({ ...merchantQueries.services(merchantName, employeeId) });
 
   const [searchText, setSearchText] = useState("");
   const [selectedService, setSelectedService] = useState(null);

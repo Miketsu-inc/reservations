@@ -1,57 +1,16 @@
 import { Loading, ServerError } from "@reservations/components";
-import { useAuth } from "@reservations/jabulani/lib";
 import {
-  businessHoursQueryOptions,
-  preferencesQueryOptions,
-  useToast,
-} from "@reservations/lib";
-import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
+  settingsMutations,
+  settingsQueries,
+} from "@reservations/jabulani/api/settings";
+import { useAuth } from "@reservations/jabulani/lib";
+import { useToast } from "@reservations/lib";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import BusinessHours from "./-components/BusinessHours";
 import SettingsPageHeader from "./-components/SettingsPageHeader";
 import SettingsSaveAction from "./-components/SettingsSaveAction";
-
-async function fetchBusinessHoursSettings(merchantId) {
-  const response = await fetch(
-    `/api/v1/merchants/${merchantId}/settings/business-hours`
-  );
-  const result = await response.json();
-
-  if (!response.ok) {
-    throw result.error;
-  }
-
-  return result.data;
-}
-
-function businessHoursSettingsQueryOptions(merchantId) {
-  return queryOptions({
-    queryKey: [merchantId, "business-hours-settings"],
-    queryFn: () => fetchBusinessHoursSettings(merchantId),
-  });
-}
-
-async function updateBusinessHoursSettings(merchantId, businessHours) {
-  const response = await fetch(
-    `/api/v1/merchants/${merchantId}/settings/business-hours`,
-    {
-      method: "PATCH",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({ business_hours: businessHours }),
-    }
-  );
-
-  if (!response.ok) {
-    const result = await response.json();
-    throw result.error;
-  }
-
-  return businessHours;
-}
 
 const daysOfWeek = {
   0: "Sunday",
@@ -106,12 +65,14 @@ export const Route = createFileRoute(
     },
   }) => {
     await Promise.all([
-      queryClient.ensureQueryData(
-        businessHoursSettingsQueryOptions(merchantId)
-      ),
-      queryClient.ensureQueryData(
-        preferencesQueryOptions(merchantId, employeeId)
-      ),
+      queryClient.query({
+        ...settingsQueries.businessHours(merchantId),
+        staleTime: "static",
+      }),
+      queryClient.query({
+        ...settingsQueries.preferences(merchantId, employeeId),
+        staleTime: "static",
+      }),
     ]);
   },
   errorComponent: ({ error }) => <ServerError error={error.message} />,
@@ -119,13 +80,12 @@ export const Route = createFileRoute(
 
 function BusinessHoursPage() {
   const { merchantId, employeeId } = useAuth();
-  const { queryClient } = Route.useRouteContext({ from: Route.id });
   const { showToast } = useToast();
   const { data: savedBusinessHours, isLoading } = useQuery(
-    businessHoursSettingsQueryOptions(merchantId)
+    settingsQueries.businessHours(merchantId)
   );
   const { data: preferences } = useQuery(
-    preferencesQueryOptions(merchantId, employeeId)
+    settingsQueries.preferences(merchantId, employeeId)
   );
   const [businessHoursChanges, setBusinessHoursChanges] = useState(null);
   const businessHours =
@@ -136,21 +96,21 @@ function BusinessHoursPage() {
     : "";
   const hasUnsavedChanges = businessHoursChanges !== null;
 
-  const updateMutation = useMutation({
-    mutationFn: () => updateBusinessHoursSettings(merchantId, businessHours),
-    onSuccess: (updatedBusinessHours) => {
-      queryClient.setQueryData(
-        businessHoursSettingsQueryOptions(merchantId).queryKey,
-        updatedBusinessHours
-      );
-      queryClient.invalidateQueries(businessHoursQueryOptions(merchantId));
-      setBusinessHoursChanges(null);
-      showToast({
-        message: "Business hours updated successfully",
-        variant: "success",
-      });
-    },
-  });
+  const updateMutation = useMutation(
+    settingsMutations.updateBusinessHours(merchantId)
+  );
+
+  function handleSave() {
+    updateMutation.mutate(businessHours, {
+      onSuccess: () => {
+        setBusinessHoursChanges(null);
+        showToast({
+          message: "Business hours updated successfully",
+          variant: "success",
+        });
+      },
+    });
+  }
 
   if (isLoading) return <Loading />;
 
@@ -162,7 +122,7 @@ function BusinessHoursPage() {
         action={
           <SettingsSaveAction
             buttonText="Save"
-            onClick={() => updateMutation.mutate()}
+            onClick={handleSave}
             disabled={!hasUnsavedChanges || Boolean(errorMessage)}
             isLoading={updateMutation.isPending}
             error={updateMutation.error}

@@ -1,43 +1,20 @@
 import { User03Icon } from "@hugeicons/core-free-icons";
 import { Icon, Loading, ServerError } from "@reservations/components";
 import {
+  customerMutations,
+  customerQueries,
+} from "@reservations/jabulani/api/customers";
+import {
   ACTIONS,
   createPermissionChecker,
   useAuth,
 } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import BlacklistModal from "./-components/BlacklistModal";
 import CustomersTable from "./-components/CustomersTable";
-
-async function fetchCustomers(merchantId) {
-  const response = await fetch(
-    `/api/v1/merchants/${merchantId}/customers/blacklist`,
-    {
-      method: "GET",
-      headers: {
-        Accept: "application/json",
-        "content-type": "application/json",
-      },
-    }
-  );
-
-  const result = await response.json();
-  if (!response.ok) {
-    throw result.error;
-  } else {
-    return result.data;
-  }
-}
-
-function blacklistQueryOptions(merchantId) {
-  return queryOptions({
-    queryKey: [merchantId, "blacklisted-customers"],
-    queryFn: () => fetchCustomers(merchantId),
-  });
-}
 
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/customers/_topnav/blacklist"
@@ -59,7 +36,10 @@ export const Route = createFileRoute(
       authContext: { merchantId },
     },
   }) => {
-    await queryClient.ensureQueryData(blacklistQueryOptions(merchantId));
+    await queryClient.query({
+      ...customerQueries.blacklist(merchantId),
+      staleTime: "static",
+    });
   },
   errorComponent: ({ error }) => {
     return <ServerError error={error.message} />;
@@ -73,10 +53,10 @@ function BlacklistPage() {
   const { showToast } = useToast();
   const { merchantId } = useAuth();
 
-  const { queryClient } = Route.useRouteContext({ from: Route.id });
   const { data, isLoading, isError, error } = useQuery(
-    blacklistQueryOptions(merchantId)
+    customerQueries.blacklist(merchantId)
   );
+  const unblacklist = useMutation(customerMutations.unblacklist(merchantId));
 
   if (isLoading) {
     return <Loading />;
@@ -102,25 +82,7 @@ function BlacklistPage() {
   }
 
   async function blacklistHandler(id) {
-    const response = await fetch(
-      `/api/v1/merchants/${merchantId}/customers/${id}/blacklist`,
-      {
-        method: "DELETE",
-        headers: {
-          Accept: "application/json",
-          "content-type": "application/json",
-        },
-      }
-    );
-
-    if (!response.ok) {
-      const result = await response.json();
-      throw result.error;
-    }
-
-    await queryClient.invalidateQueries({
-      queryKey: [merchantId, "blacklisted-customers"],
-    });
+    await unblacklist.mutateAsync(id);
     showToast({
       message: "Customer removed from blacklist successfully",
       variant: "success",
