@@ -185,12 +185,7 @@ export default function BlockedTimePanel({
       ).toISOString();
     }
 
-    try {
-      await saveBlockedTime.mutateAsync(body);
-    } catch (err) {
-      showToast({ message: err.message, variant: "error" });
-      return;
-    }
+    await saveBlockedTime.mutateAsync(body);
 
     showToast({
       message:
