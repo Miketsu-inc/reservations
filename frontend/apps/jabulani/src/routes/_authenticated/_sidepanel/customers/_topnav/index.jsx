@@ -126,7 +126,6 @@ function CustomersPage() {
           data={blacklistModalData}
           isOpen={showBlacklistModal}
           onClose={() => setShowBlacklistModal(false)}
-          // this list only has customers who aren't blacklisted yet
           onSubmit={blacklistHandler}
         />
         <div className="flex min-h-0 w-full flex-1 flex-col gap-5">

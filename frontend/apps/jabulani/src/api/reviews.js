@@ -11,7 +11,6 @@ const PAGE_SIZE = 10;
 export const reviewQueries = {
   all: (merchantId) => [merchantId, "reviews"],
 
-  // keyed by the params it sends, the cursor aside
   list: (merchantId, filters = {}) => {
     const params = { sort: "newest", limit: PAGE_SIZE, ...filters };
 
@@ -39,9 +38,7 @@ export const reviewQueries = {
     }),
 };
 
-// Invalidation isn't awaited, see api/services.js
-// Replies and reports only change the list: the stats count reported reviews
-// too, and don't count replies.
+// the stats count reported reviews too, and don't count replies
 function invalidateList(client, merchantId) {
   void client.invalidateQueries({
     queryKey: [...reviewQueries.all(merchantId), "list"],

@@ -8,11 +8,9 @@ import {
 
 const PAGE_SIZE = 10;
 
-// the logged in user's bookings
 export const bookingQueries = {
   all: () => ["user-bookings"],
 
-  // status is "upcoming", "completed" or "cancelled"
   list: (status) =>
     infiniteQueryOptions({
       queryKey: [...bookingQueries.all(), "list", status],
@@ -33,14 +31,11 @@ export const bookingQueries = {
 
   detail: (bookingId) =>
     queryOptions({
-      // route params are strings, booking ids in responses are numbers
       queryKey: [...bookingQueries.all(), "detail", Number(bookingId)],
       queryFn: () => api.get(`/users/bookings/${bookingId}`),
     }),
 };
 
-// Invalidation isn't awaited, so mutateAsync resolves as soon as the request
-// succeeds and pages can move on without waiting for refetches.
 function invalidateLists(client) {
   void client.invalidateQueries({
     queryKey: [...bookingQueries.all(), "list"],
@@ -54,9 +49,7 @@ function invalidateDetail(client, bookingId) {
   });
 }
 
-// The merchant's public reviews and their stats, on every location: the
-// booking doesn't say which location it was at. The team lists show each
-// member's rating and review count.
+// every location, the booking doesn't say which one it was at
 function invalidateMerchantReviews(client, merchantName) {
   for (const key of ["reviews", "active-team", "service-team"]) {
     void client.invalidateQueries({
@@ -65,8 +58,7 @@ function invalidateMerchantReviews(client, merchantName) {
   }
 }
 
-// A booked or freed up time changes the team member's availability for
-// every service, not just the booked one.
+// every service, the team member's time is taken for all of them
 function invalidateAvailability(client, merchantName) {
   void client.invalidateQueries({
     queryKey: [...merchantQueries.all(merchantName), "availability"],
@@ -74,8 +66,6 @@ function invalidateAvailability(client, merchantName) {
 }
 
 export const bookingMutations = {
-  // The booked time is no longer free, for this and every other customer, and
-  // the booking shows up in the user's bookings.
   create: () =>
     mutationOptions({
       mutationFn: (booking) => api.post("/public/bookings", booking),
@@ -85,7 +75,6 @@ export const bookingMutations = {
       },
     }),
 
-  // the freed up time shows up as available again on the merchant's page
   cancel: () =>
     mutationOptions({
       mutationFn: (booking) => api.delete(`/users/bookings/${booking.id}`),
@@ -96,8 +85,6 @@ export const bookingMutations = {
       },
     }),
 
-  // review takes the booking it's for, so its details and the merchant's
-  // public reviews can be refreshed
   createReview: () =>
     mutationOptions({
       mutationFn: ({ booking, rating, comment }) =>

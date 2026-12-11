@@ -14,7 +14,6 @@ export const serviceQueries = {
 
   detail: (merchantId, serviceId) =>
     queryOptions({
-      // route params are strings, service ids in responses are numbers
       queryKey: [
         ...serviceQueries.all(merchantId),
         "detail",
@@ -35,8 +34,6 @@ export const serviceQueries = {
         ),
     }),
 
-  // The active services by category, with their team members, durations and
-  // prices, for the calendar's booking panel and the review filters.
   active: (merchantId) =>
     queryOptions({
       queryKey: [...serviceQueries.all(merchantId), "active"],
@@ -50,8 +47,6 @@ export const serviceQueries = {
     }),
 };
 
-// Invalidation isn't awaited, so mutateAsync resolves as soon as the request
-// succeeds and pages can navigate away without waiting for refetches.
 function invalidateList(client, merchantId) {
   void client.invalidateQueries({
     queryKey: serviceQueries.list(merchantId).queryKey,
@@ -70,8 +65,6 @@ function invalidateActive(client, merchantId) {
   });
 }
 
-// Bookings keep the service name they were made with, but show the service's
-// current color.
 function invalidateServiceColor(client, merchantId) {
   invalidateShownBookings(client, merchantId);
   invalidateCustomerBookingLists(client, merchantId);
@@ -88,9 +81,8 @@ export const serviceMutations = {
       },
     }),
 
-  // The detail key also prefixes the team member settings, which show the
-  // service's duration and price as defaults. The bookings only change with
-  // the color, which the cached details still have the old one of.
+  // The detail key also prefixes the team member settings. The cached detail
+  // still has the old color.
   update: (merchantId) =>
     mutationOptions({
       mutationFn: (service) =>
@@ -110,8 +102,7 @@ export const serviceMutations = {
       },
     }),
 
-  // Bookings lose the deleted service's color.
-  // Not the service itself: refetching the deleted service would 404.
+  // not the service itself, refetching it would 404
   delete: (merchantId) =>
     mutationOptions({
       mutationFn: (serviceId) =>
@@ -152,7 +143,6 @@ export const serviceMutations = {
       },
     }),
 
-  // the list and the form show which team members are assigned
   updateTeamMemberSettings: (merchantId) =>
     mutationOptions({
       mutationFn: ({ serviceId, employees }) =>
@@ -169,7 +159,6 @@ export const serviceMutations = {
       },
     }),
 
-  // a new category is still empty, so the calendar doesn't show it
   createCategory: (merchantId) =>
     mutationOptions({
       mutationFn: ({ name }) =>
@@ -193,8 +182,6 @@ export const serviceMutations = {
       },
     }),
 
-  // Its services become uncategorized, which changes their details too, but
-  // not their team member settings.
   deleteCategory: (merchantId) =>
     mutationOptions({
       mutationFn: (categoryId) =>

@@ -10,8 +10,7 @@ export const favoriteQueries = {
       queryFn: () => api.get("/favorites"),
     }),
 
-  // Logged out visitors see the merchant page too, a 401 just means the
-  // location can't be a favorite yet.
+  // logged out visitors get a 401, which just means not a favorite
   status: (merchantId, locationId) =>
     queryOptions({
       queryKey: [...favoriteQueries.all(), "status", merchantId, locationId],
@@ -32,8 +31,6 @@ export const favoriteQueries = {
     }),
 };
 
-// Invalidation isn't awaited, so mutateAsync resolves as soon as the request
-// succeeds. Both change the list and the location's favorite status.
 function invalidateFavorite(client, merchantId, locationId) {
   void client.invalidateQueries({
     queryKey: favoriteQueries.list().queryKey,

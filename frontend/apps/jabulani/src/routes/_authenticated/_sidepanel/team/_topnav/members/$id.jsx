@@ -70,7 +70,6 @@ function RouteComponent() {
     return <ServerError error={error.message} />;
   }
 
-  // the route context has your own avatar, from "me"
   const isCurrentUser = employee.id === employeeId;
 
   function deleteHandler() {

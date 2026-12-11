@@ -69,7 +69,6 @@ function SidePanelLayout() {
 
   const logout = useMutation(authMutations.logout());
 
-  // goes to the login page even if the request fails, like before
   const handleLogout = useCallback(() => {
     logout.mutate(undefined, {
       onSettled: () => navigate({ from: Route.fullPath, to: "/login" }),

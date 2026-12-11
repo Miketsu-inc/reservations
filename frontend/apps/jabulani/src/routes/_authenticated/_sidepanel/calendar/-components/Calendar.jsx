@@ -313,7 +313,6 @@ export default function Calendar({ router, search }) {
     }));
   }
 
-  // the mutations refresh the calendar's queries themselves
   function saveSidePanel() {
     dragRevertRef.current = null;
 

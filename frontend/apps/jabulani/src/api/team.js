@@ -17,13 +17,11 @@ export const teamQueries = {
 
   detail: (merchantId, employeeId) =>
     queryOptions({
-      // route params are strings, employee ids in responses are numbers
       queryKey: [...teamQueries.all(merchantId), "detail", Number(employeeId)],
       queryFn: () => api.get(`/merchants/${merchantId}/team/${employeeId}`),
     }),
 
-  // The members the calendar, the team member pickers and the review filters
-  // show. Without permission to see the whole team, it's only yourself.
+  // without permission to see the whole team, it's only yourself
   active: (merchantId) =>
     queryOptions({
       queryKey: [...teamQueries.all(merchantId), "active"],
@@ -37,9 +35,6 @@ export const teamQueries = {
     }),
 };
 
-// Invalidation isn't awaited, see api/services.js
-// The active members and each service's team member settings list the
-// members too, with their names and avatars.
 function invalidateList(client, merchantId) {
   void client.invalidateQueries({
     queryKey: teamQueries.list(merchantId).queryKey,
@@ -53,7 +48,6 @@ function invalidateList(client, merchantId) {
   });
 }
 
-// The reviews show the member's name and avatar on their reviews and replies.
 function invalidateReviews(client, merchantId) {
   void client.invalidateQueries({
     queryKey: [...reviewQueries.all(merchantId), "list"],
@@ -68,8 +62,6 @@ function invalidateEmployee(client, merchantId, employeeId) {
   invalidateReviews(client, merchantId);
 }
 
-// The services list only the active members they're assigned to, and
-// bookings of inactive or deleted members show as unassigned.
 function invalidateAssignments(client, merchantId) {
   void client.invalidateQueries({
     queryKey: serviceQueries.list(merchantId).queryKey,
@@ -83,7 +75,6 @@ function invalidateAssignments(client, merchantId) {
   invalidateShownBookings(client, merchantId);
 }
 
-// The dashboard's and the customer pages' bookings show the member's name.
 function invalidateBookingsMember(client, merchantId) {
   invalidateDashboardBookings(client, merchantId);
   invalidateCustomerBookingLists(client, merchantId);
@@ -93,7 +84,6 @@ function invalidateMe(client) {
   return client.invalidateQueries({ queryKey: authQueries.me().queryKey });
 }
 
-// The dashboard's bookings show the avatar too, the customer pages' don't.
 function invalidateAvatar(client, merchantId, employeeId, isCurrentUser) {
   invalidateEmployee(client, merchantId, employeeId);
   invalidateDashboardBookings(client, merchantId);
@@ -107,7 +97,6 @@ function invalidateInvitations(client, merchantId) {
 }
 
 export const teamMutations = {
-  // a new member isn't assigned to any services yet
   create: (merchantId) =>
     mutationOptions({
       mutationFn: (employee) =>
@@ -116,11 +105,7 @@ export const teamMutations = {
         invalidateList(client, merchantId),
     }),
 
-  // Compared with the cached details, which are still the old ones: the
-  // reviews and bookings only show the name, the service assignments only
-  // change with the active state, and "me" has your own role and active
-  // state. Members who are users can only change their role and active state.
-  // Refetching "me" is awaited, like the avatar.
+  // compared with the cached details, which are still the old ones
   update: (merchantId, currentEmployeeId) =>
     mutationOptions({
       mutationFn: (employee) =>
@@ -151,8 +136,7 @@ export const teamMutations = {
       },
     }),
 
-  // Their reviews and bookings no longer show them.
-  // Not the member itself: refetching the deleted member would 404.
+  // not the member itself, refetching it would 404
   delete: (merchantId) =>
     mutationOptions({
       mutationFn: (employeeId) =>
@@ -193,9 +177,7 @@ export const teamMutations = {
         invalidateInvitations(client, merchantId),
     }),
 
-  // Your own avatar is in "me" too, which the routes read when they load.
-  // That refetch is awaited, so mutateAsync resolves once "me" is fresh.
-  // The customer pages' bookings don't show avatars.
+  // awaited, the routes read your own avatar from the cached "me"
   uploadAvatar: (merchantId, employeeId, isCurrentUser) =>
     mutationOptions({
       mutationFn: ({ file, crop }) =>

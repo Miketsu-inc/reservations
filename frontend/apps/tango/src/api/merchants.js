@@ -14,8 +14,7 @@ function employeeParam(employeeId) {
   return hasEmployee(employeeId) ? { employee_id: employeeId } : {};
 }
 
-// Route params are strings and search params numbers, so the keys turn ids
-// into numbers. Any team member is null, whether it's "no-pref" or not set.
+// route params are strings and search params numbers
 function idKey(id) {
   return id == null ? null : Number(id);
 }
@@ -24,7 +23,6 @@ function employeeKey(employeeId) {
   return hasEmployee(employeeId) ? Number(employeeId) : null;
 }
 
-// The public pages and the booking flow, keyed by the merchant's url name.
 export const merchantQueries = {
   all: (merchantName) => ["merchant", merchantName],
 
@@ -34,7 +32,6 @@ export const merchantQueries = {
       queryFn: () => api.get(`/public/merchants/${merchantName}`),
     }),
 
-  // the services a team member does, or all of them without one
   services: (merchantName, employeeId) =>
     queryOptions({
       queryKey: [
@@ -61,7 +58,6 @@ export const merchantQueries = {
         ),
     }),
 
-  // team members who can do the service, with their price and duration for it
   serviceTeam: (merchantName, locationId, serviceId) =>
     queryOptions({
       queryKey: [
@@ -98,7 +94,6 @@ export const merchantQueries = {
       enabled: Boolean(merchantName && locationId),
     }),
 
-  // everything under availability changes when someone books
   availability: (merchantName, locationId, serviceId) => [
     ...merchantQueries.all(merchantName),
     "availability",
@@ -163,7 +158,6 @@ export const merchantQueries = {
       enabled: Boolean(merchantName && locationId && serviceId),
     }),
 
-  // everything under reviews changes when the user writes or edits one
   reviews: (merchantName, locationId) => [
     ...merchantQueries.all(merchantName),
     "reviews",
@@ -179,8 +173,6 @@ export const merchantQueries = {
         ),
     }),
 
-  // A fixed number of reviews, for the preview on the merchant page. Both
-  // review queries are keyed by the params they send, the cursor aside.
   reviewsPreview: (merchantName, locationId, filters) =>
     queryOptions({
       queryKey: [

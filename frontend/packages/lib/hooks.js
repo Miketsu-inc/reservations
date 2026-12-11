@@ -176,9 +176,6 @@ export function useActiveSection(sectionIds) {
   return sectionIds.includes(activeSection) ? activeSection : sectionIds[0];
 }
 
-// uploadMutation takes { file, crop } and resolves with the uploaded image, or
-// null while it's still processing. removeMutation deletes the image. onChange
-// is for UI work after either one succeeded.
 export function useCroppedImageUpload({
   img,
   label,
@@ -224,7 +221,6 @@ export function useCroppedImageUpload({
     setCropping(null);
   }
 
-  // the cropped preview stays until the new image replaces img
   async function save(crop, area) {
     const { file, url } = cropping;
     setCropping(null);

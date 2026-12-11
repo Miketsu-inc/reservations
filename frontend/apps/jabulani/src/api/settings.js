@@ -18,7 +18,6 @@ export const settingsQueries = {
       queryFn: () => api.get(`/merchants/${merchantId}/settings/scheduling`),
     }),
 
-  // the hours as they are edited on the settings page
   businessHours: (merchantId) =>
     queryOptions({
       queryKey: [...settingsQueries.all(merchantId), "business-hours"],
@@ -26,7 +25,6 @@ export const settingsQueries = {
         api.get(`/merchants/${merchantId}/settings/business-hours`),
     }),
 
-  // the hours the calendar uses to shade closed times
   normalizedBusinessHours: (merchantId) =>
     queryOptions({
       queryKey: [
@@ -38,7 +36,6 @@ export const settingsQueries = {
         api.get(`/merchants/${merchantId}/settings/business-hours/normalized`),
     }),
 
-  // the logged in team member's calendar preferences
   preferences: (merchantId, employeeId) =>
     queryOptions({
       queryKey: [...settingsQueries.all(merchantId), "preferences", employeeId],
@@ -70,10 +67,8 @@ export const settingsQueries = {
     }),
 };
 
-// a photo that's still processing is refetched again after this long
 const STILL_PROCESSING_REFRESH_MS = 30 * 1000;
 
-// Invalidation isn't awaited, see api/services.js
 // The settings endpoints return no data, so the saved values are put in the
 // cache instead of refetching them.
 
@@ -83,7 +78,6 @@ function invalidateLocationImages(client, merchantId, locationId) {
   });
 }
 
-// only the profile is refetched, its unsaved changes on the page are kept
 function invalidateMerchantProfile(client, merchantId) {
   void client.invalidateQueries({
     queryKey: settingsQueries.merchantProfile(merchantId).queryKey,
@@ -96,7 +90,6 @@ function invalidateBlockedTimeTypes(client, merchantId) {
   });
 }
 
-// the calendar's blocked times show their type's icon
 function invalidateCalendarEvents(client, merchantId) {
   void client.invalidateQueries({
     queryKey: [...calendarQueries.all(merchantId), "events"],
@@ -188,7 +181,6 @@ export const settingsMutations = {
         ),
     }),
 
-  // the profile has the logo
   uploadLogo: (merchantId) =>
     mutationOptions({
       mutationFn: ({ file, crop }) =>
@@ -204,8 +196,7 @@ export const settingsMutations = {
         invalidateMerchantProfile(client, merchantId),
     }),
 
-  // Awaited, so the gallery keeps the upload's placeholder until the photo is
-  // in the list. One still processing shows up after a later refetch.
+  // awaited, so the gallery keeps the placeholder until the photo is listed
   uploadLocationImage: (merchantId) =>
     mutationOptions({
       mutationFn: ({ locationId, file }) =>
@@ -237,7 +228,6 @@ export const settingsMutations = {
         invalidateLocationImages(client, merchantId, locationId),
     }),
 
-  // the new order shows right away and goes back to the saved one on errors
   reorderLocationImages: (merchantId) =>
     mutationOptions({
       mutationFn: ({ locationId, images }) =>
@@ -282,7 +272,6 @@ export const settingsMutations = {
         ),
     }),
 
-  // a new type isn't used by any blocked time yet
   saveBlockedTimeType: (merchantId) =>
     mutationOptions({
       mutationFn: ({ id, ...blockedTimeType }) =>
@@ -301,7 +290,6 @@ export const settingsMutations = {
       },
     }),
 
-  // the blocked times that used it lose its icon
   deleteBlockedTimeType: (merchantId) =>
     mutationOptions({
       mutationFn: (blockedTimeTypeId) =>
@@ -314,10 +302,7 @@ export const settingsMutations = {
       },
     }),
 
-  // "me" has the merchant's name and the url name of its booking page.
-  // Awaited, unlike the others: mutateAsync resolves after "me" is refetched,
-  // because the routes build the auth context from the cached "me" when they
-  // load again.
+  // awaited, the routes build the auth context from the cached "me"
   rename: (merchantId) =>
     mutationOptions({
       mutationFn: (name) =>
@@ -326,7 +311,7 @@ export const settingsMutations = {
         client.invalidateQueries({ queryKey: authQueries.me().queryKey }),
     }),
 
-  // awaited too, so the redirect after the delete sees the merchant gone
+  // awaited, so the redirect sees the merchant gone
   delete: (merchantId) =>
     mutationOptions({
       mutationFn: () => api.delete(`/merchants/${merchantId}`),

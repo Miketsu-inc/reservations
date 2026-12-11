@@ -31,8 +31,7 @@ export default function DangerZone() {
 
   async function handleNameChange(newName) {
     await renameMerchant.mutateAsync(newName);
-    // the auth context with the merchant's name and url is built from "me"
-    // when the routes load
+    // the auth context is built from "me" when the routes load
     await router.invalidate();
     showToast({
       message: "Name changed successfully",

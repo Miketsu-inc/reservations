@@ -27,7 +27,6 @@ function createUpload(uploadPath, file) {
   return api.post(uploadPath, { content_type: file.type, size: file.size });
 }
 
-// straight to the storage's presigned url, not to our api
 async function sendToStorage(upload, file) {
   const response = await fetch(upload.upload_url, {
     method: upload.method,
@@ -50,8 +49,7 @@ function fetchUpload(imageId) {
   return api.get(`/images/uploads/${imageId}`);
 }
 
-// Loads the processed image before it replaces the local preview, otherwise it
-// would be empty until it loads
+// otherwise the preview goes blank until the processed image loads
 function preloadImages(...urls) {
   return Promise.all(
     urls.map((url) => {
@@ -62,9 +60,6 @@ function preloadImages(...urls) {
   );
 }
 
-// uploadPath is the api path that starts the upload, e.g. "/users/avatar".
-// Resolves with the processed image once it's loaded, or with null when it's
-// still processing after the timeout.
 export async function uploadImage(uploadPath, file, crop) {
   const validationError = validateImageFile(file);
   if (validationError) {

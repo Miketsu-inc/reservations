@@ -4,7 +4,6 @@ import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 export const dashboardQueries = {
   all: (merchantId) => [merchantId, "dashboard"],
 
-  // view is "upcoming" or "latest"
   bookings: (merchantId, view) =>
     queryOptions({
       queryKey: [...dashboardQueries.all(merchantId), "bookings", view],
@@ -49,16 +48,12 @@ export const dashboardQueries = {
   },
 };
 
-// Invalidation isn't awaited, see api/services.js
-// The bookings lists show the service color, the participants and the team
-// member's name and avatar.
 export function invalidateDashboardBookings(client, merchantId) {
   void client.invalidateQueries({
     queryKey: [...dashboardQueries.all(merchantId), "bookings"],
   });
 }
 
-// adding, changing or removing bookings changes the statistics and revenue too
 export function invalidateDashboard(client, merchantId) {
   void client.invalidateQueries({
     queryKey: dashboardQueries.all(merchantId),

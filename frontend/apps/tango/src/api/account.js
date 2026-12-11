@@ -10,8 +10,7 @@ export const invitationQueries = {
     }),
 };
 
-// The user's reviews show their name and avatar, on any merchant's page.
-// The review stats only count ratings.
+// the review stats only count ratings
 function invalidateReviews(client) {
   void client.invalidateQueries({
     queryKey: ["merchant"],
@@ -42,8 +41,7 @@ export const accountMutations = {
         api.post("/auth/reset-password", { token, password }),
     }),
 
-  // Awaited, unlike most invalidations: the profile page shown after saving
-  // reads "me", so mutateAsync resolves once it has the new details.
+  // awaited, the profile page shown after saving reads "me"
   update: () =>
     mutationOptions({
       mutationFn: (user) => api.put("/users", user),
@@ -64,7 +62,6 @@ export const accountMutations = {
         }),
     }),
 
-  // the account is gone and its session with it, like a logout
   delete: () =>
     mutationOptions({
       mutationFn: () => api.delete("/users"),
@@ -85,7 +82,6 @@ export const accountMutations = {
         invalidateAvatar(client),
     }),
 
-  // accepting opens the business app, which loads "me" again
   acceptInvitation: () =>
     mutationOptions({
       mutationFn: (token) => api.post(`/invitations/${token}/accept`),

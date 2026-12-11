@@ -32,7 +32,6 @@ export const calendarQueries = {
 
   booking: (merchantId, bookingId) =>
     queryOptions({
-      // route params are strings, booking ids in responses are numbers
       queryKey: [
         ...calendarQueries.all(merchantId),
         "booking",
@@ -42,7 +41,6 @@ export const calendarQueries = {
     }),
 };
 
-// Invalidation isn't awaited, see api/services.js
 function invalidateEvents(client, merchantId) {
   void client.invalidateQueries({
     queryKey: [...calendarQueries.all(merchantId), "events"],
@@ -55,9 +53,6 @@ function invalidateBooking(client, merchantId, bookingId) {
   });
 }
 
-// Every place that shows bookings: the calendar events and booking details,
-// and the dashboard's bookings lists. They show the service color, the
-// participants and the team member, so changing those refreshes them all.
 export function invalidateShownBookings(client, merchantId) {
   invalidateEvents(client, merchantId);
   void client.invalidateQueries({
@@ -66,10 +61,6 @@ export function invalidateShownBookings(client, merchantId) {
   invalidateDashboardBookings(client, merchantId);
 }
 
-// What adding, changing or removing a booking changes besides the events:
-// the booking panel's customer list shows when they last visited, the
-// customers their booking counts, stats and bookings, and the dashboard its
-// bookings, statistics and revenue.
 function invalidateBookingTotals(client, merchantId, customerIds) {
   void client.invalidateQueries({
     queryKey: customerQueries.forBooking(merchantId).queryKey,
@@ -83,7 +74,6 @@ export const calendarMutations = {
     mutationOptions({
       mutationFn: (booking) =>
         api.post(`/merchants/${merchantId}/bookings`, booking),
-      // new customers have no pages cached yet
       onSuccess: (_data, { customers }, _result, { client }) => {
         invalidateEvents(client, merchantId);
         invalidateBookingTotals(
@@ -98,7 +88,6 @@ export const calendarMutations = {
     mutationOptions({
       mutationFn: ({ bookingId, ...booking }) =>
         api.patch(`/merchants/${merchantId}/bookings/${bookingId}`, booking),
-      // changing the following ones too changes their details
       onSuccess: (
         _data,
         { bookingId, update_all_future: updateAllFuture },
@@ -124,7 +113,7 @@ export const calendarMutations = {
           cancel_future: cancelFuture,
           cancellation_reason: reason,
         }),
-      // not the booking itself: refetching the cancelled booking would 404
+      // not the booking itself, refetching it would 404
       onSuccess: (_data, _variables, _result, { client }) => {
         invalidateEvents(client, merchantId);
         invalidateBookingTotals(client, merchantId);

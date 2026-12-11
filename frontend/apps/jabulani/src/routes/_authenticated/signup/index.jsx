@@ -23,7 +23,6 @@ function MerchantSignup() {
     />,
   ]);
 
-  // the create merchant mutation has already refetched "me" with it
   function isCompletedHandler(isCompleted, newMerchantId) {
     if (isCompleted) {
       if (stepIndex === 0) {

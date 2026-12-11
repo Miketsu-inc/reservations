@@ -1,5 +1,4 @@
-// Shared by both apps. The ids are sorted, so the same selection gives the
-// same params, which the query keys are made of.
+// sorted, so the same selection gives the same query key
 export function reviewFiltersToSearchParams({
   stars,
   employeeIds,
