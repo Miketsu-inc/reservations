@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/google/uuid"
@@ -114,7 +115,7 @@ func (s *Service) VerifySignup(ctx context.Context, input VerifySignupInput) (jw
 		return jwt.TokenPair{}, err
 	}
 
-	data, err := s.kv.GetDel(ctx, key).Result()
+	data, err := s.kv.Get(ctx, key).Result()
 	if err != nil {
 		if errors.Is(err, redis.Nil) {
 			return jwt.TokenPair{}, ErrSignupExpired
@@ -147,12 +148,18 @@ func (s *Service) VerifySignup(ctx context.Context, input VerifySignupInput) (jw
 		Language:          signup.Language,
 		EmailVerifiedAt:   &verifiedAt,
 	})
-	if err != nil {
-		if db.IsUniqueConstraintViolation(err, repository.UniqueUserEmailConstraint) {
-			return jwt.TokenPair{}, s.existingAccountError(ctx, signup.Email)
-		}
-
+	// kept on unexpected errors, so the user can get a new code and try again
+	if err != nil && !db.IsUniqueConstraintViolation(err, repository.UniqueUserEmailConstraint) {
 		return jwt.TokenPair{}, err
+	}
+
+	delErr := s.kv.Del(ctx, key).Err()
+	if delErr != nil {
+		slog.ErrorContext(ctx, "error deleting pending signup", "error", delErr)
+	}
+
+	if err != nil {
+		return jwt.TokenPair{}, s.existingAccountError(ctx, signup.Email)
 	}
 
 	return newJwtTokens(userId, 0)

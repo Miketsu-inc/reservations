@@ -129,8 +129,8 @@ func (h *Handler) ResetPassword(w http.ResponseWriter, r *http.Request) error {
 }
 
 type userSignupReq struct {
-	FirstName   string `json:"first_name" validate:"required,max=100"`
-	LastName    string `json:"last_name" validate:"required,max=100"`
+	FirstName   string `json:"first_name" validate:"notblank,max=100"`
+	LastName    string `json:"last_name" validate:"notblank,max=100"`
 	Email       string `json:"email" validate:"required,email,max=254"`
 	PhoneNumber string `json:"phone_number" validate:"required,e164"`
 	Password    string `json:"password" validate:"required,min=8"`
