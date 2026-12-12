@@ -3,6 +3,7 @@ import {
   FlagImage,
   usePhoneInput,
 } from "react-international-phone";
+import { useState } from "react";
 import ComboBox from "./ComboBox.jsx";
 import { ErrorMessage } from "./Form.jsx";
 import { StyledInputBase } from "./InputBase.jsx";
@@ -121,12 +122,19 @@ function PhoneInput({
   "aria-describedby": ariaDescribedBy,
   ...props
 }) {
+  // A lone "+" reaches the form as "", passing that back would reset the
+  // input to the dial code before the user can type a new one
+  const [isTypingDialCode, setIsTypingDialCode] = useState(false);
   const { inputValue, handlePhoneValueChange, phone, country, setCountry } =
     usePhoneInput({
       defaultCountry: getBrowserCountry(),
-      value: value ?? "",
+      value: isTypingDialCode && !value ? "+" : (value ?? ""),
       onChange: ({ phone, country }) => {
+        // digits typed into an empty input would become the dial code
+        if (phone === "") setCountry(country.iso2);
+
         const fieldValue = toFieldValue(phone, country);
+        setIsTypingDialCode(phone === "+");
 
         inputData?.({ name, value: fieldValue }); // E.164 format: +36301234567
         // handlePhoneValueChange returns the previous value, so the form is
@@ -166,7 +174,18 @@ function PhoneInput({
           name={name}
           type="tel"
           value={inputValue}
-          onChange={handlePhoneValueChange}
+          onChange={(e) => {
+            // "+" starts a new international number, the library would
+            // ignore it and read the country code as part of the old one
+            const inserted = e.nativeEvent.data;
+            if (inserted?.startsWith("+")) e.target.value = inserted;
+            handlePhoneValueChange(e);
+          }}
+          onPaste={(e) => {
+            if (e.clipboardData.getData("text").trim().startsWith("+")) {
+              e.currentTarget.select();
+            }
+          }}
           required={required === undefined ? true : required}
           onBlur={() => {}}
           disabled={disabled}
