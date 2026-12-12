@@ -118,7 +118,7 @@ export default function VerifyEmailForm({
           setResendStatus({
             isError: true,
             message:
-              "Too many codes were requested for this email. Try again in an hour.",
+              "Too many codes were requested for this email. Try again later.",
           });
           break;
         case "signup_expired":

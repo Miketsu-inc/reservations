@@ -29,6 +29,9 @@ const (
 	verificationCooldown     = time.Minute
 	maxVerificationAttempts  = 5
 	maxVerificationSendsHour = 10
+	// Caps how many codes someone can guess per email in a day, an attacker
+	// verifying an address they don't own would need far more than this
+	maxVerificationSendsDay = 20
 )
 
 // What a code proves, each purpose keeps its own codes so a code sent for one
@@ -61,6 +64,7 @@ func (s *Service) sendVerificationCode(ctx context.Context, purpose verification
 func (s *Service) reserveVerificationSend(ctx context.Context, email string) (func(), error) {
 	cooldownKey := keys.VerificationCooldown{Email: email}.String()
 	sendsKey := keys.VerificationSends{Email: email}.String()
+	sendsDayKey := keys.VerificationSendsDay{Email: email}.String()
 
 	ok, err := s.kv.SetNX(ctx, cooldownKey, 1, verificationCooldown).Result()
 	if err != nil {
@@ -79,12 +83,14 @@ func (s *Service) reserveVerificationSend(ctx context.Context, email string) (fu
 	pipe := s.kv.TxPipeline()
 	sends := pipe.Incr(ctx, sendsKey)
 	pipe.ExpireNX(ctx, sendsKey, time.Hour)
+	sendsDay := pipe.Incr(ctx, sendsDayKey)
+	pipe.ExpireNX(ctx, sendsDayKey, 24*time.Hour)
 	_, err = pipe.Exec(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("error counting verification code sends: %w", err)
 	}
 
-	if sends.Val() > maxVerificationSendsHour {
+	if sends.Val() > maxVerificationSendsHour || sendsDay.Val() > maxVerificationSendsDay {
 		return nil, ErrTooManyVerificationCodes
 	}
 
@@ -97,6 +103,8 @@ func (s *Service) reserveVerificationSend(ctx context.Context, email string) (fu
 		pipe.Del(ctx, cooldownKey)
 		pipe.Decr(ctx, sendsKey)
 		pipe.ExpireNX(ctx, sendsKey, time.Hour)
+		pipe.Decr(ctx, sendsDayKey)
+		pipe.ExpireNX(ctx, sendsDayKey, 24*time.Hour)
 		_, err := pipe.Exec(ctx)
 		if err != nil {
 			slog.ErrorContext(ctx, "error releasing verification code send", "error", err)

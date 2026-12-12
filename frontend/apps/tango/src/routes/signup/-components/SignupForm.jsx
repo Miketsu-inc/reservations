@@ -20,8 +20,7 @@ const SERVER_ERRORS = {
       "We just sent a code to this email. Wait a minute, then try again.",
   },
   too_many_verification_codes: {
-    message:
-      "Too many codes were requested for this email. Try again in an hour.",
+    message: "Too many codes were requested for this email. Try again later.",
   },
 };
 
