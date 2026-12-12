@@ -30,6 +30,18 @@ export const accountMutations = {
       mutationFn: (user) => api.post("/auth/users", user),
     }),
 
+  verifySignup: () =>
+    mutationOptions({
+      mutationFn: ({ signupToken, code }) =>
+        api.post("/auth/users/verify", { signup_token: signupToken, code }),
+    }),
+
+  resendSignupCode: () =>
+    mutationOptions({
+      mutationFn: (signupToken) =>
+        api.post("/auth/users/verify/resend", { signup_token: signupToken }),
+    }),
+
   forgotPassword: () =>
     mutationOptions({
       mutationFn: (email) => api.post("/auth/forgot-password", { email }),

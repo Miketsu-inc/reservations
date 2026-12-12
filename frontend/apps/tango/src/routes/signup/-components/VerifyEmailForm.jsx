@@ -5,8 +5,9 @@ import {
   OauthButton,
 } from "@reservations/components";
 import { Link } from "@tanstack/react-router";
+import { accountMutations } from "@reservations/tango/api/account";
+import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { postSignup } from "../-api";
 import CodeInput from "./CodeInput";
 
 const CODE_LENGTH = 6;
@@ -59,12 +60,13 @@ export default function VerifyEmailForm({
   onVerified,
   onRestart,
 }) {
+  const verifySignup = useMutation(accountMutations.verifySignup());
+  const resendCode = useMutation(accountMutations.resendSignupCode());
   const codeFieldRef = useRef();
   const [code, setCode] = useState("");
   const [codeSentAt, setCodeSentAt] = useState(() => Date.now());
   const [resendAt, setResendAt] = useState(pendingSignup.resendAt);
   const [resendStatus, setResendStatus] = useState();
-  const [isResending, setIsResending] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
   const [existingAccount, setExistingAccount] = useState();
 
@@ -72,8 +74,8 @@ export default function VerifyEmailForm({
     setResendStatus();
 
     try {
-      await postSignup("/verify", {
-        signup_token: pendingSignup.token,
+      await verifySignup.mutateAsync({
+        signupToken: pendingSignup.token,
         code: values.code,
       });
     } catch (error) {
@@ -95,13 +97,10 @@ export default function VerifyEmailForm({
   }
 
   async function resend() {
-    setIsResending(true);
     setResendStatus();
 
     try {
-      const data = await postSignup("/verify/resend", {
-        signup_token: pendingSignup.token,
-      });
+      const data = await resendCode.mutateAsync(pendingSignup.token);
 
       setCode("");
       setCodeSentAt(Date.now());
@@ -130,8 +129,6 @@ export default function VerifyEmailForm({
             message: error?.code ? error.message : CONNECTION_ERROR,
           });
       }
-    } finally {
-      setIsResending(false);
     }
   }
 
@@ -197,7 +194,7 @@ export default function VerifyEmailForm({
       <ResendLine
         key={resendAt}
         resendAt={resendAt}
-        isResending={isResending}
+        isResending={resendCode.isPending}
         onResend={resend}
       />
       <p

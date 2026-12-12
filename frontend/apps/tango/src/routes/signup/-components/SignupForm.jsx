@@ -11,8 +11,9 @@ import {
   MAX_NAME_LENGTH,
   MIN_PASSWORD_LENGTH,
 } from "@reservations/lib";
+import { accountMutations } from "@reservations/tango/api/account";
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
-import { postSignup } from "../-api";
 
 const SERVER_ERRORS = {
   verification_code_cooldown: {
@@ -49,6 +50,7 @@ export default function SignupForm({
   fallbackHref,
   onCodeSent,
 }) {
+  const signup = useMutation(accountMutations.signup());
   const [isCapsLockOn, setIsCapsLockOn] = useState(false);
 
   function handleCapsLock(e) {
@@ -56,7 +58,7 @@ export default function SignupForm({
   }
 
   async function handleSubmit(formValues) {
-    const data = await postSignup("", {
+    const data = await signup.mutateAsync({
       first_name: formValues.firstName,
       last_name: formValues.lastName,
       email: formValues.email,
