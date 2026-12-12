@@ -28,8 +28,6 @@ export default function SignupLayout({ children }) {
         }}
       >
         <HomeLink styles="text-white focus-visible:outline-white" />
-        {/* the text is pinned to the preview rather than the top, so the gap
-            between them stays the same at any screen height */}
         <div className="mt-auto pb-12">
           <p
             className="max-w-md text-5xl leading-[1.05] font-semibold
@@ -42,9 +40,7 @@ export default function SignupLayout({ children }) {
             tap.
           </p>
         </div>
-        {/* the screenshots are shown at their real size, scaling them made
-            the text blurry and oversized on wide screens. Lazy loading skips
-            the hidden one, and both on screens without the panel */}
+        {/* real size, scaling made the text blurry */}
         <div
           className="h-[min(49%,27rem)] min-h-72 w-fit shrink-0 overflow-hidden
             rounded-t-2xl shadow-[0_30px_60px_-20px_rgb(5_3_30/0.6)] ring-1

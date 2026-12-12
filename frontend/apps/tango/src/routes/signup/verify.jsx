@@ -9,7 +9,6 @@ import VerifyEmailForm from "./-components/VerifyEmailForm";
 import { FALLBACK_HREF, useSignup } from "./-context";
 
 export const Route = createFileRoute("/signup/verify")({
-  // the pending signup is only in the history entry the form navigated to
   beforeLoad: ({ location, search }) => {
     if (!location.state?.signup) {
       throw redirect({ to: "/signup", search, replace: true });

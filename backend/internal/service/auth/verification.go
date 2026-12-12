@@ -20,29 +20,19 @@ import (
 	"golang.org/x/text/language"
 )
 
-// Codes sent to an email address prove the user can read it. Sends are limited
-// per email address across every purpose, so no flow can be used to flood
-// someone's inbox.
 const (
 	// the verification email template says the code is valid for 10 minutes
 	verificationCodeTTL      = 10 * time.Minute
 	verificationCooldown     = time.Minute
 	maxVerificationAttempts  = 5
 	maxVerificationSendsHour = 10
-	// Caps how many codes someone can guess per email in a day, an attacker
-	// verifying an address they don't own would need far more than this
-	maxVerificationSendsDay = 20
+	maxVerificationSendsDay  = 20
 )
 
-// What a code proves, each purpose keeps its own codes so a code sent for one
-// flow can't be used in another
 type verificationPurpose string
 
 const purposeSignup verificationPurpose = "signup"
 
-// Sends a new code for the subject, the previous one stops working. The
-// subject identifies what is being verified within the purpose, like a
-// pending signup's token. Returns how long until another code can be sent.
 func (s *Service) sendVerificationCode(ctx context.Context, purpose verificationPurpose, subject string, email string, lang language.Tag) (time.Duration, error) {
 	release, err := s.reserveVerificationSend(ctx, email)
 	if err != nil {
@@ -58,9 +48,7 @@ func (s *Service) sendVerificationCode(ctx context.Context, purpose verification
 	return verificationCooldown, nil
 }
 
-// Takes one send from the email's limits. The returned release gives it back,
-// for when no email ends up being sent, so the user isn't made to wait for a
-// code that never comes.
+// The returned release gives the send back when no email ends up being sent
 func (s *Service) reserveVerificationSend(ctx context.Context, email string) (func(), error) {
 	cooldownKey := keys.VerificationCooldown{Email: email}.String()
 	sendsKey := keys.VerificationSends{Email: email}.String()
@@ -114,8 +102,6 @@ func (s *Service) reserveVerificationSend(ctx context.Context, email string) (fu
 	return release, nil
 }
 
-// Saves a new code for the subject and queues its email. Should only be called
-// after reserveVerificationSend.
 func (s *Service) issueVerificationCode(ctx context.Context, purpose verificationPurpose, subject string, email string, lang language.Tag) error {
 	code, err := newVerificationCode()
 	if err != nil {
@@ -125,9 +111,8 @@ func (s *Service) issueVerificationCode(ctx context.Context, purpose verificatio
 	codeId := uuid.NewString()
 	key := keys.VerificationCode{Purpose: string(purpose), Subject: subject}.String()
 
-	// The email job only gets the code's id, the code itself is looked up when
-	// the email is sent. This keeps codes out of the job table, and a code
-	// that was replaced or used up in the meantime is never sent.
+	// The job only gets the code's id, so codes stay out of the job table and
+	// a code replaced or used up before sending is never sent
 	pipe := s.kv.TxPipeline()
 	pipe.HSet(ctx, key, "id", codeId, "code", code, "attempts", 0)
 	pipe.Expire(ctx, key, verificationCodeTTL)
@@ -146,7 +131,6 @@ func (s *Service) issueVerificationCode(ctx context.Context, purpose verificatio
 		return fmt.Errorf("error scheduling verification email: %w", err)
 	}
 
-	// emails are not delivered in development, the code has to be visible somewhere
 	if !config.LoadEnvVars().IsProd() {
 		slog.InfoContext(ctx, "verification code", "purpose", purpose, "email", email, "code", code)
 	}
@@ -154,8 +138,6 @@ func (s *Service) issueVerificationCode(ctx context.Context, purpose verificatio
 	return nil
 }
 
-// The code a queued verification email should contain. Empty when the code
-// was replaced by a newer one, used up or expired since the email was queued.
 func (s *Service) VerificationCodeToSend(ctx context.Context, codeId string) (string, error) {
 	key, err := s.kv.Get(ctx, keys.VerificationEmail{CodeId: codeId}.String()).Result()
 	if err != nil {
@@ -180,8 +162,6 @@ func (s *Service) VerificationCodeToSend(ctx context.Context, codeId string) (st
 	return code, nil
 }
 
-// Checks the code and uses it up when it's right, so it only succeeds once
-// even for concurrent requests
 func (s *Service) checkVerificationCode(ctx context.Context, purpose verificationPurpose, subject string, code string) error {
 	key := keys.VerificationCode{Purpose: string(purpose), Subject: subject}.String()
 

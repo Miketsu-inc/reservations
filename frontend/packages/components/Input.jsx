@@ -36,7 +36,6 @@ function getBrowserCountry(fallback = "hu") {
   return fallback;
 }
 
-// The prefilled dial code alone shouldn't count as a filled in number
 function toFieldValue(phone, country) {
   return phone === `+${country.dialCode}` || !/\d/.test(phone) ? "" : phone;
 }
@@ -147,8 +146,7 @@ function PhoneInput({
   return (
     <LabelWrapper labelText={labelText} required={required} field={field}>
       <div className="grid w-full grid-cols-[auto_1fr]">
-        {/* Select puts these styles on its wrapper too, so the padding is
-            removed and the height comes from stretching to the input */}
+        {/* Select puts these styles on its wrapper too */}
         <ComboBox
           styles={`flex h-full! w-fit! items-center rounded-r-none border-r-0
             py-0! ${field.error ? "border-danger!" : ""}`}

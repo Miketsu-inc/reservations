@@ -35,16 +35,12 @@ func (m *Manager) RateLimitByUser(requestLimit int, window time.Duration) func(n
 	}
 }
 
-// For endpoints used before logging in. Every use of the middleware has it's
-// own limit, and the ClientIP middleware has to run before it.
 func (m *Manager) RateLimitByIP(requestLimit int, window time.Duration) func(next http.Handler) httputil.HandlerFunc {
 	limiter := httprate.NewRateLimiter(requestLimit, window)
 
 	return func(next http.Handler) httputil.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) error {
-			// IPv6 clients are counted by their /64, they can freely pick any
-			// address inside it. Requests without a known IP share one limit,
-			// so a misconfigured proxy setup shows up instead of disabling it.
+			// IPv6 is counted per /64, a client can pick any address inside it
 			key := httprate.CanonicalizeIP(chiMiddleware.GetClientIP(r.Context()))
 
 			if limiter.OnLimit(w, r, key) {

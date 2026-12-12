@@ -19,14 +19,10 @@ import (
 	"golang.org/x/text/language"
 )
 
-// Outlives its codes, so an expired code only needs a new one instead of
-// filling in the signup again
 const pendingSignupTTL = time.Hour
 
-// Account details are only saved once the email is verified, until then they
-// wait in the kv store under a random token that only the browser that signed
-// up knows. This way someone else signing up with the same email can't
-// overwrite the details (and the password) of the pending signup.
+// Keyed by a random token instead of the email, so someone else signing up
+// with the same email can't overwrite the pending details
 type pendingSignup struct {
 	FirstName    string `json:"first_name"`
 	LastName     string `json:"last_name"`
@@ -50,8 +46,7 @@ type UserSignupResult struct {
 }
 
 // Behaves the same whether the email already has an account or not, so the
-// signup form can't be used to find out which emails are registered. Only
-// someone who can read the inbox gets to know, after entering the code.
+// form can't be used to find out which emails are registered
 func (s *Service) UserSignup(ctx context.Context, lang language.Tag, input UserSignupInput) (UserSignupResult, error) {
 	// reserving first, so the send limits apply before the slow password hashing
 	release, err := s.reserveVerificationSend(ctx, input.Email)
@@ -163,8 +158,6 @@ func (s *Service) VerifySignup(ctx context.Context, input VerifySignupInput) (jw
 	return newJwtTokens(userId, 0)
 }
 
-// A missing code is only worth a new code while the signup itself is still
-// pending
 func (s *Service) expiredSignupError(ctx context.Context, key string) error {
 	exists, err := s.kv.Exists(ctx, key).Result()
 	if err != nil {
@@ -178,8 +171,6 @@ func (s *Service) expiredSignupError(ctx context.Context, key string) error {
 	return ErrVerificationCodeExpired
 }
 
-// The code proves the inbox belongs to the user, so it's safe to tell them the
-// email already has an account, and which provider it signs in with
 func (s *Service) existingAccountError(ctx context.Context, email string) error {
 	user, err := s.userRepo.GetUserByEmail(ctx, email)
 	if err != nil {

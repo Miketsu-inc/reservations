@@ -55,8 +55,7 @@ type Config struct {
 	IMGPROXY_KEY  string
 	IMGPROXY_SALT string
 
-	// Address ranges (CIDRs) of the proxies in front of the app, comma
-	// separated. Empty means requests come straight from the clients.
+	// comma separated, empty when the app isn't behind a proxy
 	TRUSTED_PROXY_CIDRS []string
 }
 

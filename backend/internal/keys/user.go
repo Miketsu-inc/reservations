@@ -53,7 +53,6 @@ func (k VerificationSendsDay) String() string {
 	return fmt.Sprintf("verification_sends_day:%s", k.Email)
 }
 
-// Points a queued email at the code it should contain
 type VerificationEmail struct {
 	CodeId string
 }

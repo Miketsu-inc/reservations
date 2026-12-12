@@ -65,8 +65,6 @@ export function OauthButton({ provider, redirect, fallbackHref, compact }) {
   );
 }
 
-// Compact puts the buttons side by side with just the provider name, for
-// forms that are already long
 export function OauthButtons({
   redirect,
   fallbackHref,

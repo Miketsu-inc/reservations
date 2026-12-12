@@ -16,8 +16,7 @@ function SignupPage() {
     navigate({
       to: "/signup/verify",
       search: { redirect },
-      // in the history entry instead of the url, so it survives a reload
-      // without ending up in logs or shared links
+      // history state survives a reload without putting the token in the url
       state: {
         signup: {
           token,

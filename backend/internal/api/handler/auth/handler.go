@@ -40,8 +40,6 @@ func (h *Handler) Routes() *httputil.Router {
 	r.Post("/forgot-password", h.ForgotPassword)
 	r.Post("/reset-password", h.ResetPassword)
 
-	// the per email limits on codes don't stop one client from cycling through
-	// emails, and every signup hashes a password
 	r.WithFunc(h.middleware.RateLimitByIP(20, time.Hour)).Post("/users", h.UserSignup)
 	r.WithFunc(h.middleware.RateLimitByIP(30, 15*time.Minute)).Post("/users/verify", h.VerifySignup)
 	r.WithFunc(h.middleware.RateLimitByIP(20, time.Hour)).Post("/users/verify/resend", h.ResendSignupCode)

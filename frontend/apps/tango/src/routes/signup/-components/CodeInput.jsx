@@ -2,8 +2,8 @@ import { ErrorMessage, useFormField } from "@reservations/components";
 import { useState } from "react";
 import { flushSync } from "react-dom";
 
-// A single real input sits invisibly on top of the cells, so pasting,
-// one-time-code autofill and screen readers all work like on a normal input
+// An invisible real input on top of the cells keeps paste, autofill and
+// screen readers working
 export default function CodeInput({
   id,
   name,
@@ -41,7 +41,6 @@ export default function CodeInput({
           onChange={handleChange}
           onFocus={(e) => {
             setIsFocused(true);
-            // keep the caret at the end, the cells can't show a caret anywhere else
             const end = e.target.value.length;
             e.target.setSelectionRange(end, end);
           }}
@@ -64,8 +63,6 @@ export default function CodeInput({
             disabled:cursor-not-allowed"
           {...props}
         />
-        {/* the cells read as one input, so focus and errors style the whole
-            group like any other input and the current cell is only tinted */}
         <div
           aria-hidden="true"
           className={`flex overflow-hidden rounded-lg border

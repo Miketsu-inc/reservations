@@ -154,7 +154,6 @@ export default function VerifyEmailForm({
       </p>
       <EmailLine email={pendingSignup.email} onChange={() => onRestart()} />
 
-      {/* a new code starts a fresh form, so errors about the old one go away */}
       <Form
         key={codeSentAt}
         onSubmit={verify}
@@ -208,8 +207,6 @@ export default function VerifyEmailForm({
   );
 }
 
-// Keyed by resendAt, so a new countdown starts from a fresh clock. The timer
-// only runs while there's a countdown to show.
 function ResendLine({ resendAt, isResending, onResend }) {
   const [now, setNow] = useState(() => Date.now());
   const secondsLeft = Math.max(Math.ceil((resendAt - now) / 1000), 0);
@@ -291,8 +288,6 @@ function AccountExists({ email, provider, redirect, fallbackHref, onRestart }) {
   );
 }
 
-// The address gets a line of its own so it only wraps when it's longer than
-// the whole line, never halfway through a sentence
 function EmailLine({ email, onChange }) {
   return (
     <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2">

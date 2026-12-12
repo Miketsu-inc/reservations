@@ -8,9 +8,7 @@ import (
 	"golang.org/x/text/language"
 )
 
-// Emails the user is waiting on to continue, like a code or a password reset
-// link, go out before the rest when the email queue is backed up. River runs
-// lower numbers first.
+// River runs lower numbers first
 const (
 	priorityAwaitedEmail = 1
 	priorityEmail        = 2
@@ -113,8 +111,6 @@ type VerificationCodeEmail struct {
 
 func (VerificationCodeEmail) Kind() string { return "verification_code_email" }
 
-// The code is only valid for minutes, so there's no point in the usual long
-// retry schedule
 func (VerificationCodeEmail) InsertOpts() river.InsertOpts {
 	return river.InsertOpts{
 		Queue:       "email",

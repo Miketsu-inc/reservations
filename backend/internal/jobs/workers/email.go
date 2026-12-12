@@ -412,7 +412,6 @@ func (w *VerificationCodeEmail) Work(ctx context.Context, job *river.Job[args.Ve
 		return err
 	}
 
-	// only the newest unused code is worth sending
 	if code == "" {
 		return nil
 	}
