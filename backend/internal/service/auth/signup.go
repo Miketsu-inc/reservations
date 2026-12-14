@@ -22,8 +22,6 @@ import (
 
 const pendingSignupTTL = time.Hour
 
-// Keyed by a random token instead of the email, so someone else signing up
-// with the same email can't overwrite the pending details
 type pendingSignup struct {
 	FirstName    string       `json:"first_name"`
 	LastName     string       `json:"last_name"`
