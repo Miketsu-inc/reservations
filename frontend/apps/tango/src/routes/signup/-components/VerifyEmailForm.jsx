@@ -1,7 +1,7 @@
 import { Button, Form } from "@reservations/components";
-import { Link } from "@tanstack/react-router";
 import { accountMutations } from "@reservations/tango/api/account";
 import { useMutation } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import CodeInput from "./CodeInput";
 import OauthButton from "./OauthButton";
@@ -303,9 +303,7 @@ function AccountExists({ email, provider, redirect, fallbackHref, onRestart }) {
 function EmailLine({ email, onChange }) {
   return (
     <p className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
-      <span className="text-fg font-medium [overflow-wrap:anywhere]">
-        {email}
-      </span>
+      <span className="text-fg font-medium wrap-anywhere">{email}</span>
       <TextButton onClick={onChange}>Change</TextButton>
     </p>
   );
