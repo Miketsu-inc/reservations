@@ -209,6 +209,7 @@ func tangoRouter(merchantPage *merchantpage.Handler) chi.Router {
 		"/",
 		"/login",
 		"/signup",
+		"/signup/verify",
 		"/forgot-password",
 		"/reset-password",
 		"/invitations",
