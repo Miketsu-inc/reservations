@@ -11,6 +11,8 @@ const EXPIRED_MESSAGE =
   "Your signup expired. Create your account again to get a new code.";
 const CONNECTION_ERROR =
   "Couldn't reach the server. Check your connection and try again.";
+const RATE_LIMITED_MESSAGE =
+  "Too many attempts. Wait a few minutes, then try again.";
 
 const SERVER_ERRORS = {
   invalid_verification_code: {
@@ -24,6 +26,9 @@ const SERVER_ERRORS = {
   too_many_verification_attempts: {
     field: "code",
     message: "Too many incorrect codes. Send a new code to try again.",
+  },
+  rate_limited: {
+    message: RATE_LIMITED_MESSAGE,
   },
 };
 
@@ -118,6 +123,9 @@ export default function VerifyEmailForm({
           break;
         case "signup_expired":
           onRestart(EXPIRED_MESSAGE);
+          break;
+        case "rate_limited":
+          setResendStatus({ isError: true, message: RATE_LIMITED_MESSAGE });
           break;
         default:
           setResendStatus({

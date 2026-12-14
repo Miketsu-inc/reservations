@@ -18,6 +18,9 @@ const SERVER_ERRORS = {
   too_many_verification_codes: {
     message: "Too many codes were requested for this email. Try again later.",
   },
+  rate_limited: {
+    message: "Too many attempts. Wait a few minutes, then try again.",
+  },
 };
 
 function requireName(message) {
