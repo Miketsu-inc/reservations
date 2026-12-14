@@ -21,7 +21,6 @@ import (
 )
 
 const (
-	// the verification email template says the code is valid for 10 minutes
 	verificationCodeTTL      = 10 * time.Minute
 	verificationCooldown     = time.Minute
 	maxVerificationAttempts  = 5

@@ -46,8 +46,6 @@ type UserSignupResult struct {
 	ResendIn time.Duration
 }
 
-// Behaves the same whether the email already has an account or not, so the
-// form can't be used to find out which emails are registered
 func (s *Service) UserSignup(ctx context.Context, lang language.Tag, input UserSignupInput) (UserSignupResult, error) {
 	// reserving first, so the send limits apply before the slow password hashing
 	release, err := s.reserveVerificationSend(ctx, input.Email)
