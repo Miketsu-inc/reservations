@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import SignupForm from "./-components/SignupForm";
-import { FALLBACK_HREF, useSignup } from "./-context";
+import { FALLBACK_HREF, useSignup } from "./-components/SignupContext";
 
 export const Route = createFileRoute("/signup/")({
   component: SignupPage,

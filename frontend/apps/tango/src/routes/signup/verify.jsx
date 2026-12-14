@@ -6,7 +6,7 @@ import {
   useRouter,
 } from "@tanstack/react-router";
 import VerifyEmailForm from "./-components/VerifyEmailForm";
-import { FALLBACK_HREF, useSignup } from "./-context";
+import { FALLBACK_HREF, useSignup } from "./-components/SignupContext";
 
 export const Route = createFileRoute("/signup/verify")({
   beforeLoad: ({ location, search }) => {

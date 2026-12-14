@@ -8,7 +8,6 @@ import (
 	"golang.org/x/text/language"
 )
 
-// River runs lower numbers first
 const (
 	priorityAwaitedEmail = 1
 	priorityEmail        = 2

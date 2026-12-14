@@ -10,7 +10,6 @@ import (
 	"github.com/miketsu-inc/reservations/backend/pkg/httputil"
 )
 
-// Ignores X-Request-ID, a client could reuse another request's id
 func (m *Manager) RequestID(next http.Handler) httputil.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) error {
 		id := uuid.NewString()

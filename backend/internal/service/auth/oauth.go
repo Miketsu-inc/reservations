@@ -227,7 +227,7 @@ func (s *Service) findOrCreateOauthUser(ctx context.Context, lang language.Tag, 
 		return uuid.Nil, 0, fmt.Errorf("error creating user id: %w", err)
 	}
 
-	// the providers only give out emails their users have verified
+	// assume oauth emails are verified
 	verifiedAt := time.Now()
 
 	err = s.userRepo.NewUser(ctx, domain.User{

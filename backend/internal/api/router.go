@@ -62,6 +62,7 @@ func NewRouter(h *Handlers) *httputil.Router {
 	r := httputil.NewRouter()
 
 	r.Use(h.Middleware.ClientIP())
+	// 1MB
 	r.Use(chiMiddleware.RequestSize(1 << 20))
 	r.Use(chiMiddleware.Logger)
 	r.Use(chiMiddleware.AllowContentType("application/json"))

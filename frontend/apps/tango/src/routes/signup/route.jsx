@@ -2,7 +2,7 @@ import { redirectIfLoggedIn } from "@reservations/components";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { useState } from "react";
 import SignupLayout from "./-components/SignupLayout";
-import { FALLBACK_HREF, SignupContext } from "./-context";
+import { FALLBACK_HREF, SignupContext } from "./-components/SignupContext";
 
 const emptyValues = {
   firstName: "",
