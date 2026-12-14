@@ -219,6 +219,7 @@ func tangoRouter(merchantPage *merchantpage.Handler) chi.Router {
 		"/profile/edit",
 		"/m/{merchant_url}/book",
 		"/m/{merchant_url}/book/completed",
+		"/m/{merchant_url}/{locationId}/reviews",
 	}
 
 	dist, assets := tango.StaticFilesPath()
