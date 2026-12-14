@@ -97,12 +97,7 @@ func LoadEnvVars() *Config {
 		imgproxy_url := os.Getenv("IMGPROXY_URL")
 		imgproxy_key := os.Getenv("IMGPROXY_KEY")
 		imgproxy_salt := os.Getenv("IMGPROXY_SALT")
-		var trusted_proxy_cidrs []string
-		for cidr := range strings.SplitSeq(os.Getenv("TRUSTED_PROXY_CIDRS"), ",") {
-			if cidr = strings.TrimSpace(cidr); cidr != "" {
-				trusted_proxy_cidrs = append(trusted_proxy_cidrs, cidr)
-			}
-		}
+		trusted_proxy_cidrs := splitList(os.Getenv("TRUSTED_PROXY_CIDRS"))
 
 		instance = &Config{
 			PORT:                         port,
@@ -181,4 +176,15 @@ func (c *Config) Validate() {
 
 func (c *Config) IsProd() bool {
 	return c.APP_ENV == "prod"
+}
+
+func splitList(value string) []string {
+	var items []string
+	for item := range strings.SplitSeq(value, ",") {
+		if item = strings.TrimSpace(item); item != "" {
+			items = append(items, item)
+		}
+	}
+
+	return items
 }
