@@ -25,12 +25,12 @@ const pendingSignupTTL = time.Hour
 // Keyed by a random token instead of the email, so someone else signing up
 // with the same email can't overwrite the pending details
 type pendingSignup struct {
-	FirstName    string `json:"first_name"`
-	LastName     string `json:"last_name"`
-	Email        string `json:"email"`
-	PhoneNumber  string `json:"phone_number"`
-	PasswordHash string `json:"password_hash"`
-	Language     string `json:"language"`
+	FirstName    string       `json:"first_name"`
+	LastName     string       `json:"last_name"`
+	Email        string       `json:"email"`
+	PhoneNumber  string       `json:"phone_number"`
+	PasswordHash string       `json:"password_hash"`
+	Language     language.Tag `json:"language"`
 }
 
 type UserSignupInput struct {
@@ -54,9 +54,12 @@ func (s *Service) UserSignup(ctx context.Context, lang language.Tag, input UserS
 	}
 
 	token, err := s.savePendingSignup(ctx, lang, input)
-	if err == nil {
-		err = s.issueVerificationCode(ctx, purposeSignup, token, input.Email, lang)
+	if err != nil {
+		release()
+		return UserSignupResult{}, err
 	}
+
+	err = s.issueVerificationCode(ctx, purposeSignup, token, input.Email, lang)
 	if err != nil {
 		release()
 		return UserSignupResult{}, err
@@ -68,7 +71,7 @@ func (s *Service) UserSignup(ctx context.Context, lang language.Tag, input UserS
 func (s *Service) savePendingSignup(ctx context.Context, lang language.Tag, input UserSignupInput) (string, error) {
 	passwordHash, err := hashPassword(input.Password)
 	if err != nil {
-		return "", fmt.Errorf("error hashing password: %w", err)
+		return "", fmt.Errorf("hash password: %w", err)
 	}
 
 	data, err := json.Marshal(pendingSignup{
@@ -77,20 +80,20 @@ func (s *Service) savePendingSignup(ctx context.Context, lang language.Tag, inpu
 		Email:        input.Email,
 		PhoneNumber:  input.PhoneNumber,
 		PasswordHash: passwordHash,
-		Language:     lang.String(),
+		Language:     lang,
 	})
 	if err != nil {
-		return "", fmt.Errorf("error encoding pending signup: %w", err)
+		return "", fmt.Errorf("encode pending signup: %w", err)
 	}
 
 	token, err := oauthutil.RandomString(32)
 	if err != nil {
-		return "", fmt.Errorf("error generating signup token: %w", err)
+		return "", fmt.Errorf("generate signup token: %w", err)
 	}
 
 	err = s.kv.Set(ctx, keys.PendingSignup{Token: token}.String(), data, pendingSignupTTL).Err()
 	if err != nil {
-		return "", fmt.Errorf("error saving pending signup: %w", err)
+		return "", fmt.Errorf("save pending signup: %w", err)
 	}
 
 	return token, nil
@@ -113,26 +116,16 @@ func (s *Service) VerifySignup(ctx context.Context, input VerifySignupInput) (jw
 		return jwt.TokenPair{}, err
 	}
 
-	data, err := s.kv.Get(ctx, key).Result()
+	signup, err := s.getPendingSignup(ctx, key)
 	if err != nil {
-		if errors.Is(err, redis.Nil) {
-			return jwt.TokenPair{}, ErrSignupExpired
-		}
-
-		return jwt.TokenPair{}, fmt.Errorf("error getting pending signup: %w", err)
-	}
-
-	var signup pendingSignup
-	err = json.Unmarshal([]byte(data), &signup)
-	if err != nil {
-		return jwt.TokenPair{}, fmt.Errorf("error decoding pending signup: %w", err)
+		return jwt.TokenPair{}, err
 	}
 
 	verifiedAt := time.Now()
 
 	userId, err := uuid.NewV7()
 	if err != nil {
-		return jwt.TokenPair{}, fmt.Errorf("error creating user id: %w", err)
+		return jwt.TokenPair{}, fmt.Errorf("generate user id: %w", err)
 	}
 
 	err = s.userRepo.NewUser(ctx, domain.User{
@@ -143,30 +136,52 @@ func (s *Service) VerifySignup(ctx context.Context, input VerifySignupInput) (jw
 		PhoneNumber:       &signup.PhoneNumber,
 		PasswordHash:      &signup.PasswordHash,
 		JwtRefreshVersion: 0,
-		Language:          signup.Language,
+		Language:          signup.Language.String(),
 		EmailVerifiedAt:   &verifiedAt,
 	})
-	// kept on unexpected errors, so the user can get a new code and try again
-	if err != nil && !db.IsUniqueConstraintViolation(err, repository.UniqueUserEmailConstraint) {
+	if db.IsUniqueConstraintViolation(err, repository.UniqueUserEmailConstraint) {
+		s.deletePendingSignup(ctx, key)
+		return jwt.TokenPair{}, s.existingAccountError(ctx, signup.Email)
+	}
+	// the pending signup is kept, so the user can retry with a new code
+	if err != nil {
 		return jwt.TokenPair{}, err
 	}
 
-	delErr := s.kv.Del(ctx, key).Err()
-	if delErr != nil {
-		slog.ErrorContext(ctx, "error deleting pending signup", "error", delErr)
-	}
-
-	if err != nil {
-		return jwt.TokenPair{}, s.existingAccountError(ctx, signup.Email)
-	}
+	s.deletePendingSignup(ctx, key)
 
 	return newJwtTokens(userId, 0)
+}
+
+func (s *Service) getPendingSignup(ctx context.Context, key string) (pendingSignup, error) {
+	data, err := s.kv.Get(ctx, key).Bytes()
+	if errors.Is(err, redis.Nil) {
+		return pendingSignup{}, ErrSignupExpired
+	}
+	if err != nil {
+		return pendingSignup{}, fmt.Errorf("get pending signup: %w", err)
+	}
+
+	var signup pendingSignup
+	err = json.Unmarshal(data, &signup)
+	if err != nil {
+		return pendingSignup{}, fmt.Errorf("decode pending signup: %w", err)
+	}
+
+	return signup, nil
+}
+
+func (s *Service) deletePendingSignup(ctx context.Context, key string) {
+	err := s.kv.Del(ctx, key).Err()
+	if err != nil {
+		slog.ErrorContext(ctx, "delete pending signup", "error", err)
+	}
 }
 
 func (s *Service) expiredSignupError(ctx context.Context, key string) error {
 	exists, err := s.kv.Exists(ctx, key).Result()
 	if err != nil {
-		return fmt.Errorf("error checking pending signup: %w", err)
+		return fmt.Errorf("check pending signup: %w", err)
 	}
 
 	if exists == 0 {
@@ -177,16 +192,13 @@ func (s *Service) expiredSignupError(ctx context.Context, key string) error {
 }
 
 func (s *Service) existingAccountError(ctx context.Context, email string) error {
+	// the provider is only a hint for the page, so a failed lookup isn't an error
 	user, err := s.userRepo.GetUserByEmail(ctx, email)
-	if err != nil {
-		return err
+	if err != nil || user.AuthProvider == nil {
+		return domain.ErrEmailNotUnique
 	}
 
-	if user.AuthProvider != nil {
-		return apperr.Wrap(domain.ErrEmailNotUnique, nil).With("auth_provider", user.AuthProvider.String())
-	}
-
-	return domain.ErrEmailNotUnique
+	return apperr.Wrap(domain.ErrEmailNotUnique, nil).With("auth_provider", user.AuthProvider.String())
 }
 
 type ResendSignupCodeInput struct {
@@ -200,30 +212,21 @@ type ResendSignupCodeResult struct {
 func (s *Service) ResendSignupCode(ctx context.Context, input ResendSignupCodeInput) (ResendSignupCodeResult, error) {
 	key := keys.PendingSignup{Token: input.Token}.String()
 
-	data, err := s.kv.Get(ctx, key).Result()
-	if err != nil {
-		if errors.Is(err, redis.Nil) {
-			return ResendSignupCodeResult{}, ErrSignupExpired
-		}
-
-		return ResendSignupCodeResult{}, fmt.Errorf("error getting pending signup: %w", err)
-	}
-
-	var signup pendingSignup
-	err = json.Unmarshal([]byte(data), &signup)
-	if err != nil {
-		return ResendSignupCodeResult{}, fmt.Errorf("error decoding pending signup: %w", err)
-	}
-
-	lang, err := language.Parse(signup.Language)
-	if err != nil {
-		return ResendSignupCodeResult{}, fmt.Errorf("error parsing pending signup language: %w", err)
-	}
-
-	resendIn, err := s.sendVerificationCode(ctx, purposeSignup, input.Token, signup.Email, lang)
+	signup, err := s.getPendingSignup(ctx, key)
 	if err != nil {
 		return ResendSignupCodeResult{}, err
 	}
 
-	return ResendSignupCodeResult{ResendIn: resendIn}, nil
+	err = s.sendVerificationCode(ctx, purposeSignup, input.Token, signup.Email, signup.Language)
+	if err != nil {
+		return ResendSignupCodeResult{}, err
+	}
+
+	// so the new code doesn't outlive the signup
+	err = s.kv.Expire(ctx, key, pendingSignupTTL).Err()
+	if err != nil {
+		slog.ErrorContext(ctx, "extend pending signup", "error", err)
+	}
+
+	return ResendSignupCodeResult{ResendIn: verificationCooldown}, nil
 }

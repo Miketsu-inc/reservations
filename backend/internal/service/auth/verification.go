@@ -32,19 +32,19 @@ type verificationPurpose string
 
 const purposeSignup verificationPurpose = "signup"
 
-func (s *Service) sendVerificationCode(ctx context.Context, purpose verificationPurpose, subject string, email string, lang language.Tag) (time.Duration, error) {
+func (s *Service) sendVerificationCode(ctx context.Context, purpose verificationPurpose, subject string, email string, lang language.Tag) error {
 	release, err := s.reserveVerificationSend(ctx, email)
 	if err != nil {
-		return 0, err
+		return err
 	}
 
 	err = s.issueVerificationCode(ctx, purpose, subject, email, lang)
 	if err != nil {
 		release()
-		return 0, err
+		return err
 	}
 
-	return verificationCooldown, nil
+	return nil
 }
 
 // The returned release gives the send back when no email ends up being sent
@@ -55,7 +55,7 @@ func (s *Service) reserveVerificationSend(ctx context.Context, email string) (fu
 
 	ok, err := s.kv.SetNX(ctx, cooldownKey, 1, verificationCooldown).Result()
 	if err != nil {
-		return nil, fmt.Errorf("error setting verification code cooldown: %w", err)
+		return nil, fmt.Errorf("set verification cooldown: %w", err)
 	}
 
 	if !ok {
@@ -74,7 +74,7 @@ func (s *Service) reserveVerificationSend(ctx context.Context, email string) (fu
 	pipe.ExpireNX(ctx, sendsDayKey, 24*time.Hour)
 	_, err = pipe.Exec(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("error counting verification code sends: %w", err)
+		return nil, fmt.Errorf("count verification sends: %w", err)
 	}
 
 	if sends.Val() > maxVerificationSendsHour || sendsDay.Val() > maxVerificationSendsDay {
@@ -94,7 +94,7 @@ func (s *Service) reserveVerificationSend(ctx context.Context, email string) (fu
 		pipe.ExpireNX(ctx, sendsDayKey, 24*time.Hour)
 		_, err := pipe.Exec(ctx)
 		if err != nil {
-			slog.ErrorContext(ctx, "error releasing verification code send", "error", err)
+			slog.ErrorContext(ctx, "release verification send", "error", err)
 		}
 	}
 
@@ -118,7 +118,7 @@ func (s *Service) issueVerificationCode(ctx context.Context, purpose verificatio
 	pipe.Set(ctx, keys.VerificationEmail{CodeId: codeId}.String(), key, verificationCodeTTL)
 	_, err = pipe.Exec(ctx)
 	if err != nil {
-		return fmt.Errorf("error saving verification code: %w", err)
+		return fmt.Errorf("save verification code: %w", err)
 	}
 
 	_, err = s.enqueuer.Insert(ctx, args.VerificationCodeEmail{
@@ -127,7 +127,7 @@ func (s *Service) issueVerificationCode(ctx context.Context, purpose verificatio
 		CodeId:   codeId,
 	}, nil)
 	if err != nil {
-		return fmt.Errorf("error scheduling verification email: %w", err)
+		return fmt.Errorf("enqueue verification email: %w", err)
 	}
 
 	if !config.LoadEnvVars().IsProd() {
@@ -144,12 +144,12 @@ func (s *Service) VerificationCodeToSend(ctx context.Context, codeId string) (st
 			return "", nil
 		}
 
-		return "", fmt.Errorf("error getting verification code key: %w", err)
+		return "", fmt.Errorf("get verification code key: %w", err)
 	}
 
 	values, err := s.kv.HMGet(ctx, key, "id", "code").Result()
 	if err != nil {
-		return "", fmt.Errorf("error getting verification code: %w", err)
+		return "", fmt.Errorf("get verification code: %w", err)
 	}
 
 	id, _ := values[0].(string)
@@ -164,40 +164,30 @@ func (s *Service) VerificationCodeToSend(ctx context.Context, codeId string) (st
 func (s *Service) checkVerificationCode(ctx context.Context, purpose verificationPurpose, subject string, code string) error {
 	key := keys.VerificationCode{Purpose: string(purpose), Subject: subject}.String()
 
-	stored, err := s.kv.HGet(ctx, key, "code").Result()
-	if err != nil {
-		if errors.Is(err, redis.Nil) {
-			return ErrVerificationCodeExpired
-		}
-
-		return fmt.Errorf("error getting verification code: %w", err)
-	}
-
 	pipe := s.kv.TxPipeline()
 	attempts := pipe.HIncrBy(ctx, key, "attempts", 1)
-	ttl := pipe.TTL(ctx, key)
-	_, err = pipe.Exec(ctx)
-	if err != nil {
-		return fmt.Errorf("error counting verification attempts: %w", err)
-	}
-
-	// the code expired since it was read and the increment recreated it without a ttl
-	if ttl.Val() < 0 {
-		s.kv.Del(ctx, key)
+	// the increment recreates a missing code, this gives it an expiry again
+	pipe.ExpireNX(ctx, key, verificationCodeTTL)
+	stored := pipe.HGet(ctx, key, "code")
+	_, err := pipe.Exec(ctx)
+	if errors.Is(err, redis.Nil) {
 		return ErrVerificationCodeExpired
+	}
+	if err != nil {
+		return fmt.Errorf("check verification code: %w", err)
 	}
 
 	if attempts.Val() > maxVerificationAttempts {
 		return ErrTooManyVerificationAttempts
 	}
 
-	if subtle.ConstantTimeCompare([]byte(code), []byte(stored)) != 1 {
+	if subtle.ConstantTimeCompare([]byte(code), []byte(stored.Val())) != 1 {
 		return ErrInvalidVerificationCode
 	}
 
 	deleted, err := s.kv.Del(ctx, key).Result()
 	if err != nil {
-		return fmt.Errorf("error deleting verification code: %w", err)
+		return fmt.Errorf("delete verification code: %w", err)
 	}
 
 	if deleted == 0 {
@@ -210,7 +200,7 @@ func (s *Service) checkVerificationCode(ctx context.Context, purpose verificatio
 func newVerificationCode() (string, error) {
 	n, err := rand.Int(rand.Reader, big.NewInt(1_000_000))
 	if err != nil {
-		return "", fmt.Errorf("error generating verification code: %w", err)
+		return "", fmt.Errorf("generate verification code: %w", err)
 	}
 
 	return fmt.Sprintf("%06d", n.Int64()), nil
