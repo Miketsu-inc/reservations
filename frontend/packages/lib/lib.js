@@ -29,6 +29,26 @@ export function getSafeRedirectUrl(value) {
   }
 }
 
+export function getAuthRedirectHref(redirectParam, fallbackHref) {
+  const redirectUrl = getSafeRedirectUrl(redirectParam);
+  if (!redirectUrl) return fallbackHref;
+
+  const url = new URL(redirectUrl);
+  return url.origin === window.location.origin
+    ? url.pathname + url.search + url.hash
+    : url.href;
+}
+
+export function getOauthHref(provider, redirectParam, fallbackHref) {
+  const redirectUrl =
+    getSafeRedirectUrl(redirectParam) ??
+    new URL(fallbackHref, window.location.origin).href;
+
+  return `/api/v1/auth/oauth/${provider}?${new URLSearchParams({
+    redirect: redirectUrl,
+  })}`;
+}
+
 export function formatShortName(person, fallbackName = "") {
   const lastInitial = person?.last_name ? ` ${person.last_name[0]}.` : "";
 

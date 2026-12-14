@@ -1,9 +1,14 @@
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
-import { authMutations, authQueries } from "@reservations/lib";
+import { FacebookIcon, GoogleIcon } from "@reservations/assets";
+import {
+  authMutations,
+  authQueries,
+  getAuthRedirectHref,
+  getOauthHref,
+} from "@reservations/lib";
 import { useMutation } from "@tanstack/react-query";
 import { Link, redirect, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { AuthTextLink, getAuthRedirectHref, OauthButtons } from "./Auth.jsx";
 import Button from "./Button.jsx";
 import Form from "./Form.jsx";
 import Icon from "./Icon.jsx";
@@ -57,6 +62,42 @@ export function redirectIfLoggedIn(fallbackHref) {
       replace: true,
     });
   };
+}
+
+function TextLink({ link, styles = "", children }) {
+  const className = `${styles} text-fg-primary focus-visible:outline-primary
+    rounded font-medium hover:underline focus-visible:outline-2
+    focus-visible:outline-offset-2`;
+
+  if (link.href) {
+    return (
+      <a href={link.href} className={className}>
+        {children}
+      </a>
+    );
+  }
+
+  return (
+    <Link to={link.to} search={link.search} className={className}>
+      {children}
+    </Link>
+  );
+}
+
+function OauthButton({ href, icon: ProviderIcon, label }) {
+  return (
+    <a
+      href={href}
+      className="border-border-strong bg-bg-input text-fg hover:bg-hover
+        focus-visible:outline-primary shadow-card flex items-center
+        justify-center gap-2.5 rounded-lg border py-2.5 text-sm font-medium
+        transition-colors focus-visible:outline-2
+        focus-visible:outline-offset-2"
+    >
+      <ProviderIcon styles="fill-fg size-4.5" />
+      {label}
+    </a>
+  );
 }
 
 export default function LoginPage({
@@ -148,11 +189,23 @@ export default function LoginPage({
           <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
           <p className="text-fg-muted mt-2">{description}</p>
 
-          <div className="mt-8">
-            <OauthButtons
-              redirect={redirectParam}
-              fallbackHref={fallbackHref}
+          <div className="mt-8 flex flex-col gap-3">
+            <OauthButton
+              href={getOauthHref("google", redirectParam, fallbackHref)}
+              icon={GoogleIcon}
+              label="Continue with Google"
             />
+            <OauthButton
+              href={getOauthHref("facebook", redirectParam, fallbackHref)}
+              icon={FacebookIcon}
+              label="Continue with Facebook"
+            />
+          </div>
+
+          <div className="my-6 flex items-center gap-3">
+            <hr className="border-border flex-1" />
+            <span className="text-fg-muted text-xs">or with email</span>
+            <hr className="border-border flex-1" />
           </div>
 
           <Form
@@ -197,9 +250,9 @@ export default function LoginPage({
                 </p>
               )}
               <div className="mt-2 flex justify-end">
-                <AuthTextLink link={forgotPasswordLink} styles="text-sm">
+                <TextLink link={forgotPasswordLink} styles="text-sm">
                   Forgot password?
-                </AuthTextLink>
+                </TextLink>
               </div>
             </div>
 
@@ -214,7 +267,7 @@ export default function LoginPage({
 
           <p className="text-fg-muted mt-8 text-center text-sm">
             Don't have an account?{" "}
-            <AuthTextLink link={signupLink}>Sign up</AuthTextLink>
+            <TextLink link={signupLink}>Sign up</TextLink>
           </p>
         </div>
       </main>

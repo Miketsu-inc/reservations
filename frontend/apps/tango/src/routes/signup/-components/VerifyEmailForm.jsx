@@ -1,14 +1,10 @@
-import {
-  AuthTextLink,
-  Button,
-  Form,
-  OauthButton,
-} from "@reservations/components";
+import { Button, Form } from "@reservations/components";
 import { Link } from "@tanstack/react-router";
 import { accountMutations } from "@reservations/tango/api/account";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import CodeInput from "./CodeInput";
+import OauthButton from "./OauthButton";
 
 const CODE_LENGTH = 6;
 const EXPIRED_MESSAGE =
@@ -261,7 +257,9 @@ function AccountExists({ email, provider, redirect, fallbackHref, onRestart }) {
             provider={provider}
             redirect={redirect}
             fallbackHref={fallbackHref}
-          />
+          >
+            Continue with {providerName}
+          </OauthButton>
         </div>
       ) : (
         <>
@@ -278,9 +276,15 @@ function AccountExists({ email, provider, redirect, fallbackHref, onRestart }) {
           </Link>
           <p className="text-fg-muted mt-4 text-sm">
             Don't remember your password?{" "}
-            <AuthTextLink link={{ to: "/forgot-password", search: { email } }}>
+            <Link
+              to="/forgot-password"
+              search={{ email }}
+              className="text-fg-primary focus-visible:outline-primary rounded
+                font-medium hover:underline focus-visible:outline-2
+                focus-visible:outline-offset-2"
+            >
               Reset it
-            </AuthTextLink>
+            </Link>
           </p>
         </>
       )}

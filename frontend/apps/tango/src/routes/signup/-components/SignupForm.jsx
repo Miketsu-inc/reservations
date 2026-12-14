@@ -1,11 +1,4 @@
-import {
-  AuthTextLink,
-  Button,
-  Form,
-  Input,
-  OauthButtons,
-  ServerError,
-} from "@reservations/components";
+import { Button, Form, Input, ServerError } from "@reservations/components";
 import {
   MAX_EMAIL_LENGTH,
   MAX_NAME_LENGTH,
@@ -13,7 +6,9 @@ import {
 } from "@reservations/lib";
 import { accountMutations } from "@reservations/tango/api/account";
 import { useMutation } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
+import OauthButton from "./OauthButton";
 
 const SERVER_ERRORS = {
   verification_code_cooldown: {
@@ -84,21 +79,38 @@ export default function SignupForm({
       </h1>
       <p className="text-fg-muted mt-2">
         Already have an account?{" "}
-        <AuthTextLink
-          link={{ to: "/login", search: { redirect } }}
-          styles="font-semibold"
+        <Link
+          to="/login"
+          search={{ redirect }}
+          className="text-fg-primary focus-visible:outline-primary rounded
+            font-semibold hover:underline focus-visible:outline-2
+            focus-visible:outline-offset-2"
         >
           Log in
-        </AuthTextLink>
+        </Link>
       </p>
 
-      <div className="mt-8">
-        <OauthButtons
+      <div className="mt-8 grid grid-cols-2 gap-3">
+        <OauthButton
+          provider="google"
           redirect={redirect}
           fallbackHref={fallbackHref}
-          compact
-          dividerText="or sign up with email"
-        />
+        >
+          Google
+        </OauthButton>
+        <OauthButton
+          provider="facebook"
+          redirect={redirect}
+          fallbackHref={fallbackHref}
+        >
+          Facebook
+        </OauthButton>
+      </div>
+
+      <div className="my-6 flex items-center gap-3">
+        <hr className="border-border flex-1" />
+        <span className="text-fg-muted text-xs">or sign up with email</span>
+        <hr className="border-border flex-1" />
       </div>
 
       <Form

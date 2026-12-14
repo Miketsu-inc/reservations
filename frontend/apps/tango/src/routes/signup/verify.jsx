@@ -1,4 +1,4 @@
-import { getAuthRedirectHref } from "@reservations/components";
+import { getAuthRedirectHref } from "@reservations/lib";
 import {
   createFileRoute,
   redirect,

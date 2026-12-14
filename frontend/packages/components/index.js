@@ -1,9 +1,3 @@
-export {
-  AuthTextLink,
-  getAuthRedirectHref,
-  OauthButton,
-  OauthButtons,
-} from "./Auth.jsx";
 export { default as Avatar } from "./Avatar.jsx";
 export { default as AvatarStack } from "./AvatarStack.jsx";
 export { default as AvatarUpload } from "./AvatarUpload.jsx";
