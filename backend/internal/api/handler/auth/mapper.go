@@ -32,11 +32,24 @@ func mapToResetPassordInput(in resetPasswordReq) authServ.ResetPasswordInput {
 
 func mapToUserSignupInput(in userSignupReq) authServ.UserSignupInput {
 	return authServ.UserSignupInput{
-		FirstName:   in.FirstName,
-		LastName:    in.LastName,
-		Email:       strings.ToLower(in.Email),
+		FirstName:   strings.TrimSpace(in.FirstName),
+		LastName:    strings.TrimSpace(in.LastName),
+		Email:       strings.ToLower(strings.TrimSpace(in.Email)),
 		PhoneNumber: in.PhoneNumber,
 		Password:    in.Password,
+	}
+}
+
+func mapToVerifySignupInput(in verifySignupReq) authServ.VerifySignupInput {
+	return authServ.VerifySignupInput{
+		Token: in.SignupToken,
+		Code:  in.Code,
+	}
+}
+
+func mapToResendSignupCodeInput(in resendSignupCodeReq) authServ.ResendSignupCodeInput {
+	return authServ.ResendSignupCodeInput{
+		Token: in.SignupToken,
 	}
 }
 

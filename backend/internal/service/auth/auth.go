@@ -13,7 +13,6 @@ import (
 	"github.com/miketsu-inc/reservations/backend/internal/domain"
 	"github.com/miketsu-inc/reservations/backend/internal/jobs/args"
 	"github.com/miketsu-inc/reservations/backend/internal/keys"
-	"github.com/miketsu-inc/reservations/backend/internal/repository"
 	merchantServ "github.com/miketsu-inc/reservations/backend/internal/service/merchant"
 	"github.com/miketsu-inc/reservations/backend/internal/types"
 	"github.com/miketsu-inc/reservations/backend/pkg/apperr"
@@ -25,7 +24,6 @@ import (
 	"github.com/redis/go-redis/v9"
 	"github.com/riverqueue/river"
 	"golang.org/x/crypto/bcrypt"
-	"golang.org/x/text/language"
 )
 
 type Service struct {
@@ -114,69 +112,6 @@ func (s *Service) Login(ctx context.Context, input LoginInput) (jwt.TokenPair, e
 	}
 
 	tokens, err := newJwtTokens(user.Id, user.JwtRefreshVersion)
-	if err != nil {
-		return jwt.TokenPair{}, err
-	}
-
-	return tokens, nil
-}
-
-type UserSignupInput struct {
-	FirstName   string
-	LastName    string
-	Email       string
-	PhoneNumber string
-	Password    string
-}
-
-func (s *Service) UserSignup(ctx context.Context, lang language.Tag, input UserSignupInput) (jwt.TokenPair, error) {
-	unique, err := s.userRepo.IsEmailUnique(ctx, input.Email)
-	if err != nil {
-		return jwt.TokenPair{}, err
-	}
-
-	if !unique {
-		return jwt.TokenPair{}, domain.ErrEmailNotUnique
-	}
-
-	unique, err = s.userRepo.IsPhoneNumberUnique(ctx, input.PhoneNumber)
-	if err != nil {
-		return jwt.TokenPair{}, err
-	}
-
-	if !unique {
-		return jwt.TokenPair{}, domain.ErrPhoneNumberNotUnique
-	}
-
-	hashedPassword, err := hashPassword(input.Password)
-	if err != nil {
-		return jwt.TokenPair{}, err
-	}
-
-	userID, err := uuid.NewV7()
-	if err != nil {
-		return jwt.TokenPair{}, fmt.Errorf("unexpected error during creating user id: %s", err.Error())
-	}
-
-	err = s.userRepo.NewUser(ctx, domain.User{
-		Id:                userID,
-		FirstName:         input.FirstName,
-		LastName:          input.LastName,
-		Email:             input.Email,
-		PhoneNumber:       &input.PhoneNumber,
-		PasswordHash:      &hashedPassword,
-		JwtRefreshVersion: 0,
-		Language:          lang.String(),
-	})
-	if err != nil {
-		if db.IsUniqueConstraintViolation(err, repository.UniqueUserEmailConstraint) {
-			return jwt.TokenPair{}, domain.ErrEmailNotUnique
-		}
-
-		return jwt.TokenPair{}, err
-	}
-
-	tokens, err := newJwtTokens(userID, 0)
 	if err != nil {
 		return jwt.TokenPair{}, err
 	}
@@ -332,8 +267,9 @@ func (s *Service) ForgotPassword(ctx context.Context, in ForgotPasswordInput) er
 		return err
 	}
 
+	// answers like an unknown email, an error would reveal the account exists
 	if user.IsOauthUser() {
-		return fmt.Errorf("oauth users must use the auth provider for password reset")
+		return nil
 	}
 
 	token, err := oauthutil.RandomString(32)

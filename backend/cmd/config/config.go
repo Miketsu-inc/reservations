@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"strconv"
+	"strings"
 	"sync"
 
 	_ "github.com/joho/godotenv/autoload"
@@ -53,6 +54,9 @@ type Config struct {
 	IMGPROXY_URL  string
 	IMGPROXY_KEY  string
 	IMGPROXY_SALT string
+
+	// comma separated, empty when the app isn't behind a proxy
+	TRUSTED_PROXY_CIDRS []string
 }
 
 var instance *Config
@@ -93,6 +97,7 @@ func LoadEnvVars() *Config {
 		imgproxy_url := os.Getenv("IMGPROXY_URL")
 		imgproxy_key := os.Getenv("IMGPROXY_KEY")
 		imgproxy_salt := os.Getenv("IMGPROXY_SALT")
+		trusted_proxy_cidrs := splitList(os.Getenv("TRUSTED_PROXY_CIDRS"))
 
 		instance = &Config{
 			PORT:                         port,
@@ -128,6 +133,7 @@ func LoadEnvVars() *Config {
 			IMGPROXY_URL:                 imgproxy_url,
 			IMGPROXY_KEY:                 imgproxy_key,
 			IMGPROXY_SALT:                imgproxy_salt,
+			TRUSTED_PROXY_CIDRS:          trusted_proxy_cidrs,
 		}
 	})
 	return instance
@@ -170,4 +176,15 @@ func (c *Config) Validate() {
 
 func (c *Config) IsProd() bool {
 	return c.APP_ENV == "prod"
+}
+
+func splitList(value string) []string {
+	var items []string
+	for item := range strings.SplitSeq(value, ",") {
+		if item = strings.TrimSpace(item); item != "" {
+			items = append(items, item)
+		}
+	}
+
+	return items
 }

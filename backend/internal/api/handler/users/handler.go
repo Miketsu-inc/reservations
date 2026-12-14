@@ -232,8 +232,8 @@ func (h *Handler) CancelBooking(w http.ResponseWriter, r *http.Request) error {
 }
 
 type updatePasswordReq struct {
-	OldPassword string `json:"old_password" validate:"required,ascii"`
-	NewPassword string `json:"new_password" validate:"required,ascii"`
+	OldPassword string `json:"old_password" validate:"required"`
+	NewPassword string `json:"new_password" validate:"required,min=8"`
 }
 
 func (h *Handler) UpdatePassword(w http.ResponseWriter, r *http.Request) error {

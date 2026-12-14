@@ -11,6 +11,7 @@ import (
 	"unicode"
 
 	"github.com/go-playground/validator/v10"
+	"github.com/go-playground/validator/v10/non-standard/validators"
 	"github.com/miketsu-inc/reservations/backend/pkg/apperr"
 	"github.com/miketsu-inc/reservations/backend/pkg/assert"
 	"github.com/miketsu-inc/reservations/backend/pkg/httputil"
@@ -19,7 +20,16 @@ import (
 	"golang.org/x/text/unicode/norm"
 )
 
-var validate = validator.New(validator.WithRequiredStructEnabled())
+var validate = newValidator()
+
+func newValidator() *validator.Validate {
+	v := validator.New(validator.WithRequiredStructEnabled())
+
+	err := v.RegisterValidation("notblank", validators.NotBlank)
+	assert.Nil(err, "registering notblank validation failed")
+
+	return v
+}
 
 var ErrValidation = &apperr.Error{Code: "validation_error", Message: "Validation failed"}
 
@@ -56,7 +66,7 @@ func validateStruct(s any) error {
 
 func errorMessageForTag(s any, err validator.FieldError) string {
 	switch err.Tag() {
-	case "required":
+	case "required", "notblank":
 		return "This field is required"
 	case "email":
 		return "Invalid email"

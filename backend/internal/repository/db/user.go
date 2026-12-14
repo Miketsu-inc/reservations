@@ -29,12 +29,12 @@ func (r *userRepository) WithTx(tx db.DBTX) domain.UserRepository {
 func (r *userRepository) NewUser(ctx context.Context, user domain.User) error {
 	query := `
 	insert into "User" (id, first_name, last_name, email, phone_number, password_hash, jwt_refresh_version, language,
-		auth_provider, provider_id)
-	values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+		auth_provider, provider_id, email_verified_at)
+	values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 	`
 
 	_, err := r.db.Exec(ctx, query, user.Id, user.FirstName, user.LastName, user.Email, user.PhoneNumber, user.PasswordHash,
-		user.JwtRefreshVersion, user.Language, user.AuthProvider, user.ProviderId)
+		user.JwtRefreshVersion, user.Language, user.AuthProvider, user.ProviderId, user.EmailVerifiedAt)
 	if err != nil {
 		return fmt.Errorf("NewUser: %w", err)
 	}
@@ -210,24 +210,6 @@ func (r *userRepository) IsEmailUnique(ctx context.Context, email string) (bool,
 			return true, nil
 		}
 		return false, fmt.Errorf("IsEmailUnique: %w", err)
-	}
-
-	return false, nil
-}
-
-func (r *userRepository) IsPhoneNumberUnique(ctx context.Context, phoneNumber string) (bool, error) {
-	query := `
-	select 1 from "User"
-	where phone_number = $1
-	`
-
-	var exists *int
-	err := r.db.QueryRow(ctx, query, phoneNumber).Scan(&exists)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return true, nil
-		}
-		return false, fmt.Errorf("IsPhoneNumberUnique: %w", err)
 	}
 
 	return false, nil

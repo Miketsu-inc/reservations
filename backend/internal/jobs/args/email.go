@@ -8,6 +8,11 @@ import (
 	"golang.org/x/text/language"
 )
 
+const (
+	priorityAwaitedEmail = 1
+	priorityEmail        = 2
+)
+
 type BookingConfirmationEmail struct {
 	BookingId  int       `json:"booking_id"`
 	CustomerId uuid.UUID `json:"customer_id"`
@@ -17,7 +22,8 @@ func (BookingConfirmationEmail) Kind() string { return "booking_confirmation_ema
 
 func (BookingConfirmationEmail) InsertOpts() river.InsertOpts {
 	return river.InsertOpts{
-		Queue: "email",
+		Queue:    "email",
+		Priority: priorityEmail,
 	}
 }
 
@@ -30,7 +36,8 @@ func (BookingStatusConfirmedEmail) Kind() string { return "booking_status_confir
 
 func (BookingStatusConfirmedEmail) InsertOpts() river.InsertOpts {
 	return river.InsertOpts{
-		Queue: "email",
+		Queue:    "email",
+		Priority: priorityEmail,
 	}
 }
 
@@ -44,7 +51,8 @@ func (BookingReminderEmail) Kind() string { return "booking_reminder_email" }
 
 func (BookingReminderEmail) InsertOpts() river.InsertOpts {
 	return river.InsertOpts{
-		Queue: "email",
+		Queue:    "email",
+		Priority: priorityEmail,
 	}
 }
 
@@ -58,7 +66,8 @@ func (BookingCancellationEmail) Kind() string { return "booking_cancellation_ema
 
 func (BookingCancellationEmail) InsertOpts() river.InsertOpts {
 	return river.InsertOpts{
-		Queue: "email",
+		Queue:    "email",
+		Priority: priorityEmail,
 	}
 }
 
@@ -74,7 +83,8 @@ func (BookingModificationEmail) Kind() string { return "booking_modification_ema
 
 func (BookingModificationEmail) InsertOpts() river.InsertOpts {
 	return river.InsertOpts{
-		Queue: "email",
+		Queue:    "email",
+		Priority: priorityEmail,
 	}
 }
 
@@ -87,7 +97,24 @@ func (ForgotPasswordEmail) Kind() string { return "forgot_password_email" }
 
 func (ForgotPasswordEmail) InsertOpts() river.InsertOpts {
 	return river.InsertOpts{
-		Queue: "email",
+		Queue:    "email",
+		Priority: priorityAwaitedEmail,
+	}
+}
+
+type VerificationCodeEmail struct {
+	Language language.Tag `json:"language"`
+	Email    string       `json:"email"`
+	CodeId   string       `json:"code_id"`
+}
+
+func (VerificationCodeEmail) Kind() string { return "verification_code_email" }
+
+func (VerificationCodeEmail) InsertOpts() river.InsertOpts {
+	return river.InsertOpts{
+		Queue:       "email",
+		Priority:    priorityAwaitedEmail,
+		MaxAttempts: 3,
 	}
 }
 
@@ -101,6 +128,7 @@ func (EmployeeInvitationEmail) Kind() string { return "employee_invitation_email
 
 func (EmployeeInvitationEmail) InsertOpts() river.InsertOpts {
 	return river.InsertOpts{
-		Queue: "email",
+		Queue:    "email",
+		Priority: priorityEmail,
 	}
 }

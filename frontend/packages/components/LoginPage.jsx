@@ -3,7 +3,8 @@ import { FacebookIcon, GoogleIcon } from "@reservations/assets";
 import {
   authMutations,
   authQueries,
-  getSafeRedirectUrl,
+  getAuthRedirectHref,
+  getOauthHref,
 } from "@reservations/lib";
 import { useMutation } from "@tanstack/react-query";
 import { Link, redirect, useNavigate } from "@tanstack/react-router";
@@ -42,6 +43,7 @@ export function validateLoginSearch(search) {
   return {
     redirect: typeof search.redirect === "string" ? search.redirect : undefined,
     error: typeof search.error === "string" ? search.error : undefined,
+    email: typeof search.email === "string" ? search.email : undefined,
   };
 }
 
@@ -56,30 +58,10 @@ export function redirectIfLoggedIn(fallbackHref) {
     }
 
     throw redirect({
-      href: getRedirectHref(search.redirect, fallbackHref),
+      href: getAuthRedirectHref(search.redirect, fallbackHref),
       replace: true,
     });
   };
-}
-
-function getRedirectHref(redirectParam, fallbackHref) {
-  const redirectUrl = getSafeRedirectUrl(redirectParam);
-  if (!redirectUrl) return fallbackHref;
-
-  const url = new URL(redirectUrl);
-  return url.origin === window.location.origin
-    ? url.pathname + url.search + url.hash
-    : url.href;
-}
-
-function getOauthHref(provider, redirectParam, fallbackHref) {
-  const redirectUrl =
-    getSafeRedirectUrl(redirectParam) ??
-    new URL(fallbackHref, window.location.origin).href;
-
-  return `/api/v1/auth/oauth/${provider}?${new URLSearchParams({
-    redirect: redirectUrl,
-  })}`;
 }
 
 function TextLink({ link, styles = "", children }) {
@@ -121,6 +103,7 @@ function OauthButton({ href, icon: ProviderIcon, label }) {
 export default function LoginPage({
   redirect: redirectParam,
   oauthError,
+  email: emailParam,
   fallbackHref,
   homeLink,
   switchLink,
@@ -163,7 +146,7 @@ export default function LoginPage({
     // Loading isn't reset on success, a redirect to the other app is a full
     // page load and the button shouldn't become clickable in the meantime
     navigate({
-      href: getRedirectHref(redirectParam, fallbackHref),
+      href: getAuthRedirectHref(redirectParam, fallbackHref),
       replace: true,
     });
   }
@@ -238,6 +221,7 @@ export default function LoginPage({
               type="email"
               labelText="Email"
               autoComplete="username"
+              defaultValue={emailParam}
               inputMode="email"
               autoCapitalize="none"
               spellCheck={false}
@@ -250,6 +234,7 @@ export default function LoginPage({
                 type="password"
                 labelText="Password"
                 autoComplete="current-password"
+                autoFocus={!!emailParam}
                 aria-describedby={isCapsLockOn ? "login-capslock" : undefined}
                 onKeyDown={handleCapsLock}
                 onKeyUp={handleCapsLock}

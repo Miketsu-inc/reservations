@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -226,6 +227,9 @@ func (s *Service) findOrCreateOauthUser(ctx context.Context, lang language.Tag, 
 		return uuid.Nil, 0, fmt.Errorf("error creating user id: %w", err)
 	}
 
+	// assume oauth emails are verified
+	verifiedAt := time.Now()
+
 	err = s.userRepo.NewUser(ctx, domain.User{
 		Id:                userId,
 		FirstName:         profile.FirstName,
@@ -237,6 +241,7 @@ func (s *Service) findOrCreateOauthUser(ctx context.Context, lang language.Tag, 
 		Language:          lang.String(),
 		AuthProvider:      &provider,
 		ProviderId:        &profile.ProviderId,
+		EmailVerifiedAt:   &verifiedAt,
 	})
 	if err != nil {
 		if db.IsUniqueConstraintViolation(err, repository.UniqueUserEmailConstraint) {

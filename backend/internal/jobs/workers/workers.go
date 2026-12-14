@@ -6,6 +6,7 @@ import (
 	"github.com/miketsu-inc/reservations/backend/internal/domain"
 	"github.com/miketsu-inc/reservations/backend/internal/jobs/args"
 	"github.com/miketsu-inc/reservations/backend/internal/jobs/schedule"
+	"github.com/miketsu-inc/reservations/backend/internal/service/auth"
 	"github.com/miketsu-inc/reservations/backend/internal/service/booking"
 	"github.com/miketsu-inc/reservations/backend/internal/service/email"
 	"github.com/miketsu-inc/reservations/backend/internal/service/externalcalendar"
@@ -15,6 +16,7 @@ import (
 )
 
 type Deps struct {
+	AuthService        *auth.Service
 	BookingService     *booking.Service
 	EmailService       *email.Service
 	ExtCalendarService *externalcalendar.Service
@@ -35,6 +37,7 @@ func RegisterWorkers(workers *river.Workers, deps Deps) {
 	river.AddWorker(workers, NewBookingCancellationEmail(deps.EmailService, deps.BookingRepo))
 	river.AddWorker(workers, NewBookingModificationEmail(deps.EmailService, deps.BookingRepo))
 	river.AddWorker(workers, NewForgotPasswordEmail(deps.EmailService, deps.UserRepo))
+	river.AddWorker(workers, NewVerificationCodeEmail(deps.EmailService, deps.AuthService))
 	river.AddWorker(workers, NewEmployeeInvitationEmail(deps.EmailService, deps.TeamRepo, deps.MerchantRepo))
 
 	river.AddWorker(workers, NewIncrementalCalendarSync(deps.ExtCalendarService, deps.ExtCalendarRepo))

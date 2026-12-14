@@ -3,6 +3,7 @@ import {
   FlagImage,
   usePhoneInput,
 } from "react-international-phone";
+import { useState } from "react";
 import ComboBox from "./ComboBox.jsx";
 import { ErrorMessage } from "./Form.jsx";
 import { StyledInputBase } from "./InputBase.jsx";
@@ -34,6 +35,10 @@ function getBrowserCountry(fallback = "hu") {
   }
 
   return fallback;
+}
+
+function toFieldValue(phone, country) {
+  return phone === `+${country.dialCode}` || !/\d/.test(phone) ? "" : phone;
 }
 
 export default function Input({ type, ...props }) {
@@ -117,16 +122,24 @@ function PhoneInput({
   "aria-describedby": ariaDescribedBy,
   ...props
 }) {
+  // A lone "+" reaches the form as "", passing that back would reset the
+  // input to the dial code before the user can type a new one
+  const [isTypingDialCode, setIsTypingDialCode] = useState(false);
   const { inputValue, handlePhoneValueChange, phone, country, setCountry } =
     usePhoneInput({
-      disableDialCodePrefill: true,
       defaultCountry: getBrowserCountry(),
-      value: value ?? "",
-      onChange: (data) => {
-        inputData?.({
-          name,
-          value: data.phone, // E.164 format: +36301234567
-        });
+      value: isTypingDialCode && !value ? "+" : (value ?? ""),
+      onChange: ({ phone, country }) => {
+        // digits typed into an empty input would become the dial code
+        if (phone === "") setCountry(country.iso2);
+
+        const fieldValue = toFieldValue(phone, country);
+        setIsTypingDialCode(phone === "+");
+
+        inputData?.({ name, value: fieldValue }); // E.164 format: +36301234567
+        // handlePhoneValueChange returns the previous value, so the form is
+        // told about the new one from here
+        field.onChange(fieldValue);
       },
     });
 
@@ -135,15 +148,16 @@ function PhoneInput({
     name,
     validate,
     error,
-    getValue: () => phone,
+    getValue: () => toFieldValue(phone, country),
   });
 
   return (
     <LabelWrapper labelText={labelText} required={required} field={field}>
-      <div className={`${styles} flex w-full items-center`}>
+      <div className="grid w-full grid-cols-[auto_1fr]">
+        {/* Select puts these styles on its wrapper too */}
         <ComboBox
-          styles={`w-fit! border-r-0 rounded-r-none
-            ${field.error ? "border-danger!" : ""}`}
+          styles={`flex h-full! w-fit! items-center rounded-r-none border-r-0
+            py-0! ${field.error ? "border-danger!" : ""}`}
           value={country.iso2}
           options={countryOptions}
           onSelect={(option) => {
@@ -155,12 +169,23 @@ function PhoneInput({
           disabled={disabled}
         />
         <StyledInputBase
-          styles="flex-1 rounded-l-none"
+          styles={`${styles ?? ""} rounded-l-none`}
           id={field.inputId}
           name={name}
           type="tel"
           value={inputValue}
-          onChange={(e) => field.onChange(handlePhoneValueChange(e))}
+          onChange={(e) => {
+            // "+" starts a new international number, the library would
+            // ignore it and read the country code as part of the old one
+            const inserted = e.nativeEvent.data;
+            if (inserted?.startsWith("+")) e.target.value = inserted;
+            handlePhoneValueChange(e);
+          }}
+          onPaste={(e) => {
+            if (e.clipboardData.getData("text").trim().startsWith("+")) {
+              e.currentTarget.select();
+            }
+          }}
           required={required === undefined ? true : required}
           onBlur={() => {}}
           disabled={disabled}

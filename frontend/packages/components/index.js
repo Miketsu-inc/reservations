@@ -41,7 +41,6 @@ export {
   PreviewCardContent,
   PreviewCardTrigger,
 } from "./PreviewCard.jsx";
-export { default as ProgressBar } from "./ProgressBar.jsx";
 export {
   ResponsiveDialog,
   ResponsiveDialogClose,
