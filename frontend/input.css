@@ -63,14 +63,6 @@
   --shadow-card: var(--shadow-card);
   --shadow-overlay: var(--shadow-overlay);
   --shadow-modal: var(--shadow-modal);
-
-  --animate-caret-blink: caret-blink 1.1s step-end infinite;
-
-  @keyframes caret-blink {
-    50% {
-      opacity: 0;
-    }
-  }
 }
 
 :root {
