@@ -14,6 +14,7 @@ import (
 	"github.com/miketsu-inc/reservations/backend/internal/service/auth"
 	"github.com/miketsu-inc/reservations/backend/internal/service/email"
 	"github.com/miketsu-inc/reservations/backend/internal/types"
+	"github.com/miketsu-inc/reservations/backend/pkg/currencyx"
 	"github.com/miketsu-inc/reservations/backend/pkg/lang"
 	"github.com/riverqueue/river"
 	"golang.org/x/text/language"
@@ -79,7 +80,7 @@ func (w *BookingPendingEmail) Work(ctx context.Context, job *river.Job[args.Book
 		}
 	}
 
-	price, err := w.emailService.FormatPrice(lang, booking.PricePerPerson, booking.PriceType)
+	price, err := currencyx.Format(booking.PricePerPerson.Amount)
 	if err != nil {
 		return err
 	}
@@ -93,6 +94,7 @@ func (w *BookingPendingEmail) Work(ctx context.Context, job *river.Job[args.Book
 		ModifyLink:      fmt.Sprintf("%s/bookings/%d", config.LoadEnvVars().TANGO_URL, booking.Id),
 		MerchantName:    booking.MerchantName,
 		Price:           price,
+		PriceType:       booking.PriceType.String(),
 		AddedByMerchant: job.Args.AddedByMerchant,
 	})
 }
@@ -157,7 +159,7 @@ func (w *BookingConfirmationEmail) Work(ctx context.Context, job *river.Job[args
 		}
 	}
 
-	price, err := w.emailService.FormatPrice(lang, booking.PricePerPerson, booking.PriceType)
+	price, err := currencyx.Format(booking.PricePerPerson.Amount)
 	if err != nil {
 		return err
 	}
@@ -171,6 +173,7 @@ func (w *BookingConfirmationEmail) Work(ctx context.Context, job *river.Job[args
 		ModifyLink:   fmt.Sprintf("%s/bookings/%d", config.LoadEnvVars().TANGO_URL, booking.Id),
 		MerchantName: booking.MerchantName,
 		Price:        price,
+		PriceType:    booking.PriceType.String(),
 		Via:          string(job.Args.Via),
 	})
 }

@@ -11,10 +11,8 @@ import (
 
 	"github.com/BurntSushi/toml"
 	"github.com/miketsu-inc/reservations/backend/emails"
-	"github.com/miketsu-inc/reservations/backend/internal/types"
 	"github.com/miketsu-inc/reservations/backend/internal/utils"
 	"github.com/miketsu-inc/reservations/backend/pkg/assert"
-	"github.com/miketsu-inc/reservations/backend/pkg/currencyx"
 	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"github.com/resend/resend-go/v2"
 	"golang.org/x/text/language"
@@ -104,29 +102,6 @@ func (s *Service) getSubject(templateName string, lang language.Tag, data any) s
 	})
 }
 
-// FormatPrice localizes a price the way getDisplayPrice does in the frontend.
-func (s *Service) FormatPrice(lang language.Tag, price currencyx.Price, priceType types.PriceType) (string, error) {
-	localizer := i18n.NewLocalizer(s.bundle, lang.String())
-
-	if priceType == types.PriceTypeFree {
-		return localizer.MustLocalize(&i18n.LocalizeConfig{MessageID: "Price.free"}), nil
-	}
-
-	formatted, err := currencyx.Format(price.Amount)
-	if err != nil {
-		return "", err
-	}
-
-	if priceType == types.PriceTypeFrom {
-		return localizer.MustLocalize(&i18n.LocalizeConfig{
-			MessageID:    "Price.from",
-			TemplateData: map[string]string{"Price": formatted},
-		}), nil
-	}
-
-	return formatted, nil
-}
-
 func (s *Service) send(ctx context.Context, to string, body string, subjectText string) error {
 	if !s.enabled {
 		return nil
@@ -198,6 +173,7 @@ type BookingPendingData struct {
 	ModifyLink      string
 	MerchantName    string
 	Price           string
+	PriceType       string
 	AddedByMerchant bool
 }
 
@@ -224,6 +200,7 @@ type BookingConfirmationData struct {
 	ModifyLink   string
 	MerchantName string
 	Price        string
+	PriceType    string
 	// "approval", "auto" or "merchant"
 	Via string
 }

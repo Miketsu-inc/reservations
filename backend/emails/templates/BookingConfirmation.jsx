@@ -150,7 +150,16 @@ export default function BookingConfirmation() {
                   />
                   <DetailRow
                     label={t("BookingConfirmation.price")}
-                    value={v("Price")}
+                    value={
+                      <Choose
+                        field="PriceType"
+                        cases={{
+                          free: t("Price.free"),
+                          from: t("Price.from"),
+                        }}
+                        fallback={v("Price")}
+                      />
+                    }
                     last
                   />
                 </Section>
