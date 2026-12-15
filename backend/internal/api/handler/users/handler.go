@@ -106,12 +106,9 @@ type bookingForUser struct {
 	ToDate            time.Time                `json:"to_date"`
 	Price             currencyx.FormattedPrice `json:"price"`
 	MerchantName      string                   `json:"merchant_name"`
-	MerchantUrl       string                   `json:"merchant_url"`
 	MerchantLogoUrl   *string                  `json:"merchant_logo_url"`
 	ImageUrl          *string                  `json:"image_url"`
-	FormattedLocation string                   `json:"formatted_location"`
 	ServiceName       string                   `json:"service_name"`
-	Employee          *employeeResp            `json:"employee"`
 }
 
 type employeeResp struct {

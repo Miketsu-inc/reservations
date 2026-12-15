@@ -34,12 +34,9 @@ func mapToGetBookingsResp(in bookingServ.GetForUserResult) getBookingsResp {
 			ToDate:            b.ToDate,
 			Price:             b.PricePerPerson.ToFormatted(),
 			MerchantName:      b.MerchantName,
-			MerchantUrl:       b.MerchantUrl,
 			MerchantLogoUrl:   mediaServ.NewURL(b.MerchantLogoImageId, mediaServ.VariantSmall),
 			ImageUrl:          mediaServ.NewURL(b.LocationImageId, mediaServ.VariantSmall),
-			FormattedLocation: b.FormattedLocation,
 			ServiceName:       b.ServiceName,
-			Employee:          mapToEmployeeResp(b.EmployeeId, b.EmployeeFirstName, b.EmployeeLastName, b.EmployeeAvatarImageId),
 		}
 	}
 

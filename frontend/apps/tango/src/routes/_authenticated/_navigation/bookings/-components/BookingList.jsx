@@ -123,18 +123,9 @@ function relativeDayName(date) {
   return null;
 }
 
-function shortDate(date) {
+function dayAndMonth(date, withWeekday = false) {
   return date.toLocaleDateString([], {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    year:
-      date.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
-  });
-}
-
-function dayAndMonth(date) {
-  return date.toLocaleDateString([], {
+    weekday: withWeekday ? "short" : undefined,
     day: "numeric",
     month: "short",
     year:
@@ -144,17 +135,6 @@ function dayAndMonth(date) {
 
 function timeRange(booking) {
   return `${timeStringFromDate(new Date(booking.from_date))} - ${timeStringFromDate(new Date(booking.to_date))}`;
-}
-
-function displayStatus(booking) {
-  if (
-    booking.status === "cancelled" ||
-    booking.participant_status === "cancelled"
-  ) {
-    return "cancelled";
-  }
-  if (booking.participant_status === "no-show") return "no-show";
-  return booking.participant_status;
 }
 
 function BookingImage({ booking, styles }) {
@@ -210,11 +190,9 @@ function NextBookingCard({ booking }) {
           <span className="text-fg-muted text-sm">
             {relativeDay
               ? `${relativeDay}, ${dayAndMonth(fromDate)}`
-              : shortDate(fromDate)}
+              : dayAndMonth(fromDate, true)}
           </span>
-          <div className="flex shrink-0 items-center gap-3">
-            <BookingTypeIcons booking={booking} />
-          </div>
+          <BookingTypeIcons booking={booking} />
         </div>
         <span className="text-2xl font-medium">{timeRange(booking)}</span>
         <div className="flex items-baseline justify-between gap-4">
@@ -228,8 +206,10 @@ function NextBookingCard({ booking }) {
 
 function BookingRow({ booking }) {
   const fromDate = new Date(booking.from_date);
-  const status = displayStatus(booking);
-  const isCancelled = status === "cancelled" || status === "no-show";
+  const isCancelled =
+    booking.status === "cancelled" ||
+    booking.participant_status === "cancelled" ||
+    booking.participant_status === "no-show";
 
   return (
     <Link

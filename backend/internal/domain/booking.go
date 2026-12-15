@@ -462,24 +462,18 @@ type BookingForExternalCalendar struct {
 }
 
 type BookingForUser struct {
-	Id                    int                 `db:"id"`
-	Status                types.BookingStatus `db:"status"`
-	ParticipantStatus     types.BookingStatus `db:"participant_status"`
-	BookingType           types.BookingType   `db:"booking_type"`
-	IsRecurring           bool                `db:"is_recurring"`
-	FromDate              time.Time           `db:"from_date"`
-	ToDate                time.Time           `db:"to_date"`
-	PricePerPerson        currencyx.Price     `db:"price_per_person"`
-	MerchantName          string              `db:"merchant_name"`
-	MerchantUrl           string              `db:"merchant_url"`
-	MerchantLogoImageId   *uuid.UUID          `db:"merchant_logo_image_id"`
-	LocationImageId       *uuid.UUID          `db:"location_image_id"`
-	FormattedLocation     string              `db:"formatted_location"`
-	ServiceName           string              `db:"service_name"`
-	EmployeeId            *int                `db:"employee_id"`
-	EmployeeFirstName     *string             `db:"employee_first_name"`
-	EmployeeLastName      *string             `db:"employee_last_name"`
-	EmployeeAvatarImageId *uuid.UUID          `db:"employee_avatar_image_id"`
+	Id                  int                 `db:"id"`
+	Status              types.BookingStatus `db:"status"`
+	ParticipantStatus   types.BookingStatus `db:"participant_status"`
+	BookingType         types.BookingType   `db:"booking_type"`
+	IsRecurring         bool                `db:"is_recurring"`
+	FromDate            time.Time           `db:"from_date"`
+	ToDate              time.Time           `db:"to_date"`
+	PricePerPerson      currencyx.Price     `db:"price_per_person"`
+	MerchantName        string              `db:"merchant_name"`
+	MerchantLogoImageId *uuid.UUID          `db:"merchant_logo_image_id"`
+	LocationImageId     *uuid.UUID          `db:"location_image_id"`
+	ServiceName         string              `db:"service_name"`
 }
 
 type BookingDetailsForUser struct {

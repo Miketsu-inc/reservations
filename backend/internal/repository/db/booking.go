@@ -925,17 +925,12 @@ func (r *bookingRepository) GetParticipantCustomerIdsForBookings(ctx context.Con
 
 func (r *bookingRepository) GetUpcomingBookingsForUser(ctx context.Context, userId uuid.UUID, limit int, cursorStart time.Time, cursorId int) ([]domain.BookingForUser, error) {
 	query := `
-	select b.id, b.status, bp.status as participant_status, b.booking_type, b.is_recurring, b.from_date, b.to_date, row(b.price_per_person, b.currency_code) as price_per_person, m.name as merchant_name,
-		m.url_name as merchant_url, m.logo_image_id as merchant_logo_image_id, img.image_id as location_image_id, b.formatted_location, b.service_name, b.employee_id,
-		coalesce(e.first_name, eu.first_name) as employee_first_name, coalesce(e.last_name, eu.last_name) as employee_last_name,
-		coalesce(e.avatar_image_id, eu.avatar_image_id) as employee_avatar_image_id
+	select b.id, b.status, bp.status as participant_status, b.booking_type, b.is_recurring, b.from_date, b.to_date, row(b.price_per_person, b.currency_code) as price_per_person,
+		m.name as merchant_name, m.logo_image_id as merchant_logo_image_id, img.image_id as location_image_id, b.service_name
 	from "Booking" b
 	join "BookingParticipant" bp on bp.booking_id = b.id
 	join "Customer" c on c.id = bp.customer_id
-	join "User" u on c.user_id = u.id
 	join "Merchant" m on b.merchant_id = m.id
-	left join "Employee" e on b.employee_id = e.id
-	left join "User" eu on eu.id = e.user_id
 	left join lateral (
 		select li.image_id
 		from "LocationImage" li
@@ -943,7 +938,7 @@ func (r *bookingRepository) GetUpcomingBookingsForUser(ctx context.Context, user
 		order by li.sequence
 		limit 1
 	) img on true
-	where u.id = $1 and b.to_date > now() and b.status in ('booked', 'confirmed') and bp.status in ('booked', 'confirmed')
+	where c.user_id = $1 and b.to_date > now() and b.status in ('booked', 'confirmed') and bp.status in ('booked', 'confirmed')
 		and (b.from_date, b.id) > ($3, $4)
 	order by b.from_date asc, b.id asc
 	limit $2
@@ -960,17 +955,12 @@ func (r *bookingRepository) GetUpcomingBookingsForUser(ctx context.Context, user
 
 func (r *bookingRepository) GetPastBookingsForUser(ctx context.Context, userId uuid.UUID, limit int, cursorStart time.Time, cursorId int) ([]domain.BookingForUser, error) {
 	query := `
-	select b.id, b.status, bp.status as participant_status, b.booking_type, b.is_recurring, b.from_date, b.to_date, row(b.price_per_person, b.currency_code) as price_per_person, m.name as merchant_name,
-		m.url_name as merchant_url, m.logo_image_id as merchant_logo_image_id, img.image_id as location_image_id, b.formatted_location, b.service_name, b.employee_id,
-		coalesce(e.first_name, eu.first_name) as employee_first_name, coalesce(e.last_name, eu.last_name) as employee_last_name,
-		coalesce(e.avatar_image_id, eu.avatar_image_id) as employee_avatar_image_id
+	select b.id, b.status, bp.status as participant_status, b.booking_type, b.is_recurring, b.from_date, b.to_date, row(b.price_per_person, b.currency_code) as price_per_person,
+		m.name as merchant_name, m.logo_image_id as merchant_logo_image_id, img.image_id as location_image_id, b.service_name
 	from "Booking" b
 	join "BookingParticipant" bp on bp.booking_id = b.id
 	join "Customer" c on c.id = bp.customer_id
-	join "User" u on c.user_id = u.id
 	join "Merchant" m on b.merchant_id = m.id
-	left join "Employee" e on b.employee_id = e.id
-	left join "User" eu on eu.id = e.user_id
 	left join lateral (
 		select li.image_id
 		from "LocationImage" li
@@ -978,7 +968,7 @@ func (r *bookingRepository) GetPastBookingsForUser(ctx context.Context, userId u
 		order by li.sequence
 		limit 1
 	) img on true
-	where u.id = $1 and not (b.to_date > now() and b.status in ('booked', 'confirmed') and bp.status in ('booked', 'confirmed'))
+	where c.user_id = $1 and not (b.to_date > now() and b.status in ('booked', 'confirmed') and bp.status in ('booked', 'confirmed'))
 		and (b.from_date, b.id) < ($3, $4)
 	order by b.from_date desc, b.id desc
 	limit $2
