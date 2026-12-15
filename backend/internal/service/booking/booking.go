@@ -619,7 +619,6 @@ func parseRrule(rruleInput RecurringRuleInput, dStart time.Time) (*rrule.RRule, 
 	return rrule, nil
 }
 
-// confirmedVia is only used for customers whose booking is already confirmed.
 func (s *Service) scheduleNewBookingEmails(ctx context.Context, tx pgx.Tx, customers []uuid.UUID, statuses []types.BookingStatus, bookingId int, fromDate time.Time, confirmedVia args.ConfirmedVia) error {
 	assert.True(len(customers) == len(statuses), "customers and statuses length shall be the same", len(customers), len(statuses))
 
@@ -632,7 +631,7 @@ func (s *Service) scheduleNewBookingEmails(ctx context.Context, tx pgx.Tx, custo
 	for i, customerId := range customers {
 		if statuses[i] == types.BookingStatusConfirmed {
 			statusConfirmedParams = append(statusConfirmedParams, river.InsertManyParams{
-				Args: args.BookingStatusConfirmedEmail{
+				Args: args.BookingConfirmationEmail{
 					BookingId:  bookingId,
 					CustomerId: customerId,
 					Via:        confirmedVia,
@@ -1485,7 +1484,7 @@ func (s *Service) UpdateByMerchant(ctx context.Context, bookingId int, input Upd
 
 		for _, id := range participantChanges.ToKeep {
 			if statusChangedToConfirmed {
-				_, err = s.enqueuer.InsertTx(ctx, tx, args.BookingStatusConfirmedEmail{
+				_, err = s.enqueuer.InsertTx(ctx, tx, args.BookingConfirmationEmail{
 					BookingId:  booking.Id,
 					CustomerId: id,
 					Via:        args.ConfirmedViaApproval,

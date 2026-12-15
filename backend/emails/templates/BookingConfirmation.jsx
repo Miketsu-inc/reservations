@@ -13,7 +13,7 @@ import {
   Section,
   Text,
 } from "react-email";
-import { prepared, t, v } from "../template";
+import { Choose, t, v } from "../template";
 import EmailTailwind from "../components/EmailTailwind";
 import Footer from "../components/Footer";
 
@@ -67,13 +67,12 @@ function DetailRow({ label, value, last }) {
   );
 }
 
-// Merchant as the first detail row, address underneath.
-export default function BookingStatusConfirmedDetailRow() {
+export default function BookingConfirmation() {
   return (
     <EmailTailwind>
       <Html>
         <Head />
-        <Preview>{t("BookingStatusConfirmed.preview")}</Preview>
+        <Preview>{t("BookingConfirmation.preview")}</Preview>
         <Body
           className="m-0 bg-canvas py-8 text-fg"
           style={{ fontFamily: appFont }}
@@ -91,10 +90,17 @@ export default function BookingStatusConfirmedDetailRow() {
                 className="m-0 mb-3 text-[26px] leading-[32px] font-bold text-fg"
                 style={{ letterSpacing: "-0.02em" }}
               >
-                {t("BookingStatusConfirmed.heading")}
+                {t("BookingConfirmation.heading")}
               </Heading>
               <Text className="m-0 mb-7 text-[15px] leading-[24px] text-fg-muted">
-                {prepared("Intro", "BookingStatusConfirmed.main_text_approval")}
+                <Choose
+                  field="Via"
+                  cases={{
+                    instant: t("BookingConfirmation.main_text_instant"),
+                    merchant: t("BookingConfirmation.main_text_merchant"),
+                  }}
+                  fallback={t("BookingConfirmation.main_text_approval")}
+                />
               </Text>
 
               <Section
@@ -126,7 +132,7 @@ export default function BookingStatusConfirmedDetailRow() {
                   <Row className="mb-3">
                     <Column className="w-[96px] align-top">
                       <Text className="m-0 text-[14px] leading-[22px] text-fg-muted">
-                        {t("BookingStatusConfirmed.where")}
+                        {t("BookingConfirmation.where")}
                       </Text>
                     </Column>
                     <Column className="align-top">
@@ -139,12 +145,21 @@ export default function BookingStatusConfirmedDetailRow() {
                     </Column>
                   </Row>
                   <DetailRow
-                    label={t("BookingStatusConfirmed.service_name")}
+                    label={t("BookingConfirmation.service_name")}
                     value={v("ServiceName")}
                   />
                   <DetailRow
-                    label={t("BookingStatusConfirmed.price")}
-                    value={v("PriceDisplay")}
+                    label={t("BookingConfirmation.price")}
+                    value={
+                      <Choose
+                        field="PriceType"
+                        cases={{
+                          free: t("BookingConfirmation.price_free"),
+                          from: t("BookingConfirmation.price_from"),
+                        }}
+                        fallback={v("Price")}
+                      />
+                    }
                     last
                   />
                 </Section>
@@ -157,7 +172,7 @@ export default function BookingStatusConfirmedDetailRow() {
                     font-semibold text-fg-on-primary"
                   style={{ borderRadius: "8px" }}
                 >
-                  {t("BookingStatusConfirmed.primary_button")}
+                  {t("BookingConfirmation.primary_button")}
                 </Button>
                 <Button
                   href={v("ModifyLink")}
@@ -165,12 +180,12 @@ export default function BookingStatusConfirmedDetailRow() {
                     font-semibold text-fg-primary"
                   style={{ borderRadius: "8px" }}
                 >
-                  {t("BookingStatusConfirmed.secondary_button")}
+                  {t("BookingConfirmation.secondary_button")}
                 </Button>
               </Section>
 
               <Text className="m-0 mt-5 text-[13px] leading-[20px] text-fg-muted">
-                {t("BookingStatusConfirmed.modification_note")}
+                {t("BookingConfirmation.modification_note")}
               </Text>
             </Section>
 

@@ -91,7 +91,7 @@ If you'd like to make any changes to your booking, please contact us \
 at least 24 hours before the scheduled time."""
 
 
-[BookingStatusConfirmed]
+[BookingConfirmation]
 subject = "Booking confirmed: {{ .ServiceName }} on {{ .Date }}"
 preview = "Your booking is confirmed - {{ .Date }}, {{ .Time }}"
 heading = "Your booking is confirmed"

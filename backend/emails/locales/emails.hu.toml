@@ -94,7 +94,7 @@ kapcsolatban, kérjük, lépjen kapcsolatba velünk legalább 24 órával \
 a tervezett időpont előtt."""
 
 
-[BookingStatusConfirmed]
+[BookingConfirmation]
 subject = "Időpont megerősítve: {{ .ServiceName }}, {{ .Date }}"
 preview = "Az időpontja megerősítve - {{ .Date }}, {{ .Time }}"
 heading = "Az időpontja megerősítve"

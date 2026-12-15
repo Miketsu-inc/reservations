@@ -11,10 +11,8 @@ import (
 
 	"github.com/BurntSushi/toml"
 	"github.com/miketsu-inc/reservations/backend/emails"
-	"github.com/miketsu-inc/reservations/backend/internal/types"
 	"github.com/miketsu-inc/reservations/backend/internal/utils"
 	"github.com/miketsu-inc/reservations/backend/pkg/assert"
-	"github.com/miketsu-inc/reservations/backend/pkg/currencyx"
 	"github.com/nicksnyder/go-i18n/v2/i18n"
 	"github.com/resend/resend-go/v2"
 	"golang.org/x/text/language"
@@ -96,44 +94,12 @@ func (s *Service) executeTemplate(name string, lang language.Tag, data any) stri
 	return buf.String()
 }
 
-func (s *Service) getSubject(templateName string, lang language.Tag) string {
+func (s *Service) getSubject(templateName string, lang language.Tag, data any) string {
 	localizer := i18n.NewLocalizer(s.bundle, lang.String())
 	return localizer.MustLocalize(&i18n.LocalizeConfig{
-		MessageID: fmt.Sprintf("%s.subject", templateName),
-	})
-}
-
-func (s *Service) localize(lang language.Tag, messageId string, data any) string {
-	localizer := i18n.NewLocalizer(s.bundle, lang.String())
-	return localizer.MustLocalize(&i18n.LocalizeConfig{
-		MessageID:    messageId,
+		MessageID:    fmt.Sprintf("%s.subject", templateName),
 		TemplateData: data,
 	})
-}
-
-// formatPrice mirrors getDisplayPrice in the frontend: "Free", "from <price>" or "<price>".
-func (s *Service) formatPrice(templateName string, lang language.Tag, price currencyx.Price, priceType types.PriceType) (string, error) {
-	localizer := i18n.NewLocalizer(s.bundle, lang.String())
-
-	if priceType == types.PriceTypeFree {
-		return localizer.MustLocalize(&i18n.LocalizeConfig{
-			MessageID: fmt.Sprintf("%s.price_free", templateName),
-		}), nil
-	}
-
-	formatted, err := currencyx.Format(price.Amount)
-	if err != nil {
-		return "", err
-	}
-
-	if priceType == types.PriceTypeFrom {
-		return localizer.MustLocalize(&i18n.LocalizeConfig{
-			MessageID:    fmt.Sprintf("%s.price_from", templateName),
-			TemplateData: map[string]string{"Price": formatted},
-		}), nil
-	}
-
-	return formatted, nil
 }
 
 func (s *Service) send(ctx context.Context, to string, body string, subjectText string) error {
@@ -163,7 +129,7 @@ type ForgotPasswordData struct {
 
 func (s *Service) ForgotPassword(ctx context.Context, lang language.Tag, to string, data ForgotPasswordData) error {
 	templateName := "ForgotPassword"
-	subject := s.getSubject(templateName, lang)
+	subject := s.getSubject(templateName, lang, data)
 	body := s.executeTemplate(templateName, lang, data)
 
 	err := s.send(ctx, to, body, subject)
@@ -179,7 +145,7 @@ type EmailVerificationData struct {
 
 func (s *Service) EmailVerification(ctx context.Context, lang language.Tag, to string, data EmailVerificationData) error {
 	templateName := "EmailVerification"
-	subject := s.getSubject(templateName, lang)
+	subject := s.getSubject(templateName, lang, data)
 	body := s.executeTemplate(templateName, lang, data)
 
 	err := s.send(ctx, to, body, subject)
@@ -198,89 +164,63 @@ type BookingReminderData struct {
 	ModifyLink  string `json:"modify_link"`
 }
 
-// BookingDetailsData is the booking shown in the pending and confirmed emails.
-type BookingDetailsData struct {
-	Time         string
-	Date         string
-	Location     string
-	ServiceName  string
-	TimeZone     string
-	ModifyLink   string
-	MerchantName string
-	Price        currencyx.Price
-	PriceType    types.PriceType
+type BookingPendingData struct {
+	Time            string
+	Date            string
+	Location        string
+	ServiceName     string
+	TimeZone        string
+	ModifyLink      string
+	MerchantName    string
+	Price           string
+	PriceType       string
+	AddedByMerchant bool
 }
 
-type bookingDetailsTemplateData struct {
-	Time         string
-	Date         string
-	Location     string
-	ServiceName  string
-	TimeZone     string
-	ModifyLink   string
-	MerchantName string
-	PriceDisplay string
-	Intro        string
-}
+// Sent when a booking is created but the merchant still has to confirm it.
+func (s *Service) BookingPending(ctx context.Context, lang language.Tag, to string, data BookingPendingData) error {
+	templateName := "BookingPending"
+	subject := s.getSubject(templateName, lang, data)
+	body := s.executeTemplate(templateName, lang, data)
 
-func (s *Service) sendBookingDetails(ctx context.Context, templateName string, introKey string, lang language.Tag, to string, data BookingDetailsData) error {
-	priceDisplay, err := s.formatPrice(templateName, lang, data.Price, data.PriceType)
+	err := s.send(ctx, to, body, subject)
 	if err != nil {
 		return err
 	}
 
-	templateData := bookingDetailsTemplateData{
-		Time:         data.Time,
-		Date:         data.Date,
-		Location:     data.Location,
-		ServiceName:  data.ServiceName,
-		TimeZone:     data.TimeZone,
-		ModifyLink:   data.ModifyLink,
-		MerchantName: data.MerchantName,
-		PriceDisplay: priceDisplay,
-	}
-	templateData.Intro = s.localize(lang, fmt.Sprintf("%s.%s", templateName, introKey), templateData)
-
-	subject := s.localize(lang, fmt.Sprintf("%s.subject", templateName), templateData)
-	body := s.executeTemplate(templateName, lang, templateData)
-
-	return s.send(ctx, to, body, subject)
+	return nil
 }
 
-// Sent when a booking is created but the merchant still has to confirm it.
-func (s *Service) BookingPending(ctx context.Context, lang language.Tag, to string, data BookingDetailsData, addedByMerchant bool) error {
-	introKey := "main_text"
-	if addedByMerchant {
-		introKey = "main_text_merchant"
-	}
-
-	return s.sendBookingDetails(ctx, "BookingPending", introKey, lang, to, data)
+type BookingConfirmationData struct {
+	Time         string
+	Date         string
+	Location     string
+	ServiceName  string
+	TimeZone     string
+	ModifyLink   string
+	MerchantName string
+	Price        string
+	PriceType    string
+	// how the booking got confirmed: "approval", "instant" or "merchant"
+	Via string
 }
 
-// ConfirmedVia tells how the booking got confirmed, which picks the intro text.
-type ConfirmedVia int
+func (s *Service) BookingConfirmation(ctx context.Context, lang language.Tag, to string, data BookingConfirmationData) error {
+	templateName := "BookingConfirmation"
+	subject := s.getSubject(templateName, lang, data)
+	body := s.executeTemplate(templateName, lang, data)
 
-const (
-	ConfirmedViaApproval ConfirmedVia = iota
-	ConfirmedViaInstant
-	ConfirmedViaMerchant
-)
-
-func (s *Service) BookingStatusConfirmed(ctx context.Context, lang language.Tag, to string, data BookingDetailsData, via ConfirmedVia) error {
-	introKey := "main_text_approval"
-	switch via {
-	case ConfirmedViaInstant:
-		introKey = "main_text_instant"
-	case ConfirmedViaMerchant:
-		introKey = "main_text_merchant"
+	err := s.send(ctx, to, body, subject)
+	if err != nil {
+		return err
 	}
 
-	return s.sendBookingDetails(ctx, "BookingStatusConfirmed", introKey, lang, to, data)
+	return nil
 }
 
 func (s *Service) BookingReminder(ctx context.Context, lang language.Tag, to string, data BookingReminderData) error {
 	templateName := "BookingReminder"
-	subject := s.getSubject(templateName, lang)
+	subject := s.getSubject(templateName, lang, data)
 	body := s.executeTemplate(templateName, lang, data)
 
 	err := s.send(ctx, to, body, subject)
@@ -303,7 +243,7 @@ type BookingCancellationData struct {
 
 func (s *Service) BookingCancellation(ctx context.Context, lang language.Tag, to string, data BookingCancellationData) error {
 	templateName := "BookingCancellation"
-	subject := s.getSubject(templateName, lang)
+	subject := s.getSubject(templateName, lang, data)
 	body := s.executeTemplate(templateName, lang, data)
 
 	err := s.send(ctx, to, body, subject)
@@ -332,7 +272,7 @@ type BookingModificationData struct {
 
 func (s *Service) BookingModification(ctx context.Context, lang language.Tag, to string, data BookingModificationData) error {
 	templateName := "BookingModification"
-	subject := s.getSubject(templateName, lang)
+	subject := s.getSubject(templateName, lang, data)
 	body := s.executeTemplate(templateName, lang, data)
 
 	err := s.send(ctx, to, body, subject)

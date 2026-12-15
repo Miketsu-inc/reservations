@@ -20,8 +20,7 @@ type BookingPendingEmail struct {
 	AddedByMerchant bool      `json:"added_by_merchant"`
 }
 
-// Kind keeps the old name so jobs queued before the rename are still picked up.
-func (BookingPendingEmail) Kind() string { return "booking_confirmation_email" }
+func (BookingPendingEmail) Kind() string { return "booking_pending_email" }
 
 func (BookingPendingEmail) InsertOpts() river.InsertOpts {
 	return river.InsertOpts{
@@ -42,15 +41,15 @@ const (
 	ConfirmedViaMerchant ConfirmedVia = "merchant"
 )
 
-type BookingStatusConfirmedEmail struct {
+type BookingConfirmationEmail struct {
 	BookingId  int          `json:"booking_id"`
 	CustomerId uuid.UUID    `json:"customer_id"`
 	Via        ConfirmedVia `json:"via"`
 }
 
-func (BookingStatusConfirmedEmail) Kind() string { return "booking_status_confirmed_email" }
+func (BookingConfirmationEmail) Kind() string { return "booking_confirmation_email" }
 
-func (BookingStatusConfirmedEmail) InsertOpts() river.InsertOpts {
+func (BookingConfirmationEmail) InsertOpts() river.InsertOpts {
 	return river.InsertOpts{
 		Queue:    "email",
 		Priority: priorityEmail,

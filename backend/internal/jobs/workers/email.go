@@ -14,6 +14,7 @@ import (
 	"github.com/miketsu-inc/reservations/backend/internal/service/auth"
 	"github.com/miketsu-inc/reservations/backend/internal/service/email"
 	"github.com/miketsu-inc/reservations/backend/internal/types"
+	"github.com/miketsu-inc/reservations/backend/pkg/currencyx"
 	"github.com/miketsu-inc/reservations/backend/pkg/lang"
 	"github.com/riverqueue/river"
 	"golang.org/x/text/language"
@@ -58,7 +59,6 @@ func (w *BookingPendingEmail) Work(ctx context.Context, job *river.Job[args.Book
 		return nil
 	}
 
-	// already confirmed (that email covers it) or otherwise no longer pending
 	if booking.Status != types.BookingStatusBooked {
 		return nil
 	}
@@ -80,21 +80,37 @@ func (w *BookingPendingEmail) Work(ctx context.Context, job *river.Job[args.Book
 		}
 	}
 
-	return w.emailService.BookingPending(ctx, lang, *booking.CustomerEmail, bookingDetails(lang, booking, fromDateMerchantTz, toDateMerchantTz, merchantTz), job.Args.AddedByMerchant)
+	price, err := currencyx.Format(booking.PricePerPerson.Amount)
+	if err != nil {
+		return err
+	}
+
+	return w.emailService.BookingPending(ctx, lang, *booking.CustomerEmail, email.BookingPendingData{
+		Time:            fmt.Sprintf("%s - %s", fromDateMerchantTz.Format("15:04"), toDateMerchantTz.Format("15:04")),
+		Date:            email.FormatDate(lang, fromDateMerchantTz),
+		Location:        booking.FormattedLocation,
+		ServiceName:     booking.ServiceName,
+		TimeZone:        merchantTz.String(),
+		ModifyLink:      fmt.Sprintf("%s/bookings/%d", config.LoadEnvVars().TANGO_URL, booking.Id),
+		MerchantName:    booking.MerchantName,
+		Price:           price,
+		PriceType:       booking.PriceType.String(),
+		AddedByMerchant: job.Args.AddedByMerchant,
+	})
 }
 
-type BookingStatusConfirmedEmail struct {
-	river.WorkerDefaults[args.BookingStatusConfirmedEmail]
+type BookingConfirmationEmail struct {
+	river.WorkerDefaults[args.BookingConfirmationEmail]
 
 	emailService *email.Service
 	bookingRepo  domain.BookingRepository
 }
 
-func NewBookingStatusConfirmedEmailWorker(emailService *email.Service, bookingRepo domain.BookingRepository) *BookingStatusConfirmedEmail {
-	return &BookingStatusConfirmedEmail{emailService: emailService, bookingRepo: bookingRepo}
+func NewBookingConfirmationEmailWorker(emailService *email.Service, bookingRepo domain.BookingRepository) *BookingConfirmationEmail {
+	return &BookingConfirmationEmail{emailService: emailService, bookingRepo: bookingRepo}
 }
 
-func (w *BookingStatusConfirmedEmail) Work(ctx context.Context, job *river.Job[args.BookingStatusConfirmedEmail]) error {
+func (w *BookingConfirmationEmail) Work(ctx context.Context, job *river.Job[args.BookingConfirmationEmail]) error {
 	booking, err := w.bookingRepo.GetBookingForEmail(ctx, job.Args.BookingId, job.Args.CustomerId)
 	if err != nil {
 		return err
@@ -143,15 +159,23 @@ func (w *BookingStatusConfirmedEmail) Work(ctx context.Context, job *river.Job[a
 		}
 	}
 
-	via := email.ConfirmedViaApproval
-	switch job.Args.Via {
-	case args.ConfirmedViaInstant:
-		via = email.ConfirmedViaInstant
-	case args.ConfirmedViaMerchant:
-		via = email.ConfirmedViaMerchant
+	price, err := currencyx.Format(booking.PricePerPerson.Amount)
+	if err != nil {
+		return err
 	}
 
-	return w.emailService.BookingStatusConfirmed(ctx, lang, *booking.CustomerEmail, bookingDetails(lang, booking, fromDateMerchantTz, toDateMerchantTz, merchantTz), via)
+	return w.emailService.BookingConfirmation(ctx, lang, *booking.CustomerEmail, email.BookingConfirmationData{
+		Time:         fmt.Sprintf("%s - %s", fromDateMerchantTz.Format("15:04"), toDateMerchantTz.Format("15:04")),
+		Date:         email.FormatDate(lang, fromDateMerchantTz),
+		Location:     booking.FormattedLocation,
+		ServiceName:  booking.ServiceName,
+		TimeZone:     merchantTz.String(),
+		ModifyLink:   fmt.Sprintf("%s/bookings/%d", config.LoadEnvVars().TANGO_URL, booking.Id),
+		MerchantName: booking.MerchantName,
+		Price:        price,
+		PriceType:    booking.PriceType.String(),
+		Via:          string(job.Args.Via),
+	})
 }
 
 type BookingReminderEmail struct {
@@ -465,18 +489,4 @@ func (w *EmployeeInvitationEmail) Work(ctx context.Context, job *river.Job[args.
 		MerchantName: merchant.Name,
 		AcceptLink:   fmt.Sprintf("%s/invitations?token=%s", config.LoadEnvVars().TANGO_URL, job.Args.Token),
 	})
-}
-
-func bookingDetails(lang language.Tag, booking domain.BookingForEmail, from time.Time, to time.Time, merchantTz *time.Location) email.BookingDetailsData {
-	return email.BookingDetailsData{
-		Time:         fmt.Sprintf("%s - %s", from.Format("15:04"), to.Format("15:04")),
-		Date:         email.FormatDate(lang, from),
-		Location:     booking.FormattedLocation,
-		ServiceName:  booking.ServiceName,
-		TimeZone:     merchantTz.String(),
-		ModifyLink:   fmt.Sprintf("%s/bookings/%d", config.LoadEnvVars().TANGO_URL, booking.Id),
-		MerchantName: booking.MerchantName,
-		Price:        booking.PricePerPerson,
-		PriceType:    booking.PriceType,
-	}
 }

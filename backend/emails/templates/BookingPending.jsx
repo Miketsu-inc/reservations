@@ -13,7 +13,7 @@ import {
   Section,
   Text,
 } from "react-email";
-import { prepared, t, v } from "../template";
+import { Choose, If, t, v } from "../template";
 import EmailTailwind from "../components/EmailTailwind";
 import Footer from "../components/Footer";
 
@@ -65,8 +65,7 @@ function DetailRow({ label, value, last }) {
   );
 }
 
-// Merchant as the first detail row, address underneath.
-export default function BookingStatusConfirmedDetailRow() {
+export default function BookingPending() {
   return (
     <EmailTailwind>
       <Html>
@@ -92,7 +91,12 @@ export default function BookingStatusConfirmedDetailRow() {
                 {t("BookingPending.heading")}
               </Heading>
               <Text className="m-0 mb-7 text-[15px] leading-[24px] text-fg-muted">
-                {prepared("Intro", "BookingPending.main_text")}
+                <If
+                  field="AddedByMerchant"
+                  otherwise={t("BookingPending.main_text")}
+                >
+                  {t("BookingPending.main_text_merchant")}
+                </If>
               </Text>
 
               <Section
@@ -142,7 +146,16 @@ export default function BookingStatusConfirmedDetailRow() {
                   />
                   <DetailRow
                     label={t("BookingPending.price")}
-                    value={v("PriceDisplay")}
+                    value={
+                      <Choose
+                        field="PriceType"
+                        cases={{
+                          free: t("BookingPending.price_free"),
+                          from: t("BookingPending.price_from"),
+                        }}
+                        fallback={v("Price")}
+                      />
+                    }
                     last
                   />
                 </Section>
