@@ -9,7 +9,6 @@ export const previewData = {
   ServiceName: "Haircut",
   MerchantName: "Bella Hair Studio",
   Price: "12 000 Ft",
-  PriceType: "fixed",
   Location: "123 Example Street, Budapest",
   Reason: "The staff member is unavailable",
   ModifyLink: "https://example.com/modify",

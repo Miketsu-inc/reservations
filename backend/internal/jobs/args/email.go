@@ -29,15 +29,11 @@ func (BookingPendingEmail) InsertOpts() river.InsertOpts {
 	}
 }
 
-// How the booking became confirmed, it decides the email's intro.
 type ConfirmedVia string
 
 const (
-	// the merchant approved a pending booking (also the default for older jobs)
 	ConfirmedViaApproval ConfirmedVia = "approval"
-	// the customer booked and the merchant auto-confirms bookings
-	ConfirmedViaInstant ConfirmedVia = "instant"
-	// the merchant created the booking for the customer
+	ConfirmedViaAuto     ConfirmedVia = "auto"
 	ConfirmedViaMerchant ConfirmedVia = "merchant"
 )
 

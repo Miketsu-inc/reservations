@@ -96,7 +96,7 @@ export default function BookingConfirmation() {
                 <Choose
                   field="Via"
                   cases={{
-                    instant: t("BookingConfirmation.main_text_instant"),
+                    auto: t("BookingConfirmation.main_text_auto"),
                     merchant: t("BookingConfirmation.main_text_merchant"),
                   }}
                   fallback={t("BookingConfirmation.main_text_approval")}
@@ -150,16 +150,7 @@ export default function BookingConfirmation() {
                   />
                   <DetailRow
                     label={t("BookingConfirmation.price")}
-                    value={
-                      <Choose
-                        field="PriceType"
-                        cases={{
-                          free: t("BookingConfirmation.price_free"),
-                          from: t("BookingConfirmation.price_from"),
-                        }}
-                        fallback={v("Price")}
-                      />
-                    }
+                    value={v("Price")}
                     last
                   />
                 </Section>

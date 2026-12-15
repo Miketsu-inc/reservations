@@ -13,7 +13,7 @@ import {
   Section,
   Text,
 } from "react-email";
-import { Choose, If, t, v } from "../template";
+import { If, t, v } from "../template";
 import EmailTailwind from "../components/EmailTailwind";
 import Footer from "../components/Footer";
 
@@ -146,16 +146,7 @@ export default function BookingPending() {
                   />
                   <DetailRow
                     label={t("BookingPending.price")}
-                    value={
-                      <Choose
-                        field="PriceType"
-                        cases={{
-                          free: t("BookingPending.price_free"),
-                          from: t("BookingPending.price_from"),
-                        }}
-                        fallback={v("Price")}
-                      />
-                    }
+                    value={v("Price")}
                     last
                   />
                 </Section>
