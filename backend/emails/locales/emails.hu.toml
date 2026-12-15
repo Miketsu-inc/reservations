@@ -62,6 +62,9 @@ heading = "Az időpontja megerősítésre vár"
 main_text = """
 Köszönjük a foglalást! {{ .MerchantName }} maga hagyja jóvá az új \
 foglalásokat, és amint megerősíti az időpontját, e-mailben értesítjük."""
+main_text_merchant = """
+{{ .MerchantName }} felvette Önt egy foglalásra. Az időpont még megerősítésre \
+vár, amint megerősítik, e-mailben értesítjük."""
 where = "Hol"
 service_name = "Szolgáltatás"
 price = "Ár"

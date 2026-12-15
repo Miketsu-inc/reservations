@@ -15,8 +15,9 @@ const (
 
 // Sent when a booking is created but still waits for the merchant's approval.
 type BookingPendingEmail struct {
-	BookingId  int       `json:"booking_id"`
-	CustomerId uuid.UUID `json:"customer_id"`
+	BookingId       int       `json:"booking_id"`
+	CustomerId      uuid.UUID `json:"customer_id"`
+	AddedByMerchant bool      `json:"added_by_merchant"`
 }
 
 // Kind keeps the old name so jobs queued before the rename are still picked up.

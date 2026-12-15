@@ -80,7 +80,7 @@ func (w *BookingPendingEmail) Work(ctx context.Context, job *river.Job[args.Book
 		}
 	}
 
-	return w.emailService.BookingPending(ctx, lang, *booking.CustomerEmail, bookingDetails(lang, booking, fromDateMerchantTz, toDateMerchantTz, merchantTz))
+	return w.emailService.BookingPending(ctx, lang, *booking.CustomerEmail, bookingDetails(lang, booking, fromDateMerchantTz, toDateMerchantTz, merchantTz), job.Args.AddedByMerchant)
 }
 
 type BookingStatusConfirmedEmail struct {

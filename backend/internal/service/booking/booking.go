@@ -641,8 +641,9 @@ func (s *Service) scheduleNewBookingEmails(ctx context.Context, tx pgx.Tx, custo
 		} else {
 			pendingParams = append(pendingParams, river.InsertManyParams{
 				Args: args.BookingPendingEmail{
-					BookingId:  bookingId,
-					CustomerId: customerId,
+					BookingId:       bookingId,
+					CustomerId:      customerId,
+					AddedByMerchant: confirmedVia == args.ConfirmedViaMerchant,
 				},
 			})
 		}

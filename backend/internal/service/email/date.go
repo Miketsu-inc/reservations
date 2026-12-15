@@ -1,27 +1,29 @@
 package email
 
 import (
-	"fmt"
 	"time"
 
+	"github.com/go-playground/locales"
+	"github.com/go-playground/locales/en"
+	"github.com/go-playground/locales/hu"
 	"golang.org/x/text/language"
 )
 
-var huMonths = [...]string{
-	"január", "február", "március", "április", "május", "június",
-	"július", "augusztus", "szeptember", "október", "november", "december",
+// CLDR locale data for each supported email language.
+var dateLocales = map[string]locales.Translator{
+	"en": en.New(),
+	"hu": hu.New(),
 }
 
-var huWeekdays = [...]string{
-	"vasárnap", "hétfő", "kedd", "szerda", "csütörtök", "péntek", "szombat",
-}
-
-// FormatDate formats a booking date the way the app's Intl.DateTimeFormat does
-// with weekday, month and day: "Tuesday, March 3" or "március 3., kedd".
+// FormatDate formats a date in the language's full CLDR form,
+// e.g. "Tuesday, March 3, 2026" or "2026. március 3., kedd".
 func FormatDate(lang language.Tag, t time.Time) string {
-	if base, _ := lang.Base(); base.String() == "hu" {
-		return fmt.Sprintf("%s %d., %s", huMonths[t.Month()-1], t.Day(), huWeekdays[t.Weekday()])
+	base, _ := lang.Base()
+
+	locale, ok := dateLocales[base.String()]
+	if !ok {
+		locale = dateLocales["en"]
 	}
 
-	return t.Format("Monday, January 2")
+	return locale.FmtDateFull(t)
 }

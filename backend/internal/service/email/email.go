@@ -248,8 +248,13 @@ func (s *Service) sendBookingDetails(ctx context.Context, templateName string, i
 }
 
 // Sent when a booking is created but the merchant still has to confirm it.
-func (s *Service) BookingPending(ctx context.Context, lang language.Tag, to string, data BookingDetailsData) error {
-	return s.sendBookingDetails(ctx, "BookingPending", "main_text", lang, to, data)
+func (s *Service) BookingPending(ctx context.Context, lang language.Tag, to string, data BookingDetailsData, addedByMerchant bool) error {
+	introKey := "main_text"
+	if addedByMerchant {
+		introKey = "main_text_merchant"
+	}
+
+	return s.sendBookingDetails(ctx, "BookingPending", introKey, lang, to, data)
 }
 
 // ConfirmedVia tells how the booking got confirmed, which picks the intro text.

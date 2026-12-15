@@ -60,6 +60,9 @@ heading = "Your booking is awaiting confirmation"
 main_text = """
 Thanks for booking with {{ .MerchantName }}! They confirm new bookings \
 themselves, so we'll email you as soon as yours is confirmed."""
+main_text_merchant = """
+{{ .MerchantName }} has added you to a booking. It's still awaiting their \
+confirmation, so we'll email you as soon as it's confirmed."""
 where = "Where"
 service_name = "Service"
 price = "Price"
