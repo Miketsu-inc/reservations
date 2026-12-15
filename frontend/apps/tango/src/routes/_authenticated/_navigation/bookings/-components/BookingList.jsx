@@ -1,6 +1,5 @@
 import {
   ArrowReloadHorizontalIcon,
-  Clock01Icon,
   UserGroupIcon,
 } from "@hugeicons/core-free-icons";
 import {
@@ -26,11 +25,13 @@ export default function BookingList({ statusFilter, searchText }) {
     error,
   } = useInfiniteQuery(bookingQueries.list(statusFilter));
 
+  const isSearching = Boolean(searchText?.trim());
+
   const filteredBookings =
     data?.pages
       .flatMap((group) => group.bookings)
       .filter((booking) => {
-        if (!searchText?.trim()) return true;
+        if (!isSearching) return true;
 
         const search = searchText.toLowerCase();
         return (
@@ -47,33 +48,30 @@ export default function BookingList({ statusFilter, searchText }) {
     return <Loading />;
   }
 
+  if (filteredBookings.length === 0) {
+    return <EmptyState statusFilter={statusFilter} isSearching={isSearching} />;
+  }
+
+  const showNextUp = statusFilter === "upcoming" && !isSearching;
+  const nextUp = showNextUp ? filteredBookings[0] : null;
+  const rows = showNextUp ? filteredBookings.slice(1) : filteredBookings;
+
   return (
-    <div className="space-y-3">
-      {filteredBookings.length === 0 ? (
-        <div className="flex justify-center pt-8">
-          <p className="text-fg-muted text-sm">
-            {searchText?.trim()
-              ? "No bookings match your search"
-              : `You do not have ${statusFilter} bookings`}
-          </p>
-        </div>
-      ) : (
-        <>
-          {filteredBookings.map((booking) => (
-            <Link
-              key={booking.id}
-              to="/bookings/$bookingId"
-              params={{ bookingId: String(booking.id) }}
-              className="block text-inherit no-underline"
-            >
-              <BookingCard booking={booking} />
-            </Link>
-          ))}
-        </>
+    <div className="flex flex-col pb-6">
+      {nextUp && <NextBookingCard booking={nextUp} />}
+      {nextUp && rows.length > 0 && (
+        <h2 className="text-fg-muted pt-7 pb-2.5 text-sm">Later</h2>
       )}
+      <ul className="flex flex-col gap-3">
+        {rows.map((booking) => (
+          <li key={booking.id}>
+            <BookingRow booking={booking} />
+          </li>
+        ))}
+      </ul>
       {hasNextPage && (
         <Button
-          styles="px-4 py-2 w-full mt-2 text-sm"
+          styles="px-4 py-2 w-full mt-3 text-sm"
           buttonText="Load more"
           onClick={fetchNextPage}
           disabled={isFetching}
@@ -83,97 +81,202 @@ export default function BookingList({ statusFilter, searchText }) {
   );
 }
 
-function monthNameFromDate(date) {
-  return date.toLocaleDateString([], { month: "short" });
-}
+function EmptyState({ statusFilter, isSearching }) {
+  if (isSearching) {
+    return (
+      <p className="text-fg-muted pt-8 text-center text-sm">
+        No bookings match your search
+      </p>
+    );
+  }
 
-function BookingCard({ booking }) {
-  const fromDate = new Date(booking.from_date);
-  const toDate = new Date(booking.to_date);
-
-  const isGroupBooking = booking.booking_type !== "appointment";
-  const isRecurring = booking.is_recurring;
-  const isBooked = booking.status === "booked";
+  if (statusFilter === "past") {
+    return (
+      <p className="text-fg-muted pt-8 text-center text-sm">
+        Finished and cancelled bookings will show up here
+      </p>
+    );
+  }
 
   return (
-    <div
-      className="border-border bg-bg-raised shadow-card
-        hover:border-border-strong cursor-pointer rounded-xl border"
-    >
-      <div
-        className="border-border-subtle flex flex-row justify-between border-b
-          px-4 py-3"
-      >
-        <div className="flex flex-row gap-3">
-          <div
-            className="flex shrink-0 flex-col items-center justify-center pt-1"
-          >
-            <p className="leading-tight font-semibold">{fromDate.getDate()}</p>
-            <p className="text-fg-muted text-sm">
-              {monthNameFromDate(fromDate)}
-            </p>
-          </div>
-          <div className="flex flex-col items-start justify-center">
-            <p className="truncate text-sm sm:text-base">
-              {booking.service_name}
-            </p>
-            <div className="flex flex-row items-center gap-2">
-              <Icon icon={Clock01Icon} styles="size-3.5 text-fg-muted" />
-              <p className="text-fg-muted text-sm">
-                {timeStringFromDate(fromDate)} - {timeStringFromDate(toDate)}
-              </p>
-            </div>
-          </div>
-        </div>
-        <div className="flex flex-col items-end gap-1">
-          <p className="text-sm">{booking.price}</p>
-          {isBooked && (
-            <p
-              className="bg-warning-subtle text-fg-warning rounded-full px-2
-                py-0.5 text-xs"
-            >
-              booked
-            </p>
-          )}
-        </div>
-      </div>
-      <div className="flex flex-row items-center justify-between px-3 py-2">
-        <div className="flex flex-row items-center gap-2">
-          <Avatar
-            styles="size-6! text-[10px]! rounded-md!"
-            img={booking.merchant_logo_url}
-            initials={booking.merchant_name.slice(0, 2)}
-          />
-          <p className="text-fg-muted truncate text-sm">
-            {booking.merchant_name}
-          </p>
-        </div>
-        <div className="flex flex-row items-center gap-2">
-          {isGroupBooking && (
-            <Pill>
-              <Icon icon={UserGroupIcon} styles="size-3.5" />
-              <p>Group</p>
-            </Pill>
-          )}
-          {isRecurring && (
-            <Pill>
-              <Icon icon={ArrowReloadHorizontalIcon} styles="size-3.5" />
-              <p>Repeating</p>
-            </Pill>
-          )}
-        </div>
-      </div>
+    <div className="flex flex-col items-center gap-4 pt-8">
+      <p className="text-fg-muted text-sm">You have no upcoming bookings</p>
+      <Link to="/home">
+        <Button buttonText="Find a place to book" styles="px-4 py-2 text-sm" />
+      </Link>
     </div>
   );
 }
 
-function Pill({ children }) {
+function relativeDayName(date) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const day = new Date(date);
+  day.setHours(0, 0, 0, 0);
+
+  // rounding accounts for daylight saving
+  const diffDays = Math.round((day - today) / (24 * 60 * 60 * 1000));
+
+  if (diffDays === 0) return "Today";
+  if (diffDays === 1) return "Tomorrow";
+  if (diffDays === -1) return "Yesterday";
+  return null;
+}
+
+function dayAndMonth(date, withWeekday = false) {
+  return date.toLocaleDateString([], {
+    weekday: withWeekday ? "short" : undefined,
+    day: "numeric",
+    month: "short",
+    year:
+      date.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
+  });
+}
+
+function timeRange(booking) {
+  return `${timeStringFromDate(new Date(booking.from_date))} - ${timeStringFromDate(new Date(booking.to_date))}`;
+}
+
+function BookingImage({ booking, styles }) {
+  if (booking.image_url) {
+    return (
+      <img
+        className={`${styles} object-cover`}
+        src={booking.image_url}
+        alt=""
+      />
+    );
+  }
+
   return (
     <div
-      className="bg-bg-sunken text-fg-muted flex w-fit flex-row items-center
-        gap-1 rounded-md px-1.5 py-0.5 text-xs"
+      className={`${styles} bg-bg-sunken text-fg-muted flex items-center
+        justify-center font-semibold`}
     >
-      {children}
+      {booking.merchant_name.slice(0, 2).toUpperCase()}
+    </div>
+  );
+}
+
+function NextBookingCard({ booking }) {
+  const fromDate = new Date(booking.from_date);
+  const relativeDay = relativeDayName(fromDate);
+
+  return (
+    <Link
+      to="/bookings/$bookingId"
+      params={{ bookingId: String(booking.id) }}
+      className="border-border bg-bg-raised shadow-card
+        hover:border-border-strong focus-visible:outline-primary block
+        overflow-hidden rounded-2xl border text-inherit no-underline
+        focus-visible:outline-2 focus-visible:outline-offset-2"
+    >
+      <div className="relative h-40 sm:h-48">
+        <BookingImage booking={booking} styles="size-full text-4xl" />
+        <div
+          className="pointer-events-none absolute inset-0 bg-linear-to-t
+            from-black/25 via-black/10 to-transparent dark:from-black/55"
+        />
+        <span
+          className="absolute right-4 bottom-3 left-4 truncate text-2xl
+            font-medium text-white drop-shadow-sm dark:text-white/80"
+        >
+          {booking.merchant_name}
+        </span>
+      </div>
+
+      <div className="flex flex-col gap-1 p-4">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-fg-muted text-sm">
+            {relativeDay
+              ? `${relativeDay}, ${dayAndMonth(fromDate)}`
+              : dayAndMonth(fromDate, true)}
+          </span>
+          <BookingTypeIcons booking={booking} />
+        </div>
+        <span className="text-2xl font-medium">{timeRange(booking)}</span>
+        <div className="flex items-baseline justify-between gap-4">
+          <span className="text-fg-muted truncate">{booking.service_name}</span>
+          <span className="shrink-0">{booking.price}</span>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+function BookingRow({ booking }) {
+  const fromDate = new Date(booking.from_date);
+  const isCancelled =
+    booking.status === "cancelled" ||
+    booking.participant_status === "cancelled" ||
+    booking.participant_status === "no-show";
+
+  return (
+    <Link
+      to="/bookings/$bookingId"
+      params={{ bookingId: String(booking.id) }}
+      className={`border-border bg-bg-raised shadow-card
+        hover:border-border-strong focus-visible:outline-primary flex
+        overflow-hidden rounded-2xl border text-inherit no-underline
+        focus-visible:outline-2 focus-visible:outline-offset-2
+        ${isCancelled ? "opacity-55" : ""}`}
+    >
+      <BookingImage booking={booking} styles="w-24 shrink-0 text-lg sm:w-28" />
+
+      <div
+        className="flex min-w-0 flex-1 flex-col justify-center gap-1.5 px-3
+          pt-2.5 pb-3 leading-5"
+      >
+        <div className="flex items-baseline justify-between gap-3">
+          <span className="truncate font-medium">{booking.service_name}</span>
+          <span
+            className={`shrink-0 text-sm ${isCancelled ? "line-through" : ""}`}
+          >
+            {booking.price}
+          </span>
+        </div>
+
+        <span className="text-fg-muted truncate text-sm">
+          {`${relativeDayName(fromDate) ?? dayAndMonth(fromDate)}, ${timeStringFromDate(fromDate)}`}
+        </span>
+
+        <div className="flex items-center justify-between gap-3">
+          <div
+            className="text-fg-muted mt-1.5 flex min-w-0 items-center gap-2
+              text-sm"
+          >
+            <Avatar
+              styles="size-5! text-[9px]! rounded-md! shrink-0"
+              img={booking.merchant_logo_url}
+              initials={booking.merchant_name.slice(0, 2)}
+            />
+            <span className="truncate">{booking.merchant_name}</span>
+          </div>
+
+          <BookingTypeIcons booking={booking} />
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+function BookingTypeIcons({ booking }) {
+  const isGroupBooking = booking.booking_type !== "appointment";
+
+  if (!isGroupBooking && !booking.is_recurring) return null;
+
+  return (
+    <div className="text-fg-muted flex shrink-0 items-center gap-2">
+      {isGroupBooking && (
+        <span title="Group booking" className="flex">
+          <Icon icon={UserGroupIcon} styles="size-4" />
+        </span>
+      )}
+      {booking.is_recurring && (
+        <span title="Repeating" className="flex">
+          <Icon icon={ArrowReloadHorizontalIcon} styles="size-4" />
+        </span>
+      )}
     </div>
   );
 }

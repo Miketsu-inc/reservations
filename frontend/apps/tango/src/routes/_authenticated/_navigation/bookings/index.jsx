@@ -6,36 +6,17 @@ import {
   ToggleGroup,
 } from "@reservations/components";
 import { bookingQueries } from "@reservations/tango/api/bookings";
-import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import BookingList from "./-components/BookingList";
 
 export const Route = createFileRoute("/_authenticated/_navigation/bookings/")({
-  validateSearch: (search) => {
-    let status;
-
-    if (
-      search.status === "upcoming" ||
-      search.status === "completed" ||
-      search.status === "cancelled"
-    ) {
-      status = search.status;
-    } else {
-      status = "upcoming";
-    }
-
-    return {
-      status,
-    };
-  },
+  validateSearch: (search) => ({
+    status: search.status === "past" ? "past" : "upcoming",
+  }),
   loaderDeps: ({ search: { status } }) => ({ status }),
-  loader: async ({ deps: { status }, context: { queryClient } }) => {
+  loader: ({ deps: { status }, context: { queryClient } }) => {
     void queryClient.infiniteQuery(bookingQueries.list(status)).catch(() => {});
-    await queryClient.query({
-      ...bookingQueries.counts(),
-      staleTime: "static",
-    });
   },
   pendingComponent: Loading,
   errorComponent: ({ error }) => <ServerError error={error.message} />,
@@ -46,7 +27,6 @@ function RouteComponent() {
   const navigate = Route.useNavigate();
   const { status } = Route.useSearch();
   const [searchText, setSearchText] = useState("");
-  const { data: bookingCounts } = useQuery(bookingQueries.counts());
 
   function statusChangeHandler(s) {
     navigate({
@@ -73,15 +53,8 @@ function RouteComponent() {
             value={status}
             onValueChange={statusChangeHandler}
           >
-            <Toggle value="upcoming" badgeText={bookingCounts?.upcoming}>
-              Upcoming
-            </Toggle>
-            <Toggle value="completed" badgeText={bookingCounts?.completed}>
-              Completed
-            </Toggle>
-            <Toggle value="cancelled" badgeText={bookingCounts?.cancelled}>
-              Cancelled
-            </Toggle>
+            <Toggle value="upcoming">Upcoming</Toggle>
+            <Toggle value="past">Past</Toggle>
           </ToggleGroup>
         </div>
         <BookingList statusFilter={status} searchText={searchText} />
