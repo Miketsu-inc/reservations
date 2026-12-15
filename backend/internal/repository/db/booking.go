@@ -925,8 +925,8 @@ func (r *bookingRepository) GetParticipantCustomerIdsForBookings(ctx context.Con
 
 func (r *bookingRepository) GetUpcomingBookingsForUser(ctx context.Context, userId uuid.UUID, limit int, cursorStart time.Time, cursorId int) ([]domain.BookingForUser, error) {
 	query := `
-	select b.id, b.status, b.booking_type, b.is_recurring, b.from_date, b.to_date, row(b.price_per_person, b.currency_code) as price_per_person, m.name as merchant_name,
-		m.url_name as merchant_url, m.logo_image_id as merchant_logo_image_id, b.formatted_location, b.service_name, b.employee_id,
+	select b.id, b.status, bp.status as participant_status, b.booking_type, b.is_recurring, b.from_date, b.to_date, row(b.price_per_person, b.currency_code) as price_per_person, m.name as merchant_name,
+		m.url_name as merchant_url, m.logo_image_id as merchant_logo_image_id, img.image_id as location_image_id, b.formatted_location, b.service_name, b.employee_id,
 		coalesce(e.first_name, eu.first_name) as employee_first_name, coalesce(e.last_name, eu.last_name) as employee_last_name,
 		coalesce(e.avatar_image_id, eu.avatar_image_id) as employee_avatar_image_id
 	from "Booking" b
@@ -936,7 +936,14 @@ func (r *bookingRepository) GetUpcomingBookingsForUser(ctx context.Context, user
 	join "Merchant" m on b.merchant_id = m.id
 	left join "Employee" e on b.employee_id = e.id
 	left join "User" eu on eu.id = e.user_id
-	where u.id = $1 and b.from_date > now() and b.status in ('booked', 'confirmed') and bp.status in ('booked', 'confirmed')
+	left join lateral (
+		select li.image_id
+		from "LocationImage" li
+		where li.location_id = b.location_id
+		order by li.sequence
+		limit 1
+	) img on true
+	where u.id = $1 and b.to_date > now() and b.status in ('booked', 'confirmed') and bp.status in ('booked', 'confirmed')
 		and (b.from_date, b.id) > ($3, $4)
 	order by b.from_date asc, b.id asc
 	limit $2
@@ -951,10 +958,10 @@ func (r *bookingRepository) GetUpcomingBookingsForUser(ctx context.Context, user
 	return bookings, nil
 }
 
-func (r *bookingRepository) GetCompletedBookingsForUser(ctx context.Context, userId uuid.UUID, limit int, cursorStart time.Time, cursorId int) ([]domain.BookingForUser, error) {
+func (r *bookingRepository) GetPastBookingsForUser(ctx context.Context, userId uuid.UUID, limit int, cursorStart time.Time, cursorId int) ([]domain.BookingForUser, error) {
 	query := `
-	select b.id, b.status, b.booking_type, b.is_recurring, b.from_date, b.to_date, row(b.price_per_person, b.currency_code) as price_per_person, m.name as merchant_name,
-		m.url_name as merchant_url, m.logo_image_id as merchant_logo_image_id, b.formatted_location, b.service_name, b.employee_id,
+	select b.id, b.status, bp.status as participant_status, b.booking_type, b.is_recurring, b.from_date, b.to_date, row(b.price_per_person, b.currency_code) as price_per_person, m.name as merchant_name,
+		m.url_name as merchant_url, m.logo_image_id as merchant_logo_image_id, img.image_id as location_image_id, b.formatted_location, b.service_name, b.employee_id,
 		coalesce(e.first_name, eu.first_name) as employee_first_name, coalesce(e.last_name, eu.last_name) as employee_last_name,
 		coalesce(e.avatar_image_id, eu.avatar_image_id) as employee_avatar_image_id
 	from "Booking" b
@@ -964,7 +971,14 @@ func (r *bookingRepository) GetCompletedBookingsForUser(ctx context.Context, use
 	join "Merchant" m on b.merchant_id = m.id
 	left join "Employee" e on b.employee_id = e.id
 	left join "User" eu on eu.id = e.user_id
-	where u.id = $1 and b.to_date < now() and b.status not in ('cancelled', 'no-show') and bp.status not in ('cancelled', 'no-show')
+	left join lateral (
+		select li.image_id
+		from "LocationImage" li
+		where li.location_id = b.location_id
+		order by li.sequence
+		limit 1
+	) img on true
+	where u.id = $1 and not (b.to_date > now() and b.status in ('booked', 'confirmed') and bp.status in ('booked', 'confirmed'))
 		and (b.from_date, b.id) < ($3, $4)
 	order by b.from_date desc, b.id desc
 	limit $2
@@ -973,35 +987,7 @@ func (r *bookingRepository) GetCompletedBookingsForUser(ctx context.Context, use
 	rows, _ := r.db.Query(ctx, query, userId, limit, cursorStart, cursorId)
 	bookings, err := pgx.CollectRows(rows, pgx.RowToStructByName[domain.BookingForUser])
 	if err != nil {
-		return []domain.BookingForUser{}, fmt.Errorf("GetCompletedBookingsForUser: %w", err)
-	}
-
-	return bookings, nil
-}
-
-// TODO: order by updated_at desc
-func (r *bookingRepository) GetCancelledBookingsForUser(ctx context.Context, userId uuid.UUID, limit int, cursorStart time.Time, cursorId int) ([]domain.BookingForUser, error) {
-	query := `
-	select b.id, b.status, b.booking_type, b.is_recurring, b.from_date, b.to_date, row(b.price_per_person, b.currency_code) as price_per_person, m.name as merchant_name,
-		m.url_name as merchant_url, m.logo_image_id as merchant_logo_image_id, b.formatted_location, b.service_name, b.employee_id,
-		coalesce(e.first_name, eu.first_name) as employee_first_name, coalesce(e.last_name, eu.last_name) as employee_last_name,
-		coalesce(e.avatar_image_id, eu.avatar_image_id) as employee_avatar_image_id
-	from "Booking" b
-	join "BookingParticipant" bp on bp.booking_id = b.id
-	join "Customer" c on c.id = bp.customer_id
-	join "User" u on c.user_id = u.id
-	join "Merchant" m on b.merchant_id = m.id
-	left join "Employee" e on b.employee_id = e.id
-	left join "User" eu on eu.id = e.user_id
-	where u.id = $1 and (b.status = 'cancelled' or bp.status = 'cancelled') and (b.from_date, b.id) < ($3, $4)
-	order by b.from_date desc, b.id desc
-	limit $2
-	`
-
-	rows, _ := r.db.Query(ctx, query, userId, limit, cursorStart, cursorId)
-	bookings, err := pgx.CollectRows(rows, pgx.RowToStructByName[domain.BookingForUser])
-	if err != nil {
-		return []domain.BookingForUser{}, fmt.Errorf("GetCancelledBookingsForUser: %w", err)
+		return []domain.BookingForUser{}, fmt.Errorf("GetPastBookingsForUser: %w", err)
 	}
 
 	return bookings, nil
@@ -1036,37 +1022,6 @@ func (r *bookingRepository) GetBookingDetailsForUser(ctx context.Context, bookin
 	}
 
 	return booking, nil
-}
-
-func (r *bookingRepository) GetBookingCountsForUser(ctx context.Context, userId uuid.UUID) (domain.BookingCountsForUser, error) {
-	query := `
-	select
-		count(distinct b.id) filter (
-			where b.from_date > now()
-				and b.status in ('booked', 'confirmed')
-				and bp.status in ('booked', 'confirmed')
-		) as upcoming,
-		count(distinct b.id) filter (
-			where b.to_date < now()
-				and b.status not in ('cancelled', 'no-show')
-				and bp.status not in ('cancelled', 'no-show')
-		) as completed,
-		count(distinct b.id) filter (
-			where b.status = 'cancelled' or bp.status = 'cancelled'
-		) as cancelled
-	from "Booking" b
-	join "BookingParticipant" bp on bp.booking_id = b.id
-	join "Customer" c on c.id = bp.customer_id
-	where c.user_id = $1
-	`
-
-	var counts domain.BookingCountsForUser
-	err := r.db.QueryRow(ctx, query, userId).Scan(&counts.Upcoming, &counts.Completed, &counts.Cancelled)
-	if err != nil {
-		return domain.BookingCountsForUser{}, fmt.Errorf("GetBookingCountsForUser: %w", err)
-	}
-
-	return counts, nil
 }
 
 func (r *bookingRepository) GetBookingPhases(ctx context.Context, bookingId int) ([]domain.BookingPhase, error) {

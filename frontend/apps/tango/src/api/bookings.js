@@ -23,12 +23,6 @@ export const bookingQueries = {
         lastPage.has_next_page ? lastPage.next_cursor : undefined,
     }),
 
-  counts: () =>
-    queryOptions({
-      queryKey: [...bookingQueries.all(), "counts"],
-      queryFn: () => api.get("/users/bookings/counts"),
-    }),
-
   detail: (bookingId) =>
     queryOptions({
       queryKey: [...bookingQueries.all(), "detail", Number(bookingId)],
@@ -37,10 +31,9 @@ export const bookingQueries = {
 };
 
 function invalidateLists(client) {
-  return Promise.all([
-    client.invalidateQueries({ queryKey: [...bookingQueries.all(), "list"] }),
-    client.invalidateQueries({ queryKey: bookingQueries.counts().queryKey }),
-  ]);
+  return client.invalidateQueries({
+    queryKey: [...bookingQueries.all(), "list"],
+  });
 }
 
 function invalidateDetail(client, bookingId) {

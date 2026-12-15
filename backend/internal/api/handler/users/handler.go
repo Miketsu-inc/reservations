@@ -43,7 +43,6 @@ func (h *Handler) Routes() *httputil.Router {
 		r.Delete("/", h.Delete)
 
 		r.Get("/bookings", h.GetBookings)
-		r.Get("/bookings/counts", h.GetBookingCounts)
 		r.Get("/bookings/{bookingId}", h.GetBookingById)
 		r.Delete("/bookings/{bookingId}", h.CancelBooking)
 
@@ -100,6 +99,7 @@ type getBookingsResp struct {
 type bookingForUser struct {
 	Id                int                      `json:"id"`
 	Status            string                   `json:"status"`
+	ParticipantStatus string                   `json:"participant_status"`
 	BookingType       string                   `json:"booking_type"`
 	IsRecurring       bool                     `json:"is_recurring"`
 	FromDate          time.Time                `json:"from_date"`
@@ -108,6 +108,7 @@ type bookingForUser struct {
 	MerchantName      string                   `json:"merchant_name"`
 	MerchantUrl       string                   `json:"merchant_url"`
 	MerchantLogoUrl   *string                  `json:"merchant_logo_url"`
+	ImageUrl          *string                  `json:"image_url"`
 	FormattedLocation string                   `json:"formatted_location"`
 	ServiceName       string                   `json:"service_name"`
 	Employee          *employeeResp            `json:"employee"`
@@ -122,7 +123,7 @@ type employeeResp struct {
 
 func (h *Handler) GetBookings(w http.ResponseWriter, r *http.Request) error {
 	urlStatus := r.URL.Query().Get("status")
-	if urlStatus != "upcoming" && urlStatus != "completed" && urlStatus != "cancelled" {
+	if urlStatus != "upcoming" && urlStatus != "past" {
 		return validate.NewError("invalid status query parameter")
 	}
 
@@ -144,22 +145,6 @@ func (h *Handler) GetBookings(w http.ResponseWriter, r *http.Request) error {
 
 	httputil.Success(w, http.StatusOK, mapToGetBookingsResp(bookings))
 
-	return nil
-}
-
-type getBookingCountsResp struct {
-	Upcoming  int `json:"upcoming"`
-	Completed int `json:"completed"`
-	Cancelled int `json:"cancelled"`
-}
-
-func (h *Handler) GetBookingCounts(w http.ResponseWriter, r *http.Request) error {
-	counts, err := h.bookingServ.GetCountsForUser(r.Context())
-	if err != nil {
-		return bookingServ.ErrStatus.Resolve(err, "GetCountsForUser")
-	}
-
-	httputil.Success(w, http.StatusOK, mapToGetBookingCountsResp(counts))
 	return nil
 }
 

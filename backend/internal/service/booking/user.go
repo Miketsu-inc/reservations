@@ -38,7 +38,7 @@ func (s *Service) GetForUser(ctx context.Context, status string, cursorStr strin
 		return GetForUserResult{}, fmt.Errorf("error during cursor decoding: %s", err.Error())
 	}
 
-	// completed and cancelled bookings are queried in descending order so the first cursor
+	// past bookings are queried in descending order so the first cursor
 	// must have max values
 	if cursorStr == "" && status != "upcoming" {
 		decodedCursor = bookingCursor{
@@ -50,10 +50,8 @@ func (s *Service) GetForUser(ctx context.Context, status string, cursorStr strin
 	switch status {
 	case "upcoming":
 		bookings, err = s.bookingRepo.GetUpcomingBookingsForUser(ctx, userId, limit, decodedCursor.FromDate, decodedCursor.Id)
-	case "completed":
-		bookings, err = s.bookingRepo.GetCompletedBookingsForUser(ctx, userId, limit, decodedCursor.FromDate, decodedCursor.Id)
-	case "cancelled":
-		bookings, err = s.bookingRepo.GetCancelledBookingsForUser(ctx, userId, limit, decodedCursor.FromDate, decodedCursor.Id)
+	case "past":
+		bookings, err = s.bookingRepo.GetPastBookingsForUser(ctx, userId, limit, decodedCursor.FromDate, decodedCursor.Id)
 	default:
 		return GetForUserResult{}, fmt.Errorf("invalid status query parameter")
 	}
@@ -83,12 +81,6 @@ func (s *Service) GetForUser(ctx context.Context, status string, cursorStr strin
 		NextCursor:  nextCursor,
 		HasNextPage: hasNextPage,
 	}, nil
-}
-
-func (s *Service) GetCountsForUser(ctx context.Context) (domain.BookingCountsForUser, error) {
-	userId := jwt.MustGetUserIDFromContext(ctx)
-
-	return s.bookingRepo.GetBookingCountsForUser(ctx, userId)
 }
 
 func (s *Service) GetForUserById(ctx context.Context, bookingId int) (domain.BookingDetailsForUser, error) {

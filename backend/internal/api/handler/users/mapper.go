@@ -27,6 +27,7 @@ func mapToGetBookingsResp(in bookingServ.GetForUserResult) getBookingsResp {
 		bookings[i] = bookingForUser{
 			Id:                b.Id,
 			Status:            b.Status.String(),
+			ParticipantStatus: b.ParticipantStatus.String(),
 			BookingType:       b.BookingType.String(),
 			IsRecurring:       b.IsRecurring,
 			FromDate:          b.FromDate,
@@ -35,6 +36,7 @@ func mapToGetBookingsResp(in bookingServ.GetForUserResult) getBookingsResp {
 			MerchantName:      b.MerchantName,
 			MerchantUrl:       b.MerchantUrl,
 			MerchantLogoUrl:   mediaServ.NewURL(b.MerchantLogoImageId, mediaServ.VariantSmall),
+			ImageUrl:          mediaServ.NewURL(b.LocationImageId, mediaServ.VariantSmall),
 			FormattedLocation: b.FormattedLocation,
 			ServiceName:       b.ServiceName,
 			Employee:          mapToEmployeeResp(b.EmployeeId, b.EmployeeFirstName, b.EmployeeLastName, b.EmployeeAvatarImageId),
@@ -90,14 +92,6 @@ func mapToGetBookingDetailsResp(in domain.BookingDetailsForUser) bookingDetailsR
 		Employee:          mapToEmployeeResp(in.EmployeeId, in.EmployeeFirstName, in.EmployeeLastName, in.EmployeeAvatarImageId),
 		Images:            images,
 		Review:            review,
-	}
-}
-
-func mapToGetBookingCountsResp(in domain.BookingCountsForUser) getBookingCountsResp {
-	return getBookingCountsResp{
-		Upcoming:  in.Upcoming,
-		Completed: in.Completed,
-		Cancelled: in.Cancelled,
 	}
 }
 
