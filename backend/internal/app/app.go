@@ -11,6 +11,7 @@ import (
 	"github.com/miketsu-inc/reservations/backend/cmd/config"
 	"github.com/miketsu-inc/reservations/backend/internal/api"
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/auth"
+	"github.com/miketsu-inc/reservations/backend/internal/api/handler/currencies"
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/favorites"
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/integrations"
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/invitations"
@@ -152,6 +153,7 @@ func New(ctx context.Context, cfg *config.Config) (*App, error) {
 		Media:             mediaHandler.NewHandler(mediaService, middlewareManager),
 		Users:             users.NewHandler(userService, bookingService, authService, mediaService, reviewService, middlewareManager),
 		Favorites:         favorites.NewHandler(favoriteService, middlewareManager),
+		Currencies:        currencies.NewHandler(middlewareManager),
 		Locations:         locations.NewHandler(locationService, mediaService, middlewareManager),
 		MerchantReviews:   merchantReviews.NewHandler(reviewService),
 		Services:          services.NewHandler(catalogService, middlewareManager),

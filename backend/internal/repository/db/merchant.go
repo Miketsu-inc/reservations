@@ -79,11 +79,11 @@ func (r *merchantRepository) ChangeMerchantNameAndURL(ctx context.Context, merch
 func (r *merchantRepository) UpdateMerchantProfileSettings(ctx context.Context, merchantId uuid.UUID, settings domain.MerchantProfileSettings) error {
 	query := `
 	update "Merchant"
-	set introduction = $2, announcement = $3, about_us = $4, payment_info = $5, updated_at = now()
+	set introduction = $2, announcement = $3, about_us = $4, payment_info = $5, currency_code = $6, updated_at = now()
 	where id = $1;`
 
 	_, err := r.db.Exec(ctx, query, merchantId, settings.Introduction, settings.Announcement, settings.AboutUs,
-		settings.PaymentInfo)
+		settings.PaymentInfo, settings.CurrencyCode)
 	if err != nil {
 		return fmt.Errorf("UpdateMerchantProfileSettings: %w", err)
 	}
@@ -104,6 +104,79 @@ func (r *merchantRepository) UpdateSchedulingSettings(ctx context.Context, merch
 	}
 
 	return nil
+}
+
+func (r *merchantRepository) UpdatePrices(ctx context.Context, merchantId uuid.UUID, prices []domain.PriceUpdate) error {
+	query := `
+	with changes as (
+		select c.service_id, c.employee_id, c.old_price::numeric as old_price, c.new_price::numeric as new_price
+		from unnest($2::bigint[], $3::bigint[], $4::text[], $5::text[]) as c(service_id, employee_id, old_price, new_price)
+	), services as (
+		update "Service" s
+		set price_per_person = c.new_price, updated_at = now()
+		from changes c
+		where s.merchant_id = $1 and s.id = c.service_id and c.employee_id is null and s.price_per_person = c.old_price
+	)
+	update "EmployeeService" es
+	set price_per_person = c.new_price, updated_at = now()
+	from changes c
+	where es.merchant_id = $1 and es.service_id = c.service_id and es.employee_id = c.employee_id and es.price_per_person = c.old_price`
+
+	serviceIds := make([]int, len(prices))
+	employeeIds := make([]*int, len(prices))
+	oldPrices := make([]string, len(prices))
+	newPrices := make([]string, len(prices))
+	for i, p := range prices {
+		serviceIds[i] = p.ServiceId
+		employeeIds[i] = p.EmployeeId
+		oldPrices[i] = p.OldPrice
+		newPrices[i] = p.NewPrice
+	}
+
+	_, err := r.db.Exec(ctx, query, merchantId, serviceIds, employeeIds, oldPrices, newPrices)
+	if err != nil {
+		return fmt.Errorf("UpdatePrices: %w", err)
+	}
+
+	return nil
+}
+
+func (r *merchantRepository) GetPricesForCurrencyChange(ctx context.Context, merchantId uuid.UUID) ([]domain.CurrencyChangePrice, error) {
+	query := `
+	with services as (
+		select s.id, s.name, s.price_type, s.price_per_person, s.sequence, sc.sequence as category_sequence, sc.name as category_name
+		from "Service" s
+		left join "ServiceCategory" sc on sc.id = s.category_id
+		where s.merchant_id = $1
+	), prices as (
+		select s.id as service_id, null::bigint as employee_id, s.price_per_person as price
+		from services s
+		where s.price_per_person is not null and s.price_type <> 'free'
+
+		union all
+
+		select es.service_id, es.employee_id, es.price_per_person
+		from "EmployeeService" es
+		join services s on s.id = es.service_id
+		where es.merchant_id = $1 and es.price_per_person is not null and coalesce(es.price_type, s.price_type) <> 'free'
+	)
+	select s.id as service_id, s.name as service_name, p.employee_id,
+		coalesce(e.first_name, u.first_name, '') as first_name, coalesce(e.last_name, u.last_name, '') as last_name,
+		coalesce(e.avatar_image_id, u.avatar_image_id) as avatar_image_id,
+		p.price::text as price
+	from prices p
+	join services s on s.id = p.service_id
+	left join "Employee" e on e.id = p.employee_id
+	left join "User" u on u.id = e.user_id
+	order by s.category_sequence nulls last, s.category_name, s.sequence, s.id, p.employee_id is not null, first_name, last_name`
+
+	rows, _ := r.db.Query(ctx, query, merchantId)
+	prices, err := pgx.CollectRows(rows, pgx.RowToStructByName[domain.CurrencyChangePrice])
+	if err != nil {
+		return nil, fmt.Errorf("GetPricesForCurrencyChange: %w", err)
+	}
+
+	return prices, nil
 }
 
 func (r *merchantRepository) GetMerchant(ctx context.Context, merchantId uuid.UUID) (domain.Merchant, error) {
@@ -254,7 +327,7 @@ func (r *merchantRepository) GetAllMerchantInfo(ctx context.Context, merchantId 
 
 func (r *merchantRepository) GetMerchantProfileSettings(ctx context.Context, merchantId uuid.UUID) (domain.MerchantProfileSettings, error) {
 	query := `
-	select m.introduction, m.announcement, m.about_us, l.parking_info, m.payment_info, m.logo_image_id
+	select m.introduction, m.announcement, m.about_us, l.parking_info, m.payment_info, m.currency_code, m.logo_image_id
 	from "Merchant" m
 	inner join lateral (
 		select parking_info from "Location"

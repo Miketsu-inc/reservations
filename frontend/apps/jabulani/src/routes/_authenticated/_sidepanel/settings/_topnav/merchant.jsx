@@ -1,13 +1,25 @@
-import { Loading, ServerError, Textarea } from "@reservations/components";
+import {
+  Loading,
+  Select,
+  ServerError,
+  Textarea,
+} from "@reservations/components";
+import { currencyQueries } from "@reservations/jabulani/api/currencies";
 import {
   settingsMutations,
   settingsQueries,
 } from "@reservations/jabulani/api/settings";
-import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
+import {
+  ACTIONS,
+  currencyName,
+  useAuth,
+  useCurrencies,
+} from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
+import CurrencyChangeDialog from "./-components/CurrencyChangeDialog";
 import DangerZone from "./-components/DangerZone";
 import LogoUpload from "./-components/LogoUpload";
 import SettingsPageHeader from "./-components/SettingsPageHeader";
@@ -24,39 +36,64 @@ export const Route = createFileRoute(
       authContext: { merchantId },
     },
   }) => {
-    await queryClient.query({
-      ...settingsQueries.merchantProfile(merchantId),
-      staleTime: "static",
-    });
+    await Promise.all([
+      queryClient.query({
+        ...settingsQueries.merchantProfile(merchantId),
+        staleTime: "static",
+      }),
+      queryClient.query({ ...currencyQueries.list(), staleTime: "static" }),
+    ]);
   },
   errorComponent: ({ error }) => <ServerError error={error.message} />,
 });
 
 function MerchantPage() {
   const { merchantId, can } = useAuth();
+  const router = useRouter();
   const { showToast } = useToast();
   const { data: profileSettings, isLoading } = useQuery(
     settingsQueries.merchantProfile(merchantId)
   );
   const [changes, setChanges] = useState({});
+  const [showCurrencyDialog, setShowCurrencyDialog] = useState(false);
+  const currencyOptions = useCurrencies().map(({ code }) => ({
+    label: `${currencyName(code)} (${code})`,
+    value: code,
+  }));
 
   const merchantInfo = { ...profileSettings, ...changes };
+  // optional chaining keeps React Compiler's memo checks from crashing before it's loaded
+  const savedCurrencyCode = profileSettings?.currency_code;
   const hasUnsavedChanges = Object.keys(changes).length > 0;
 
   const updateMutation = useMutation(
     settingsMutations.updateMerchantProfile(merchantId)
   );
 
-  function handleSave() {
+  function saveChanges() {
+    const currencyChanged = merchantInfo.currency_code !== savedCurrencyCode;
+
     updateMutation.mutate(merchantInfo, {
-      onSuccess: () => {
+      onSuccess: async () => {
         setChanges({});
+        setShowCurrencyDialog(false);
+        // the auth context holds the currency
+        if (currencyChanged) await router.invalidate();
         showToast({
           message: "Merchant profile updated successfully",
           variant: "success",
         });
       },
     });
+  }
+
+  function handleSave() {
+    if (merchantInfo.currency_code !== savedCurrencyCode) {
+      updateMutation.reset();
+      setShowCurrencyDialog(true);
+    } else {
+      saveChanges();
+    }
   }
 
   const canEditLogo = can.do(ACTIONS.EDIT_SETTINGS);
@@ -69,6 +106,15 @@ function MerchantPage() {
 
   return (
     <div className="flex flex-col gap-12 pb-28 md:pb-8">
+      <CurrencyChangeDialog
+        open={showCurrencyDialog}
+        onOpenChange={setShowCurrencyDialog}
+        merchantId={merchantId}
+        currencyCode={merchantInfo.currency_code}
+        onConfirm={saveChanges}
+        isSaving={updateMutation.isPending}
+        saveError={updateMutation.error}
+      />
       <SettingsPageHeader
         title="Merchant profile"
         description="Manage the information customers see on your public booking page."
@@ -182,6 +228,23 @@ function MerchantPage() {
             labelText="Arrival and parking information"
             value={merchantInfo.parking_info}
             inputData={handleInputData}
+          />
+        </div>
+      </SettingsSection>
+      <SettingsSection
+        title="Currency"
+        description="The currency of your service prices and new bookings."
+      >
+        <div className="grid gap-5 md:grid-cols-2">
+          <Select
+            id="currency_code"
+            name="currency_code"
+            labelText="Currency"
+            options={currencyOptions}
+            value={merchantInfo.currency_code}
+            onSelect={(option) =>
+              handleInputData({ name: "currency_code", value: option.value })
+            }
           />
         </div>
       </SettingsSection>

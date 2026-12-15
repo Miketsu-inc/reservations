@@ -1,4 +1,6 @@
 import { calendarQueries } from "@reservations/jabulani/api/calendar";
+import { customerQueries } from "@reservations/jabulani/api/customers";
+import { serviceQueries } from "@reservations/jabulani/api/services";
 import { api, authQueries, uploadImage } from "@reservations/lib";
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
 
@@ -10,6 +12,19 @@ export const settingsQueries = {
       queryKey: [...settingsQueries.all(merchantId), "merchant-profile"],
       queryFn: () =>
         api.get(`/merchants/${merchantId}/settings/merchant-profile`),
+    }),
+
+  currencyChangePreview: (merchantId, currencyCode) =>
+    queryOptions({
+      queryKey: [
+        ...settingsQueries.all(merchantId),
+        "currency-change-preview",
+        currencyCode,
+      ],
+      queryFn: () =>
+        api.get(`/merchants/${merchantId}/settings/currency-change-preview`, {
+          params: { currency: currencyCode },
+        }),
     }),
 
   scheduling: (merchantId) =>
@@ -103,11 +118,27 @@ export const settingsMutations = {
           `/merchants/${merchantId}/settings/merchant-profile`,
           profile
         ),
-      onSuccess: (_data, profile, _result, { client }) =>
-        client.setQueryData(
-          settingsQueries.merchantProfile(merchantId).queryKey,
-          profile
-        ),
+      onSuccess: (_data, profile, _result, { client }) => {
+        const { queryKey } = settingsQueries.merchantProfile(merchantId);
+        const currencyChanged =
+          client.getQueryData(queryKey)?.currency_code !==
+          profile.currency_code;
+        client.setQueryData(queryKey, profile);
+
+        if (currencyChanged) {
+          void client.invalidateQueries({
+            queryKey: serviceQueries.all(merchantId),
+          });
+          void client.invalidateQueries({
+            queryKey: customerQueries.all(merchantId),
+            predicate: ({ queryKey }) => queryKey.at(-1) === "stats",
+          });
+          // awaited, the routes build the auth context from the cached "me"
+          return client.invalidateQueries({
+            queryKey: authQueries.me().queryKey,
+          });
+        }
+      },
     }),
 
   updateScheduling: (merchantId) =>

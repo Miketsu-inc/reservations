@@ -26,6 +26,7 @@ export const Route = createFileRoute("/_authenticated")({
           employeeId: membership?.employee_id,
           employeeAvatarUrl: membership?.avatar_url,
           role: membership?.role,
+          currencyCode: membership?.currency_code,
           permissions: membership?.permissions,
         };
 

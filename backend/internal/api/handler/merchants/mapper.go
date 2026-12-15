@@ -131,6 +131,7 @@ func mapToMerchantProfileSettings(in merchantProfileSettingsReq) domain.Merchant
 		AboutUs:      in.AboutUs,
 		ParkingInfo:  in.ParkingInfo,
 		PaymentInfo:  in.PaymentInfo,
+		CurrencyCode: in.CurrencyCode,
 	}
 }
 
@@ -141,6 +142,7 @@ func mapToMerchantProfileSettingsResp(in domain.MerchantProfileSettings) merchan
 		AboutUs:      in.AboutUs,
 		ParkingInfo:  in.ParkingInfo,
 		PaymentInfo:  in.PaymentInfo,
+		CurrencyCode: in.CurrencyCode,
 		LogoUrl:      mediaServ.NewURL(in.LogoImageId, mediaServ.VariantSmall),
 	}
 }
@@ -395,5 +397,49 @@ func mapToUploadResp(in mediaServ.UploadResult) uploadResp {
 		Method:    in.Request.Method,
 		Headers:   headers,
 		ExpiresAt: in.Request.ExpiresAt,
+	}
+}
+
+func mapToPriceChangeResp(in merchantServ.PriceChange) priceChangeResp {
+	return priceChangeResp{
+		OldPrice:  in.OldPrice,
+		NewPrice:  in.NewPrice,
+		IsRounded: in.IsRounded,
+	}
+}
+
+func mapToCurrencyChangePreviewResp(in merchantServ.CurrencyChangePreview) currencyChangePreviewResp {
+	services := make([]servicePriceChangeResp, len(in.Services))
+
+	for i, service := range in.Services {
+		var price *priceChangeResp
+		if service.Price != nil {
+			resp := mapToPriceChangeResp(*service.Price)
+			price = &resp
+		}
+
+		employeePrices := make([]employeePriceChangeResp, len(service.EmployeePrices))
+		for j, ep := range service.EmployeePrices {
+			employeePrices[j] = employeePriceChangeResp{
+				EmployeeId:      ep.EmployeeId,
+				FirstName:       ep.FirstName,
+				LastName:        ep.LastName,
+				AvatarUrl:       mediaServ.NewURL(ep.AvatarImageId, mediaServ.VariantSmall),
+				priceChangeResp: mapToPriceChangeResp(ep.PriceChange),
+			}
+		}
+
+		services[i] = servicePriceChangeResp{
+			Id:             service.ServiceId,
+			Name:           service.Name,
+			Price:          price,
+			EmployeePrices: employeePrices,
+		}
+	}
+
+	return currencyChangePreviewResp{
+		RoundedCount:  in.RoundedCount,
+		UnlistedCount: in.UnlistedCount,
+		Services:      services,
 	}
 }

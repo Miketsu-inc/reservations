@@ -13,6 +13,7 @@ var ErrStatus = apperr.StatusMap{
 	ErrGroupServiceRequiresMaxParticipants:    http.StatusBadRequest,
 	ErrServicePriceCurrencyMismatch:           http.StatusBadRequest,
 	ErrServicePriceRequired:                   http.StatusBadRequest,
+	ErrServicePriceInvalidPrecision:           http.StatusBadRequest,
 	ErrFreeServiceHasPrice:                    http.StatusBadRequest,
 	ErrServiceCategoryNameNotUnique:           http.StatusConflict,
 	domain.ErrEmployeesRequired:               http.StatusBadRequest,
@@ -21,6 +22,7 @@ var ErrStatus = apperr.StatusMap{
 	ErrEmployeeServiceDurationOutOfRange:      http.StatusBadRequest,
 	ErrEmployeeServicePriceCurrencyMismatch:   http.StatusBadRequest,
 	ErrEmployeeServicePriceOutOfRange:         http.StatusBadRequest,
+	ErrEmployeeServicePriceInvalidPrecision:   http.StatusBadRequest,
 	ErrEmployeeServiceParticipantsOutOfRange:  http.StatusBadRequest,
 	ErrEmployeeServiceParticipantRangeInvalid: http.StatusBadRequest,
 	ErrEmployeeServiceBufferTimeOutOfRange:    http.StatusBadRequest,
@@ -40,6 +42,7 @@ var (
 	ErrServicePhasesRequired        = &apperr.Error{Code: "service_phases_required", Message: "service must have at least one phase"}
 	ErrServicePriceCurrencyMismatch = &apperr.Error{Code: "service_price_currency_mismatch", Message: "service price currency must match the merchant currency"}
 	ErrServicePriceRequired         = &apperr.Error{Code: "service_price_required", Message: "service must have a price unless it is free"}
+	ErrServicePriceInvalidPrecision = &apperr.Error{Code: "service_price_invalid_precision", Message: "service price has more decimals than the currency allows"}
 	ErrFreeServiceHasPrice          = &apperr.Error{Code: "free_service_has_price", Message: "free service cannot have a price"}
 
 	ErrGroupServiceRequiresSinglePhase     = &apperr.Error{Code: "group_service_requires_single_phase", Message: "group services must have exactly one active phase"}
@@ -47,6 +50,7 @@ var (
 
 	ErrEmployeeServiceDurationOutOfRange      = &apperr.Error{Code: "employee_service_duration_out_of_range", Message: "team member service duration must be between 1 and 1440 minutes"}
 	ErrEmployeeServicePriceCurrencyMismatch   = &apperr.Error{Code: "employee_service_price_currency_mismatch", Message: "team member service price currency must match the merchant currency"}
+	ErrEmployeeServicePriceInvalidPrecision   = &apperr.Error{Code: "employee_service_price_invalid_precision", Message: "team member service price has more decimals than the currency allows"}
 	ErrEmployeeServicePriceOutOfRange         = &apperr.Error{Code: "employee_service_price_out_of_range", Message: "team member service price must be between 0 and 1000000"}
 	ErrEmployeeServiceParticipantsOutOfRange  = &apperr.Error{Code: "employee_service_participants_out_of_range", Message: "team member participant limits must be at least 1"}
 	ErrEmployeeServiceParticipantRangeInvalid = &apperr.Error{Code: "employee_service_participant_range_invalid", Message: "team member minimum participants cannot exceed maximum participants"}

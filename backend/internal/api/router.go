@@ -8,6 +8,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	chiMiddleware "github.com/go-chi/chi/v5/middleware"
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/auth"
+	"github.com/miketsu-inc/reservations/backend/internal/api/handler/currencies"
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/favorites"
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/integrations"
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/invitations"
@@ -36,6 +37,7 @@ import (
 
 type Handlers struct {
 	Auth              *auth.Handler
+	Currencies        *currencies.Handler
 	Bookings          *bookings.Handler
 	PublicMerchants   *publicMerchants.Handler
 	PublicReviews     *publicReviews.Handler
@@ -71,6 +73,7 @@ func NewRouter(h *Handlers) *httputil.Router {
 
 	r.Route("/api/v1", func(r *httputil.Router) {
 		r.Mount("/auth", h.Auth.Routes())
+		r.Mount("/currencies", h.Currencies.Routes())
 		r.Mount("/integrations", h.Integrations.Routes())
 		r.Mount("/invitations", h.Invitations.Routes())
 		r.Mount("/users", h.Users.Routes())
@@ -96,6 +99,7 @@ func NewRouter(h *Handlers) *httputil.Router {
 				r.Delete("/logo", h.Merchants.RemoveLogo)
 
 				r.Patch("/settings/merchant-profile", h.Merchants.UpdateMerchantProfileSettings)
+				r.Get("/settings/currency-change-preview", h.Merchants.GetCurrencyChangePreview)
 				r.Patch("/settings/scheduling", h.Merchants.UpdateSchedulingSettings)
 				r.Patch("/settings/business-hours", h.Merchants.UpdateBusinessHoursSettings)
 			})

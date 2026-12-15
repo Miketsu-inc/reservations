@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/bojanz/currency"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/miketsu-inc/reservations/backend/internal/api/middleware/actor"
 	"github.com/miketsu-inc/reservations/backend/internal/domain"
@@ -219,6 +220,10 @@ func (s *Service) GetMerchantProfileSettings(ctx context.Context) (domain.Mercha
 func (s *Service) UpdateMerchantProfileSettings(ctx context.Context, settings domain.MerchantProfileSettings) error {
 	actor := actor.MustGetFromContext(ctx)
 
+	if !currencyx.IsSupported(settings.CurrencyCode) {
+		return ErrUnsupportedCurrency
+	}
+
 	location, err := s.locationRepo.GetDefaultLocation(ctx, actor.MerchantId)
 	if err != nil {
 		return err
@@ -229,8 +234,182 @@ func (s *Service) UpdateMerchantProfileSettings(ctx context.Context, settings do
 			return err
 		}
 
+		if settings.CurrencyCode != actor.CurrencyCode {
+			if err := roundPrices(ctx, s.merchantRepo.WithTx(tx), actor.MerchantId, actor.CurrencyCode, settings.CurrencyCode); err != nil {
+				return err
+			}
+		}
+
 		return s.locationRepo.WithTx(tx).UpdateParkingInfo(ctx, location.Id, actor.MerchantId, settings.ParkingInfo)
 	})
+}
+
+type PriceChange struct {
+	OldPrice  currencyx.FormattedPrice
+	NewPrice  currencyx.FormattedPrice
+	IsRounded bool
+}
+
+type EmployeePriceChange struct {
+	EmployeeId    int
+	FirstName     string
+	LastName      string
+	AvatarImageId *uuid.UUID
+	PriceChange
+}
+
+type ServicePriceChange struct {
+	ServiceId      int
+	Name           string
+	Price          *PriceChange
+	EmployeePrices []EmployeePriceChange
+}
+
+type CurrencyChangePreview struct {
+	RoundedCount  int
+	UnlistedCount int
+	Services      []ServicePriceChange
+}
+
+func roundPrices(ctx context.Context, merchantRepo domain.MerchantRepository, merchantId uuid.UUID, fromCurrency, toCurrency string) error {
+	prices, err := merchantRepo.GetPricesForCurrencyChange(ctx, merchantId)
+	if err != nil {
+		return err
+	}
+
+	updates := []domain.PriceUpdate{}
+	for _, price := range prices {
+		change, err := newPriceChange(price.Price, fromCurrency, toCurrency)
+		if err != nil {
+			return err
+		}
+
+		if change.IsRounded {
+			updates = append(updates, domain.PriceUpdate{
+				ServiceId:  price.ServiceId,
+				EmployeeId: price.EmployeeId,
+				OldPrice:   price.Price,
+				NewPrice:   change.NewPrice.Number(),
+			})
+		}
+	}
+
+	if len(updates) == 0 {
+		return nil
+	}
+
+	return merchantRepo.UpdatePrices(ctx, merchantId, updates)
+}
+
+func newPriceChange(price, fromCurrency, toCurrency string) (PriceChange, error) {
+	oldPrice, err := currency.NewAmount(price, fromCurrency)
+	if err != nil {
+		return PriceChange{}, fmt.Errorf("error while creating old price: %w", err)
+	}
+
+	newPrice, err := currency.NewAmount(price, toCurrency)
+	if err != nil {
+		return PriceChange{}, fmt.Errorf("error while creating new price: %w", err)
+	}
+
+	roundedPrice := currencyx.Round(newPrice)
+
+	return PriceChange{
+		OldPrice:  currencyx.FormattedPrice{Amount: oldPrice},
+		NewPrice:  currencyx.FormattedPrice{Amount: roundedPrice},
+		IsRounded: !roundedPrice.Equal(newPrice),
+	}, nil
+}
+
+func (s *Service) GetCurrencyChangePreview(ctx context.Context, currencyCode string) (CurrencyChangePreview, error) {
+	actor := actor.MustGetFromContext(ctx)
+
+	if !currencyx.IsSupported(currencyCode) {
+		return CurrencyChangePreview{}, ErrUnsupportedCurrency
+	}
+
+	prices, err := s.merchantRepo.GetPricesForCurrencyChange(ctx, actor.MerchantId)
+	if err != nil {
+		return CurrencyChangePreview{}, err
+	}
+
+	services, err := groupPriceChanges(prices, actor.CurrencyCode, currencyCode)
+	if err != nil {
+		return CurrencyChangePreview{}, err
+	}
+
+	preview := CurrencyChangePreview{Services: []ServicePriceChange{}}
+
+	for _, service := range services {
+		hasPrice := service.Price != nil
+		isRounded := hasPrice && service.Price.IsRounded
+
+		roundedEmployeePrices := []EmployeePriceChange{}
+		for _, ep := range service.EmployeePrices {
+			if ep.IsRounded {
+				roundedEmployeePrices = append(roundedEmployeePrices, ep)
+			}
+		}
+
+		roundedCount := len(roundedEmployeePrices)
+		if isRounded {
+			roundedCount++
+		}
+
+		preview.RoundedCount += roundedCount
+		preview.UnlistedCount += len(service.EmployeePrices) - len(roundedEmployeePrices)
+
+		if roundedCount == 0 {
+			if hasPrice {
+				preview.UnlistedCount++
+			}
+			continue
+		}
+
+		service.EmployeePrices = roundedEmployeePrices
+		preview.Services = append(preview.Services, service)
+	}
+
+	return preview, nil
+}
+
+// expects the prices of a service to be consecutive
+func groupPriceChanges(prices []domain.CurrencyChangePrice, fromCurrency, toCurrency string) ([]ServicePriceChange, error) {
+	services := []ServicePriceChange{}
+
+	for _, price := range prices {
+		change, err := newPriceChange(price.Price, fromCurrency, toCurrency)
+		if err != nil {
+			return nil, err
+		}
+
+		last := len(services) - 1
+		if last < 0 || services[last].ServiceId != price.ServiceId {
+			services = append(services, ServicePriceChange{
+				ServiceId:      price.ServiceId,
+				Name:           price.ServiceName,
+				EmployeePrices: []EmployeePriceChange{},
+			})
+			last++
+		}
+
+		service := &services[last]
+
+		if price.EmployeeId == nil {
+			service.Price = &change
+			continue
+		}
+
+		service.EmployeePrices = append(service.EmployeePrices, EmployeePriceChange{
+			EmployeeId:    *price.EmployeeId,
+			FirstName:     price.FirstName,
+			LastName:      price.LastName,
+			AvatarImageId: price.AvatarImageId,
+			PriceChange:   change,
+		})
+	}
+
+	return services, nil
 }
 
 func (s *Service) GetSchedulingSettings(ctx context.Context) (domain.SchedulingSettings, error) {
