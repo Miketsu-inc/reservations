@@ -3,6 +3,8 @@ package currencyx
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/bojanz/currency"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -11,31 +13,24 @@ import (
 	"golang.org/x/text/language"
 )
 
-var currencyLocale = map[string]string{
-	"HUF": "hu",
-	"EUR": "en",
-	"USD": "en",
-	"GBP": "en",
+type currencyRule struct {
+	locale string
+	digits uint8
 }
 
-var currencyPrecision = map[string]int{
-	"HUF": 0,
-	"EUR": 2,
-	"USD": 2,
-	"GBP": 2,
+var currencies = map[string]currencyRule{
+	"HUF": {locale: "hu", digits: 0},
+	"EUR": {locale: "en", digits: 2},
+	"USD": {locale: "en", digits: 2},
+	"GBP": {locale: "en", digits: 2},
 }
 
 var formatters = make(map[string]*currency.Formatter)
 
 func init() {
-	for currencyCode, loc := range currencyLocale {
-		locale := currency.NewLocale(loc)
-		formatter := currency.NewFormatter(locale)
-
-		prec, ok := currencyPrecision[currencyCode]
-		assert.True(ok, "Precision for this currency code is not defined", currencyCode, currencyPrecision, currencyLocale)
-
-		formatter.MaxDigits = uint8(prec)
+	for currencyCode, rule := range currencies {
+		formatter := currency.NewFormatter(currency.NewLocale(rule.locale))
+		formatter.MaxDigits = rule.digits
 		formatters[currencyCode] = formatter
 	}
 }
@@ -49,14 +44,41 @@ func Format(amount currency.Amount) (string, error) {
 	return formatter.Format(amount), nil
 }
 
-func Precision(currencyCode string) (int, bool) {
-	prec, ok := currencyPrecision[currencyCode]
-	return prec, ok
+type Currency struct {
+	Code string
+	// smallest price increment, like "0.01"
+	Step string
+}
+
+func Supported() []Currency {
+	supported := make([]Currency, 0, len(currencies))
+	for code, rule := range currencies {
+		step := "1"
+		if rule.digits > 0 {
+			step = "0." + strings.Repeat("0", int(rule.digits)-1) + "1"
+		}
+		supported = append(supported, Currency{Code: code, Step: step})
+	}
+
+	slices.SortFunc(supported, func(a, b Currency) int { return strings.Compare(a.Code, b.Code) })
+
+	return supported
+}
+
+func IsSupported(currencyCode string) bool {
+	_, ok := currencies[currencyCode]
+	return ok
+}
+
+func Round(amount currency.Amount) currency.Amount {
+	rule, ok := currencies[amount.CurrencyCode()]
+	assert.True(ok, "Rounding for this currency code is not defined", amount.CurrencyCode())
+
+	return amount.RoundTo(rule.digits, currency.RoundHalfUp)
 }
 
 func HasValidPrecision(amount currency.Amount) bool {
-	prec, ok := currencyPrecision[amount.CurrencyCode()]
-	return ok && amount.RoundTo(uint8(prec), currency.RoundHalfUp).Equal(amount)
+	return IsSupported(amount.CurrencyCode()) && Round(amount).Equal(amount)
 }
 
 // finds the most likely currency based on the user's language
@@ -65,8 +87,7 @@ func FindBest(lang language.Tag) string {
 	currencyUnit, _ := curr.FromTag(lang)
 	currency := currencyUnit.String()
 
-	_, ok := currencyLocale[currency]
-	if !ok {
+	if !IsSupported(currency) {
 		currency = "HUF"
 	}
 

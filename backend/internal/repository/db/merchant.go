@@ -106,26 +106,42 @@ func (r *merchantRepository) UpdateSchedulingSettings(ctx context.Context, merch
 	return nil
 }
 
-func (r *merchantRepository) RoundPrices(ctx context.Context, merchantId uuid.UUID, precision int) error {
+func (r *merchantRepository) UpdatePrices(ctx context.Context, merchantId uuid.UUID, prices []domain.PriceUpdate) error {
 	query := `
-	with services as (
-		update "Service"
-		set price_per_person = round(price_per_person, $2), updated_at = now()
-		where merchant_id = $1 and price_per_person <> round(price_per_person, $2)
+	with changes as (
+		select c.service_id, c.employee_id, c.old_price::numeric as old_price, c.new_price::numeric as new_price
+		from unnest($2::bigint[], $3::bigint[], $4::text[], $5::text[]) as c(service_id, employee_id, old_price, new_price)
+	), services as (
+		update "Service" s
+		set price_per_person = c.new_price, updated_at = now()
+		from changes c
+		where s.merchant_id = $1 and s.id = c.service_id and c.employee_id is null and s.price_per_person = c.old_price
 	)
-	update "EmployeeService"
-	set price_per_person = round(price_per_person, $2), updated_at = now()
-	where merchant_id = $1 and price_per_person <> round(price_per_person, $2);`
+	update "EmployeeService" es
+	set price_per_person = c.new_price, updated_at = now()
+	from changes c
+	where es.merchant_id = $1 and es.service_id = c.service_id and es.employee_id = c.employee_id and es.price_per_person = c.old_price`
 
-	_, err := r.db.Exec(ctx, query, merchantId, precision)
+	serviceIds := make([]int, len(prices))
+	employeeIds := make([]*int, len(prices))
+	oldPrices := make([]string, len(prices))
+	newPrices := make([]string, len(prices))
+	for i, p := range prices {
+		serviceIds[i] = p.ServiceId
+		employeeIds[i] = p.EmployeeId
+		oldPrices[i] = p.OldPrice
+		newPrices[i] = p.NewPrice
+	}
+
+	_, err := r.db.Exec(ctx, query, merchantId, serviceIds, employeeIds, oldPrices, newPrices)
 	if err != nil {
-		return fmt.Errorf("RoundPrices: %w", err)
+		return fmt.Errorf("UpdatePrices: %w", err)
 	}
 
 	return nil
 }
 
-func (r *merchantRepository) GetPricesForCurrencyChange(ctx context.Context, merchantId uuid.UUID, precision int) ([]domain.CurrencyChangePrice, error) {
+func (r *merchantRepository) GetPricesForCurrencyChange(ctx context.Context, merchantId uuid.UUID) ([]domain.CurrencyChangePrice, error) {
 	query := `
 	with services as (
 		select s.id, s.name, s.price_type, s.price_per_person, s.sequence, sc.sequence as category_sequence, sc.name as category_name
@@ -147,15 +163,14 @@ func (r *merchantRepository) GetPricesForCurrencyChange(ctx context.Context, mer
 	select s.id as service_id, s.name as service_name, p.employee_id,
 		coalesce(e.first_name, u.first_name, '') as first_name, coalesce(e.last_name, u.last_name, '') as last_name,
 		coalesce(e.avatar_image_id, u.avatar_image_id) as avatar_image_id,
-		p.price::text as old_price, r.new_price::text as new_price, p.price <> r.new_price as is_rounded
+		p.price::text as price
 	from prices p
 	join services s on s.id = p.service_id
-	cross join lateral (select round(p.price, $2) as new_price) r
 	left join "Employee" e on e.id = p.employee_id
 	left join "User" u on u.id = e.user_id
 	order by s.category_sequence nulls last, s.category_name, s.sequence, s.id, p.employee_id is not null, first_name, last_name`
 
-	rows, _ := r.db.Query(ctx, query, merchantId, precision)
+	rows, _ := r.db.Query(ctx, query, merchantId)
 	prices, err := pgx.CollectRows(rows, pgx.RowToStructByName[domain.CurrencyChangePrice])
 	if err != nil {
 		return nil, fmt.Errorf("GetPricesForCurrencyChange: %w", err)

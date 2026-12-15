@@ -126,7 +126,6 @@ export const settingsMutations = {
         client.setQueryData(queryKey, profile);
 
         if (currencyChanged) {
-          // prices are shown in the merchant currency, and rounded on the switch
           void client.invalidateQueries({
             queryKey: serviceQueries.all(merchantId),
           });

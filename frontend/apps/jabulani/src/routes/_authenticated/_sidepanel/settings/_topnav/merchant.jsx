@@ -4,11 +4,17 @@ import {
   ServerError,
   Textarea,
 } from "@reservations/components";
+import { currencyQueries } from "@reservations/jabulani/api/currencies";
 import {
   settingsMutations,
   settingsQueries,
 } from "@reservations/jabulani/api/settings";
-import { ACTIONS, CURRENCIES, useAuth } from "@reservations/jabulani/lib";
+import {
+  ACTIONS,
+  currencyName,
+  useAuth,
+  useCurrencies,
+} from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
@@ -20,11 +26,6 @@ import SettingsPageHeader from "./-components/SettingsPageHeader";
 import SettingsSaveAction from "./-components/SettingsSaveAction";
 import SettingsSection from "./-components/SettingsSection";
 
-const currencyOptions = Object.entries(CURRENCIES).map(([code, { name }]) => ({
-  label: `${name[0].toUpperCase()}${name.slice(1)} (${code})`,
-  value: code,
-}));
-
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/settings/_topnav/merchant"
 )({
@@ -35,10 +36,13 @@ export const Route = createFileRoute(
       authContext: { merchantId },
     },
   }) => {
-    await queryClient.query({
-      ...settingsQueries.merchantProfile(merchantId),
-      staleTime: "static",
-    });
+    await Promise.all([
+      queryClient.query({
+        ...settingsQueries.merchantProfile(merchantId),
+        staleTime: "static",
+      }),
+      queryClient.query({ ...currencyQueries.list(), staleTime: "static" }),
+    ]);
   },
   errorComponent: ({ error }) => <ServerError error={error.message} />,
 });
@@ -52,6 +56,10 @@ function MerchantPage() {
   );
   const [changes, setChanges] = useState({});
   const [showCurrencyDialog, setShowCurrencyDialog] = useState(false);
+  const currencyOptions = useCurrencies().map(({ code }) => ({
+    label: `${currencyName(code)} (${code})`,
+    value: code,
+  }));
 
   const merchantInfo = { ...profileSettings, ...changes };
   // optional chaining keeps React Compiler's memo checks from crashing before it's loaded

@@ -348,8 +348,9 @@ type servicePriceChangeResp struct {
 }
 
 type currencyChangePreviewResp struct {
-	RoundedCount int                      `json:"rounded_count"`
-	Services     []servicePriceChangeResp `json:"services"`
+	RoundedCount  int                      `json:"rounded_count"`
+	UnlistedCount int                      `json:"unlisted_count"`
+	Services      []servicePriceChangeResp `json:"services"`
 }
 
 func (h *Handler) GetCurrencyChangePreview(w http.ResponseWriter, r *http.Request) error {

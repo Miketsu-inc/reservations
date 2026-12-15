@@ -1,4 +1,5 @@
 import { Loading, ServerError } from "@reservations/components";
+import { currencyQueries } from "@reservations/jabulani/api/currencies";
 import {
   serviceMutations,
   serviceQueries,
@@ -29,6 +30,7 @@ export const Route = createFileRoute(
         ...serviceQueries.formOptions(merchantId),
         staleTime: "static",
       }),
+      queryClient.query({ ...currencyQueries.list(), staleTime: "static" }),
     ]);
   },
   errorComponent: ({ error }) => {

@@ -10,7 +10,7 @@ import {
   ServerError,
 } from "@reservations/components";
 import { settingsQueries } from "@reservations/jabulani/api/settings";
-import { CURRENCIES } from "@reservations/jabulani/lib";
+import { currencyName } from "@reservations/jabulani/lib";
 import { toAvatar } from "@reservations/lib";
 import { useQuery } from "@tanstack/react-query";
 
@@ -23,7 +23,6 @@ export default function CurrencyChangeDialog({
   isSaving,
   saveError,
 }) {
-  const currency = CURRENCIES[currencyCode];
   const {
     data: preview,
     isLoading,
@@ -39,12 +38,12 @@ export default function CurrencyChangeDialog({
         <div className="flex w-full flex-col gap-5 p-4 md:p-6">
           <div className="flex flex-col gap-1.5">
             <h2 className="text-lg font-semibold">
-              Switch to {currency?.name}?
+              Switch to {currencyName(currencyCode)}?
             </h2>
             <p className="text-fg-muted text-sm">
-              Prices are not converted. Each price keeps its amount and is shown
-              in {currency?.plural}. Existing bookings keep the currency they
-              were booked in.
+              Prices are not converted, each one keeps its amount and only the
+              currency changes. Existing bookings keep the currency they were
+              booked in.
             </p>
           </div>
 
@@ -55,28 +54,7 @@ export default function CurrencyChangeDialog({
           )}
           {error && <ServerError error={error.message} />}
 
-          {preview &&
-            (preview.services.length > 0 ? (
-              <div className="flex flex-col gap-2">
-                {preview.rounded_count > 0 && (
-                  <p className="flex items-center gap-2 text-sm font-medium">
-                    <Icon
-                      icon={Alert02Icon}
-                      styles="size-4.5 text-fg-warning shrink-0"
-                      aria-hidden="true"
-                    />
-                    {preview.rounded_count === 1
-                      ? "1 price will be rounded"
-                      : `${preview.rounded_count} prices will be rounded`}
-                  </p>
-                )}
-                <PriceTable services={preview.services} />
-              </div>
-            ) : (
-              <p className="text-fg-muted text-sm">
-                None of your services have a price yet.
-              </p>
-            ))}
+          {preview && <PreviewSummary preview={preview} />}
 
           {saveError && <ServerError error={saveError.message} />}
 
@@ -107,8 +85,46 @@ export default function CurrencyChangeDialog({
   );
 }
 
-// Rows are subgrids of one grid, so the price columns line up across rows
-const rowStyles = "col-span-full grid grid-cols-subgrid @max-xs:gap-y-1";
+// Only the rounded prices are listed, the others keep their amount
+function PreviewSummary({ preview }) {
+  const { rounded_count: roundedCount, unlisted_count: unlistedCount } =
+    preview;
+
+  if (roundedCount === 0) {
+    return (
+      <p className="text-fg-muted text-sm">
+        {unlistedCount === 0
+          ? "None of your services have a price yet."
+          : unlistedCount === 1
+            ? "Your price keeps its amount, it doesn't need rounding."
+            : `All ${unlistedCount} of your prices keep their amount, none of them need rounding.`}
+      </p>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="flex items-center gap-2 text-sm font-medium">
+        <Icon
+          icon={Alert02Icon}
+          styles="size-4.5 text-fg-warning shrink-0"
+          aria-hidden="true"
+        />
+        {roundedCount === 1
+          ? "1 price will be rounded"
+          : `${roundedCount} prices will be rounded`}
+      </p>
+      <PriceTable services={preview.services} />
+      {unlistedCount > 0 && (
+        <p className="text-fg-muted text-sm">
+          {unlistedCount === 1
+            ? "1 other price keeps its amount."
+            : `${unlistedCount} other prices keep their amount.`}
+        </p>
+      )}
+    </div>
+  );
+}
 
 function PriceTable({ services }) {
   return (
@@ -142,7 +158,7 @@ function PriceTable({ services }) {
             className="border-border col-span-full grid grid-cols-subgrid
               gap-y-2.5 border-t px-3 py-2.5 sm:px-4"
           >
-            <div role="row" className={rowStyles}>
+            <PriceRow>
               <span
                 role="cell"
                 className="self-start break-words @max-xs:col-span-full"
@@ -150,7 +166,7 @@ function PriceTable({ services }) {
                 {service.name}
               </span>
               <Prices price={service.price} />
-            </div>
+            </PriceRow>
             {service.employee_prices.map((employeePrice) => (
               <EmployeePriceRow
                 key={employeePrice.employee_id}
@@ -168,7 +184,7 @@ function EmployeePriceRow({ employeePrice }) {
   const { img, initials, name } = toAvatar(employeePrice);
 
   return (
-    <div role="row" className={rowStyles}>
+    <PriceRow>
       <span
         role="cell"
         className="text-fg-muted flex min-w-0 items-start gap-2 self-start pl-2
@@ -182,46 +198,51 @@ function EmployeePriceRow({ employeePrice }) {
         <span className="min-w-0 break-words">{name}</span>
       </span>
       <Prices price={employeePrice} />
+    </PriceRow>
+  );
+}
+
+// Rows are subgrids of one grid, so the price columns line up across rows
+function PriceRow({ children }) {
+  return (
+    <div
+      role="row"
+      className="col-span-full grid grid-cols-subgrid @max-xs:gap-y-1"
+    >
+      {children}
     </div>
   );
 }
 
 function Prices({ price }) {
-  const priceStyles = "self-start text-right whitespace-nowrap tabular-nums";
-
-  if (!price) {
-    return (
-      <>
-        <span
-          role="cell"
-          className={`${priceStyles} text-fg-muted @max-xs:col-start-2`}
-        >
-          –
-        </span>
-        <span role="cell" className={`${priceStyles} text-fg-muted`}>
-          –
-        </span>
-      </>
-    );
-  }
-
   return (
     <>
-      <span
-        role="cell"
-        className={`${priceStyles} text-fg-muted decoration-fg-muted/60
-          line-through @max-xs:col-start-2`}
+      <PriceCell
+        styles={`text-fg-muted @max-xs:col-start-2 ${
+          price ? "decoration-fg-muted/60 line-through" : ""
+        }`}
       >
-        {price.old_price}
-      </span>
-      <span
-        role="cell"
-        className={`${priceStyles} ${
-          price.is_rounded ? "text-fg-warning font-semibold" : "text-fg-muted"
-          }`}
+        {price?.old_price ?? "–"}
+      </PriceCell>
+      <PriceCell
+        styles={
+          price?.is_rounded ? "text-fg-warning font-semibold" : "text-fg-muted"
+        }
       >
-        {price.new_price}
-      </span>
+        {price?.new_price ?? "–"}
+      </PriceCell>
     </>
+  );
+}
+
+function PriceCell({ styles, children }) {
+  return (
+    <span
+      role="cell"
+      className={`self-start text-right whitespace-nowrap tabular-nums
+        ${styles}`}
+    >
+      {children}
+    </span>
   );
 }

@@ -1,6 +1,6 @@
 import { InformationCircleIcon } from "@hugeicons/core-free-icons";
 import { Icon, Input, Select } from "@reservations/components";
-import { currencyStep, useAuth } from "@reservations/jabulani/lib";
+import { useAuth, useCurrencyStep } from "@reservations/jabulani/lib";
 import ServicePhases from "./ServicePhases";
 
 const priceTypeOptions = [
@@ -11,6 +11,7 @@ const priceTypeOptions = [
 
 export function ServicePricingDuration({ service, setService, onUpdate }) {
   const { currencyCode } = useAuth();
+  const priceStep = useCurrencyStep(currencyCode);
   const isGroupService = service.booking_type !== "appointment";
 
   return (
@@ -23,7 +24,7 @@ export function ServicePricingDuration({ service, setService, onUpdate }) {
           type="number"
           min={0}
           max={1000000}
-          step={currencyStep(currencyCode)}
+          step={priceStep}
           labelText={isGroupService ? "Price (per person)" : "Price"}
           placeholder={service.price_type === "free" ? "0" : "1000"}
           required={false}

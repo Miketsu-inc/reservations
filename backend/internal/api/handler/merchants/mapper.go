@@ -438,7 +438,8 @@ func mapToCurrencyChangePreviewResp(in merchantServ.CurrencyChangePreview) curre
 	}
 
 	return currencyChangePreviewResp{
-		RoundedCount: in.RoundedCount,
-		Services:     services,
+		RoundedCount:  in.RoundedCount,
+		UnlistedCount: in.UnlistedCount,
+		Services:      services,
 	}
 }

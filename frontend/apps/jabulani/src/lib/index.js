@@ -6,4 +6,4 @@ export {
 } from "./location";
 export { ACTIONS, createPermissionChecker, RESOURCES } from "./permissions";
 export { getDefaultRecurrenceEnd } from "./recurrence";
-export { CURRENCIES, currencyStep } from "./currency";
+export { currencyName, useCurrencies, useCurrencyStep } from "./currency";

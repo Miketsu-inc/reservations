@@ -11,11 +11,16 @@ import {
   Select,
   ServerError,
 } from "@reservations/components";
+import { currencyQueries } from "@reservations/jabulani/api/currencies";
 import {
   serviceMutations,
   serviceQueries,
 } from "@reservations/jabulani/api/services";
-import { currencyStep, RESOURCES, useAuth } from "@reservations/jabulani/lib";
+import {
+  RESOURCES,
+  useAuth,
+  useCurrencyStep,
+} from "@reservations/jabulani/lib";
 import {
   BUFFER_TIME_OPTIONS,
   formatDuration,
@@ -105,10 +110,13 @@ export const Route = createFileRoute(
       authContext: { merchantId },
     },
   }) => {
-    await queryClient.query({
-      ...serviceQueries.teamMemberSettings(merchantId, params.id),
-      staleTime: "static",
-    });
+    await Promise.all([
+      queryClient.query({
+        ...serviceQueries.teamMemberSettings(merchantId, params.id),
+        staleTime: "static",
+      }),
+      queryClient.query({ ...currencyQueries.list(), staleTime: "static" }),
+    ]);
   },
   errorComponent: ({ error }) => <ServerError error={error.message} />,
 });
@@ -432,6 +440,7 @@ function EmployeeSettingsRow({
     employee.price?.currency ||
     data.default_price?.currency ||
     data.currency_code;
+  const priceStep = useCurrencyStep(currency);
   const { img, initials, name } = toAvatar(employee);
   const durationSum = getDurationSum(employee, data.phases);
   const isSingleDuration = isGroupService || data.phases.length === 1;
@@ -564,7 +573,7 @@ function EmployeeSettingsRow({
               type="number"
               min={0}
               max={1000000}
-              step={currencyStep(currency)}
+              step={priceStep}
               required={false}
               placeholder={data.default_price?.number ?? ""}
               value={employee.price?.number ?? ""}
