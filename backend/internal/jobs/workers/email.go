@@ -80,7 +80,7 @@ func (w *BookingPendingEmail) Work(ctx context.Context, job *river.Job[args.Book
 		}
 	}
 
-	return w.emailService.BookingPending(ctx, lang, *booking.CustomerEmail, bookingDetails(booking, fromDateMerchantTz, toDateMerchantTz, merchantTz))
+	return w.emailService.BookingPending(ctx, lang, *booking.CustomerEmail, bookingDetails(lang, booking, fromDateMerchantTz, toDateMerchantTz, merchantTz))
 }
 
 type BookingStatusConfirmedEmail struct {
@@ -151,7 +151,7 @@ func (w *BookingStatusConfirmedEmail) Work(ctx context.Context, job *river.Job[a
 		via = email.ConfirmedViaMerchant
 	}
 
-	return w.emailService.BookingStatusConfirmed(ctx, lang, *booking.CustomerEmail, bookingDetails(booking, fromDateMerchantTz, toDateMerchantTz, merchantTz), via)
+	return w.emailService.BookingStatusConfirmed(ctx, lang, *booking.CustomerEmail, bookingDetails(lang, booking, fromDateMerchantTz, toDateMerchantTz, merchantTz), via)
 }
 
 type BookingReminderEmail struct {
@@ -214,7 +214,7 @@ func (w *BookingReminderEmail) Work(ctx context.Context, job *river.Job[args.Boo
 
 	return w.emailService.BookingReminder(ctx, lang, *booking.CustomerEmail, email.BookingReminderData{
 		Time:        fmt.Sprintf("%s - %s", fromDateMerchantTz.Format("15:04"), toDateMerchantTz.Format("15:04")),
-		Date:        fromDateMerchantTz.Format("Monday, January 2"),
+		Date:        email.FormatDate(lang, fromDateMerchantTz),
 		Location:    booking.FormattedLocation,
 		ServiceName: booking.ServiceName,
 		TimeZone:    merchantTz.String(),
@@ -279,7 +279,7 @@ func (w *BookingCancellationEmail) Work(ctx context.Context, job *river.Job[args
 
 	return w.emailService.BookingCancellation(ctx, lang, *booking.CustomerEmail, email.BookingCancellationData{
 		Time:           fmt.Sprintf("%s - %s", fromDateMerchantTz.Format("15:04"), toDateMerchantTz.Format("15:04")),
-		Date:           fromDateMerchantTz.Format("Monday, January 2"),
+		Date:           email.FormatDate(lang, fromDateMerchantTz),
 		Location:       booking.FormattedLocation,
 		ServiceName:    booking.ServiceName,
 		TimeZone:       merchantTz.String(),
@@ -349,13 +349,13 @@ func (w *BookingModificationEmail) Work(ctx context.Context, job *river.Job[args
 
 	return w.emailService.BookingModification(ctx, lang, *booking.CustomerEmail, email.BookingModificationData{
 		Time:        fmt.Sprintf("%s - %s", fromDateMerchantTz.Format("15:04"), toDateMerchantTz.Format("15:04")),
-		Date:        fromDateMerchantTz.Format("Monday, January 2"),
+		Date:        email.FormatDate(lang, fromDateMerchantTz),
 		Location:    booking.FormattedLocation,
 		ServiceName: job.Args.OldServiceName,
 		TimeZone:    merchantTz.String(),
 		ModifyLink:  fmt.Sprintf("%s/bookings/%d", config.LoadEnvVars().TANGO_URL, booking.Id),
 		OldTime:     fmt.Sprintf("%s - %s", oldFromDateMerchantTz.Format("15:04"), oldToDateMerchantTz.Format("15:04")),
-		OldDate:     oldFromDateMerchantTz.Format("Monday, January 2"),
+		OldDate:     email.FormatDate(lang, oldFromDateMerchantTz),
 	})
 }
 
@@ -467,10 +467,10 @@ func (w *EmployeeInvitationEmail) Work(ctx context.Context, job *river.Job[args.
 	})
 }
 
-func bookingDetails(booking domain.BookingForEmail, from time.Time, to time.Time, merchantTz *time.Location) email.BookingDetailsData {
+func bookingDetails(lang language.Tag, booking domain.BookingForEmail, from time.Time, to time.Time, merchantTz *time.Location) email.BookingDetailsData {
 	return email.BookingDetailsData{
 		Time:         fmt.Sprintf("%s - %s", from.Format("15:04"), to.Format("15:04")),
-		Date:         from.Format("Monday, January 2"),
+		Date:         email.FormatDate(lang, from),
 		Location:     booking.FormattedLocation,
 		ServiceName:  booking.ServiceName,
 		TimeZone:     merchantTz.String(),
