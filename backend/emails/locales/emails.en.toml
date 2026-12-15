@@ -27,21 +27,6 @@ If you have any questions or need assistance, please contact us at \
 apology = "Thank you for your understanding, and we apologize for any inconvenience."
 
 
-[BookingConfirmation]
-subject = "Booking Confirmed"
-preview = "Your booking is confirmed"
-heading = "Your booking is confirmed"
-main_text = "Your booking has been created and we look forward to seeing you. Here's everything you need to know:"
-timezone = "Timezone: "
-service_name = "Service: "
-location = "Location: "
-primary_button = "Add to Calendar"
-secondary_button = "Manage Booking"
-modification_note = """
-If you need to make any changes to your booking, please contact us \
-at least 24 hours before the scheduled time."""
-
-
 [BookingModification]
 subject = "Booking Rescheduled"
 preview = "Your booking has been rescheduled - {{ .Date }}, {{ .Time }}"
@@ -68,6 +53,23 @@ If you have any questions or need help, please contact us at \
 +36 1 234 5678 or reply to this email."""
 
 
+[BookingPending]
+subject = "Booking pending: {{ .ServiceName }} on {{ .Date }}"
+preview = "Waiting for {{ .MerchantName }} to confirm - {{ .Date }}, {{ .Time }}"
+heading = "Your booking is awaiting confirmation"
+main_text = """
+Thanks for booking with {{ .MerchantName }}! They confirm new bookings \
+themselves, so we'll email you as soon as yours is confirmed."""
+main_text_merchant = """
+{{ .MerchantName }} has added you to a booking. It's still awaiting their \
+confirmation, so we'll email you as soon as it's confirmed."""
+where = "Where"
+service_name = "Service"
+price = "Price"
+primary_button = "Manage booking"
+modification_note = "Need to change something? Use the button above to manage your booking."
+
+
 [BookingReminder]
 subject = "Booking Reminder"
 preview = "Reminder: your upcoming booking!"
@@ -85,6 +87,29 @@ questions or need to reschedule, feel free to reach out to us."""
 contact_us_note = """
 If you'd like to make any changes to your booking, please contact us \
 at least 24 hours before the scheduled time."""
+
+
+[BookingConfirmation]
+subject = "Booking confirmed: {{ .ServiceName }} on {{ .Date }}"
+preview = "Your booking is confirmed - {{ .Date }}, {{ .Time }}"
+heading = "Your booking is confirmed"
+main_text_approval = """
+Good news! {{ .MerchantName }} has confirmed your booking request. \
+Here's everything you need for the day."""
+main_text_auto = """
+Thanks for booking with {{ .MerchantName }}! Here's everything you need \
+for the day."""
+main_text_merchant = """
+{{ .MerchantName }} has booked an appointment for you. Here's everything \
+you need for the day."""
+where = "Where"
+service_name = "Service"
+price = "Price"
+primary_button = "Add to calendar"
+secondary_button = "Manage booking"
+modification_note = """
+Need to change something? Please let us know at least 24 hours \
+before your booking."""
 
 
 [EmailVerification]
@@ -145,3 +170,7 @@ If you need help using any of the new features, check out our """
 contact_us_note2 = "tutorials "
 contact_us_note3 = """
 or contact our support team at support@example.com."""
+
+[Price]
+free = "Free"
+from = "from {{ .Price }}"

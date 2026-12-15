@@ -13,28 +13,39 @@ const (
 	priorityEmail        = 2
 )
 
-type BookingConfirmationEmail struct {
-	BookingId  int       `json:"booking_id"`
-	CustomerId uuid.UUID `json:"customer_id"`
+// Sent when a booking is created but still waits for the merchant's approval.
+type BookingPendingEmail struct {
+	BookingId       int       `json:"booking_id"`
+	CustomerId      uuid.UUID `json:"customer_id"`
+	AddedByMerchant bool      `json:"added_by_merchant"`
 }
 
-func (BookingConfirmationEmail) Kind() string { return "booking_confirmation_email" }
+func (BookingPendingEmail) Kind() string { return "booking_pending_email" }
 
-func (BookingConfirmationEmail) InsertOpts() river.InsertOpts {
+func (BookingPendingEmail) InsertOpts() river.InsertOpts {
 	return river.InsertOpts{
 		Queue:    "email",
 		Priority: priorityEmail,
 	}
 }
 
-type BookingStatusConfirmedEmail struct {
-	BookingId  int       `json:"booking_id"`
-	CustomerId uuid.UUID `json:"customer_id"`
+type ConfirmedVia string
+
+const (
+	ConfirmedViaApproval ConfirmedVia = "approval"
+	ConfirmedViaAuto     ConfirmedVia = "auto"
+	ConfirmedViaMerchant ConfirmedVia = "merchant"
+)
+
+type BookingConfirmationEmail struct {
+	BookingId  int          `json:"booking_id"`
+	CustomerId uuid.UUID    `json:"customer_id"`
+	Via        ConfirmedVia `json:"via"`
 }
 
-func (BookingStatusConfirmedEmail) Kind() string { return "booking_status_confirmed_email" }
+func (BookingConfirmationEmail) Kind() string { return "booking_confirmation_email" }
 
-func (BookingStatusConfirmedEmail) InsertOpts() river.InsertOpts {
+func (BookingConfirmationEmail) InsertOpts() river.InsertOpts {
 	return river.InsertOpts{
 		Queue:    "email",
 		Priority: priorityEmail,

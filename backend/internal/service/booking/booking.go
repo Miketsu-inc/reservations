@@ -428,7 +428,7 @@ func (s *Service) CreateByCustomer(ctx context.Context, input CreateByCustomerIn
 			}
 		}
 
-		err = s.scheduleNewBookingEmails(ctx, tx, []uuid.UUID{customerId}, []types.BookingStatus{bookingStatus}, bookingId, fromDate)
+		err = s.scheduleNewBookingEmails(ctx, tx, []uuid.UUID{customerId}, []types.BookingStatus{bookingStatus}, bookingId, fromDate, args.ConfirmedViaAuto)
 		if err != nil {
 			return err
 		}
@@ -619,13 +619,13 @@ func parseRrule(rruleInput RecurringRuleInput, dStart time.Time) (*rrule.RRule, 
 	return rrule, nil
 }
 
-func (s *Service) scheduleNewBookingEmails(ctx context.Context, tx pgx.Tx, customers []uuid.UUID, statuses []types.BookingStatus, bookingId int, fromDate time.Time) error {
+func (s *Service) scheduleNewBookingEmails(ctx context.Context, tx pgx.Tx, customers []uuid.UUID, statuses []types.BookingStatus, bookingId int, fromDate time.Time, confirmedVia args.ConfirmedVia) error {
 	assert.True(len(customers) == len(statuses), "customers and statuses length shall be the same", len(customers), len(statuses))
 
 	reminderDate := fromDate.Add(-24 * time.Hour)
 
 	var statusConfirmedParams []river.InsertManyParams
-	var confirmationParams []river.InsertManyParams
+	var pendingParams []river.InsertManyParams
 	var reminderParams []river.InsertManyParams
 
 	for i, customerId := range customers {
@@ -634,13 +634,15 @@ func (s *Service) scheduleNewBookingEmails(ctx context.Context, tx pgx.Tx, custo
 				Args: args.BookingConfirmationEmail{
 					BookingId:  bookingId,
 					CustomerId: customerId,
+					Via:        confirmedVia,
 				},
 			})
 		} else {
-			confirmationParams = append(confirmationParams, river.InsertManyParams{
-				Args: args.BookingConfirmationEmail{
-					BookingId:  bookingId,
-					CustomerId: customerId,
+			pendingParams = append(pendingParams, river.InsertManyParams{
+				Args: args.BookingPendingEmail{
+					BookingId:       bookingId,
+					CustomerId:      customerId,
+					AddedByMerchant: confirmedVia == args.ConfirmedViaMerchant,
 				},
 			})
 		}
@@ -658,10 +660,10 @@ func (s *Service) scheduleNewBookingEmails(ctx context.Context, tx pgx.Tx, custo
 		}
 	}
 
-	if len(confirmationParams) > 0 {
-		_, err := s.enqueuer.InsertManyFastTx(ctx, tx, confirmationParams)
+	if len(pendingParams) > 0 {
+		_, err := s.enqueuer.InsertManyFastTx(ctx, tx, pendingParams)
 		if err != nil {
-			return fmt.Errorf("could not schedule booking confirmation email job: %w", err)
+			return fmt.Errorf("could not schedule booking pending email job: %w", err)
 		}
 	}
 
@@ -920,7 +922,7 @@ func (s *Service) CreateByMerchant(ctx context.Context, input CreateByMerchantIn
 		if !isWalkIn {
 			statuses := utils.RepeatSlice([]types.BookingStatus{types.BookingStatusConfirmed}, len(incomingCustomerIds))
 
-			err = s.scheduleNewBookingEmails(ctx, tx, incomingCustomerIds, statuses, bookingId, fromDate)
+			err = s.scheduleNewBookingEmails(ctx, tx, incomingCustomerIds, statuses, bookingId, fromDate, args.ConfirmedViaMerchant)
 			if err != nil {
 				return err
 			}
@@ -1466,7 +1468,7 @@ func (s *Service) UpdateByMerchant(ctx context.Context, bookingId int, input Upd
 			if len(participantChanges.ToInsert) > 0 {
 				statuses := utils.RepeatSlice([]types.BookingStatus{participantBookingStatus}, len(participantChanges.ToInsert))
 
-				err := s.scheduleNewBookingEmails(ctx, tx, participantChanges.ToInsert, statuses, booking.Id, fromDate)
+				err := s.scheduleNewBookingEmails(ctx, tx, participantChanges.ToInsert, statuses, booking.Id, fromDate, args.ConfirmedViaMerchant)
 				if err != nil {
 					return err
 				}
@@ -1482,9 +1484,10 @@ func (s *Service) UpdateByMerchant(ctx context.Context, bookingId int, input Upd
 
 		for _, id := range participantChanges.ToKeep {
 			if statusChangedToConfirmed {
-				_, err = s.enqueuer.InsertTx(ctx, tx, args.BookingStatusConfirmedEmail{
+				_, err = s.enqueuer.InsertTx(ctx, tx, args.BookingConfirmationEmail{
 					BookingId:  booking.Id,
 					CustomerId: id,
+					Via:        args.ConfirmedViaApproval,
 				}, nil)
 				if err != nil {
 					return fmt.Errorf("could not schedule booking confirmation email job: %w", err)

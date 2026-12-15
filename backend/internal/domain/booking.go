@@ -391,6 +391,9 @@ type BookingForEmail struct {
 	FromDate          time.Time            `db:"from_date"`
 	ToDate            time.Time            `db:"to_date"`
 	ServiceName       string               `db:"service_name"`
+	PricePerPerson    currencyx.Price      `db:"price_per_person"`
+	PriceType         types.PriceType      `db:"price_type"`
+	MerchantName      string               `db:"merchant_name"`
 	MerchantUrl       string               `db:"merchant_url"`
 	Timezone          string               `db:"timezone"`
 	FormattedLocation string               `db:"formatted_location"`

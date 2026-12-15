@@ -94,10 +94,11 @@ func (s *Service) executeTemplate(name string, lang language.Tag, data any) stri
 	return buf.String()
 }
 
-func (s *Service) getSubject(templateName string, lang language.Tag) string {
+func (s *Service) getSubject(templateName string, lang language.Tag, data any) string {
 	localizer := i18n.NewLocalizer(s.bundle, lang.String())
 	return localizer.MustLocalize(&i18n.LocalizeConfig{
-		MessageID: fmt.Sprintf("%s.subject", templateName),
+		MessageID:    fmt.Sprintf("%s.subject", templateName),
+		TemplateData: data,
 	})
 }
 
@@ -128,7 +129,7 @@ type ForgotPasswordData struct {
 
 func (s *Service) ForgotPassword(ctx context.Context, lang language.Tag, to string, data ForgotPasswordData) error {
 	templateName := "ForgotPassword"
-	subject := s.getSubject(templateName, lang)
+	subject := s.getSubject(templateName, lang, data)
 	body := s.executeTemplate(templateName, lang, data)
 
 	err := s.send(ctx, to, body, subject)
@@ -144,7 +145,7 @@ type EmailVerificationData struct {
 
 func (s *Service) EmailVerification(ctx context.Context, lang language.Tag, to string, data EmailVerificationData) error {
 	templateName := "EmailVerification"
-	subject := s.getSubject(templateName, lang)
+	subject := s.getSubject(templateName, lang, data)
 	body := s.executeTemplate(templateName, lang, data)
 
 	err := s.send(ctx, to, body, subject)
@@ -154,7 +155,7 @@ func (s *Service) EmailVerification(ctx context.Context, lang language.Tag, to s
 	return nil
 }
 
-type BookingConfirmationData struct {
+type BookingReminderData struct {
 	Time        string `json:"time"`
 	Date        string `json:"date"`
 	Location    string `json:"location"`
@@ -163,9 +164,23 @@ type BookingConfirmationData struct {
 	ModifyLink  string `json:"modify_link"`
 }
 
-func (s *Service) BookingConfirmation(ctx context.Context, lang language.Tag, to string, data BookingConfirmationData) error {
-	templateName := "BookingConfirmation"
-	subject := s.getSubject(templateName, lang)
+type BookingPendingData struct {
+	Time            string
+	Date            string
+	Location        string
+	ServiceName     string
+	TimeZone        string
+	ModifyLink      string
+	MerchantName    string
+	Price           string
+	PriceType       string
+	AddedByMerchant bool
+}
+
+// Sent when a booking is created but the merchant still has to confirm it.
+func (s *Service) BookingPending(ctx context.Context, lang language.Tag, to string, data BookingPendingData) error {
+	templateName := "BookingPending"
+	subject := s.getSubject(templateName, lang, data)
 	body := s.executeTemplate(templateName, lang, data)
 
 	err := s.send(ctx, to, body, subject)
@@ -176,14 +191,36 @@ func (s *Service) BookingConfirmation(ctx context.Context, lang language.Tag, to
 	return nil
 }
 
-// TODO: missing email
-func (s *Service) BookingStatusConfirmed(ctx context.Context, lang language.Tag, to string, data BookingConfirmationData) error {
+type BookingConfirmationData struct {
+	Time         string
+	Date         string
+	Location     string
+	ServiceName  string
+	TimeZone     string
+	ModifyLink   string
+	MerchantName string
+	Price        string
+	PriceType    string
+	// "approval", "auto" or "merchant"
+	Via string
+}
+
+func (s *Service) BookingConfirmation(ctx context.Context, lang language.Tag, to string, data BookingConfirmationData) error {
+	templateName := "BookingConfirmation"
+	subject := s.getSubject(templateName, lang, data)
+	body := s.executeTemplate(templateName, lang, data)
+
+	err := s.send(ctx, to, body, subject)
+	if err != nil {
+		return err
+	}
+
 	return nil
 }
 
-func (s *Service) BookingReminder(ctx context.Context, lang language.Tag, to string, data BookingConfirmationData) error {
+func (s *Service) BookingReminder(ctx context.Context, lang language.Tag, to string, data BookingReminderData) error {
 	templateName := "BookingReminder"
-	subject := s.getSubject(templateName, lang)
+	subject := s.getSubject(templateName, lang, data)
 	body := s.executeTemplate(templateName, lang, data)
 
 	err := s.send(ctx, to, body, subject)
@@ -206,7 +243,7 @@ type BookingCancellationData struct {
 
 func (s *Service) BookingCancellation(ctx context.Context, lang language.Tag, to string, data BookingCancellationData) error {
 	templateName := "BookingCancellation"
-	subject := s.getSubject(templateName, lang)
+	subject := s.getSubject(templateName, lang, data)
 	body := s.executeTemplate(templateName, lang, data)
 
 	err := s.send(ctx, to, body, subject)
@@ -214,6 +251,11 @@ func (s *Service) BookingCancellation(ctx context.Context, lang language.Tag, to
 		return err
 	}
 
+	return nil
+}
+
+// TODO: missing email
+func (s *Service) BookingDeclined(ctx context.Context, lang language.Tag, to string, data BookingCancellationData) error {
 	return nil
 }
 
@@ -230,7 +272,7 @@ type BookingModificationData struct {
 
 func (s *Service) BookingModification(ctx context.Context, lang language.Tag, to string, data BookingModificationData) error {
 	templateName := "BookingModification"
-	subject := s.getSubject(templateName, lang)
+	subject := s.getSubject(templateName, lang, data)
 	body := s.executeTemplate(templateName, lang, data)
 
 	err := s.send(ctx, to, body, subject)

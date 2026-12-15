@@ -29,21 +29,6 @@ válaszoljon erre az e-mailre.
 apology = "Köszönjük megértését és elnézést kérünk az esetleges kellemetlenségért."
 
 
-[BookingConfirmation]
-subject = "Időpont megerősítve"
-preview = "Az időpontja megerősítve"
-heading = "Az időpontja megerősítve"
-main_text = "Lefoglaltuk az időpontját és várjuk a találkozást. Íme minden, amit tudnia kell:"
-timezone = "Időzóna: "
-service_name = "Szolgáltatás: "
-location = "Helyszín: "
-primary_button = "Naptárhoz adás"
-secondary_button = "Időpont kezelése"
-modification_note = """
-Amennyiben bármilyen változtatást szeretne eszközölni az időpontjával kapcsolatban, kérjük, \
-lépjen kapcsolatba velünk legalább 24 órával a tervezett időpont előtt."""
-
-
 [BookingModification]
 subject = "Időpont áthelyezve"
 preview = "Az időpontja módosításra került - {{ .Date }}, {{ .Time }}"
@@ -70,6 +55,23 @@ Ha kérdése van, vagy segítségre van szüksége, kérjük, vegye fel a \
 kapcsolatot a +36 1 234 5678 telefonszámon, vagy válaszoljon erre az e-mailre."""
 
 
+[BookingPending]
+subject = "Megerősítésre vár: {{ .ServiceName }}, {{ .Date }}"
+preview = "{{ .MerchantName }} hamarosan megerősíti - {{ .Date }}, {{ .Time }}"
+heading = "Az időpontja megerősítésre vár"
+main_text = """
+Köszönjük a foglalást! {{ .MerchantName }} maga hagyja jóvá az új \
+foglalásokat, és amint megerősíti az időpontját, e-mailben értesítjük."""
+main_text_merchant = """
+{{ .MerchantName }} felvette Önt egy foglalásra. Az időpont még megerősítésre \
+vár, amint megerősítik, e-mailben értesítjük."""
+where = "Hol"
+service_name = "Szolgáltatás"
+price = "Ár"
+primary_button = "Időpont kezelése"
+modification_note = "Változtatna valamin? A fenti gombbal bármikor kezelheti a foglalását."
+
+
 [BookingReminder]
 subject = "Időpont emlékeztető"
 preview = "Emlékeztető a közelgő időpontjáról!"
@@ -88,6 +90,29 @@ contact_us_note = """
 Ha bármilyen változtatást szeretne eszközölni az időpontjával \
 kapcsolatban, kérjük, lépjen kapcsolatba velünk legalább 24 órával \
 a tervezett időpont előtt."""
+
+
+[BookingConfirmation]
+subject = "Időpont megerősítve: {{ .ServiceName }}, {{ .Date }}"
+preview = "Az időpontja megerősítve - {{ .Date }}, {{ .Time }}"
+heading = "Az időpontja megerősítve"
+main_text_approval = """
+Jó hír! {{ .MerchantName }} megerősítette a foglalási kérését. \
+Itt talál mindent, amire szüksége lesz."""
+main_text_auto = """
+Köszönjük a foglalást! Az időpontja megerősítve, itt talál mindent, \
+amire szüksége lesz."""
+main_text_merchant = """
+{{ .MerchantName }} időpontot foglalt Önnek. Itt talál mindent, \
+amire szüksége lesz."""
+where = "Hol"
+service_name = "Szolgáltatás"
+price = "Ár"
+primary_button = "Naptárhoz adás"
+secondary_button = "Időpont kezelése"
+modification_note = """
+Változtatna valamin? Kérjük, jelezze legalább 24 órával \
+az időpont előtt."""
 
 
 [EmailVerification]
@@ -154,3 +179,7 @@ Ha segítségre van szüksége az új funkciók használatával kapcsolatban, te
 contact_us_note2 = "oktatóanyagainkat "
 contact_us_note3 = """
 vagy vegye fel a kapcsolatot ügyfélszolgálatunkkal a support@example.com címen."""
+
+[Price]
+free = "Ingyenes"
+from = "{{ .Price }}-tól"

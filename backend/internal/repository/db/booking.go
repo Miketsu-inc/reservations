@@ -827,7 +827,9 @@ func (r *bookingRepository) GetBookingForExternalCalendar(ctx context.Context, b
 
 func (r *bookingRepository) GetBookingForEmail(ctx context.Context, bookingId int, customerId uuid.UUID) (domain.BookingForEmail, error) {
 	query := `
-	select b.id, b.status, b.from_date, b.to_date, b.service_name, m.url_name as merchant_url, m.timezone,
+	select b.id, b.status, b.from_date, b.to_date, b.service_name,
+		row(b.price_per_person, b.currency_code) as price_per_person, b.price_type,
+		m.name as merchant_name, m.url_name as merchant_url, m.timezone,
 		b.formatted_location, coalesce(c.email, u.email) as customer_email,
 		bp.status as participant_status, u.language
 	from "Booking" b
