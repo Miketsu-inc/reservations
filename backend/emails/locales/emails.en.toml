@@ -63,22 +63,20 @@ modification_note = "Need to change something? Use the button above to manage yo
 
 
 [BookingReminder]
-subject = "Booking Reminder"
-preview = "Reminder: your upcoming booking!"
-heading = "Reminder: your upcoming booking!"
+subject = "Reminder: {{ .ServiceName }} tomorrow, {{ .Time }}"
+preview = "Your booking at {{ .MerchantName }} is tomorrow - {{ .Date }}, {{ .Time }}"
+heading = "Your booking is tomorrow"
 main_text = """
-Just a quick reminder that your booking is coming up soon. \
-Here are the details:"""
-timezone = "Timezone: "
-service_name = "Service: "
-location = "Location: "
-primary_button = "Manage Booking"
-arrive_on_time_note = """
-Please arrive on time for your scheduled booking. If you have any \
-questions or need to reschedule, feel free to reach out to us."""
-contact_us_note = """
-If you'd like to make any changes to your booking, please contact us \
-at least 24 hours before the scheduled time."""
+Just a reminder that your booking at {{ .MerchantName }} is coming up. \
+Here's everything you need for the day."""
+where = "Where"
+service_name = "Service"
+price = "Price"
+primary_button = "Get directions"
+secondary_button = "Manage booking"
+cant_make_it_note = """
+Can't make it after all? Let {{ .MerchantName }} know as soon as \
+possible so they can give your time to someone else."""
 
 
 [BookingConfirmation]

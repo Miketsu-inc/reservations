@@ -2,101 +2,184 @@ import React from "react";
 import {
   Body,
   Button,
+  Column,
   Container,
   Head,
   Heading,
-  Hr,
   Html,
+  Img,
   Preview,
+  Row,
   Section,
   Text,
 } from "react-email";
-import { t, v } from "../template";
+import { Choose, t, v } from "../template";
 import EmailTailwind from "../components/EmailTailwind";
 import Footer from "../components/Footer";
-import LogoHeader from "../components/LogoHeader";
 
 void React;
 
+// Tailwind's default font-sans, which the app uses, with the platform UI fonts
+// spelled out for mail clients that don't understand system-ui.
+const appFont =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+
+// Our own brand, same placeholder as the other emails until the real logo exists.
+function BrandHeader() {
+  return (
+    <Section className="mb-4 px-2">
+      <Row>
+        <Column className="w-[40px]">
+          <Img
+            src="https://dummyimage.com/64x64/5b5bd6/ffffff.png&text=%20"
+            alt="Company Name"
+            width="32"
+            height="32"
+            style={{ borderRadius: "8px" }}
+          />
+        </Column>
+        <Column>
+          <Text className="m-0 text-[15px] font-semibold text-fg">
+            Company Name
+          </Text>
+        </Column>
+      </Row>
+    </Section>
+  );
+}
+
+function DetailRow({ label, value, last }) {
+  return (
+    <Row className={last ? "" : "mb-3"}>
+      <Column className="w-[96px] align-top">
+        <Text className="m-0 text-[14px] leading-[22px] text-fg-muted">
+          {label}
+        </Text>
+      </Column>
+      <Column className="align-top">
+        <Text className="m-0 text-[15px] leading-[22px] font-semibold text-fg">
+          {value}
+        </Text>
+      </Column>
+    </Row>
+  );
+}
+
+// Sent 24 hours before the booking starts, so "tomorrow" always holds.
 export default function BookingReminder() {
   return (
     <EmailTailwind>
-      <Html lang="hu" dir="ltr">
+      <Html>
         <Head />
         <Preview>{t("BookingReminder.preview")}</Preview>
-        <Body className="bg-canvas font-sans text-fg">
-          <Container
-            className="mx-auto max-w-md bg-bg-raised p-4"
-            style={{ borderRadius: "6px" }}
-          >
-            <LogoHeader />
-            <Heading as="h1" className="mb-4 text-[22px] font-bold text-fg">
-              {t("BookingReminder.heading")}
-            </Heading>
-            <Text className="mb-6 text-sm text-fg">
-              {t("BookingReminder.main_text")}
-            </Text>
+        <Body
+          className="m-0 bg-canvas py-8 text-fg"
+          style={{ fontFamily: appFont }}
+        >
+          <Container className="mx-auto max-w-[480px] px-2">
+            <BrandHeader />
 
             <Section
-              className="mb-6 bg-bg-sunken pl-4 text-fg border-l-2 border-l-fg"
-              style={{
-                borderRadius: "6px",
-              }}
+              className="border border-solid border-border bg-bg-raised px-7
+                pt-7 pb-7"
+              style={{ borderRadius: "16px" }}
             >
-              <Text
-                className="text-xs font-medium tracking-wide text-fg
-                  uppercase"
+              <Heading
+                as="h1"
+                className="m-0 mb-3 text-[26px] leading-[32px] font-bold text-fg"
+                style={{ letterSpacing: "-0.02em" }}
               >
-                {v("Date")}
-              </Text>
-              <Text className="mb-4 text-2xl font-bold text-fg">
-                {v("Time")}
-              </Text>
-
-              <Text className="text-sm">
-                <span className="font-semibold">
-                  {t("BookingReminder.timezone")}
-                </span>
-                {v("TimeZone")}
+                {t("BookingReminder.heading")}
+              </Heading>
+              <Text className="m-0 mb-7 text-[15px] leading-[24px] text-fg-muted">
+                {t("BookingReminder.main_text")}
               </Text>
 
-              <Text className="text-sm">
-                <span className="font-semibold">
-                  {t("BookingReminder.service_name")}
-                </span>
-                {v("ServiceName")}
-              </Text>
-              <Text className="text-sm">
-                <span className="font-semibold">
-                  {t("BookingReminder.location")}
-                </span>
-                {v("Location")}
+              <Section
+                className="border border-solid border-border"
+                style={{ borderRadius: "12px" }}
+              >
+                <Section
+                  className="bg-primary-subtle px-6 py-5 border-0 border-b
+                    border-dashed border-border-primary"
+                  style={{
+                    borderTopLeftRadius: "12px",
+                    borderTopRightRadius: "12px",
+                  }}
+                >
+                  <Text className="m-0 text-[15px] leading-[22px] font-semibold text-fg-muted">
+                    {v("Date")}
+                  </Text>
+                  <Text
+                    className="m-0 text-[40px] leading-[48px] font-bold text-fg"
+                    style={{ letterSpacing: "-0.03em" }}
+                  >
+                    {v("Time")}
+                  </Text>
+                  <Text className="m-0 text-[13px] leading-[20px] text-fg-muted">
+                    {v("TimeZone")}
+                  </Text>
+                </Section>
+                <Section className="px-6 py-5">
+                  <Row className="mb-3">
+                    <Column className="w-[96px] align-top">
+                      <Text className="m-0 text-[14px] leading-[22px] text-fg-muted">
+                        {t("BookingReminder.where")}
+                      </Text>
+                    </Column>
+                    <Column className="align-top">
+                      <Text className="m-0 text-[15px] leading-[22px] font-semibold text-fg">
+                        {v("MerchantName")}
+                      </Text>
+                      <Text className="m-0 text-[14px] leading-[20px] text-fg-muted">
+                        {v("Location")}
+                      </Text>
+                    </Column>
+                  </Row>
+                  <DetailRow
+                    label={t("BookingReminder.service_name")}
+                    value={v("ServiceName")}
+                  />
+                  <DetailRow
+                    label={t("BookingReminder.price")}
+                    value={
+                      <Choose
+                        field="PriceType"
+                        cases={{
+                          free: t("Price.free"),
+                          from: t("Price.from"),
+                        }}
+                        fallback={v("Price")}
+                      />
+                    }
+                    last
+                  />
+                </Section>
+              </Section>
+
+              <Section className="mt-7">
+                <Button
+                  href={v("DirectionsLink")}
+                  className="mr-2 mb-2 bg-primary px-5 py-3 text-[15px]
+                    font-semibold text-fg-on-primary"
+                  style={{ borderRadius: "8px" }}
+                >
+                  {t("BookingReminder.primary_button")}
+                </Button>
+                <Button
+                  href={v("ModifyLink")}
+                  className="mb-2 bg-primary-subtle px-5 py-3 text-[15px]
+                    font-semibold text-fg-primary"
+                  style={{ borderRadius: "8px" }}
+                >
+                  {t("BookingReminder.secondary_button")}
+                </Button>
+              </Section>
+
+              <Text className="m-0 mt-5 text-[13px] leading-[20px] text-fg-muted">
+                {t("BookingReminder.cant_make_it_note")}
               </Text>
             </Section>
-
-            <Section className="mb-8 text-center">
-              <Button
-                href={v("ModifyLink")}
-                className="bg-primary px-4 py-3 text-center text-[14px]
-                  font-medium text-fg-on-primary"
-                style={{
-                  boxSizing: "border-box",
-                  borderRadius: "6px",
-                }}
-              >
-                {t("BookingReminder.primary_button")}
-              </Button>
-            </Section>
-
-            <Text className="mb-3 text-sm">
-              {t("BookingReminder.arrive_on_time_note")}
-            </Text>
-
-            <Text className="mb-6 text-xs text-fg-muted">
-              {t("BookingReminder.contact_us_note")}
-            </Text>
-
-            <Hr className="mt-4 border-border" />
 
             <Footer />
           </Container>

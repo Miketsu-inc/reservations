@@ -156,12 +156,17 @@ func (s *Service) EmailVerification(ctx context.Context, lang language.Tag, to s
 }
 
 type BookingReminderData struct {
-	Time        string `json:"time"`
-	Date        string `json:"date"`
-	Location    string `json:"location"`
-	ServiceName string `json:"service_name"`
-	TimeZone    string `json:"time_zone"`
-	ModifyLink  string `json:"modify_link"`
+	Time         string `json:"time"`
+	Date         string `json:"date"`
+	Location     string `json:"location"`
+	ServiceName  string `json:"service_name"`
+	TimeZone     string `json:"time_zone"`
+	ModifyLink   string `json:"modify_link"`
+	MerchantName string `json:"merchant_name"`
+	Price        string `json:"price"`
+	PriceType    string `json:"price_type"`
+	// Google Maps directions to the booking's location.
+	DirectionsLink string `json:"directions_link"`
 }
 
 type BookingPendingData struct {

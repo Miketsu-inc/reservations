@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
+	"net/url"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -236,14 +237,34 @@ func (w *BookingReminderEmail) Work(ctx context.Context, job *river.Job[args.Boo
 		}
 	}
 
+	price, err := currencyx.Format(booking.PricePerPerson.Amount)
+	if err != nil {
+		return err
+	}
+
 	return w.emailService.BookingReminder(ctx, lang, *booking.CustomerEmail, email.BookingReminderData{
-		Time:        fmt.Sprintf("%s - %s", fromDateMerchantTz.Format("15:04"), toDateMerchantTz.Format("15:04")),
-		Date:        email.FormatDate(lang, fromDateMerchantTz),
-		Location:    booking.FormattedLocation,
-		ServiceName: booking.ServiceName,
-		TimeZone:    merchantTz.String(),
-		ModifyLink:  fmt.Sprintf("%s/bookings/%d", config.LoadEnvVars().TANGO_URL, booking.Id),
+		Time:           fmt.Sprintf("%s - %s", fromDateMerchantTz.Format("15:04"), toDateMerchantTz.Format("15:04")),
+		Date:           email.FormatDate(lang, fromDateMerchantTz),
+		Location:       booking.FormattedLocation,
+		ServiceName:    booking.ServiceName,
+		TimeZone:       merchantTz.String(),
+		ModifyLink:     fmt.Sprintf("%s/bookings/%d", config.LoadEnvVars().TANGO_URL, booking.Id),
+		MerchantName:   booking.MerchantName,
+		Price:          price,
+		PriceType:      booking.PriceType.String(),
+		DirectionsLink: directionsLink(booking.GeoPoint, booking.FormattedLocation),
 	})
+}
+
+// Same Google Maps link the booking page uses, searching by address when the
+// location has no coordinates.
+func directionsLink(geoPoint *types.GeoPoint, address string) string {
+	destination := address
+	if geoPoint != nil {
+		destination = fmt.Sprintf("%f,%f", geoPoint.Lat, geoPoint.Lon)
+	}
+
+	return "https://www.google.com/maps/dir/?api=1&destination=" + url.QueryEscape(destination)
 }
 
 type BookingCancellationEmail struct {

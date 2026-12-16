@@ -63,23 +63,20 @@ modification_note = "Változtatna valamin? A fenti gombbal bármikor kezelheti a
 
 
 [BookingReminder]
-subject = "Időpont emlékeztető"
-preview = "Emlékeztető a közelgő időpontjáról!"
-heading = "Emlékeztető a közelgő időpontjáról!"
+subject = "Emlékeztető: {{ .ServiceName }} holnap, {{ .Time }}"
+preview = "Holnap várják Önt: {{ .MerchantName }} - {{ .Date }}, {{ .Time }}"
+heading = "Holnap esedékes az időpontja"
 main_text = """
-Szeretnénk emlékeztetni, hogy hamarosan esedékes a foglalása. Íme \
-az időpontjával kapcsolatos információk:"""
-timezone = "Időzóna: "
-service_name = "Szolgáltatás: "
-location = "Helyszín: "
-primary_button = "Időpont kezelése"
-arrive_on_time_note = """
-Kérjük, érkezzen pontosan a foglalt időpontra. Ha bármilyen \
-kérdése van, vagy módosítaná időpontját, kérjük, vegye fel velünk a kapcsolatot."""
-contact_us_note = """
-Ha bármilyen változtatást szeretne eszközölni az időpontjával \
-kapcsolatban, kérjük, lépjen kapcsolatba velünk legalább 24 órával \
-a tervezett időpont előtt."""
+Szeretnénk emlékeztetni, hogy közeleg az időpontja itt: {{ .MerchantName }}. \
+Alább mindent megtalál, amire szüksége lehet."""
+where = "Hol"
+service_name = "Szolgáltatás"
+price = "Ár"
+primary_button = "Útvonaltervezés"
+secondary_button = "Időpont kezelése"
+cant_make_it_note = """
+Mégsem tud eljönni? Kérjük, minél előbb jelezze a(z) {{ .MerchantName }} \
+felé, hogy az időpontját másnak adhassák."""
 
 
 [BookingConfirmation]

@@ -397,6 +397,7 @@ type BookingForEmail struct {
 	MerchantUrl       string               `db:"merchant_url"`
 	Timezone          string               `db:"timezone"`
 	FormattedLocation string               `db:"formatted_location"`
+	GeoPoint          *types.GeoPoint      `db:"geo_point"`
 	CustomerEmail     *string              `db:"customer_email"`
 	ParticipantStatus *types.BookingStatus `db:"participant_status"`
 	UserLanguage      *string              `db:"language"`
