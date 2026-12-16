@@ -393,6 +393,7 @@ type BookingForEmail struct {
 	ServiceName       string               `db:"service_name"`
 	PricePerPerson    currencyx.Price      `db:"price_per_person"`
 	PriceType         types.PriceType      `db:"price_type"`
+	MerchantId        uuid.UUID            `db:"merchant_id"`
 	MerchantName      string               `db:"merchant_name"`
 	MerchantUrl       string               `db:"merchant_url"`
 	Timezone          string               `db:"timezone"`
@@ -401,6 +402,9 @@ type BookingForEmail struct {
 	CustomerEmail     *string              `db:"customer_email"`
 	ParticipantStatus *types.BookingStatus `db:"participant_status"`
 	UserLanguage      *string              `db:"language"`
+	EmployeeId        *int                 `db:"employee_id"`
+	EmployeeFirstName *string              `db:"employee_first_name"`
+	EmployeeLastName  *string              `db:"employee_last_name"`
 }
 
 type BookingSeries struct {

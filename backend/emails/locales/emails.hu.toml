@@ -20,29 +20,25 @@ contact_note = "Kérdése van a lemondással kapcsolatban? Keresse közvetlenül
 
 
 [BookingModification]
-subject = "Időpont áthelyezve"
-preview = "Az időpontja módosításra került - {{ .Date }}, {{ .Time }}"
-heading = "Az időpontja módosításra került"
-main_text = """
-Tisztelt Ügyfelünk! Tájékoztatjuk, hogy a korábban foglalt \
-időpontját módosítottuk. Az új időpont részleteit alább találja."""
-modification_details = "Időpont módosítás részletei"
-original_text = "Eredeti időpont:"
-new_text = "Új időpont:"
-unmodified_details = "A foglalás változatlan részei"
-timezone = "Időzóna: "
-service_name = "Szolgáltatás: "
-location = "Helyszín: "
-modification_note = """
-Ha az új időpont nem megfelelő Önnek, kérjük, válasszon egy \
-másikat, vagy módosítsa a foglalását az alábbi gombra kattintva."""
+subject = "{{ if .EmployeeChanged }}Időpont módosítva{{ else }}Időpont áthelyezve{{ end }}: {{ .ServiceName }}, {{ .Date }}"
+preview = "Az időpontja új részletei - {{ .Date }}, {{ .Time }}"
+heading_moved = "Az időpontja áthelyezésre került"
+heading_updated = "Az időpontja módosult"
+main_text_moved = """
+{{ .MerchantName }} új időpontra helyezte át a foglalását. \
+Itt találja a frissített részleteket."""
+main_text_updated = """
+{{ .MerchantName }} módosította a foglalását. Itt találja a \
+frissített részleteket."""
+before = "Korábban"
+where = "Hol"
+with = "Kinél"
+service_name = "Szolgáltatás"
+price = "Ár"
 primary_button = "Időpont kezelése"
-extra_info = """
-Az új időpont automatikusan bekerült a naptárába, amennyiben \
-korábban elfogadta a naptárbejegyzést."""
-contact_us_note = """
-Ha kérdése van, vagy segítségre van szüksége, kérjük, vegye fel a \
-kapcsolatot a +36 1 234 5678 telefonszámon, vagy válaszoljon erre az e-mailre."""
+modification_note = """
+Ha a változások nem megfelelőek Önnek, a fenti gombbal kezelheti \
+a foglalását, vagy felveheti a kapcsolatot: {{ .MerchantName }}."""
 
 
 [BookingPending]

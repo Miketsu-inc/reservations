@@ -1507,16 +1507,18 @@ func (s *Service) UpdateByMerchant(ctx context.Context, bookingId int, input Upd
 						return fmt.Errorf("could not schedule booking reminder email job: %w", err)
 					}
 				}
+			}
 
+			if timeStampChanged || employeeChanged {
 				// TODO: send a modification email for the entire series for series participants if recurring
-				// TODO: we should send a modification when the price is changed, but the email does not handle it currently
-				// should be revisited once changing price and name is allowed
+				// If a modification email is already waiting for this customer, this is a no-op
+				// and that job's older snapshot is kept, see args.BookingModificationEmail.
 				_, err = s.enqueuer.InsertTx(ctx, tx, args.BookingModificationEmail{
-					BookingId:      booking.Id,
-					CustomerId:     id,
-					OldServiceName: booking.ServiceName,
-					OldFromDate:    booking.FromDate,
-					OldToDate:      booking.ToDate,
+					BookingId:     booking.Id,
+					CustomerId:    id,
+					OldFromDate:   booking.FromDate,
+					OldToDate:     booking.ToDate,
+					OldEmployeeId: booking.EmployeeId,
 				}, nil)
 				if err != nil {
 					return fmt.Errorf("could not schedule booking modification email job: %w", err)

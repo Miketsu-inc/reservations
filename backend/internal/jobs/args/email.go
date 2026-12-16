@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/rivertype"
 	"golang.org/x/text/language"
 )
 
@@ -82,20 +83,38 @@ func (BookingCancellationEmail) InsertOpts() river.InsertOpts {
 	}
 }
 
+// Sent a few minutes after the merchant edits a booking. The Old fields hold what
+// the customer last saw, and the worker compares them with the booking when it
+// runs. Edits made in the meantime don't create new jobs, so they all end up in
+// one email, and an edit that gets undone sends nothing.
 type BookingModificationEmail struct {
-	BookingId      int       `json:"booking_id"`
-	CustomerId     uuid.UUID `json:"customer_id"`
-	OldServiceName string    `json:"service_name"`
-	OldFromDate    time.Time `json:"old_from_date"`
-	OldToDate      time.Time `json:"old_to_date"`
+	BookingId     int       `json:"booking_id" river:"unique"`
+	CustomerId    uuid.UUID `json:"customer_id" river:"unique"`
+	OldFromDate   time.Time `json:"old_from_date"`
+	OldToDate     time.Time `json:"old_to_date"`
+	OldEmployeeId *int      `json:"old_employee_id"`
 }
 
 func (BookingModificationEmail) Kind() string { return "booking_modification_email" }
 
+const bookingModificationDelay = 5 * time.Minute
+
 func (BookingModificationEmail) InsertOpts() river.InsertOpts {
 	return river.InsertOpts{
-		Queue:    "email",
-		Priority: priorityEmail,
+		Queue:       "email",
+		Priority:    priorityEmail,
+		ScheduledAt: time.Now().Add(bookingModificationDelay),
+		UniqueOpts: river.UniqueOpts{
+			ByArgs: true,
+			// a sent email must not block the next edit's email
+			ByState: []rivertype.JobState{
+				rivertype.JobStateAvailable,
+				rivertype.JobStatePending,
+				rivertype.JobStateRetryable,
+				rivertype.JobStateRunning,
+				rivertype.JobStateScheduled,
+			},
+		},
 	}
 }
 

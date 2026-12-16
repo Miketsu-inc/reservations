@@ -430,11 +430,11 @@ func buildModificationEmailParams(seriesParticipants map[uuid.UUID]struct{}, boo
 			if _, inSeries := seriesParticipants[cid]; !inSeries {
 				params = append(params, river.InsertManyParams{
 					Args: args.BookingModificationEmail{
-						BookingId:      b.Id,
-						CustomerId:     cid,
-						OldServiceName: b.ServiceName,
-						OldFromDate:    b.FromDate,
-						OldToDate:      b.ToDate,
+						BookingId:     b.Id,
+						CustomerId:    cid,
+						OldFromDate:   b.FromDate,
+						OldToDate:     b.ToDate,
+						OldEmployeeId: b.EmployeeId,
 					},
 				})
 			}
@@ -621,7 +621,7 @@ func (s *Service) UpdateFutureBookingOccurrences(ctx context.Context, series dom
 
 			var customerIdsByBooking map[int][]uuid.UUID
 
-			if timestampChanged || participantsChanged || priceChanged {
+			if timestampChanged || participantsChanged || priceChanged || employeeChanged {
 				customerIdsByBooking, err = s.bookingRepo.WithTx(tx).GetParticipantCustomerIdsForBookings(ctx, futureBookingIds)
 				if err != nil {
 					return err
@@ -756,7 +756,8 @@ func (s *Service) UpdateFutureBookingOccurrences(ctx context.Context, series dom
 				}
 			}
 
-			if timestampChanged || priceChanged {
+			// the email only shows time and employee changes
+			if timestampChanged || employeeChanged {
 				modificationParams := buildModificationEmailParams(seriesParticipantsMap, futureBookings, customerIdsByBooking)
 				if len(modificationParams) > 0 {
 					_, err = s.enqueuer.InsertManyFastTx(ctx, tx, modificationParams)

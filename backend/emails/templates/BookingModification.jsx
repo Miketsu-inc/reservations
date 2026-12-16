@@ -6,147 +6,231 @@ import {
   Container,
   Head,
   Heading,
-  Hr,
   Html,
+  Img,
   Preview,
   Row,
   Section,
   Text,
 } from "react-email";
-import { t, v } from "../template";
+import { Choose, If, t, v } from "../template";
 import EmailTailwind from "../components/EmailTailwind";
 import Footer from "../components/Footer";
-import LogoHeader from "../components/LogoHeader";
 
 void React;
 
+// Tailwind's default font-sans, which the app uses, with the platform UI fonts
+// spelled out for mail clients that don't understand system-ui.
+const appFont =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+
+const struck = {
+  textDecoration: "line-through",
+  textDecorationThickness: "2px",
+};
+
+// Our own brand, same placeholder as the other emails until the real logo exists.
+function BrandHeader() {
+  return (
+    <Section className="mb-4 px-2">
+      <Row>
+        <Column className="w-[40px]">
+          <Img
+            src="https://dummyimage.com/64x64/5b5bd6/ffffff.png&text=%20"
+            alt="Company Name"
+            width="32"
+            height="32"
+            style={{ borderRadius: "8px" }}
+          />
+        </Column>
+        <Column>
+          <Text className="m-0 text-[15px] font-semibold text-fg">
+            Company Name
+          </Text>
+        </Column>
+      </Row>
+    </Section>
+  );
+}
+
+function DetailRow({ label, children, className = "mb-3" }) {
+  return (
+    <Row className={className}>
+      <Column className="w-[96px] align-top">
+        <Text className="m-0 text-[14px] leading-[22px] text-fg-muted">
+          {label}
+        </Text>
+      </Column>
+      <Column className="align-top">{children}</Column>
+    </Row>
+  );
+}
+
+function Value({ children, style }) {
+  return (
+    <Text
+      className="m-0 text-[15px] leading-[22px] font-semibold text-fg"
+      style={style}
+    >
+      {children}
+    </Text>
+  );
+}
+
+function OldValue({ children, className = "", style }) {
+  return (
+    <Text
+      className={`m-0 font-semibold text-fg-muted ${className}`}
+      style={{ ...struck, ...style }}
+    >
+      {children}
+    </Text>
+  );
+}
+
+// The confirmation ticket with the old details torn off the top as a voided
+// stub. Only the fields that changed appear in the stub.
 export default function BookingModification() {
   return (
     <EmailTailwind>
       <Html>
         <Head />
         <Preview>{t("BookingModification.preview")}</Preview>
-        <Body className="bg-canvas font-sans text-fg">
-          <Container
-            className="mx-auto max-w-md bg-bg-raised p-4"
-            style={{ borderRadius: "6px" }}
-          >
-            <LogoHeader />
-            <Heading as="h1" className="mb-4 text-2xl font-bold text-fg">
-              {t("BookingModification.heading")}
-            </Heading>
-
-            <Text className="mb-5 text-[16px] text-fg-muted">
-              {t("BookingModification.main_text")}
-            </Text>
-
-            <Section className="mb-6">
-              <Row
-                className="bg-bg-sunken p-3 border-b-2 border-b-border-strong"
-                style={{
-                  borderTopLeftRadius: "6px",
-                  borderTopRightRadius: "6px",
-                }}
-              >
-                <Column>
-                  <Text className="m-0 text-[16px] font-semibold text-fg">
-                    {t("BookingModification.modification_details")}
-                  </Text>
-                </Column>
-              </Row>
-
-              <Row className="p-3 border-b-2 border-b-border-strong">
-                <Column className="w-[120px]">
-                  <Text className="m-0 font-semibold text-fg-muted">
-                    {t("BookingModification.original_text")}
-                  </Text>
-                </Column>
-                <Column>
-                  <Text
-                    className="m-0 text-fg"
-                    style={{ textDecoration: "line-through" }}
-                  >
-                    <span className="font-medium">{v("OldDate")}</span>,{" "}
-                    {v("OldTime")}
-                  </Text>
-                </Column>
-              </Row>
-
-              <Row
-                className="bg-success-subtle p-3"
-                style={{
-                  borderBottomLeftRadius: "6px",
-                  borderBottomRightRadius: "6px",
-                }}
-              >
-                <Column className="w-[120px]">
-                  <Text className="m-0 font-semibold text-fg-muted">
-                    {t("BookingModification.new_text")}
-                  </Text>
-                </Column>
-                <Column>
-                  <Text className="m-0 text-fg">
-                    <span className="font-medium">{v("Date")}</span>,{" "}
-                    {v("Time")}
-                  </Text>
-                </Column>
-              </Row>
-            </Section>
+        <Body
+          className="m-0 bg-canvas py-8 text-fg"
+          style={{ fontFamily: appFont }}
+        >
+          <Container className="mx-auto max-w-[480px] px-2">
+            <BrandHeader />
 
             <Section
-              className="mb-6 bg-bg-sunken px-4 py-2 border-l-2 border-l-fg"
-              style={{ borderRadius: "6px" }}
+              className="border border-solid border-border bg-bg-raised px-7
+                pt-7 pb-7"
+              style={{ borderRadius: "16px" }}
             >
-              <Text className="mt-0 text-[16px] font-semibold text-fg">
-                {t("BookingModification.unmodified_details")}
-              </Text>
-              <Text className="mt-0 mb-1 text-fg-muted">
-                <span className="font-semibold">
-                  {t("BookingModification.timezone")}
-                </span>{" "}
-                {v("TimeZone")}
-              </Text>
-              <Text className="mt-0 mb-1 text-fg-muted">
-                <span className="font-semibold">
-                  {t("BookingModification.service_name")}
-                </span>{" "}
-                {v("ServiceName")}
-              </Text>
-              <Text className="m-0 text-fg-muted">
-                <span className="font-semibold">
-                  {t("BookingModification.location")}
-                </span>{" "}
-                {v("Location")}
-              </Text>
-            </Section>
-
-            <Text className="mb-6 text-[16px] text-fg-muted">
-              {t("BookingModification.modification_note")}
-            </Text>
-
-            <Section className="mb-8 text-center">
-              <Button
-                href={v("ModifyLink")}
-                className="bg-primary px-6 py-3 text-center font-medium
-                  text-fg-on-primary"
-                style={{
-                  boxSizing: "border-box",
-                  borderRadius: "6px",
-                }}
+              <Heading
+                as="h1"
+                className="m-0 mb-3 text-[26px] leading-[32px] font-bold text-fg"
+                style={{ letterSpacing: "-0.02em" }}
               >
-                {t("BookingModification.primary_button")}
-              </Button>
+                <If
+                  field="EmployeeChanged"
+                  otherwise={t("BookingModification.heading_moved")}
+                >
+                  {t("BookingModification.heading_updated")}
+                </If>
+              </Heading>
+              <Text className="m-0 mb-7 text-[15px] leading-[24px] text-fg-muted">
+                <If
+                  field="EmployeeChanged"
+                  otherwise={t("BookingModification.main_text_moved")}
+                >
+                  {t("BookingModification.main_text_updated")}
+                </If>
+              </Text>
+
+              <Section
+                className="border border-solid border-border"
+                style={{ borderRadius: "12px" }}
+              >
+                <Section
+                  className="bg-bg-sunken px-6 py-4 border-0 border-b
+                    border-dashed border-border-strong"
+                  style={{
+                    borderTopLeftRadius: "12px",
+                    borderTopRightRadius: "12px",
+                  }}
+                >
+                  <Text className="m-0 mb-2 text-[13px] leading-[20px] font-bold text-fg-muted">
+                    {t("BookingModification.before")}
+                  </Text>
+                  <If field="TimeChanged">
+                    <OldValue className="text-[14px] leading-[22px]">
+                      {v("OldDate")}
+                    </OldValue>
+                    <OldValue
+                      className="text-[28px] leading-[36px] font-bold"
+                      style={{ letterSpacing: "-0.02em" }}
+                    >
+                      {v("OldTime")}
+                    </OldValue>
+                  </If>
+                  <If field="EmployeeChanged">
+                    <Text className="m-0 mt-1 text-[15px] leading-[22px] text-fg-muted">
+                      {t("BookingModification.with")}{" "}
+                      <span className="font-semibold" style={struck}>
+                        {v("OldEmployeeName")}
+                      </span>
+                    </Text>
+                  </If>
+                </Section>
+
+                <Section
+                  className="bg-primary-subtle px-6 py-5 border-0 border-b
+                    border-dashed border-border-primary"
+                >
+                  <Text className="m-0 text-[15px] leading-[22px] font-semibold text-fg-muted">
+                    {v("Date")}
+                  </Text>
+                  <Text
+                    className="m-0 text-[40px] leading-[48px] font-bold text-fg"
+                    style={{ letterSpacing: "-0.03em" }}
+                  >
+                    {v("Time")}
+                  </Text>
+                  <Text className="m-0 text-[13px] leading-[20px] text-fg-muted">
+                    {v("TimeZone")}
+                  </Text>
+                </Section>
+
+                <Section className="px-6 py-5">
+                  <DetailRow label={t("BookingModification.where")}>
+                    <Value>{v("MerchantName")}</Value>
+                    <Text className="m-0 text-[14px] leading-[20px] text-fg-muted">
+                      {v("Location")}
+                    </Text>
+                  </DetailRow>
+                  <If field="EmployeeName">
+                    <DetailRow label={t("BookingModification.with")}>
+                      <Value>{v("EmployeeName")}</Value>
+                    </DetailRow>
+                  </If>
+                  <DetailRow label={t("BookingModification.service_name")}>
+                    <Value>{v("ServiceName")}</Value>
+                  </DetailRow>
+                  <DetailRow
+                    label={t("BookingModification.price")}
+                    className=""
+                  >
+                    <Value>
+                      <Choose
+                        field="PriceType"
+                        cases={{
+                          free: t("Price.free"),
+                          from: t("Price.from"),
+                        }}
+                        fallback={v("Price")}
+                      />
+                    </Value>
+                  </DetailRow>
+                </Section>
+              </Section>
+
+              <Section className="mt-7">
+                <Button
+                  href={v("ModifyLink")}
+                  className="bg-primary px-5 py-3 text-[15px] font-semibold
+                    text-fg-on-primary"
+                  style={{ borderRadius: "8px" }}
+                >
+                  {t("BookingModification.primary_button")}
+                </Button>
+              </Section>
+
+              <Text className="m-0 mt-5 text-[13px] leading-[20px] text-fg-muted">
+                {t("BookingModification.modification_note")}
+              </Text>
             </Section>
-
-            <Text className="mb-2 text-fg-muted">
-              {t("BookingModification.extra_info")}
-            </Text>
-
-            <Text className="mb-6 text-fg-muted">
-              {t("BookingModification.contact_us_note")}
-            </Text>
-
-            <Hr className="my-6 border-border" />
 
             <Footer />
           </Container>

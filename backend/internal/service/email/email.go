@@ -266,14 +266,21 @@ func (s *Service) BookingDeclined(ctx context.Context, lang language.Tag, to str
 }
 
 type BookingModificationData struct {
-	Time        string `json:"time"`
-	Date        string `json:"date"`
-	Location    string `json:"location"`
-	ServiceName string `json:"service_name"`
-	TimeZone    string `json:"time_zone"`
-	ModifyLink  string `json:"modify_link"`
-	OldTime     string `json:"old_time"`
-	OldDate     string `json:"old_date"`
+	Time            string `json:"time"`
+	Date            string `json:"date"`
+	Location        string `json:"location"`
+	ServiceName     string `json:"service_name"`
+	TimeZone        string `json:"time_zone"`
+	ModifyLink      string `json:"modify_link"`
+	MerchantName    string `json:"merchant_name"`
+	Price           string `json:"price"`
+	PriceType       string `json:"price_type"`
+	EmployeeName    string `json:"employee_name"`
+	TimeChanged     bool   `json:"time_changed"`
+	OldTime         string `json:"old_time"`
+	OldDate         string `json:"old_date"`
+	EmployeeChanged bool   `json:"employee_changed"`
+	OldEmployeeName string `json:"old_employee_name"`
 }
 
 func (s *Service) BookingModification(ctx context.Context, lang language.Tag, to string, data BookingModificationData) error {

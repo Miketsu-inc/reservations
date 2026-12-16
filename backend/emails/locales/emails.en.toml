@@ -20,29 +20,25 @@ contact_note = "Have a question about the cancellation? Contact {{ .MerchantName
 
 
 [BookingModification]
-subject = "Booking Rescheduled"
-preview = "Your booking has been rescheduled - {{ .Date }}, {{ .Time }}"
-heading = "Your booking has been rescheduled"
-main_text = """
-Dear Customer, please note that your previously scheduled booking \
-has been changed. You can find the new booking details below."""
-modification_details = "Booking Modification Details"
-original_text = "Original booking:"
-new_text = "New booking:"
-unmodified_details = "Unchanged Booking Details"
-timezone = "Timezone: "
-service_name = "Service: "
-location = "Location: "
+subject = "{{ if .EmployeeChanged }}Booking updated{{ else }}Booking moved{{ end }}: {{ .ServiceName }}, {{ .Date }}"
+preview = "New details for your booking - {{ .Date }}, {{ .Time }}"
+heading_moved = "Your booking has been moved"
+heading_updated = "Your booking has been updated"
+main_text_moved = """
+{{ .MerchantName }} moved your booking to a new time. Here are the \
+updated details."""
+main_text_updated = """
+{{ .MerchantName }} made changes to your booking. Here are the \
+updated details."""
+before = "Before"
+where = "Where"
+with = "With"
+service_name = "Service"
+price = "Price"
+primary_button = "Manage booking"
 modification_note = """
-If the new time doesn't work for you, please select another one \
-or update your booking using the button below."""
-primary_button = "Manage Booking"
-extra_info = """
-The new booking has been automatically added to your calendar, \
-if you had previously accepted the invitation."""
-contact_us_note = """
-If you have any questions or need help, please contact us at \
-+36 1 234 5678 or reply to this email."""
+If the changes don't work for you, you can manage your booking with \
+the button above or contact {{ .MerchantName }}."""
 
 
 [BookingPending]
