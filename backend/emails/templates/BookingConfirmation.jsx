@@ -13,7 +13,7 @@ import {
   Section,
   Text,
 } from "react-email";
-import { Choose, t, v } from "../template";
+import { Choose, If, t, v } from "../template";
 import EmailTailwind from "../components/EmailTailwind";
 import Footer from "../components/Footer";
 
@@ -144,6 +144,12 @@ export default function BookingConfirmation() {
                       </Text>
                     </Column>
                   </Row>
+                  <If field="EmployeeName">
+                    <DetailRow
+                      label={t("BookingConfirmation.with")}
+                      value={v("EmployeeName")}
+                    />
+                  </If>
                   <DetailRow
                     label={t("BookingConfirmation.service_name")}
                     value={v("ServiceName")}

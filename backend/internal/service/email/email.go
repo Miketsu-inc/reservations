@@ -165,6 +165,7 @@ type BookingReminderData struct {
 	MerchantName string `json:"merchant_name"`
 	Price        string `json:"price"`
 	PriceType    string `json:"price_type"`
+	EmployeeName string `json:"employee_name"`
 	// Google Maps directions to the booking's location.
 	DirectionsLink string `json:"directions_link"`
 }
@@ -206,6 +207,7 @@ type BookingConfirmationData struct {
 	MerchantName string
 	Price        string
 	PriceType    string
+	EmployeeName string
 	// "approval", "auto" or "merchant"
 	Via string
 }

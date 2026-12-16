@@ -175,6 +175,7 @@ func (w *BookingConfirmationEmail) Work(ctx context.Context, job *river.Job[args
 		MerchantName: booking.MerchantName,
 		Price:        price,
 		PriceType:    booking.PriceType.String(),
+		EmployeeName: email.FormatShortName(booking.EmployeeFirstName, booking.EmployeeLastName),
 		Via:          string(job.Args.Via),
 	})
 }
@@ -252,6 +253,7 @@ func (w *BookingReminderEmail) Work(ctx context.Context, job *river.Job[args.Boo
 		MerchantName:   booking.MerchantName,
 		Price:          price,
 		PriceType:      booking.PriceType.String(),
+		EmployeeName:   email.FormatShortName(booking.EmployeeFirstName, booking.EmployeeLastName),
 		DirectionsLink: directionsLink(booking.GeoPoint, booking.FormattedLocation),
 	})
 }
