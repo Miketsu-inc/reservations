@@ -239,6 +239,7 @@ type BookingCancellationData struct {
 	TimeZone       string `json:"time_zone"`
 	Reason         string `json:"reason"`
 	NewBookingLink string `json:"new_booking_link"`
+	MerchantName   string `json:"merchant_name"`
 }
 
 func (s *Service) BookingCancellation(ctx context.Context, lang language.Tag, to string, data BookingCancellationData) error {

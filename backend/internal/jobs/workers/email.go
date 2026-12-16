@@ -309,6 +309,7 @@ func (w *BookingCancellationEmail) Work(ctx context.Context, job *river.Job[args
 		TimeZone:       merchantTz.String(),
 		Reason:         job.Args.CancellationReason,
 		NewBookingLink: fmt.Sprintf("%s/m/%s", config.LoadEnvVars().TANGO_URL, booking.MerchantUrl),
+		MerchantName:   booking.MerchantName,
 	})
 }
 

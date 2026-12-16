@@ -5,26 +5,18 @@ unsubscribe = "Unsubscribe"
 
 
 [BookingCancellation]
-subject = "Booking Cancelled"
-preview = "Your booking has been cancelled"
+subject = "Booking cancelled: {{ .ServiceName }} on {{ .Date }}"
+preview = "{{ .MerchantName }} cancelled your booking - {{ .Date }}, {{ .Time }}"
 heading = "Your booking has been cancelled"
 main_text = """
-We regret to inform you that your upcoming booking has been cancelled \
-due to unforeseen circumstances:"""
-cancelled = "CANCELLED"
-timezone = "Timezone: "
-service_name = "Service: "
-location = "Location: "
-cancellation_reason = "Reason for cancellation:"
-cancellation_reason_note = """
-We apologize for the inconvenience. We value your time and would like \
-to offer you the option to easily make a new booking."""
-primary_button = "Make a New Booking"
-contact_us_note = """
-If you have any questions or need assistance, please contact us at \
-+36 1 234 5678 or reply to this email.
-"""
-apology = "Thank you for your understanding, and we apologize for any inconvenience."
+{{ .MerchantName }} has cancelled your booking. If you'd still like to \
+come in, you can pick a new time below."""
+cancelled = "Cancelled"
+where = "Where"
+service_name = "Service"
+reason = "Reason"
+primary_button = "Book a new time"
+contact_note = "Have a question about the cancellation? Contact {{ .MerchantName }} directly."
 
 
 [BookingModification]

@@ -6,8 +6,8 @@ import {
   Container,
   Head,
   Heading,
-  Hr,
   Html,
+  Img,
   Preview,
   Row,
   Section,
@@ -16,9 +16,54 @@ import {
 import { If, t, v } from "../template";
 import EmailTailwind from "../components/EmailTailwind";
 import Footer from "../components/Footer";
-import LogoHeader from "../components/LogoHeader";
 
 void React;
+
+// Tailwind's default font-sans, which the app uses, with the platform UI fonts
+// spelled out for mail clients that don't understand system-ui.
+const appFont =
+  'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+
+// Our own brand, same placeholder as the other emails until the real logo exists.
+function BrandHeader() {
+  return (
+    <Section className="mb-4 px-2">
+      <Row>
+        <Column className="w-[40px]">
+          <Img
+            src="https://dummyimage.com/64x64/5b5bd6/ffffff.png&text=%20"
+            alt="Company Name"
+            width="32"
+            height="32"
+            style={{ borderRadius: "8px" }}
+          />
+        </Column>
+        <Column>
+          <Text className="m-0 text-[15px] font-semibold text-fg">
+            Company Name
+          </Text>
+        </Column>
+      </Row>
+    </Section>
+  );
+}
+
+function DetailRow({ label, value, last }) {
+  return (
+    <Row className={last ? "" : "mb-3"}>
+      <Column className="w-[96px] align-top">
+        <Text className="m-0 text-[14px] leading-[22px] text-fg-muted">
+          {label}
+        </Text>
+      </Column>
+      <Column className="align-top">
+        <Text className="m-0 text-[15px] leading-[22px] font-semibold text-fg">
+          {value}
+        </Text>
+      </Column>
+    </Row>
+  );
+}
 
 export default function BookingCancellation() {
   return (
@@ -26,115 +71,123 @@ export default function BookingCancellation() {
       <Html>
         <Head />
         <Preview>{t("BookingCancellation.preview")}</Preview>
-        <Body className="bg-canvas font-sans text-fg">
-          <Container
-            className="mx-auto max-w-md bg-bg-raised p-4"
-            style={{ borderRadius: "6px" }}
-          >
-            <LogoHeader />
-            <Heading
-              as="h1"
-              className="mb-[16px] text-[22px] font-bold text-fg"
-            >
-              {t("BookingCancellation.heading")}
-            </Heading>
-
-            <Text className="mb-6 text-sm">
-              {t("BookingCancellation.main_text")}
-            </Text>
+        <Body
+          className="m-0 bg-canvas py-8 text-fg"
+          style={{ fontFamily: appFont }}
+        >
+          <Container className="mx-auto max-w-[480px] px-2">
+            <BrandHeader />
 
             <Section
-              className="mb-6 bg-bg-sunken pt-3 pr-4 pb-4 pl-4 text-fg border-l-2 border-l-danger"
-              style={{
-                borderRadius: "6px",
-              }}
+              className="border border-solid border-border bg-bg-raised px-7
+                pt-7 pb-7"
+              style={{ borderRadius: "16px" }}
             >
-              <Row>
-                <Column>
-                  <Text
-                    className="m-0 text-xs font-medium tracking-wide
-                      text-fg-muted uppercase"
-                  >
-                    {v("Date")}
-                  </Text>
-                </Column>
-                <Column className="w-[100px]" align="right">
-                  <Text
-                    className="m-0 inline-block border-2 border-danger px-1.5
-                      py-0.5 text-[14px] font-medium text-fg-danger"
-                    style={{ borderRadius: "6px" }}
-                  >
-                    {t("BookingCancellation.cancelled")}
-                  </Text>
-                </Column>
-              </Row>
-
-              <Text className="mb-4 text-2xl font-bold text-fg">
-                {v("Time")}
+              <Heading
+                as="h1"
+                className="m-0 mb-3 text-[26px] leading-[32px] font-bold text-fg"
+                style={{ letterSpacing: "-0.02em" }}
+              >
+                {t("BookingCancellation.heading")}
+              </Heading>
+              <Text className="m-0 mb-7 text-[15px] leading-[24px] text-fg-muted">
+                {t("BookingCancellation.main_text")}
               </Text>
 
-              <Text className="text-sm">
-                <span className="font-semibold">
-                  {t("BookingCancellation.timezone")}
-                </span>
-                {v("TimeZone")}
-              </Text>
-
-              <Text className="text-sm">
-                <span className="font-semibold">
-                  {t("BookingCancellation.service_name")}
-                </span>
-                {v("ServiceName")}
-              </Text>
-              <Text className="text-sm">
-                <span className="font-semibold">
-                  {t("BookingCancellation.location")}
-                </span>
-                {v("Location")}
-              </Text>
-            </Section>
-
-            <If field="Reason">
-              {/* Cancellation reason section */}
+              {/* The same ticket as the confirmation, voided: the time is
+                  struck through and the ticket keeps no colour. */}
               <Section
-                className="mb-6 bg-bg-sunken p-[16px]"
-                style={{
-                  borderRadius: "6px",
-                }}
+                className="border border-solid border-border"
+                style={{ borderRadius: "12px" }}
               >
-                <Text className="m-0 mb-[8px] text-sm font-semibold">
-                  {t("BookingCancellation.cancellation_reason")}
-                </Text>
-                <Text className="m-0 text-sm">{v("Reason")}</Text>
+                <Section
+                  className="bg-bg-sunken px-6 py-5 border-0 border-b
+                    border-dashed border-border-strong"
+                  style={{
+                    borderTopLeftRadius: "12px",
+                    borderTopRightRadius: "12px",
+                  }}
+                >
+                  <Row>
+                    <Column className="align-top">
+                      <Text className="m-0 text-[15px] leading-[22px] font-semibold text-fg-muted">
+                        {v("Date")}
+                      </Text>
+                    </Column>
+                    <Column className="align-top" align="right">
+                      <Text className="m-0 text-[15px] leading-[22px] font-semibold text-fg-danger">
+                        {t("BookingCancellation.cancelled")}
+                      </Text>
+                    </Column>
+                  </Row>
+                  <Text
+                    className="m-0 text-[40px] leading-[48px] font-bold
+                      text-fg-muted"
+                    style={{
+                      letterSpacing: "-0.03em",
+                      textDecoration: "line-through",
+                      textDecorationThickness: "3px",
+                    }}
+                  >
+                    {v("Time")}
+                  </Text>
+                  <Text className="m-0 text-[13px] leading-[20px] text-fg-muted">
+                    {v("TimeZone")}
+                  </Text>
+                </Section>
+                <Section className="px-6 py-5">
+                  <Row className="mb-3">
+                    <Column className="w-[96px] align-top">
+                      <Text className="m-0 text-[14px] leading-[22px] text-fg-muted">
+                        {t("BookingCancellation.where")}
+                      </Text>
+                    </Column>
+                    <Column className="align-top">
+                      <Text className="m-0 text-[15px] leading-[22px] font-semibold text-fg">
+                        {v("MerchantName")}
+                      </Text>
+                      <Text className="m-0 text-[14px] leading-[20px] text-fg-muted">
+                        {v("Location")}
+                      </Text>
+                    </Column>
+                  </Row>
+                  <DetailRow
+                    label={t("BookingCancellation.service_name")}
+                    value={v("ServiceName")}
+                    last
+                  />
+                  <If field="Reason">
+                    <Row className="mt-3">
+                      <Column className="w-[96px] align-top">
+                        <Text className="m-0 text-[14px] leading-[22px] text-fg-danger">
+                          {t("BookingCancellation.reason")}
+                        </Text>
+                      </Column>
+                      <Column className="align-top">
+                        <Text className="m-0 text-[15px] leading-[22px] font-semibold text-fg">
+                          {v("Reason")}
+                        </Text>
+                      </Column>
+                    </Row>
+                  </If>
+                </Section>
               </Section>
-            </If>
-            <Text className="mb-6 text-sm">
-              {t("BookingCancellation.cancellation_reason_note")}
-            </Text>
 
-            <Section className="my-8 text-center">
-              <Button
-                href={v("NewBookingLink")}
-                className="bg-primary px-4 py-3 text-center text-[14px]
-                  font-medium text-fg-on-primary"
-                style={{
-                  boxSizing: "border-box",
-                  borderRadius: "6px",
-                }}
-              >
-                {t("BookingCancellation.primary_button")}
-              </Button>
+              <Section className="mt-7">
+                <Button
+                  href={v("NewBookingLink")}
+                  className="bg-primary px-5 py-3 text-[15px] font-semibold
+                    text-fg-on-primary"
+                  style={{ borderRadius: "8px" }}
+                >
+                  {t("BookingCancellation.primary_button")}
+                </Button>
+              </Section>
+
+              <Text className="m-0 mt-5 text-[13px] leading-[20px] text-fg-muted">
+                {t("BookingCancellation.contact_note")}
+              </Text>
             </Section>
-
-            <Text className="mb-6 text-sm">
-              {t("BookingCancellation.contact_us_note")}
-            </Text>
-
-            <Text className="mb-6 text-xs text-fg-muted">
-              {t("BookingCancellation.apology")}
-            </Text>
-
-            <Hr className="mt-4 border-border" />
 
             <Footer />
           </Container>

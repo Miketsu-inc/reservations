@@ -5,28 +5,18 @@ unsubscribe = "Leiratkozás"
 
 
 [BookingCancellation]
-subject = "Időpont törölve lett"
-preview = "Az időpontja lemondásra került"
+subject = "Időpont lemondva: {{ .ServiceName }}, {{ .Date }}"
+preview = "{{ .MerchantName }} lemondta az időpontját - {{ .Date }}, {{ .Time }}"
 heading = "Az időpontja lemondásra került"
 main_text = """
-Sajnálattal tájékoztatjuk, hogy az alábbi időpontját előre nem \
-látható körülmények miatt le kellett mondanunk:"""
-cancelled = "LEMONDVA"
-timezone = "Időzóna: "
-service_name = "Szolgáltatás: "
-location = "Helyszín: "
-cancellation_reason = "A lemondás oka:"
-cancellation_reason_note = """
-Elnézést kérünk a kellemetlenségért. Értékeljük az Ön idejét, és \
-szeretnénk lehetőséget biztosítani egy új időpont egyszerű foglalására.
-"""
+{{ .MerchantName }} lemondta az időpontját. Ha továbbra is szeretne \
+jönni, alább új időpontot választhat."""
+cancelled = "Lemondva"
+where = "Hol"
+service_name = "Szolgáltatás"
+reason = "Indoklás"
 primary_button = "Új időpont foglalása"
-contact_us_note = """
-Amennyiben kérdése lenne vagy segítségre van szüksége, kérjük, \
-vegye fel velünk a kapcsolatot a +36 1 234 5678 telefonszámon vagy \
-válaszoljon erre az e-mailre.
-"""
-apology = "Köszönjük megértését és elnézést kérünk az esetleges kellemetlenségért."
+contact_note = "Kérdése van a lemondással kapcsolatban? Keresse közvetlenül: {{ .MerchantName }}."
 
 
 [BookingModification]
