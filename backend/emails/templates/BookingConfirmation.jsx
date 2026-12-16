@@ -115,7 +115,7 @@ export default function BookingConfirmation() {
                     borderTopRightRadius: "12px",
                   }}
                 >
-                  <Text className="m-0 text-[15px] leading-[22px] font-semibold text-fg-primary">
+                  <Text className="m-0 text-[15px] leading-[22px] font-semibold text-fg-muted">
                     {v("Date")}
                   </Text>
                   <Text
