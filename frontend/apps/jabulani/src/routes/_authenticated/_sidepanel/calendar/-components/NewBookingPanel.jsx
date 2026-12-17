@@ -5,8 +5,8 @@ import {
   Textarea,
   TimeInput,
 } from "@reservations/components";
-import { TeamMemberSelect } from "@reservations/jabulani/components";
 import { calendarMutations } from "@reservations/jabulani/api/calendar";
+import { TeamMemberSelect } from "@reservations/jabulani/components";
 import { getDefaultRecurrenceEnd, useAuth } from "@reservations/jabulani/lib";
 import {
   addTimeToDate,
@@ -19,14 +19,8 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { RecurSummaryCard, ServiceCard } from "./BookingCards";
-import CustomerProfile from "./CustomerProfile";
-import CustomerSelector from "./CustomerSelector";
 import NestedSidePanel from "./NestedSidePanel";
-import {
-  MobileParticipantSection,
-  ParticipantSideBar,
-} from "./ParticipantLogic";
-import ParticipantManager from "./ParticipantManager";
+import ParticipantSection from "./ParticipantSection";
 import RecurSection from "./RecurSection";
 import ServiceSelector from "./ServiceSelector";
 
@@ -63,8 +57,6 @@ export default function NewBookingPanel({
   initialEmployeeId,
   preferences,
 }) {
-  const [isCustomerSectionExpanded, setIsCustomerSectionExpanded] =
-    useState(false);
   const [nestedPageState, setNestedPageState] = useState({
     isOpen: false,
     active: "service-selector",
@@ -96,44 +88,9 @@ export default function NewBookingPanel({
       ),
     }))
     .filter((category) => category.services.length > 0);
-  const hasSelection = bookingData?.customers.length > 0;
-
-  const isMobilePanelActive =
-    nestedPageState.active === "customer-selector" ||
-    nestedPageState.active === "customer-profile" ||
-    nestedPageState.active === "participant-manager";
-
-  const isNestedPanelOpen =
-    nestedPageState.isOpen && (isWindowSmall || !isMobilePanelActive);
 
   function updateBookingData(data) {
     setBookingData((prev) => ({ ...prev, ...data }));
-  }
-
-  function handleCollapseCustomerSection() {
-    setIsCustomerSectionExpanded(false);
-    updateBookingData({ customers: [] });
-  }
-
-  function handleSelectCustomers(customers) {
-    updateBookingData({ customers: customers });
-    if (customers.length > 0) {
-      setIsCustomerSectionExpanded(false);
-    } else if (!isGroupBooking) {
-      handleCollapseCustomerSection();
-    }
-  }
-
-  function handleRemoveCustomer() {
-    updateBookingData({ customers: [] });
-    setIsCustomerSectionExpanded(false);
-  }
-
-  function handleRemoveParticipant(customerToRemove) {
-    const newCustomers = bookingData.customers.filter(
-      (c) => c.customer_id !== customerToRemove.customer_id
-    );
-    updateBookingData({ customers: newCustomers });
   }
 
   function handleServiceChange(newService) {
@@ -256,18 +213,15 @@ export default function NewBookingPanel({
 
   return (
     <div className="flex h-full transition-all duration-300 ease-in-out">
-      <ParticipantSideBar
-        isGroupBooking={isGroupBooking}
-        hasSelection={hasSelection}
-        isExpanded={isCustomerSectionExpanded}
-        setIsExpanded={setIsCustomerSectionExpanded}
-        customers={customers}
-        selectedCustomers={bookingData.customers}
-        maxParticipants={selectedService?.max_participants}
-        onAddCustomer={handleSelectCustomers}
-        onRemoveCustomer={handleRemoveCustomer}
-        onRemoveParticipant={handleRemoveParticipant}
-      />
+      {!isWindowSmall && (
+        <ParticipantSection
+          customers={customers}
+          participants={bookingData.customers}
+          onChange={(customers) => updateBookingData({ customers })}
+          isGroup={isGroupBooking}
+          maxParticipants={selectedService?.max_participants}
+        />
+      )}
 
       <div className={`${isWindowSmall ? "w-full" : "w-110"} relative`}>
         {!selectedService ? (
@@ -280,7 +234,7 @@ export default function NewBookingPanel({
         ) : (
           <div className="w-full">
             <NestedSidePanel
-              isOpen={isNestedPanelOpen}
+              isOpen={nestedPageState.isOpen}
               onBack={() =>
                 setNestedPageState((prev) => ({ ...prev, isOpen: false }))
               }
@@ -312,51 +266,10 @@ export default function NewBookingPanel({
                   }}
                 />
               )}
-              {isWindowSmall && (
-                <>
-                  {nestedPageState.active === "customer-selector" && (
-                    <CustomerSelector
-                      key={isNestedPanelOpen}
-                      onSave={(customer) => {
-                        handleSelectCustomers(customer);
-                        setNestedPageState({
-                          isOpen: false,
-                          active: "customer-selector",
-                        });
-                      }}
-                      customers={customers}
-                      isGroupMode={isGroupBooking}
-                      walkIn={() => {
-                        setNestedPageState({
-                          isOpen: false,
-                          active: "customer-selector",
-                        });
-                      }}
-                      selected={bookingData.customers}
-                    />
-                  )}
-
-                  {nestedPageState.active === "customer-profile" && (
-                    <CustomerProfile
-                      customer={bookingData.customers[0]}
-                      onRemove={handleRemoveCustomer}
-                    />
-                  )}
-                  {nestedPageState.active === "participant-manager" && (
-                    <ParticipantManager
-                      customers={customers}
-                      participants={bookingData.customers}
-                      onAdd={handleSelectCustomers}
-                      onRemove={handleRemoveParticipant}
-                      maxParticipants={selectedService?.max_participants}
-                    />
-                  )}
-                </>
-              )}
             </NestedSidePanel>
             <div
-              className={`relative h-full w-full scrollbar-none overflow-y-auto
-                pb-20 ${isWindowSmall ? "pt-0" : "pt-10"} `}
+              className={`h-full w-full scrollbar-none overflow-y-auto pb-20
+                ${isWindowSmall ? "pt-0" : "pt-10"} `}
             >
               {isWindowSmall && (
                 <div className="flex w-full items-center justify-end px-4 pt-5">
@@ -385,31 +298,16 @@ export default function NewBookingPanel({
                     />
                   </label>
 
-                  <MobileParticipantSection
-                    isGroupBooking={isGroupBooking}
-                    hasSelection={hasSelection}
-                    selectedCustomers={bookingData.customers}
-                    maxParticipants={selectedService?.max_participants}
-                    onRemoveCustomer={handleRemoveCustomer}
-                    onOpenCustomerSelector={() =>
-                      setNestedPageState({
-                        isOpen: true,
-                        active: "customer-selector",
-                      })
-                    }
-                    onOpenProfile={() =>
-                      setNestedPageState({
-                        isOpen: true,
-                        active: "customer-profile",
-                      })
-                    }
-                    onOpenParticipantManager={() =>
-                      setNestedPageState({
-                        isOpen: true,
-                        active: "participant-manager",
-                      })
-                    }
-                  />
+                  {isWindowSmall && (
+                    <ParticipantSection
+                      customers={customers}
+                      participants={bookingData.customers}
+                      onChange={(customers) => updateBookingData({ customers })}
+                      isGroup={isGroupBooking}
+                      maxParticipants={selectedService?.max_participants}
+                    />
+                  )}
+
                   <div className="flex flex-row items-end gap-2">
                     <DatePicker
                       styles=""
