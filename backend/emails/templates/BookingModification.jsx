@@ -56,12 +56,14 @@ function BrandHeader() {
 function DetailRow({ label, children, className = "mb-3" }) {
   return (
     <Row className={className}>
-      <Column className="w-[96px] align-top">
+      <Column className="w-[120px] pr-3 align-top max-sm:block max-sm:w-full max-sm:pr-0">
         <Text className="m-0 text-[14px] leading-[22px] text-fg-muted">
           {label}
         </Text>
       </Column>
-      <Column className="align-top">{children}</Column>
+      <Column className="align-top max-sm:block max-sm:w-full">
+        {children}
+      </Column>
     </Row>
   );
 }
@@ -104,7 +106,7 @@ export default function BookingModification() {
             <BrandHeader />
 
             <Section
-              className="border border-solid border-border bg-bg-raised px-7
+              className="border border-solid border-border bg-bg-raised px-7 max-sm:px-5
                 pt-7 pb-7"
               style={{ borderRadius: "16px" }}
             >
@@ -134,7 +136,7 @@ export default function BookingModification() {
                 style={{ borderRadius: "12px" }}
               >
                 <Section
-                  className="bg-bg-sunken px-6 py-4 border-0 border-b
+                  className="bg-bg-sunken px-6 max-sm:px-4 py-4 border-0 border-b
                     border-dashed border-border-strong"
                   style={{
                     borderTopLeftRadius: "12px",
@@ -166,14 +168,14 @@ export default function BookingModification() {
                 </Section>
 
                 <Section
-                  className="bg-primary-subtle px-6 py-5 border-0 border-b
+                  className="bg-primary-subtle px-6 max-sm:px-4 py-5 border-0 border-b
                     border-dashed border-border-primary"
                 >
                   <Text className="m-0 text-[15px] leading-[22px] font-semibold text-fg-muted">
                     {v("Date")}
                   </Text>
                   <Text
-                    className="m-0 text-[40px] leading-[48px] font-bold text-fg"
+                    className="m-0 text-[40px] leading-[48px] max-sm:text-[32px] max-sm:leading-[40px] font-bold text-fg"
                     style={{ letterSpacing: "-0.03em" }}
                   >
                     {v("Time")}
@@ -183,7 +185,7 @@ export default function BookingModification() {
                   </Text>
                 </Section>
 
-                <Section className="px-6 py-5">
+                <Section className="px-6 max-sm:px-4 py-5">
                   <DetailRow label={t("BookingModification.where")}>
                     <Value>{v("MerchantName")}</Value>
                     <Text className="m-0 text-[14px] leading-[20px] text-fg-muted">
