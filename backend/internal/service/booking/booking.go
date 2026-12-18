@@ -1060,6 +1060,9 @@ type UpdateByMerchantInput struct {
 	UpdateAllFuture bool
 }
 
+// TODO: moving a custom series with picked weekdays (BYDAY) to another weekday with UpdateAllFuture
+// only changes DTSTART, so the following occurrences keep the old weekdays at the new time.
+// Decide whether the picked weekdays should shift with the move.
 func (s *Service) UpdateByMerchant(ctx context.Context, bookingId int, input UpdateByMerchantInput) error {
 	actor := actor.MustGetFromContext(ctx)
 
