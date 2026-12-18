@@ -21,8 +21,6 @@ func FormatDate(lang language.Tag, t time.Time) string {
 	return dateLocale(lang).FmtDateFull(t)
 }
 
-// FormatDateLong formats a date without the weekday, e.g. "March 3, 2026" or
-// "2026. március 3.".
 func FormatDateLong(lang language.Tag, t time.Time) string {
 	return dateLocale(lang).FmtDateLong(t)
 }

@@ -51,7 +51,6 @@ export const emailTheme = `
   --color-info: oklch(0.597 0.167 254.9);
   --color-info-subtle: oklch(0.597 0.167 254.9 / 0.11);
 
-  /* in px like pixelBasedPreset, Tailwind's defaults are in rem */
   --breakpoint-sm: 640px;
   --container-md: 448px;
 }

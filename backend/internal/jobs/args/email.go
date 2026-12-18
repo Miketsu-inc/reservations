@@ -83,10 +83,8 @@ func (BookingCancellationEmail) InsertOpts() river.InsertOpts {
 	}
 }
 
-// Sent a few minutes after the merchant edits a booking. The Old fields hold what
-// the customer last saw, and the worker compares them with the booking when it
-// runs. Edits made in the meantime don't create new jobs, so they all end up in
-// one email, and an edit that gets undone sends nothing.
+// Delayed and unique per customer, so edits made in the meantime end up in one
+// email that compares the booking with the Old fields.
 type BookingModificationEmail struct {
 	BookingId     int       `json:"booking_id" river:"unique"`
 	CustomerId    uuid.UUID `json:"customer_id" river:"unique"`
@@ -118,9 +116,7 @@ func (BookingModificationEmail) InsertOpts() river.InsertOpts {
 	}
 }
 
-// The series version of BookingModificationEmail, sent to the series' participants
-// once when the merchant edits all future occurrences. BookingId is the edited
-// occurrence, the first one the change applies to.
+// BookingId is the edited occurrence, the first one the change applies to.
 type BookingSeriesModificationEmail struct {
 	BookingSeriesId int       `json:"booking_series_id" river:"unique"`
 	CustomerId      uuid.UUID `json:"customer_id" river:"unique"`

@@ -5,8 +5,6 @@ import (
 	"unicode/utf8"
 )
 
-// FormatShortName matches formatShortName in the frontend, e.g. "Anna K.", so a
-// customer sees the same name in emails as in the app.
 func FormatShortName(firstName, lastName *string) string {
 	var name string
 	if firstName != nil {

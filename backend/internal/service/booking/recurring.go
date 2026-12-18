@@ -756,7 +756,6 @@ func (s *Service) UpdateFutureBookingOccurrences(ctx context.Context, series dom
 				}
 			}
 
-			// the email only shows time and employee changes
 			if timestampChanged || employeeChanged {
 				modificationParams := buildModificationEmailParams(seriesParticipantsMap, futureBookings, customerIdsByBooking)
 				if len(modificationParams) > 0 {

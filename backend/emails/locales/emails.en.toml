@@ -172,7 +172,6 @@ or contact our support team at support@example.com."""
 free = "Free"
 from = "from {{ .Price }}"
 
-# How often a recurring booking repeats, e.g. "Every 2 weeks · Tuesday, Thursday"
 [Recurrence.daily]
 one = "Every day"
 other = "Every {{ .Count }} days"

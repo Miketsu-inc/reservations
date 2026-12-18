@@ -162,17 +162,16 @@ func (s *Service) EmailVerification(ctx context.Context, lang language.Tag, to s
 }
 
 type BookingReminderData struct {
-	Time         string `json:"time"`
-	Date         string `json:"date"`
-	Location     string `json:"location"`
-	ServiceName  string `json:"service_name"`
-	TimeZone     string `json:"time_zone"`
-	ModifyLink   string `json:"modify_link"`
-	MerchantName string `json:"merchant_name"`
-	Price        string `json:"price"`
-	PriceType    string `json:"price_type"`
-	EmployeeName string `json:"employee_name"`
-	// Google Maps directions to the booking's location.
+	Time           string `json:"time"`
+	Date           string `json:"date"`
+	Location       string `json:"location"`
+	ServiceName    string `json:"service_name"`
+	TimeZone       string `json:"time_zone"`
+	ModifyLink     string `json:"modify_link"`
+	MerchantName   string `json:"merchant_name"`
+	Price          string `json:"price"`
+	PriceType      string `json:"price_type"`
+	EmployeeName   string `json:"employee_name"`
 	DirectionsLink string `json:"directions_link"`
 }
 
@@ -289,11 +288,10 @@ type BookingModificationData struct {
 	OldDate         string `json:"old_date"`
 	EmployeeChanged bool   `json:"employee_changed"`
 	OldEmployeeName string `json:"old_employee_name"`
-	// Only set for a recurring booking, the date is replaced by these in the email.
-	Recurrence    string `json:"recurrence"`
-	OldRecurrence string `json:"old_recurrence"`
-	SeriesFrom    string `json:"series_from"`
-	SeriesUntil   string `json:"series_until"`
+	Recurrence      string `json:"recurrence"`
+	OldRecurrence   string `json:"old_recurrence"`
+	SeriesFrom      string `json:"series_from"`
+	SeriesUntil     string `json:"series_until"`
 }
 
 func (s *Service) BookingModification(ctx context.Context, lang language.Tag, to string, data BookingModificationData) error {

@@ -4,7 +4,6 @@ import { emailTheme } from "../theme";
 
 void React;
 
-// pixelBasedPreset turns Tailwind's rem sizes into px, which more mail clients support
 const config = { presets: [pixelBasedPreset] };
 
 export default function EmailTailwind({ children }) {

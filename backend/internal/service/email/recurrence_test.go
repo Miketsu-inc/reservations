@@ -18,7 +18,6 @@ func TestFormatRecurrence(t *testing.T) {
 	loc, err := time.LoadLocation("Europe/Budapest")
 	require.NoError(t, err)
 
-	// a Monday
 	monday := time.Date(2026, 3, 2, 10, 0, 0, 0, loc)
 	until := time.Date(2026, 6, 30, 10, 0, 0, 0, loc)
 
@@ -82,7 +81,6 @@ func TestFormatRecurrence(t *testing.T) {
 			rule, err := rrule.NewRRule(tt.opts)
 			require.NoError(t, err)
 
-			// the series stores the rule as a string
 			parsed, err := rrule.StrToRRule(rule.String())
 			require.NoError(t, err)
 

@@ -178,7 +178,6 @@ vagy vegye fel a kapcsolatot ügyfélszolgálatunkkal a support@example.com cím
 free = "Ingyenes"
 from = "{{ .Price }}-tól"
 
-# How often a recurring booking repeats, e.g. "2 hetente · kedd, csütörtök"
 [Recurrence.daily]
 one = "Naponta"
 other = "{{ .Count }} naponta"

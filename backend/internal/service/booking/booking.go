@@ -1261,8 +1261,6 @@ func (s *Service) UpdateByMerchant(ctx context.Context, bookingId int, input Upd
 
 	updateSeries := input.UpdateAllFuture && booking.IsRecurring
 
-	// series participants get one email about the whole series instead of the
-	// email about this occurrence
 	seriesParticipantIds := make(map[uuid.UUID]struct{}, len(seriesParticipants))
 	for _, p := range seriesParticipants {
 		if p.CustomerId != nil {
@@ -1271,7 +1269,6 @@ func (s *Service) UpdateByMerchant(ctx context.Context, bookingId int, input Upd
 	}
 
 	return s.txManager.WithTransaction(ctx, func(tx pgx.Tx) error {
-		// the rule before this edit, for the series modification email
 		var oldSeriesRrule string
 
 		if updateSeries {
@@ -1526,8 +1523,6 @@ func (s *Service) UpdateByMerchant(ctx context.Context, bookingId int, input Upd
 			}
 
 			if timeStampChanged || employeeChanged {
-				// If a modification email is already waiting for this customer, this is a no-op
-				// and that job's older snapshot is kept, see args.BookingModificationEmail.
 				var modificationEmail river.JobArgs = args.BookingModificationEmail{
 					BookingId:     booking.Id,
 					CustomerId:    id,

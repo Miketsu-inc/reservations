@@ -15,8 +15,6 @@ var recurrenceMessageIds = map[rrule.Frequency]string{
 	rrule.MONTHLY: "Recurrence.monthly",
 }
 
-// FormatRecurrence describes how often a recurring booking repeats as a label,
-// e.g. "Every 2 weeks · Tuesday, Thursday", without the time of day.
 func (s *Service) FormatRecurrence(lang language.Tag, rule *rrule.RRule) string {
 	opts := rule.OrigOptions
 	start := rule.GetDTStart()
@@ -48,7 +46,6 @@ func (s *Service) FormatRecurrence(lang language.Tag, rule *rrule.RRule) string 
 		for _, wd := range opts.Byweekday {
 			weekdays = append(weekdays, wd.Day())
 		}
-		// a weekly rule without days repeats on the first booking's day
 		if len(weekdays) == 0 && opts.Freq == rrule.WEEKLY {
 			weekdays = append(weekdays, (int(start.Weekday())+6)%7)
 		}
