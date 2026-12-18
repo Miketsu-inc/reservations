@@ -26,7 +26,6 @@ const appFont =
 
 const struck = {
   textDecoration: "line-through",
-  textDecorationThickness: "2px",
 };
 
 // Our own brand, same placeholder as the other emails until the real logo exists.

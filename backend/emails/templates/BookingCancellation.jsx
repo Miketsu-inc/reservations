@@ -126,7 +126,6 @@ export default function BookingCancellation() {
                     style={{
                       letterSpacing: "-0.03em",
                       textDecoration: "line-through",
-                      textDecorationThickness: "3px",
                     }}
                   >
                     {v("Time")}
