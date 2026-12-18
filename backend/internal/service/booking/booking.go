@@ -620,7 +620,6 @@ func parseRrule(rruleInput RecurringRuleInput, dStart time.Time) (*rrule.RRule, 
 	return rrule, nil
 }
 
-// series sends one email about the whole series instead of one about this booking
 func (s *Service) scheduleNewBookingEmails(ctx context.Context, tx pgx.Tx, customers []uuid.UUID, statuses []types.BookingStatus, bookingId int, fromDate time.Time, confirmedVia args.ConfirmedVia, series bool) error {
 	assert.True(len(customers) == len(statuses), "customers and statuses length shall be the same", len(customers), len(statuses))
 
@@ -1658,7 +1657,6 @@ func (s *Service) CancelByMerchant(ctx context.Context, bookingId int, input Can
 				}
 			}
 
-			// stops occurrences after the already generated ones from being created
 			err = s.bookingRepo.WithTx(tx).DeactivateBookingSeries(ctx, *booking.BookingSeriesId)
 			if err != nil {
 				return err
