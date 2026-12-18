@@ -118,6 +118,25 @@ func (BookingModificationEmail) InsertOpts() river.InsertOpts {
 	}
 }
 
+// The series version of BookingModificationEmail, sent to the series' participants
+// once when the merchant edits all future occurrences. BookingId is the edited
+// occurrence, the first one the change applies to.
+type BookingSeriesModificationEmail struct {
+	BookingSeriesId int       `json:"booking_series_id" river:"unique"`
+	CustomerId      uuid.UUID `json:"customer_id" river:"unique"`
+	BookingId       int       `json:"booking_id"`
+	OldRrule        string    `json:"old_rrule"`
+	OldFromDate     time.Time `json:"old_from_date"`
+	OldToDate       time.Time `json:"old_to_date"`
+	OldEmployeeId   *int      `json:"old_employee_id"`
+}
+
+func (BookingSeriesModificationEmail) Kind() string { return "booking_series_modification_email" }
+
+func (BookingSeriesModificationEmail) InsertOpts() river.InsertOpts {
+	return BookingModificationEmail{}.InsertOpts()
+}
+
 type ForgotPasswordEmail struct {
 	UserId uuid.UUID `json:"user_id"`
 	Token  string    `json:"token"`

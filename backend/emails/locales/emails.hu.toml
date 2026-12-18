@@ -20,8 +20,8 @@ contact_note = "Kérdése van a lemondással kapcsolatban? Keresse közvetlenül
 
 
 [BookingModification]
-subject = "{{ if .EmployeeChanged }}Időpont módosítva{{ else }}Időpont áthelyezve{{ end }}: {{ .ServiceName }}, {{ .Date }}"
-preview = "Az időpontja új részletei - {{ .Date }}, {{ .Time }}"
+subject = "{{ if .Recurrence }}Ismétlődő időpont {{ if .EmployeeChanged }}módosítva{{ else }}áthelyezve{{ end }}: {{ .ServiceName }}{{ else }}{{ if .EmployeeChanged }}Időpont módosítva{{ else }}Időpont áthelyezve{{ end }}: {{ .ServiceName }}, {{ .Date }}{{ end }}"
+preview = "{{ if .Recurrence }}Az ismétlődő időpontja új részletei - {{ .Recurrence }}{{ else }}Az időpontja új részletei - {{ .Date }}{{ end }}, {{ .Time }}"
 heading_moved = "Az időpontja áthelyezésre került"
 heading_updated = "Az időpontja módosult"
 main_text_moved = """
@@ -30,6 +30,15 @@ Itt találja a frissített részleteket."""
 main_text_updated = """
 {{ .MerchantName }} módosította a foglalását. Itt találja a \
 frissített részleteket."""
+heading_series_moved = "Az ismétlődő időpontja áthelyezésre került"
+heading_series_updated = "Az ismétlődő időpontja módosult"
+main_text_series_moved = """
+{{ .MerchantName }} új időpontra helyezte át az ismétlődő foglalását. \
+Az új részletek az összes következő alkalomra érvényesek."""
+main_text_series_updated = """
+{{ .MerchantName }} módosította az ismétlődő foglalását. Az új \
+részletek az összes következő alkalomra érvényesek."""
+series_range = "{{ .SeriesFrom }} – {{ .SeriesUntil }}"
 before = "Korábban"
 where = "Hol"
 with = "Kinél"
@@ -168,3 +177,19 @@ vagy vegye fel a kapcsolatot ügyfélszolgálatunkkal a support@example.com cím
 [Price]
 free = "Ingyenes"
 from = "{{ .Price }}-tól"
+
+# How often a recurring booking repeats, e.g. "2 hetente · kedd, csütörtök"
+[Recurrence.daily]
+one = "Naponta"
+other = "{{ .Count }} naponta"
+
+[Recurrence.weekly]
+one = "Hetente"
+other = "{{ .Count }} hetente"
+
+[Recurrence.monthly]
+one = "Havonta"
+other = "{{ .Count }} havonta"
+
+[Recurrence]
+month_day = "{{ .Day }}. nap"

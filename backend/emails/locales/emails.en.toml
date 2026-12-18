@@ -20,8 +20,8 @@ contact_note = "Have a question about the cancellation? Contact {{ .MerchantName
 
 
 [BookingModification]
-subject = "{{ if .EmployeeChanged }}Booking updated{{ else }}Booking moved{{ end }}: {{ .ServiceName }}, {{ .Date }}"
-preview = "New details for your booking - {{ .Date }}, {{ .Time }}"
+subject = "{{ if .Recurrence }}Recurring booking {{ if .EmployeeChanged }}updated{{ else }}moved{{ end }}: {{ .ServiceName }}{{ else }}{{ if .EmployeeChanged }}Booking updated{{ else }}Booking moved{{ end }}: {{ .ServiceName }}, {{ .Date }}{{ end }}"
+preview = "New details for your {{ if .Recurrence }}recurring booking - {{ .Recurrence }}{{ else }}booking - {{ .Date }}{{ end }}, {{ .Time }}"
 heading_moved = "Your booking has been moved"
 heading_updated = "Your booking has been updated"
 main_text_moved = """
@@ -30,6 +30,15 @@ updated details."""
 main_text_updated = """
 {{ .MerchantName }} made changes to your booking. Here are the \
 updated details."""
+heading_series_moved = "Your recurring booking has been moved"
+heading_series_updated = "Your recurring booking has been updated"
+main_text_series_moved = """
+{{ .MerchantName }} moved your recurring booking to a new time. The \
+new details apply to all your upcoming appointments."""
+main_text_series_updated = """
+{{ .MerchantName }} made changes to your recurring booking. The new \
+details apply to all your upcoming appointments."""
+series_range = "From {{ .SeriesFrom }} until {{ .SeriesUntil }}"
 before = "Before"
 where = "Where"
 with = "With"
@@ -162,3 +171,19 @@ or contact our support team at support@example.com."""
 [Price]
 free = "Free"
 from = "from {{ .Price }}"
+
+# How often a recurring booking repeats, e.g. "Every 2 weeks · Tuesday, Thursday"
+[Recurrence.daily]
+one = "Every day"
+other = "Every {{ .Count }} days"
+
+[Recurrence.weekly]
+one = "Every week"
+other = "Every {{ .Count }} weeks"
+
+[Recurrence.monthly]
+one = "Every month"
+other = "Every {{ .Count }} months"
+
+[Recurrence]
+month_day = "day {{ .Day }}"

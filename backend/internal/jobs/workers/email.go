@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -18,6 +19,7 @@ import (
 	"github.com/miketsu-inc/reservations/backend/pkg/currencyx"
 	"github.com/miketsu-inc/reservations/backend/pkg/lang"
 	"github.com/riverqueue/river"
+	"github.com/teambition/rrule-go"
 	"golang.org/x/text/language"
 )
 
@@ -354,48 +356,75 @@ func (w *BookingModificationEmail) Work(ctx context.Context, job *river.Job[args
 		return err
 	}
 
-	if booking.CustomerEmail == nil {
+	if !isModificationEmailNeeded(booking) {
 		return nil
 	}
 
-	if booking.ParticipantStatus == nil {
+	modification, err := buildModificationData(ctx, w.teamRepo, booking, job.Args.OldFromDate, job.Args.OldToDate, job.Args.OldEmployeeId)
+	if err != nil || !modification.changed {
+		return err
+	}
+
+	return w.emailService.BookingModification(ctx, modification.lang, *booking.CustomerEmail, modification.data)
+}
+
+type BookingSeriesModificationEmail struct {
+	river.WorkerDefaults[args.BookingSeriesModificationEmail]
+
+	emailService *email.Service
+	bookingRepo  domain.BookingRepository
+	teamRepo     domain.TeamRepository
+}
+
+func NewBookingSeriesModificationEmail(emailService *email.Service, bookingRepo domain.BookingRepository, teamRepo domain.TeamRepository) *BookingSeriesModificationEmail {
+	return &BookingSeriesModificationEmail{emailService: emailService, bookingRepo: bookingRepo, teamRepo: teamRepo}
+}
+
+func (w *BookingSeriesModificationEmail) Work(ctx context.Context, job *river.Job[args.BookingSeriesModificationEmail]) error {
+	series, err := w.bookingRepo.GetBookingSeries(ctx, job.Args.BookingSeriesId)
+	if err != nil {
+		return err
+	}
+
+	if !series.IsActive {
 		return nil
 	}
 
-	if booking.Status == types.BookingStatusCancelled || *booking.ParticipantStatus == types.BookingStatusCancelled {
+	seriesParticipants, err := w.bookingRepo.GetBookingSeriesParticipants(ctx, series.Id)
+	if err != nil {
+		return err
+	}
+
+	// removed from the series before the job could run
+	inSeries := slices.ContainsFunc(seriesParticipants, func(p domain.BookingSeriesParticipant) bool {
+		return p.IsActive && p.CustomerId != nil && *p.CustomerId == job.Args.CustomerId
+	})
+	if !inSeries {
 		return nil
 	}
 
-	if booking.Status == types.BookingStatusCompleted || *booking.ParticipantStatus == types.BookingStatusCompleted {
+	booking, err := w.bookingRepo.GetBookingForEmail(ctx, job.Args.BookingId, job.Args.CustomerId)
+	if err != nil {
+		return err
+	}
+
+	if !isModificationEmailNeeded(booking) {
 		return nil
 	}
 
-	if time.Now().UTC().After(booking.FromDate) {
-		return nil
+	modification, err := buildModificationData(ctx, w.teamRepo, booking, job.Args.OldFromDate, job.Args.OldToDate, job.Args.OldEmployeeId)
+	if err != nil || !modification.changed {
+		return err
 	}
 
-	timeChanged := !job.Args.OldFromDate.Equal(booking.FromDate) || !job.Args.OldToDate.Equal(booking.ToDate)
-
-	// Only a swap from one person to another is worth telling the customer about,
-	// assigning someone or removing them is not.
-	employeeChanged := job.Args.OldEmployeeId != nil && booking.EmployeeId != nil &&
-		*job.Args.OldEmployeeId != *booking.EmployeeId
-
-	var oldEmployeeName string
-	if employeeChanged {
-		oldEmployee, err := w.teamRepo.GetEmployee(ctx, booking.MerchantId, *job.Args.OldEmployeeId)
-		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-			return err
-		}
-
-		oldEmployeeName = email.FormatShortName(oldEmployee.FirstName, oldEmployee.LastName)
-		// the old employee is gone, so there is nothing to show as the previous one
-		employeeChanged = oldEmployeeName != ""
+	rule, err := rrule.StrToRRule(series.Rrule)
+	if err != nil {
+		return fmt.Errorf("failed to parse series rrule: %w", err)
 	}
 
-	// the edits since the job was scheduled cancelled each other out
-	if !timeChanged && !employeeChanged {
-		return nil
+	oldRule, err := rrule.StrToRRule(job.Args.OldRrule)
+	if err != nil {
+		return fmt.Errorf("failed to parse old series rrule: %w", err)
 	}
 
 	merchantTz, err := time.LoadLocation(booking.Timezone)
@@ -403,8 +432,76 @@ func (w *BookingModificationEmail) Work(ctx context.Context, job *river.Job[args
 		return err
 	}
 
-	oldFromDateMerchantTz := job.Args.OldFromDate.In(merchantTz)
-	oldToDateMerchantTz := job.Args.OldToDate.In(merchantTz)
+	data := modification.data
+	data.Recurrence = w.emailService.FormatRecurrence(modification.lang, rule)
+	data.OldRecurrence = w.emailService.FormatRecurrence(modification.lang, oldRule)
+	data.SeriesFrom = email.FormatDateLong(modification.lang, booking.FromDate.In(merchantTz))
+	data.SeriesUntil = email.FormatDateLong(modification.lang, rule.GetUntil().In(merchantTz))
+
+	return w.emailService.BookingModification(ctx, modification.lang, *booking.CustomerEmail, data)
+}
+
+// isModificationEmailNeeded reports whether the customer still has this booking ahead of them.
+func isModificationEmailNeeded(booking domain.BookingForEmail) bool {
+	if booking.CustomerEmail == nil {
+		return false
+	}
+
+	if booking.ParticipantStatus == nil {
+		return false
+	}
+
+	if booking.Status == types.BookingStatusCancelled || *booking.ParticipantStatus == types.BookingStatusCancelled {
+		return false
+	}
+
+	if booking.Status == types.BookingStatusCompleted || *booking.ParticipantStatus == types.BookingStatusCompleted {
+		return false
+	}
+
+	return !time.Now().UTC().After(booking.FromDate)
+}
+
+type modificationData struct {
+	data email.BookingModificationData
+	lang language.Tag
+	// false when the edits since the job was scheduled cancelled each other out
+	changed bool
+}
+
+// buildModificationData compares the booking with the values the customer last saw.
+func buildModificationData(ctx context.Context, teamRepo domain.TeamRepository, booking domain.BookingForEmail,
+	oldFromDate, oldToDate time.Time, oldEmployeeId *int) (modificationData, error) {
+	timeChanged := !oldFromDate.Equal(booking.FromDate) || !oldToDate.Equal(booking.ToDate)
+
+	// Only a swap from one person to another is worth telling the customer about,
+	// assigning someone or removing them is not.
+	employeeChanged := oldEmployeeId != nil && booking.EmployeeId != nil &&
+		*oldEmployeeId != *booking.EmployeeId
+
+	var oldEmployeeName string
+	if employeeChanged {
+		oldEmployee, err := teamRepo.GetEmployee(ctx, booking.MerchantId, *oldEmployeeId)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return modificationData{}, err
+		}
+
+		oldEmployeeName = email.FormatShortName(oldEmployee.FirstName, oldEmployee.LastName)
+		// the old employee is gone, so there is nothing to show as the previous one
+		employeeChanged = oldEmployeeName != ""
+	}
+
+	if !timeChanged && !employeeChanged {
+		return modificationData{}, nil
+	}
+
+	merchantTz, err := time.LoadLocation(booking.Timezone)
+	if err != nil {
+		return modificationData{}, err
+	}
+
+	oldFromDateMerchantTz := oldFromDate.In(merchantTz)
+	oldToDateMerchantTz := oldToDate.In(merchantTz)
 
 	fromDateMerchantTz := booking.FromDate.In(merchantTz)
 	toDateMerchantTz := booking.ToDate.In(merchantTz)
@@ -414,32 +511,36 @@ func (w *BookingModificationEmail) Work(ctx context.Context, job *river.Job[args
 	if booking.UserLanguage != nil {
 		lang, err = language.Parse(*booking.UserLanguage)
 		if err != nil {
-			return err
+			return modificationData{}, err
 		}
 	}
 
 	price, err := currencyx.Format(booking.PricePerPerson.Amount)
 	if err != nil {
-		return err
+		return modificationData{}, err
 	}
 
-	return w.emailService.BookingModification(ctx, lang, *booking.CustomerEmail, email.BookingModificationData{
-		Time:            fmt.Sprintf("%s - %s", fromDateMerchantTz.Format("15:04"), toDateMerchantTz.Format("15:04")),
-		Date:            email.FormatDate(lang, fromDateMerchantTz),
-		Location:        booking.FormattedLocation,
-		ServiceName:     booking.ServiceName,
-		TimeZone:        merchantTz.String(),
-		ModifyLink:      fmt.Sprintf("%s/bookings/%d", config.LoadEnvVars().TANGO_URL, booking.Id),
-		MerchantName:    booking.MerchantName,
-		Price:           price,
-		PriceType:       booking.PriceType.String(),
-		EmployeeName:    email.FormatShortName(booking.EmployeeFirstName, booking.EmployeeLastName),
-		TimeChanged:     timeChanged,
-		OldTime:         fmt.Sprintf("%s - %s", oldFromDateMerchantTz.Format("15:04"), oldToDateMerchantTz.Format("15:04")),
-		OldDate:         email.FormatDate(lang, oldFromDateMerchantTz),
-		EmployeeChanged: employeeChanged,
-		OldEmployeeName: oldEmployeeName,
-	})
+	return modificationData{
+		lang:    lang,
+		changed: true,
+		data: email.BookingModificationData{
+			Time:            fmt.Sprintf("%s - %s", fromDateMerchantTz.Format("15:04"), toDateMerchantTz.Format("15:04")),
+			Date:            email.FormatDate(lang, fromDateMerchantTz),
+			Location:        booking.FormattedLocation,
+			ServiceName:     booking.ServiceName,
+			TimeZone:        merchantTz.String(),
+			ModifyLink:      fmt.Sprintf("%s/bookings/%d", config.LoadEnvVars().TANGO_URL, booking.Id),
+			MerchantName:    booking.MerchantName,
+			Price:           price,
+			PriceType:       booking.PriceType.String(),
+			EmployeeName:    email.FormatShortName(booking.EmployeeFirstName, booking.EmployeeLastName),
+			TimeChanged:     timeChanged,
+			OldTime:         fmt.Sprintf("%s - %s", oldFromDateMerchantTz.Format("15:04"), oldToDateMerchantTz.Format("15:04")),
+			OldDate:         email.FormatDate(lang, oldFromDateMerchantTz),
+			EmployeeChanged: employeeChanged,
+			OldEmployeeName: oldEmployeeName,
+		},
+	}, nil
 }
 
 type ForgotPasswordEmail struct {

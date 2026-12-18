@@ -1259,12 +1259,28 @@ func (s *Service) UpdateByMerchant(ctx context.Context, bookingId int, input Upd
 		}
 	}
 
+	updateSeries := input.UpdateAllFuture && booking.IsRecurring
+
+	// series participants get one email about the whole series instead of the
+	// email about this occurrence
+	seriesParticipantIds := make(map[uuid.UUID]struct{}, len(seriesParticipants))
+	for _, p := range seriesParticipants {
+		if p.CustomerId != nil {
+			seriesParticipantIds[*p.CustomerId] = struct{}{}
+		}
+	}
+
 	return s.txManager.WithTransaction(ctx, func(tx pgx.Tx) error {
-		if input.UpdateAllFuture && booking.IsRecurring {
+		// the rule before this edit, for the series modification email
+		var oldSeriesRrule string
+
+		if updateSeries {
 			bookingSeries, err := s.bookingRepo.WithTx(tx).GetBookingSeries(ctx, *booking.BookingSeriesId)
 			if err != nil {
 				return err
 			}
+
+			oldSeriesRrule = bookingSeries.Rrule
 
 			if !priceChanged {
 				seriesTotalPrice = bookingSeries.TotalPrice.Amount
@@ -1510,16 +1526,29 @@ func (s *Service) UpdateByMerchant(ctx context.Context, bookingId int, input Upd
 			}
 
 			if timeStampChanged || employeeChanged {
-				// TODO: send a modification email for the entire series for series participants if recurring
 				// If a modification email is already waiting for this customer, this is a no-op
 				// and that job's older snapshot is kept, see args.BookingModificationEmail.
-				_, err = s.enqueuer.InsertTx(ctx, tx, args.BookingModificationEmail{
+				var modificationEmail river.JobArgs = args.BookingModificationEmail{
 					BookingId:     booking.Id,
 					CustomerId:    id,
 					OldFromDate:   booking.FromDate,
 					OldToDate:     booking.ToDate,
 					OldEmployeeId: booking.EmployeeId,
-				}, nil)
+				}
+
+				if _, inSeries := seriesParticipantIds[id]; updateSeries && inSeries {
+					modificationEmail = args.BookingSeriesModificationEmail{
+						BookingSeriesId: *booking.BookingSeriesId,
+						CustomerId:      id,
+						BookingId:       booking.Id,
+						OldRrule:        oldSeriesRrule,
+						OldFromDate:     booking.FromDate,
+						OldToDate:       booking.ToDate,
+						OldEmployeeId:   booking.EmployeeId,
+					}
+				}
+
+				_, err = s.enqueuer.InsertTx(ctx, tx, modificationEmail, nil)
 				if err != nil {
 					return fmt.Errorf("could not schedule booking modification email job: %w", err)
 				}

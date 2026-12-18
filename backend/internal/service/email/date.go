@@ -18,12 +18,22 @@ var dateLocales = map[string]locales.Translator{
 // FormatDate formats a date in the language's full CLDR form,
 // e.g. "Tuesday, March 3, 2026" or "2026. március 3., kedd".
 func FormatDate(lang language.Tag, t time.Time) string {
+	return dateLocale(lang).FmtDateFull(t)
+}
+
+// FormatDateLong formats a date without the weekday, e.g. "March 3, 2026" or
+// "2026. március 3.".
+func FormatDateLong(lang language.Tag, t time.Time) string {
+	return dateLocale(lang).FmtDateLong(t)
+}
+
+func dateLocale(lang language.Tag) locales.Translator {
 	base, _ := lang.Base()
 
 	locale, ok := dateLocales[base.String()]
 	if !ok {
-		locale = dateLocales["en"]
+		return dateLocales["en"]
 	}
 
-	return locale.FmtDateFull(t)
+	return locale
 }

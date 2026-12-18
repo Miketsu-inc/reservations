@@ -91,7 +91,8 @@ function OldValue({ children, className = "", style }) {
 }
 
 // The confirmation ticket with the old details torn off the top as a voided
-// stub. Only the fields that changed appear in the stub.
+// stub. Only the fields that changed appear in the stub. For a recurring
+// booking the date is replaced by the repeat pattern, e.g. "Every Monday".
 export default function BookingModification() {
   return (
     <EmailTailwind>
@@ -116,18 +117,42 @@ export default function BookingModification() {
                 style={{ letterSpacing: "-0.02em" }}
               >
                 <If
-                  field="EmployeeChanged"
-                  otherwise={t("BookingModification.heading_moved")}
+                  field="Recurrence"
+                  otherwise={
+                    <If
+                      field="EmployeeChanged"
+                      otherwise={t("BookingModification.heading_moved")}
+                    >
+                      {t("BookingModification.heading_updated")}
+                    </If>
+                  }
                 >
-                  {t("BookingModification.heading_updated")}
+                  <If
+                    field="EmployeeChanged"
+                    otherwise={t("BookingModification.heading_series_moved")}
+                  >
+                    {t("BookingModification.heading_series_updated")}
+                  </If>
                 </If>
               </Heading>
               <Text className="m-0 mb-7 text-[15px] leading-[24px] text-fg-muted">
                 <If
-                  field="EmployeeChanged"
-                  otherwise={t("BookingModification.main_text_moved")}
+                  field="Recurrence"
+                  otherwise={
+                    <If
+                      field="EmployeeChanged"
+                      otherwise={t("BookingModification.main_text_moved")}
+                    >
+                      {t("BookingModification.main_text_updated")}
+                    </If>
+                  }
                 >
-                  {t("BookingModification.main_text_updated")}
+                  <If
+                    field="EmployeeChanged"
+                    otherwise={t("BookingModification.main_text_series_moved")}
+                  >
+                    {t("BookingModification.main_text_series_updated")}
+                  </If>
                 </If>
               </Text>
 
@@ -148,7 +173,9 @@ export default function BookingModification() {
                   </Text>
                   <If field="TimeChanged">
                     <OldValue className="text-[14px] leading-[22px]">
-                      {v("OldDate")}
+                      <If field="Recurrence" otherwise={v("OldDate")}>
+                        {v("OldRecurrence")}
+                      </If>
                     </OldValue>
                     <OldValue
                       className="text-[28px] leading-[36px] font-bold"
@@ -172,7 +199,9 @@ export default function BookingModification() {
                     border-dashed border-border-primary"
                 >
                   <Text className="m-0 text-[15px] leading-[22px] font-semibold text-fg-muted">
-                    {v("Date")}
+                    <If field="Recurrence" otherwise={v("Date")}>
+                      {v("Recurrence")}
+                    </If>
                   </Text>
                   <Text
                     className="m-0 text-[40px] leading-[48px] max-sm:text-[32px] max-sm:leading-[40px] font-bold text-fg"
@@ -180,6 +209,11 @@ export default function BookingModification() {
                   >
                     {v("Time")}
                   </Text>
+                  <If field="Recurrence">
+                    <Text className="m-0 text-[13px] leading-[20px] text-fg-muted">
+                      {t("BookingModification.series_range")}
+                    </Text>
+                  </If>
                   <Text className="m-0 text-[13px] leading-[20px] text-fg-muted">
                     {v("TimeZone")}
                   </Text>

@@ -28,11 +28,7 @@ type Service struct {
 func NewService(apiKey string, enableEmails bool) *Service {
 	templateFS, localesFs := emails.TemplateFS()
 
-	bundle := i18n.NewBundle(language.English)
-	bundle.RegisterUnmarshalFunc("toml", toml.Unmarshal)
-
-	mustLoadMessageFileFs(bundle, localesFs, "emails.en.toml")
-	mustLoadMessageFileFs(bundle, localesFs, "emails.hu.toml")
+	bundle := newBundle(localesFs)
 
 	templates := template.New("").Funcs(template.FuncMap{
 		"T": func(lang, key string, data ...any) string {
@@ -68,6 +64,16 @@ func NewService(apiKey string, enableEmails bool) *Service {
 		client:    resend.NewClient(apiKey),
 		enabled:   enableEmails,
 	}
+}
+
+func newBundle(localesFs fs.FS) *i18n.Bundle {
+	bundle := i18n.NewBundle(language.English)
+	bundle.RegisterUnmarshalFunc("toml", toml.Unmarshal)
+
+	mustLoadMessageFileFs(bundle, localesFs, "emails.en.toml")
+	mustLoadMessageFileFs(bundle, localesFs, "emails.hu.toml")
+
+	return bundle
 }
 
 func mustLoadMessageFileFs(bundle *i18n.Bundle, fsys fs.FS, filename string) {
@@ -283,6 +289,11 @@ type BookingModificationData struct {
 	OldDate         string `json:"old_date"`
 	EmployeeChanged bool   `json:"employee_changed"`
 	OldEmployeeName string `json:"old_employee_name"`
+	// Only set for a recurring booking, the date is replaced by these in the email.
+	Recurrence    string `json:"recurrence"`
+	OldRecurrence string `json:"old_recurrence"`
+	SeriesFrom    string `json:"series_from"`
+	SeriesUntil   string `json:"series_until"`
 }
 
 func (s *Service) BookingModification(ctx context.Context, lang language.Tag, to string, data BookingModificationData) error {
