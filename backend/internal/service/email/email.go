@@ -28,7 +28,11 @@ type Service struct {
 func NewService(apiKey string, enableEmails bool) *Service {
 	templateFS, localesFs := emails.TemplateFS()
 
-	bundle := newBundle(localesFs)
+	bundle := i18n.NewBundle(language.English)
+	bundle.RegisterUnmarshalFunc("toml", toml.Unmarshal)
+
+	mustLoadMessageFileFs(bundle, localesFs, "emails.en.toml")
+	mustLoadMessageFileFs(bundle, localesFs, "emails.hu.toml")
 
 	templates := template.New("").Funcs(template.FuncMap{
 		"T": func(lang, key string, data ...any) string {
@@ -64,16 +68,6 @@ func NewService(apiKey string, enableEmails bool) *Service {
 		client:    resend.NewClient(apiKey),
 		enabled:   enableEmails,
 	}
-}
-
-func newBundle(localesFs fs.FS) *i18n.Bundle {
-	bundle := i18n.NewBundle(language.English)
-	bundle.RegisterUnmarshalFunc("toml", toml.Unmarshal)
-
-	mustLoadMessageFileFs(bundle, localesFs, "emails.en.toml")
-	mustLoadMessageFileFs(bundle, localesFs, "emails.hu.toml")
-
-	return bundle
 }
 
 func mustLoadMessageFileFs(bundle *i18n.Bundle, fsys fs.FS, filename string) {
