@@ -79,7 +79,6 @@ const TEAM = [
   {
     name: "Dóra Kiss",
     role: "Owner",
-    today: 4,
     bookings: 24,
     work: 32,
     booked: 82,
@@ -88,7 +87,6 @@ const TEAM = [
   {
     name: "Bence Horváth",
     role: "Admin",
-    today: 6,
     bookings: 27,
     work: 40,
     booked: 88,
@@ -97,7 +95,6 @@ const TEAM = [
   {
     name: "Lili Nagy",
     role: "Staff",
-    today: 5,
     bookings: 22,
     work: 36,
     booked: 79,
@@ -106,7 +103,6 @@ const TEAM = [
   {
     name: "Anna Varga",
     role: "Staff",
-    today: 3,
     bookings: 19,
     work: 36,
     booked: 64,
@@ -115,7 +111,6 @@ const TEAM = [
   {
     name: "Márk Tóth",
     role: "Staff",
-    today: 0,
     bookings: 14,
     work: 30,
     booked: 51,
@@ -125,7 +120,6 @@ const TEAM = [
   {
     name: "Zsófia Kertész",
     role: "Staff",
-    today: 4,
     bookings: 12,
     work: 24,
     booked: 58,
@@ -213,13 +207,8 @@ export default function AdminDashboard() {
 
   return (
     <div className="flex w-full flex-col gap-4 p-4 lg:min-h-[680px] lg:flex-1">
-      <header className="flex items-end justify-between gap-4">
-        <div>
-          <p className="text-fg-muted text-sm">
-            {format(TODAY, { weekday: "long", day: "numeric", month: "long" })}
-          </p>
-          <h1 className="text-xl font-semibold tracking-tight">Overview</h1>
-        </div>
+      <header className="flex items-center justify-between gap-4">
+        <h1 className="text-lg font-semibold tracking-tight">Overview</h1>
         <ToggleGroup
           styles="text-sm"
           variant="segmented"
@@ -233,7 +222,7 @@ export default function AdminDashboard() {
 
       <div
         className="grid min-h-0 flex-1 grid-cols-1 gap-4
-          xl:grid-cols-[minmax(0,1fr)_minmax(0,25rem)]
+          xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]
           xl:grid-rows-[minmax(0,1fr)_auto]"
       >
         <Card styles="xl:min-h-0">
@@ -242,7 +231,7 @@ export default function AdminDashboard() {
             selected={metricKey}
             onSelect={setMetricKey}
           />
-          <div className="flex min-h-0 flex-1 flex-col p-5">
+          <div className="flex min-h-0 flex-1 flex-col px-5 pt-6 pb-4">
             <BarChart days={fakeDays(period)} metric={metric} />
           </div>
         </Card>
@@ -253,15 +242,12 @@ export default function AdminDashboard() {
         </Card>
 
         <Card>
-          <CardHeader
-            title="Team"
-            aside={`Last ${period} days, hours booked of working hours`}
-          />
-          <TeamTable period={period} />
+          <CardHeader title="Team" />
+          <Team period={period} />
         </Card>
 
         <Card>
-          <CardHeader title="Time off" aside="Next 2 weeks" />
+          <CardHeader title="Time off" />
           <TimeOff />
         </Card>
       </div>
@@ -280,12 +266,14 @@ function Card({ styles = "", children }) {
   );
 }
 
-function CardHeader({ title, aside }) {
+function CardHeader({ title }) {
   return (
-    <div className="flex items-baseline justify-between gap-4 px-5 pt-4 pb-3">
-      <h2 className="text-sm font-semibold">{title}</h2>
-      {aside && <p className="text-fg-muted truncate text-xs">{aside}</p>}
-    </div>
+    <h2
+      className="border-border-subtle shrink-0 border-b px-5 py-3.5 text-sm
+        font-medium"
+    >
+      {title}
+    </h2>
   );
 }
 
@@ -296,12 +284,8 @@ function Change({ value, trend, good }) {
   const positive = trend === good;
   return (
     <span
-      className={`inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5
-        text-xs font-medium tabular-nums ${
-          positive
-            ? "bg-success-subtle text-fg-success"
-            : "bg-danger-subtle text-fg-danger"
-        }`}
+      className={`inline-flex items-center gap-0.5 text-xs font-medium
+        tabular-nums ${positive ? "text-fg-success" : "text-fg-danger"}`}
     >
       <Icon
         icon={trend === "up" ? ArrowUpRight01Icon : ArrowDownRight01Icon}
@@ -318,8 +302,8 @@ function MetricTabs({ period, selected, onSelect }) {
     <div
       role="tablist"
       aria-label="Metric"
-      className="border-border grid shrink-0 grid-cols-2 border-b sm:grid-cols-3
-        xl:grid-cols-5"
+      className="border-border-subtle grid shrink-0 grid-cols-2 border-b
+        sm:grid-cols-3 xl:grid-cols-5"
     >
       {METRICS.map((metric) => {
         const [value, change, trend] = metric.totals[period];
@@ -331,18 +315,19 @@ function MetricTabs({ period, selected, onSelect }) {
             role="tab"
             aria-selected={active}
             onClick={() => onSelect(metric.key)}
-            className={`focus-visible:ring-primary-focus relative px-5 pt-4 pb-4
+            className={`focus-visible:ring-primary-focus relative px-5 py-4
             text-left transition-colors focus-visible:ring-2
             focus-visible:outline-none focus-visible:ring-inset ${
               active ? "" : "hover:bg-hover"
             }`}
           >
             <span
-              className={`block text-sm ${active ? "text-fg" : "text-fg-muted"}`}
+              className={`block text-sm
+              ${active ? "text-fg font-medium" : "text-fg-muted"}`}
             >
               {metric.label}
             </span>
-            <span className="mt-1.5 flex items-center gap-2">
+            <span className="mt-1 flex items-baseline gap-2">
               <span
                 className="text-2xl font-semibold tracking-tight tabular-nums"
               >
@@ -350,11 +335,9 @@ function MetricTabs({ period, selected, onSelect }) {
               </span>
               <Change value={change} trend={trend} good={metric.good} />
             </span>
-            <span
-              className={`absolute inset-x-0 bottom-0 h-0.5 ${
-                active ? "bg-primary" : "bg-transparent"
-              }`}
-            />
+            {active && (
+              <span className="bg-primary absolute inset-x-5 bottom-0 h-0.5" />
+            )}
           </button>
         );
       })}
@@ -369,10 +352,8 @@ function BarChart({ days, metric }) {
   const step = metric.percent ? 25 : max <= 5 ? 1 : max <= 20 ? 5 : 10;
   const ceiling = metric.percent ? 100 : Math.ceil(max / step) * step;
   const ticks = metric.percent
-    ? [0, 25, 50, 75, 100]
-    : Array.from({ length: ceiling / step + 1 }, (_, i) => i * step).filter(
-        (tick, i, all) => all.length <= 5 || i % 2 === 0 || tick === ceiling
-      );
+    ? [0, 50, 100]
+    : [0, Math.round(ceiling / 2), ceiling];
   const open = days.filter((d) => d.open);
   const average =
     open.reduce((sum, d) => sum + d[metric.key], 0) / (open.length || 1);
@@ -381,20 +362,7 @@ function BarChart({ days, metric }) {
 
   return (
     <figure className="flex min-h-56 flex-1 flex-col">
-      <div className="mb-3 flex items-baseline justify-between gap-4">
-        <figcaption className="text-sm font-medium">
-          {metric.label} per day
-        </figcaption>
-        <p className="text-fg-muted text-xs">
-          <span
-            className="border-fg-muted mr-1.5 inline-block w-4 border-t
-              border-dashed align-middle"
-          />
-          Daily average {Math.round(average * 10) / 10}
-          {suffix}, open days
-        </p>
-      </div>
-
+      <figcaption className="sr-only">{metric.label} per day</figcaption>
       <div className="relative flex min-h-0 flex-1">
         {ticks.map((tick) => (
           <div
@@ -404,20 +372,31 @@ function BarChart({ days, metric }) {
             }`}
             style={{ bottom: `${(tick / ceiling) * 100}%` }}
           >
-            <span
-              className="text-fg-muted bg-bg-raised absolute right-0
-                -translate-y-1/2 pl-1 text-xs tabular-nums"
-            >
-              {tick ? `${tick}${suffix}` : ""}
-            </span>
+            {tick > 0 && (
+              <span
+                className="text-fg-muted absolute right-0 -translate-y-1/2
+                  text-xs tabular-nums"
+              >
+                {tick}
+                {suffix}
+              </span>
+            )}
           </div>
         ))}
 
         <div
-          className="border-fg-muted pointer-events-none absolute right-10
-            left-0 z-1 border-t border-dashed opacity-60"
+          className="pointer-events-none absolute right-10 left-0 z-1"
           style={{ bottom: `${(average / ceiling) * 100}%` }}
-        />
+        >
+          <div className="border-fg-muted border-t border-dashed opacity-50" />
+          <span
+            className="text-fg-muted bg-bg-raised absolute bottom-1 left-0
+              rounded px-1 text-xs tabular-nums"
+          >
+            Avg {Math.round(average * 10) / 10}
+            {suffix}
+          </span>
+        </div>
 
         <div
           className="relative flex flex-1 items-end gap-1 pr-10"
@@ -433,7 +412,7 @@ function BarChart({ days, metric }) {
               >
                 {day.open ? (
                   <div
-                    className={`w-full max-w-11 rounded-t-md transition-opacity
+                    className={`w-full max-w-10 rounded-t transition-opacity
                       ${hovered === i ? "bg-primary-hover" : "bg-primary"}
                       ${hovered !== null && hovered !== i ? "opacity-50" : ""}`}
                     style={{
@@ -441,7 +420,7 @@ function BarChart({ days, metric }) {
                     }}
                   />
                 ) : (
-                  <div className="bg-border h-1 w-full max-w-11 rounded-t" />
+                  <div className="bg-border h-1 w-full max-w-10 rounded-t" />
                 )}
                 {hovered === i && (
                   <div
@@ -452,7 +431,7 @@ function BarChart({ days, metric }) {
                   >
                     <p className="text-fg-muted">
                       {format(day.date, {
-                        weekday: "long",
+                        weekday: "short",
                         day: "numeric",
                         month: "short",
                       })}
@@ -493,7 +472,7 @@ function BarChart({ days, metric }) {
 
 function Stars({ rating, size = "size-3.5" }) {
   return (
-    <span className="flex" aria-label={`${rating} out of 5`}>
+    <span className="flex gap-px" aria-label={`${rating} out of 5`}>
       {[1, 2, 3, 4, 5].map((n) => (
         <svg
           key={n}
@@ -502,7 +481,10 @@ function Stars({ rating, size = "size-3.5" }) {
           ${n <= Math.round(rating) ? "fill-warning" : "fill-bg-inactive"}`}
           aria-hidden="true"
         >
-          <path d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L10 14.8l-5.2 2.8 1-5.8L1.5 7.7l5.9-.8z" />
+          <path
+            d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L10 14.8l-5.2 2.8 1-5.8L1.5
+              7.7l5.9-.8z"
+          />
         </svg>
       ))}
     </span>
@@ -513,12 +495,20 @@ function Reviews({ period }) {
   const most = Math.max(...RATINGS.split);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="border-border flex items-center gap-6 border-b px-5 pb-5">
+      <div
+        className="border-border-subtle flex items-center gap-6 border-b px-5
+          py-4"
+      >
         <div className="shrink-0">
-          <p className="text-4xl font-semibold tracking-tight tabular-nums">
+          <p
+            className="text-3xl leading-none font-semibold tracking-tight
+              tabular-nums"
+          >
             {RATINGS.average.toFixed(1)}
           </p>
-          <Stars rating={RATINGS.average} size="size-4" />
+          <div className="mt-2">
+            <Stars rating={RATINGS.average} />
+          </div>
           <p className="text-fg-muted mt-1.5 text-xs">
             {RATINGS.total} reviews, {RATINGS.recent[period]} new
           </p>
@@ -536,7 +526,7 @@ function Reviews({ period }) {
                   style={{ width: `${(count / most) * 100}%` }}
                 />
               </div>
-              <span className="text-fg-muted w-6 text-right tabular-nums">
+              <span className="text-fg-muted w-5 text-right tabular-nums">
                 {count}
               </span>
             </li>
@@ -557,7 +547,7 @@ function Reviews({ period }) {
             <p className="text-fg-muted mt-1 line-clamp-2 text-sm">
               {review.text}
             </p>
-            <p className="text-fg-muted mt-1 text-xs">
+            <p className="text-fg-muted mt-1.5 text-xs">
               With {review.with}, {review.ago}
             </p>
           </li>
@@ -567,139 +557,145 @@ function Reviews({ period }) {
   );
 }
 
-function TeamTable({ period }) {
+// one column template shared by the header and the rows keeps them aligned
+const TEAM_COLUMNS =
+  "grid grid-cols-[minmax(0,1.1fr)_4.5rem_4.5rem_minmax(0,1.6fr)] items-center gap-x-6";
+
+function Team({ period }) {
   const weeks = period / 7;
   return (
-    <div className="overflow-x-auto px-5 pb-2">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="text-fg-muted border-border border-b text-left text-xs">
-            <th className="pb-2 font-normal">Member</th>
-            <th className="pb-2 text-right font-normal">Today</th>
-            <th className="pb-2 text-right font-normal">Bookings</th>
-            <th className="w-[38%] pb-2 pl-10 font-normal">Hours booked</th>
-            <th className="pb-2 text-right font-normal">No-shows</th>
-          </tr>
-        </thead>
-        <tbody className="divide-border-subtle divide-y">
-          {TEAM.map((member) => {
-            const work = Math.round(member.work * weeks);
-            const booked = Math.round((work * member.booked) / 100);
-            return (
-              <tr key={member.name}>
-                <td className="py-2">
-                  <div className="flex items-center gap-3">
-                    <Avatar
-                      initials={initials(member.name)}
-                      styles="size-8! text-xs!"
-                    />
-                    <div className="min-w-0">
-                      <p className="truncate font-medium">{member.name}</p>
-                      <p
-                        className={`text-xs
-                        ${member.away ? "text-fg-warning" : "text-fg-muted"}`}
-                      >
-                        {member.away ?? member.role}
-                      </p>
-                    </div>
-                  </div>
-                </td>
-                <td className="py-2 text-right tabular-nums">
-                  {member.away ? (
-                    <span className="text-fg-muted">–</span>
-                  ) : (
-                    member.today
-                  )}
-                </td>
-                <td className="py-2 text-right tabular-nums">
-                  {Math.round(member.bookings * weeks)}
-                </td>
-                <td className="py-2 pl-10">
-                  <div className="flex items-center gap-3">
-                    <div
-                      className="bg-bg-sunken h-2 flex-1 overflow-hidden
-                        rounded-full"
-                      title={`${booked} of ${work} working hours booked`}
-                    >
-                      <div
-                        className="bg-primary h-full rounded-full"
-                        style={{ width: `${member.booked}%` }}
-                      />
-                    </div>
-                    <span className="w-24 text-right tabular-nums">
-                      {booked}
-                      <span className="text-fg-muted"> of {work} h</span>
-                    </span>
+    <div className="px-5 pb-1">
+      <div className={`${TEAM_COLUMNS} text-fg-muted py-2.5 text-xs`}>
+        <span>Member</span>
+        <span className="text-right">Bookings</span>
+        <span className="text-right">No-shows</span>
+        <span>Hours booked</span>
+      </div>
+      <ul
+        className="divide-border-subtle border-border-subtle divide-y border-t"
+      >
+        {TEAM.map((member) => {
+          const work = Math.round(member.work * weeks);
+          const booked = Math.round((work * member.booked) / 100);
+          return (
+            <li key={member.name} className={`${TEAM_COLUMNS} py-2.5 text-sm`}>
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="relative shrink-0">
+                  <Avatar
+                    initials={initials(member.name)}
+                    styles="size-8! text-xs!"
+                  />
+                  {member.away && (
                     <span
-                      className="text-fg-muted w-9 text-right text-xs
-                        tabular-nums"
-                    >
-                      {member.booked}%
-                    </span>
-                  </div>
-                </td>
-                <td className="py-2 text-right tabular-nums">
-                  {member.noShows || <span className="text-fg-muted">0</span>}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                      className="bg-warning ring-bg-raised absolute -right-0.5
+                        -bottom-0.5 size-2.5 rounded-full ring-2"
+                    />
+                  )}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{member.name}</p>
+                  <p className="text-fg-muted truncate text-xs">
+                    {member.away ?? member.role}
+                  </p>
+                </div>
+              </div>
+              <span className="text-right tabular-nums">
+                {Math.round(member.bookings * weeks)}
+              </span>
+              <span
+                className={`text-right tabular-nums
+                ${member.noShows ? "" : "text-fg-muted"}`}
+              >
+                {member.noShows}
+              </span>
+              <div
+                className="flex items-center gap-4"
+                title={`${booked} of ${work} working hours booked`}
+              >
+                <div
+                  className="bg-bg-sunken h-1.5 flex-1 overflow-hidden
+                    rounded-full"
+                >
+                  <div
+                    className="bg-primary h-full rounded-full"
+                    style={{ width: `${member.booked}%` }}
+                  />
+                </div>
+                <span className="w-24 shrink-0 text-right tabular-nums">
+                  {booked}
+                  <span className="text-fg-muted"> / {work} h</span>
+                </span>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
 
+const short = (date) => format(date, { day: "numeric", month: "short" });
+
 function TimeOff() {
+  const groups = [
+    { title: "Away now", entries: TIME_OFF.filter((e) => e.start <= TODAY) },
+    { title: "Coming up", entries: TIME_OFF.filter((e) => e.start > TODAY) },
+  ];
+
   return (
-    <ul className="space-y-1 px-3 pb-3">
-      {TIME_OFF.map((entry) => {
-        const now = entry.start <= TODAY;
-        const end = new Date(entry.start);
-        end.setDate(end.getDate() + Math.ceil(entry.days) - 1);
-        const length =
-          entry.days < 1
-            ? "Half day"
-            : entry.days === 1
-              ? "1 day"
-              : `${entry.days} days, until ${format(end, { day: "numeric", month: "short" })}`;
-        return (
-          <li
-            key={entry.name + entry.start.toISOString()}
-            className="flex items-center gap-3 rounded-lg px-2 py-2"
-          >
-            <div
-              className={`flex size-11 shrink-0 flex-col items-center
-              justify-center rounded-lg leading-none ${
-                now
-                  ? "bg-warning-subtle text-fg-warning"
-                  : "bg-bg-sunken text-fg"
-              }`}
-            >
-              <span className="text-base font-semibold tabular-nums">
-                {entry.start.getDate()}
-              </span>
-              <span className="mt-0.5 text-[10px]">
-                {format(entry.start, { month: "short" })}
-              </span>
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{entry.name}</p>
-              <p className="text-fg-muted truncate text-xs">
-                {entry.reason}, {length}
-              </p>
-            </div>
-            {now && (
-              <span
-                className="bg-warning-subtle text-fg-warning rounded-md px-1.5
-                  py-0.5 text-xs font-medium"
-              >
-                Away now
-              </span>
-            )}
-          </li>
-        );
-      })}
-    </ul>
+    <div className="px-5 pb-2">
+      {groups.map((group) => (
+        <section key={group.title}>
+          <h3 className="text-fg-muted pt-3 pb-1 text-xs">{group.title}</h3>
+          <ul className="divide-border-subtle divide-y">
+            {group.entries.map((entry) => {
+              const away = entry.start <= TODAY;
+              const end = new Date(entry.start);
+              end.setDate(end.getDate() + Math.ceil(entry.days) - 1);
+              const dates = away
+                ? `Until ${short(end)}`
+                : entry.days > 1
+                  ? `${entry.start.getDate()} – ${short(end)}`
+                  : short(entry.start);
+              const length =
+                entry.days < 1
+                  ? "Half day"
+                  : entry.days === 1
+                    ? "1 day"
+                    : `${entry.days} days`;
+              return (
+                <li
+                  key={entry.name + entry.start.toISOString()}
+                  className="flex items-center gap-3 py-2.5"
+                >
+                  <span className="relative shrink-0">
+                    <Avatar
+                      initials={initials(entry.name)}
+                      styles="size-8! text-xs!"
+                    />
+                    {away && (
+                      <span
+                        className="bg-warning ring-bg-raised absolute -right-0.5
+                          -bottom-0.5 size-2.5 rounded-full ring-2"
+                      />
+                    )}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{entry.name}</p>
+                    <p className="text-fg-muted truncate text-xs">
+                      {entry.reason}
+                    </p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-sm tabular-nums">{dates}</p>
+                    <p className="text-fg-muted text-xs">{length}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
   );
 }
