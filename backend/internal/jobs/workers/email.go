@@ -5,6 +5,8 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
+	"net/url"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -17,8 +19,99 @@ import (
 	"github.com/miketsu-inc/reservations/backend/pkg/currencyx"
 	"github.com/miketsu-inc/reservations/backend/pkg/lang"
 	"github.com/riverqueue/river"
+	"github.com/teambition/rrule-go"
 	"golang.org/x/text/language"
 )
+
+type bookingLocale struct {
+	lang language.Tag
+	tz   *time.Location
+}
+
+func newBookingLocale(booking domain.BookingForEmail) (bookingLocale, error) {
+	tz, err := time.LoadLocation(booking.Timezone)
+	if err != nil {
+		return bookingLocale{}, err
+	}
+
+	l := bookingLocale{lang: lang.GetDefaultLang(), tz: tz}
+
+	if booking.UserLanguage != nil {
+		l.lang, err = language.Parse(*booking.UserLanguage)
+		if err != nil {
+			return bookingLocale{}, err
+		}
+	}
+
+	return l, nil
+}
+
+func (l bookingLocale) timeRange(from, to time.Time) string {
+	return fmt.Sprintf("%s - %s", from.In(l.tz).Format("15:04"), to.In(l.tz).Format("15:04"))
+}
+
+func (l bookingLocale) date(t time.Time) string {
+	return email.FormatDate(l.lang, t.In(l.tz))
+}
+
+func (l bookingLocale) longDate(t time.Time) string {
+	return email.FormatDateLong(l.lang, t.In(l.tz))
+}
+
+type seriesSchedule struct {
+	recurrence string
+	from       string
+	until      string
+}
+
+// loadSeriesSchedule describes the series from the given occurrence until its end.
+func loadSeriesSchedule(ctx context.Context, bookingRepo domain.BookingRepository, emailService *email.Service,
+	seriesId int, from time.Time, locale bookingLocale) (seriesSchedule, error) {
+	series, err := bookingRepo.GetBookingSeries(ctx, seriesId)
+	if err != nil {
+		return seriesSchedule{}, err
+	}
+
+	rule, err := rrule.StrToRRule(series.Rrule)
+	if err != nil {
+		return seriesSchedule{}, fmt.Errorf("failed to parse series rrule: %w", err)
+	}
+
+	return seriesSchedule{
+		recurrence: emailService.FormatRecurrence(locale.lang, rule),
+		from:       locale.longDate(from),
+		until:      locale.longDate(rule.GetUntil()),
+	}, nil
+}
+
+func manageBookingLink(bookingId int) string {
+	return fmt.Sprintf("%s/bookings/%d", config.LoadEnvVars().TANGO_URL, bookingId)
+}
+
+func directionsLink(geoPoint *types.GeoPoint, address string) string {
+	destination := address
+	if geoPoint != nil {
+		destination = fmt.Sprintf("%f,%f", geoPoint.Lat, geoPoint.Lon)
+	}
+
+	return "https://www.google.com/maps/dir/?api=1&destination=" + url.QueryEscape(destination)
+}
+
+func isUpcomingForCustomer(booking domain.BookingForEmail) bool {
+	if booking.CustomerEmail == nil || booking.ParticipantStatus == nil {
+		return false
+	}
+
+	if booking.Status == types.BookingStatusCancelled || *booking.ParticipantStatus == types.BookingStatusCancelled {
+		return false
+	}
+
+	if booking.Status == types.BookingStatusCompleted || *booking.ParticipantStatus == types.BookingStatusCompleted {
+		return false
+	}
+
+	return !time.Now().UTC().After(booking.FromDate)
+}
 
 type BookingPendingEmail struct {
 	river.WorkerDefaults[args.BookingPendingEmail]
@@ -37,47 +130,13 @@ func (w *BookingPendingEmail) Work(ctx context.Context, job *river.Job[args.Book
 		return err
 	}
 
-	// added customer without email
-	if booking.CustomerEmail == nil {
+	if !isUpcomingForCustomer(booking) || booking.Status != types.BookingStatusBooked {
 		return nil
 	}
 
-	// participant was deleted before job could run
-	if booking.ParticipantStatus == nil {
-		return nil
-	}
-
-	if booking.Status == types.BookingStatusCancelled || *booking.ParticipantStatus == types.BookingStatusCancelled {
-		return nil
-	}
-
-	if booking.Status == types.BookingStatusCompleted || *booking.ParticipantStatus == types.BookingStatusCompleted {
-		return nil
-	}
-
-	if time.Now().UTC().After(booking.FromDate) {
-		return nil
-	}
-
-	if booking.Status != types.BookingStatusBooked {
-		return nil
-	}
-
-	merchantTz, err := time.LoadLocation(booking.Timezone)
+	locale, err := newBookingLocale(booking)
 	if err != nil {
 		return err
-	}
-
-	fromDateMerchantTz := booking.FromDate.In(merchantTz)
-	toDateMerchantTz := booking.ToDate.In(merchantTz)
-
-	lang := lang.GetDefaultLang()
-
-	if booking.UserLanguage != nil {
-		lang, err = language.Parse(*booking.UserLanguage)
-		if err != nil {
-			return err
-		}
 	}
 
 	price, err := currencyx.Format(booking.PricePerPerson.Amount)
@@ -85,18 +144,30 @@ func (w *BookingPendingEmail) Work(ctx context.Context, job *river.Job[args.Book
 		return err
 	}
 
-	return w.emailService.BookingPending(ctx, lang, *booking.CustomerEmail, email.BookingPendingData{
-		Time:            fmt.Sprintf("%s - %s", fromDateMerchantTz.Format("15:04"), toDateMerchantTz.Format("15:04")),
-		Date:            email.FormatDate(lang, fromDateMerchantTz),
+	data := email.BookingPendingData{
+		Time:            locale.timeRange(booking.FromDate, booking.ToDate),
+		Date:            locale.date(booking.FromDate),
 		Location:        booking.FormattedLocation,
 		ServiceName:     booking.ServiceName,
-		TimeZone:        merchantTz.String(),
-		ModifyLink:      fmt.Sprintf("%s/bookings/%d", config.LoadEnvVars().TANGO_URL, booking.Id),
+		TimeZone:        locale.tz.String(),
+		ModifyLink:      manageBookingLink(booking.Id),
 		MerchantName:    booking.MerchantName,
 		Price:           price,
 		PriceType:       booking.PriceType.String(),
+		EmployeeName:    email.FormatShortName(booking.EmployeeFirstName, booking.EmployeeLastName),
 		AddedByMerchant: job.Args.AddedByMerchant,
-	})
+	}
+
+	if job.Args.Series && booking.BookingSeriesId != nil {
+		schedule, err := loadSeriesSchedule(ctx, w.bookingRepo, w.emailService, *booking.BookingSeriesId, booking.FromDate, locale)
+		if err != nil {
+			return err
+		}
+
+		data.Recurrence, data.SeriesFrom, data.SeriesUntil = schedule.recurrence, schedule.from, schedule.until
+	}
+
+	return w.emailService.BookingPending(ctx, locale.lang, *booking.CustomerEmail, data)
 }
 
 type BookingConfirmationEmail struct {
@@ -116,47 +187,13 @@ func (w *BookingConfirmationEmail) Work(ctx context.Context, job *river.Job[args
 		return err
 	}
 
-	// added customer without email
-	if booking.CustomerEmail == nil {
+	if !isUpcomingForCustomer(booking) || booking.Status != types.BookingStatusConfirmed {
 		return nil
 	}
 
-	// participant was deleted before job could run
-	if booking.ParticipantStatus == nil {
-		return nil
-	}
-
-	if booking.Status == types.BookingStatusCancelled || *booking.ParticipantStatus == types.BookingStatusCancelled {
-		return nil
-	}
-
-	if booking.Status == types.BookingStatusCompleted || *booking.ParticipantStatus == types.BookingStatusCompleted {
-		return nil
-	}
-
-	if time.Now().UTC().After(booking.FromDate) {
-		return nil
-	}
-
-	if booking.Status != types.BookingStatusConfirmed {
-		return nil
-	}
-
-	merchantTz, err := time.LoadLocation(booking.Timezone)
+	locale, err := newBookingLocale(booking)
 	if err != nil {
 		return err
-	}
-
-	fromDateMerchantTz := booking.FromDate.In(merchantTz)
-	toDateMerchantTz := booking.ToDate.In(merchantTz)
-
-	lang := lang.GetDefaultLang()
-
-	if booking.UserLanguage != nil {
-		lang, err = language.Parse(*booking.UserLanguage)
-		if err != nil {
-			return err
-		}
 	}
 
 	price, err := currencyx.Format(booking.PricePerPerson.Amount)
@@ -164,18 +201,30 @@ func (w *BookingConfirmationEmail) Work(ctx context.Context, job *river.Job[args
 		return err
 	}
 
-	return w.emailService.BookingConfirmation(ctx, lang, *booking.CustomerEmail, email.BookingConfirmationData{
-		Time:         fmt.Sprintf("%s - %s", fromDateMerchantTz.Format("15:04"), toDateMerchantTz.Format("15:04")),
-		Date:         email.FormatDate(lang, fromDateMerchantTz),
+	data := email.BookingConfirmationData{
+		Time:         locale.timeRange(booking.FromDate, booking.ToDate),
+		Date:         locale.date(booking.FromDate),
 		Location:     booking.FormattedLocation,
 		ServiceName:  booking.ServiceName,
-		TimeZone:     merchantTz.String(),
-		ModifyLink:   fmt.Sprintf("%s/bookings/%d", config.LoadEnvVars().TANGO_URL, booking.Id),
+		TimeZone:     locale.tz.String(),
+		ModifyLink:   manageBookingLink(booking.Id),
 		MerchantName: booking.MerchantName,
 		Price:        price,
 		PriceType:    booking.PriceType.String(),
+		EmployeeName: email.FormatShortName(booking.EmployeeFirstName, booking.EmployeeLastName),
 		Via:          string(job.Args.Via),
-	})
+	}
+
+	if job.Args.Series && booking.BookingSeriesId != nil {
+		schedule, err := loadSeriesSchedule(ctx, w.bookingRepo, w.emailService, *booking.BookingSeriesId, booking.FromDate, locale)
+		if err != nil {
+			return err
+		}
+
+		data.Recurrence, data.SeriesFrom, data.SeriesUntil = schedule.recurrence, schedule.from, schedule.until
+	}
+
+	return w.emailService.BookingConfirmation(ctx, locale.lang, *booking.CustomerEmail, data)
 }
 
 type BookingReminderEmail struct {
@@ -195,54 +244,32 @@ func (w *BookingReminderEmail) Work(ctx context.Context, job *river.Job[args.Boo
 		return err
 	}
 
-	if booking.CustomerEmail == nil {
+	if !isUpcomingForCustomer(booking) || !job.Args.ExpectedFromDate.Equal(booking.FromDate) {
 		return nil
 	}
 
-	if booking.ParticipantStatus == nil {
-		return nil
-	}
-
-	if booking.Status == types.BookingStatusCancelled || *booking.ParticipantStatus == types.BookingStatusCancelled {
-		return nil
-	}
-
-	if booking.Status == types.BookingStatusCompleted || *booking.ParticipantStatus == types.BookingStatusCompleted {
-		return nil
-	}
-
-	if time.Now().UTC().After(booking.FromDate) {
-		return nil
-	}
-
-	if !job.Args.ExpectedFromDate.Equal(booking.FromDate) {
-		return nil
-	}
-
-	merchantTz, err := time.LoadLocation(booking.Timezone)
+	locale, err := newBookingLocale(booking)
 	if err != nil {
 		return err
 	}
 
-	fromDateMerchantTz := booking.FromDate.In(merchantTz)
-	toDateMerchantTz := booking.ToDate.In(merchantTz)
-
-	lang := lang.GetDefaultLang()
-
-	if booking.UserLanguage != nil {
-		lang, err = language.Parse(*booking.UserLanguage)
-		if err != nil {
-			return err
-		}
+	price, err := currencyx.Format(booking.PricePerPerson.Amount)
+	if err != nil {
+		return err
 	}
 
-	return w.emailService.BookingReminder(ctx, lang, *booking.CustomerEmail, email.BookingReminderData{
-		Time:        fmt.Sprintf("%s - %s", fromDateMerchantTz.Format("15:04"), toDateMerchantTz.Format("15:04")),
-		Date:        email.FormatDate(lang, fromDateMerchantTz),
-		Location:    booking.FormattedLocation,
-		ServiceName: booking.ServiceName,
-		TimeZone:    merchantTz.String(),
-		ModifyLink:  fmt.Sprintf("%s/bookings/%d", config.LoadEnvVars().TANGO_URL, booking.Id),
+	return w.emailService.BookingReminder(ctx, locale.lang, *booking.CustomerEmail, email.BookingReminderData{
+		Time:           locale.timeRange(booking.FromDate, booking.ToDate),
+		Date:           locale.date(booking.FromDate),
+		Location:       booking.FormattedLocation,
+		ServiceName:    booking.ServiceName,
+		TimeZone:       locale.tz.String(),
+		ModifyLink:     manageBookingLink(booking.Id),
+		MerchantName:   booking.MerchantName,
+		Price:          price,
+		PriceType:      booking.PriceType.String(),
+		EmployeeName:   email.FormatShortName(booking.EmployeeFirstName, booking.EmployeeLastName),
+		DirectionsLink: directionsLink(booking.GeoPoint, booking.FormattedLocation),
 	})
 }
 
@@ -263,20 +290,17 @@ func (w *BookingCancellationEmail) Work(ctx context.Context, job *river.Job[args
 		return err
 	}
 
-	if booking.CustomerEmail == nil {
+	if booking.CustomerEmail == nil || booking.Status == types.BookingStatusCompleted {
 		return nil
 	}
 
-	// TODO: how could we prevent duplicate cancellation emails?
-	// if booking.Status == types.BookingStatusCancelled || booking.ParticipantStatus == types.BookingStatusCancelled {
-	// 	return nil
-	// }
+	// a removed participant no longer has a participant row
+	removed := booking.ParticipantStatus == nil
+	cancelled := booking.Status == types.BookingStatusCancelled ||
+		(!removed && *booking.ParticipantStatus == types.BookingStatusCancelled)
 
-	if booking.ParticipantStatus == nil {
-		return nil
-	}
-
-	if booking.Status == types.BookingStatusCompleted || *booking.ParticipantStatus == types.BookingStatusCompleted {
+	// the customer was added back, or the booking restored, before the job ran
+	if !removed && !cancelled {
 		return nil
 	}
 
@@ -284,32 +308,32 @@ func (w *BookingCancellationEmail) Work(ctx context.Context, job *river.Job[args
 		return nil
 	}
 
-	merchantTz, err := time.LoadLocation(booking.Timezone)
+	locale, err := newBookingLocale(booking)
 	if err != nil {
 		return err
 	}
 
-	fromDateMerchantTz := booking.FromDate.In(merchantTz)
-	toDateMerchantTz := booking.ToDate.In(merchantTz)
+	data := email.BookingCancellationData{
+		Time:           locale.timeRange(booking.FromDate, booking.ToDate),
+		Date:           locale.date(booking.FromDate),
+		Location:       booking.FormattedLocation,
+		ServiceName:    booking.ServiceName,
+		TimeZone:       locale.tz.String(),
+		Reason:         job.Args.CancellationReason,
+		NewBookingLink: fmt.Sprintf("%s/m/%s", config.LoadEnvVars().TANGO_URL, booking.MerchantUrl),
+		MerchantName:   booking.MerchantName,
+	}
 
-	lang := lang.GetDefaultLang()
-
-	if booking.UserLanguage != nil {
-		lang, err = language.Parse(*booking.UserLanguage)
+	if job.Args.Series && booking.BookingSeriesId != nil {
+		schedule, err := loadSeriesSchedule(ctx, w.bookingRepo, w.emailService, *booking.BookingSeriesId, booking.FromDate, locale)
 		if err != nil {
 			return err
 		}
+
+		data.Recurrence, data.SeriesFrom, data.SeriesUntil = schedule.recurrence, schedule.from, schedule.until
 	}
 
-	return w.emailService.BookingCancellation(ctx, lang, *booking.CustomerEmail, email.BookingCancellationData{
-		Time:           fmt.Sprintf("%s - %s", fromDateMerchantTz.Format("15:04"), toDateMerchantTz.Format("15:04")),
-		Date:           email.FormatDate(lang, fromDateMerchantTz),
-		Location:       booking.FormattedLocation,
-		ServiceName:    booking.ServiceName,
-		TimeZone:       merchantTz.String(),
-		Reason:         job.Args.CancellationReason,
-		NewBookingLink: fmt.Sprintf("%s/m/%s", config.LoadEnvVars().TANGO_URL, booking.MerchantUrl),
-	})
+	return w.emailService.BookingCancellation(ctx, locale.lang, *booking.CustomerEmail, data)
 }
 
 type BookingModificationEmail struct {
@@ -317,70 +341,149 @@ type BookingModificationEmail struct {
 
 	emailService *email.Service
 	bookingRepo  domain.BookingRepository
+	teamRepo     domain.TeamRepository
 }
 
-func NewBookingModificationEmail(emailService *email.Service, bookingRepo domain.BookingRepository) *BookingModificationEmail {
-	return &BookingModificationEmail{emailService: emailService, bookingRepo: bookingRepo}
+func NewBookingModificationEmail(emailService *email.Service, bookingRepo domain.BookingRepository, teamRepo domain.TeamRepository) *BookingModificationEmail {
+	return &BookingModificationEmail{emailService: emailService, bookingRepo: bookingRepo, teamRepo: teamRepo}
 }
 
-// TODO: the email should probably contain both the old and new service names
-// also we should probably have either different email templates or some kind of checking for what's changed
 func (w *BookingModificationEmail) Work(ctx context.Context, job *river.Job[args.BookingModificationEmail]) error {
 	booking, err := w.bookingRepo.GetBookingForEmail(ctx, job.Args.BookingId, job.Args.CustomerId)
 	if err != nil {
 		return err
 	}
 
-	if booking.CustomerEmail == nil {
+	if !isUpcomingForCustomer(booking) {
 		return nil
 	}
 
-	if booking.ParticipantStatus == nil {
-		return nil
+	modification, err := buildModification(ctx, w.teamRepo, booking, job.Args.OldFromDate, job.Args.OldToDate, job.Args.OldEmployeeId)
+	if err != nil || !modification.changed {
+		return err
 	}
 
-	if booking.Status == types.BookingStatusCancelled || *booking.ParticipantStatus == types.BookingStatusCancelled {
-		return nil
-	}
+	return w.emailService.BookingModification(ctx, modification.locale.lang, *booking.CustomerEmail, modification.data)
+}
 
-	if booking.Status == types.BookingStatusCompleted || *booking.ParticipantStatus == types.BookingStatusCompleted {
-		return nil
-	}
+type BookingSeriesModificationEmail struct {
+	river.WorkerDefaults[args.BookingSeriesModificationEmail]
 
-	if time.Now().UTC().After(booking.FromDate) {
-		return nil
-	}
+	emailService *email.Service
+	bookingRepo  domain.BookingRepository
+	teamRepo     domain.TeamRepository
+}
 
-	merchantTz, err := time.LoadLocation(booking.Timezone)
+func NewBookingSeriesModificationEmail(emailService *email.Service, bookingRepo domain.BookingRepository, teamRepo domain.TeamRepository) *BookingSeriesModificationEmail {
+	return &BookingSeriesModificationEmail{emailService: emailService, bookingRepo: bookingRepo, teamRepo: teamRepo}
+}
+
+func (w *BookingSeriesModificationEmail) Work(ctx context.Context, job *river.Job[args.BookingSeriesModificationEmail]) error {
+	seriesParticipants, err := w.bookingRepo.GetBookingSeriesParticipants(ctx, job.Args.BookingSeriesId)
 	if err != nil {
 		return err
 	}
 
-	oldFromDateMerchantTz := job.Args.OldFromDate.In(merchantTz)
-	oldToDateMerchantTz := job.Args.OldToDate.In(merchantTz)
-
-	fromDateMerchantTz := booking.FromDate.In(merchantTz)
-	toDateMerchantTz := booking.ToDate.In(merchantTz)
-
-	lang := lang.GetDefaultLang()
-
-	if booking.UserLanguage != nil {
-		lang, err = language.Parse(*booking.UserLanguage)
-		if err != nil {
-			return err
-		}
+	inSeries := slices.ContainsFunc(seriesParticipants, func(p domain.BookingSeriesParticipant) bool {
+		return p.IsActive && p.CustomerId != nil && *p.CustomerId == job.Args.CustomerId
+	})
+	if !inSeries {
+		return nil
 	}
 
-	return w.emailService.BookingModification(ctx, lang, *booking.CustomerEmail, email.BookingModificationData{
-		Time:        fmt.Sprintf("%s - %s", fromDateMerchantTz.Format("15:04"), toDateMerchantTz.Format("15:04")),
-		Date:        email.FormatDate(lang, fromDateMerchantTz),
-		Location:    booking.FormattedLocation,
-		ServiceName: job.Args.OldServiceName,
-		TimeZone:    merchantTz.String(),
-		ModifyLink:  fmt.Sprintf("%s/bookings/%d", config.LoadEnvVars().TANGO_URL, booking.Id),
-		OldTime:     fmt.Sprintf("%s - %s", oldFromDateMerchantTz.Format("15:04"), oldToDateMerchantTz.Format("15:04")),
-		OldDate:     email.FormatDate(lang, oldFromDateMerchantTz),
-	})
+	booking, err := w.bookingRepo.GetBookingForEmail(ctx, job.Args.BookingId, job.Args.CustomerId)
+	if err != nil {
+		return err
+	}
+
+	if !isUpcomingForCustomer(booking) {
+		return nil
+	}
+
+	modification, err := buildModification(ctx, w.teamRepo, booking, job.Args.OldFromDate, job.Args.OldToDate, job.Args.OldEmployeeId)
+	if err != nil || !modification.changed {
+		return err
+	}
+
+	locale := modification.locale
+
+	schedule, err := loadSeriesSchedule(ctx, w.bookingRepo, w.emailService, job.Args.BookingSeriesId, booking.FromDate, locale)
+	if err != nil {
+		return err
+	}
+
+	oldRule, err := rrule.StrToRRule(job.Args.OldRrule)
+	if err != nil {
+		return fmt.Errorf("failed to parse old series rrule: %w", err)
+	}
+
+	data := modification.data
+	data.Recurrence, data.SeriesFrom, data.SeriesUntil = schedule.recurrence, schedule.from, schedule.until
+	data.OldRecurrence = w.emailService.FormatRecurrence(locale.lang, oldRule)
+
+	return w.emailService.BookingModification(ctx, locale.lang, *booking.CustomerEmail, data)
+}
+
+type modification struct {
+	data    email.BookingModificationData
+	locale  bookingLocale
+	changed bool
+}
+
+func buildModification(ctx context.Context, teamRepo domain.TeamRepository, booking domain.BookingForEmail,
+	oldFromDate, oldToDate time.Time, oldEmployeeId *int) (modification, error) {
+	timeChanged := !oldFromDate.Equal(booking.FromDate) || !oldToDate.Equal(booking.ToDate)
+
+	// assigning or unassigning an employee is not worth an email, only a swap is
+	employeeChanged := oldEmployeeId != nil && booking.EmployeeId != nil &&
+		*oldEmployeeId != *booking.EmployeeId
+
+	var oldEmployeeName string
+	if employeeChanged {
+		oldEmployee, err := teamRepo.GetEmployee(ctx, booking.MerchantId, *oldEmployeeId)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return modification{}, err
+		}
+
+		oldEmployeeName = email.FormatShortName(oldEmployee.FirstName, oldEmployee.LastName)
+		employeeChanged = oldEmployeeName != ""
+	}
+
+	if !timeChanged && !employeeChanged {
+		return modification{}, nil
+	}
+
+	locale, err := newBookingLocale(booking)
+	if err != nil {
+		return modification{}, err
+	}
+
+	price, err := currencyx.Format(booking.PricePerPerson.Amount)
+	if err != nil {
+		return modification{}, err
+	}
+
+	return modification{
+		locale:  locale,
+		changed: true,
+		data: email.BookingModificationData{
+			Time:            locale.timeRange(booking.FromDate, booking.ToDate),
+			Date:            locale.date(booking.FromDate),
+			Location:        booking.FormattedLocation,
+			ServiceName:     booking.ServiceName,
+			TimeZone:        locale.tz.String(),
+			ModifyLink:      manageBookingLink(booking.Id),
+			MerchantName:    booking.MerchantName,
+			Price:           price,
+			PriceType:       booking.PriceType.String(),
+			EmployeeName:    email.FormatShortName(booking.EmployeeFirstName, booking.EmployeeLastName),
+			TimeChanged:     timeChanged,
+			OldTime:         locale.timeRange(oldFromDate, oldToDate),
+			OldDate:         locale.date(oldFromDate),
+			EmployeeChanged: employeeChanged,
+			OldEmployeeName: oldEmployeeName,
+		},
+	}, nil
 }
 
 type ForgotPasswordEmail struct {

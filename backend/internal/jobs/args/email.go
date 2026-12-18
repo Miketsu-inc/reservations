@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/riverqueue/river"
+	"github.com/riverqueue/river/rivertype"
 	"golang.org/x/text/language"
 )
 
@@ -18,6 +19,7 @@ type BookingPendingEmail struct {
 	BookingId       int       `json:"booking_id"`
 	CustomerId      uuid.UUID `json:"customer_id"`
 	AddedByMerchant bool      `json:"added_by_merchant"`
+	Series          bool      `json:"series"`
 }
 
 func (BookingPendingEmail) Kind() string { return "booking_pending_email" }
@@ -41,6 +43,7 @@ type BookingConfirmationEmail struct {
 	BookingId  int          `json:"booking_id"`
 	CustomerId uuid.UUID    `json:"customer_id"`
 	Via        ConfirmedVia `json:"via"`
+	Series     bool         `json:"series"`
 }
 
 func (BookingConfirmationEmail) Kind() string { return "booking_confirmation_email" }
@@ -71,6 +74,7 @@ type BookingCancellationEmail struct {
 	BookingId          int       `json:"booking_id"`
 	CustomerId         uuid.UUID `json:"customer_id"`
 	CancellationReason string    `json:"cancellation_reason"`
+	Series             bool      `json:"series"`
 }
 
 func (BookingCancellationEmail) Kind() string { return "booking_cancellation_email" }
@@ -82,21 +86,55 @@ func (BookingCancellationEmail) InsertOpts() river.InsertOpts {
 	}
 }
 
+// Delayed and unique per customer, so edits made in the meantime end up in one
+// email that compares the booking with the Old fields.
 type BookingModificationEmail struct {
-	BookingId      int       `json:"booking_id"`
-	CustomerId     uuid.UUID `json:"customer_id"`
-	OldServiceName string    `json:"service_name"`
-	OldFromDate    time.Time `json:"old_from_date"`
-	OldToDate      time.Time `json:"old_to_date"`
+	BookingId     int       `json:"booking_id" river:"unique"`
+	CustomerId    uuid.UUID `json:"customer_id" river:"unique"`
+	OldFromDate   time.Time `json:"old_from_date"`
+	OldToDate     time.Time `json:"old_to_date"`
+	OldEmployeeId *int      `json:"old_employee_id"`
 }
 
 func (BookingModificationEmail) Kind() string { return "booking_modification_email" }
 
+const bookingModificationDelay = 5 * time.Minute
+
 func (BookingModificationEmail) InsertOpts() river.InsertOpts {
 	return river.InsertOpts{
-		Queue:    "email",
-		Priority: priorityEmail,
+		Queue:       "email",
+		Priority:    priorityEmail,
+		ScheduledAt: time.Now().Add(bookingModificationDelay),
+		UniqueOpts: river.UniqueOpts{
+			ByArgs: true,
+			// a sent email must not block the next edit's email
+			ByState: []rivertype.JobState{
+				rivertype.JobStateAvailable,
+				rivertype.JobStatePending,
+				rivertype.JobStateRetryable,
+				rivertype.JobStateRunning,
+				rivertype.JobStateScheduled,
+			},
+		},
 	}
+}
+
+// BookingId is the edited occurrence, the first one the change applies to.
+type BookingSeriesModificationEmail struct {
+	BookingSeriesId int       `json:"booking_series_id" river:"unique"`
+	CustomerId      uuid.UUID `json:"customer_id" river:"unique"`
+	BookingId       int       `json:"booking_id"`
+	OccurrenceIndex int       `json:"occurrence_index"`
+	OldRrule        string    `json:"old_rrule"`
+	OldFromDate     time.Time `json:"old_from_date"`
+	OldToDate       time.Time `json:"old_to_date"`
+	OldEmployeeId   *int      `json:"old_employee_id"`
+}
+
+func (BookingSeriesModificationEmail) Kind() string { return "booking_series_modification_email" }
+
+func (BookingSeriesModificationEmail) InsertOpts() river.InsertOpts {
+	return BookingModificationEmail{}.InsertOpts()
 }
 
 type ForgotPasswordEmail struct {

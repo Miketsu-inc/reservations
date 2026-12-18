@@ -5,57 +5,58 @@ unsubscribe = "Unsubscribe"
 
 
 [BookingCancellation]
-subject = "Booking Cancelled"
-preview = "Your booking has been cancelled"
+subject = "{{ if .Recurrence }}Recurring booking cancelled: {{ .ServiceName }}{{ else }}Booking cancelled: {{ .ServiceName }} on {{ .Date }}{{ end }}"
+preview = "{{ .MerchantName }} cancelled your {{ if .Recurrence }}recurring booking - {{ .Recurrence }}{{ else }}booking - {{ .Date }}{{ end }}, {{ .Time }}"
 heading = "Your booking has been cancelled"
 main_text = """
-We regret to inform you that your upcoming booking has been cancelled \
-due to unforeseen circumstances:"""
-cancelled = "CANCELLED"
-timezone = "Timezone: "
-service_name = "Service: "
-location = "Location: "
-cancellation_reason = "Reason for cancellation:"
-cancellation_reason_note = """
-We apologize for the inconvenience. We value your time and would like \
-to offer you the option to easily make a new booking."""
-primary_button = "Make a New Booking"
-contact_us_note = """
-If you have any questions or need assistance, please contact us at \
-+36 1 234 5678 or reply to this email.
-"""
-apology = "Thank you for your understanding, and we apologize for any inconvenience."
+{{ .MerchantName }} has cancelled your booking. If you'd still like to \
+come in, you can pick a new time below."""
+heading_series = "Your recurring booking has been cancelled"
+main_text_series = """
+{{ .MerchantName }} has cancelled your recurring booking, so the \
+appointments below won't take place. If you'd still like to come in, \
+you can book a new time."""
+cancelled = "Cancelled"
+where = "Where"
+service_name = "Service"
+reason = "Reason"
+primary_button = "Book a new time"
+contact_note = "Have a question about the cancellation? Contact {{ .MerchantName }} directly."
 
 
 [BookingModification]
-subject = "Booking Rescheduled"
-preview = "Your booking has been rescheduled - {{ .Date }}, {{ .Time }}"
-heading = "Your booking has been rescheduled"
-main_text = """
-Dear Customer, please note that your previously scheduled booking \
-has been changed. You can find the new booking details below."""
-modification_details = "Booking Modification Details"
-original_text = "Original booking:"
-new_text = "New booking:"
-unmodified_details = "Unchanged Booking Details"
-timezone = "Timezone: "
-service_name = "Service: "
-location = "Location: "
+subject = "{{ if .Recurrence }}Recurring booking {{ if .EmployeeChanged }}updated{{ else }}moved{{ end }}: {{ .ServiceName }}{{ else }}{{ if .EmployeeChanged }}Booking updated{{ else }}Booking moved{{ end }}: {{ .ServiceName }}, {{ .Date }}{{ end }}"
+preview = "New details for your {{ if .Recurrence }}recurring booking - {{ .Recurrence }}{{ else }}booking - {{ .Date }}{{ end }}, {{ .Time }}"
+heading_moved = "Your booking has been moved"
+heading_updated = "Your booking has been updated"
+main_text_moved = """
+{{ .MerchantName }} moved your booking to a new time. Here are the \
+updated details."""
+main_text_updated = """
+{{ .MerchantName }} made changes to your booking. Here are the \
+updated details."""
+heading_series_moved = "Your recurring booking has been moved"
+heading_series_updated = "Your recurring booking has been updated"
+main_text_series_moved = """
+{{ .MerchantName }} moved your recurring booking to a new time. The \
+new details apply to all your upcoming appointments."""
+main_text_series_updated = """
+{{ .MerchantName }} made changes to your recurring booking. The new \
+details apply to all your upcoming appointments."""
+before = "Before"
+where = "Where"
+with = "With"
+service_name = "Service"
+price = "Price"
+primary_button = "Manage booking"
 modification_note = """
-If the new time doesn't work for you, please select another one \
-or update your booking using the button below."""
-primary_button = "Manage Booking"
-extra_info = """
-The new booking has been automatically added to your calendar, \
-if you had previously accepted the invitation."""
-contact_us_note = """
-If you have any questions or need help, please contact us at \
-+36 1 234 5678 or reply to this email."""
+If the changes don't work for you, you can manage your booking with \
+the button above or contact {{ .MerchantName }}."""
 
 
 [BookingPending]
-subject = "Booking pending: {{ .ServiceName }} on {{ .Date }}"
-preview = "Waiting for {{ .MerchantName }} to confirm - {{ .Date }}, {{ .Time }}"
+subject = "{{ if .Recurrence }}Recurring booking pending: {{ .ServiceName }}{{ else }}Booking pending: {{ .ServiceName }} on {{ .Date }}{{ end }}"
+preview = "Waiting for {{ .MerchantName }} to confirm - {{ if .Recurrence }}{{ .Recurrence }}{{ else }}{{ .Date }}{{ end }}, {{ .Time }}"
 heading = "Your booking is awaiting confirmation"
 main_text = """
 Thanks for booking with {{ .MerchantName }}! They confirm new bookings \
@@ -63,7 +64,12 @@ themselves, so we'll email you as soon as yours is confirmed."""
 main_text_merchant = """
 {{ .MerchantName }} has added you to a booking. It's still awaiting their \
 confirmation, so we'll email you as soon as it's confirmed."""
+heading_series = "Your recurring booking is awaiting confirmation"
+main_text_series = """
+{{ .MerchantName }} has added you to a recurring booking. It's still \
+awaiting their confirmation, so we'll email you as soon as it's confirmed."""
 where = "Where"
+with = "With"
 service_name = "Service"
 price = "Price"
 primary_button = "Manage booking"
@@ -71,27 +77,26 @@ modification_note = "Need to change something? Use the button above to manage yo
 
 
 [BookingReminder]
-subject = "Booking Reminder"
-preview = "Reminder: your upcoming booking!"
-heading = "Reminder: your upcoming booking!"
+subject = "Reminder: {{ .ServiceName }} tomorrow, {{ .Time }}"
+preview = "Your booking at {{ .MerchantName }} is tomorrow - {{ .Date }}, {{ .Time }}"
+heading = "Your booking is tomorrow"
 main_text = """
-Just a quick reminder that your booking is coming up soon. \
-Here are the details:"""
-timezone = "Timezone: "
-service_name = "Service: "
-location = "Location: "
-primary_button = "Manage Booking"
-arrive_on_time_note = """
-Please arrive on time for your scheduled booking. If you have any \
-questions or need to reschedule, feel free to reach out to us."""
-contact_us_note = """
-If you'd like to make any changes to your booking, please contact us \
-at least 24 hours before the scheduled time."""
+Just a reminder that your booking at {{ .MerchantName }} is coming up. \
+Here's everything you need for the day."""
+where = "Where"
+with = "With"
+service_name = "Service"
+price = "Price"
+primary_button = "Get directions"
+secondary_button = "Manage booking"
+cant_make_it_note = """
+Can't make it after all? Let {{ .MerchantName }} know as soon as \
+possible so they can give your time to someone else."""
 
 
 [BookingConfirmation]
-subject = "Booking confirmed: {{ .ServiceName }} on {{ .Date }}"
-preview = "Your booking is confirmed - {{ .Date }}, {{ .Time }}"
+subject = "{{ if .Recurrence }}Recurring booking confirmed: {{ .ServiceName }}{{ else }}Booking confirmed: {{ .ServiceName }} on {{ .Date }}{{ end }}"
+preview = "Your {{ if .Recurrence }}recurring booking is confirmed - {{ .Recurrence }}{{ else }}booking is confirmed - {{ .Date }}{{ end }}, {{ .Time }}"
 heading = "Your booking is confirmed"
 main_text_approval = """
 Good news! {{ .MerchantName }} has confirmed your booking request. \
@@ -102,7 +107,12 @@ for the day."""
 main_text_merchant = """
 {{ .MerchantName }} has booked an appointment for you. Here's everything \
 you need for the day."""
+heading_series = "Your recurring booking is confirmed"
+main_text_series = """
+{{ .MerchantName }} has booked a recurring appointment for you. Here's \
+when it repeats and everything else you need."""
 where = "Where"
+with = "With"
 service_name = "Service"
 price = "Price"
 primary_button = "Add to calendar"
@@ -174,3 +184,19 @@ or contact our support team at support@example.com."""
 [Price]
 free = "Free"
 from = "from {{ .Price }}"
+
+[Recurrence.daily]
+one = "Every day"
+other = "Every {{ .Count }} days"
+
+[Recurrence.weekly]
+one = "Every week"
+other = "Every {{ .Count }} weeks"
+
+[Recurrence.monthly]
+one = "Every month"
+other = "Every {{ .Count }} months"
+
+[Recurrence]
+range = "From {{ .SeriesFrom }} until {{ .SeriesUntil }}"
+month_day = "day {{ .Day }}"

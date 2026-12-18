@@ -99,3 +99,12 @@ func TruncateUTF8(value string, maxRunes int) string {
 	runes := []rune(value)
 	return strings.TrimSpace(string(runes[:maxRunes-1])) + "…"
 }
+
+func SliceToSet[T comparable](s []T) map[T]struct{} {
+	set := make(map[T]struct{}, len(s))
+	for _, v := range s {
+		set[v] = struct{}{}
+	}
+
+	return set
+}

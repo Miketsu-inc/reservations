@@ -5,59 +5,58 @@ unsubscribe = "Leiratkozás"
 
 
 [BookingCancellation]
-subject = "Időpont törölve lett"
-preview = "Az időpontja lemondásra került"
+subject = "{{ if .Recurrence }}Ismétlődő időpont lemondva: {{ .ServiceName }}{{ else }}Időpont lemondva: {{ .ServiceName }}, {{ .Date }}{{ end }}"
+preview = "{{ .MerchantName }} lemondta az {{ if .Recurrence }}ismétlődő időpontját - {{ .Recurrence }}{{ else }}időpontját - {{ .Date }}{{ end }}, {{ .Time }}"
 heading = "Az időpontja lemondásra került"
 main_text = """
-Sajnálattal tájékoztatjuk, hogy az alábbi időpontját előre nem \
-látható körülmények miatt le kellett mondanunk:"""
-cancelled = "LEMONDVA"
-timezone = "Időzóna: "
-service_name = "Szolgáltatás: "
-location = "Helyszín: "
-cancellation_reason = "A lemondás oka:"
-cancellation_reason_note = """
-Elnézést kérünk a kellemetlenségért. Értékeljük az Ön idejét, és \
-szeretnénk lehetőséget biztosítani egy új időpont egyszerű foglalására.
-"""
+{{ .MerchantName }} lemondta az időpontját. Ha továbbra is szeretne \
+jönni, alább új időpontot választhat."""
+heading_series = "Az ismétlődő időpontja lemondásra került"
+main_text_series = """
+{{ .MerchantName }} lemondta az ismétlődő foglalását, így az alábbi \
+alkalmak elmaradnak. Ha továbbra is szeretne jönni, foglalhat új \
+időpontot."""
+cancelled = "Lemondva"
+where = "Hol"
+service_name = "Szolgáltatás"
+reason = "Indoklás"
 primary_button = "Új időpont foglalása"
-contact_us_note = """
-Amennyiben kérdése lenne vagy segítségre van szüksége, kérjük, \
-vegye fel velünk a kapcsolatot a +36 1 234 5678 telefonszámon vagy \
-válaszoljon erre az e-mailre.
-"""
-apology = "Köszönjük megértését és elnézést kérünk az esetleges kellemetlenségért."
+contact_note = "Kérdése van a lemondással kapcsolatban? Keresse közvetlenül: {{ .MerchantName }}."
 
 
 [BookingModification]
-subject = "Időpont áthelyezve"
-preview = "Az időpontja módosításra került - {{ .Date }}, {{ .Time }}"
-heading = "Az időpontja módosításra került"
-main_text = """
-Tisztelt Ügyfelünk! Tájékoztatjuk, hogy a korábban foglalt \
-időpontját módosítottuk. Az új időpont részleteit alább találja."""
-modification_details = "Időpont módosítás részletei"
-original_text = "Eredeti időpont:"
-new_text = "Új időpont:"
-unmodified_details = "A foglalás változatlan részei"
-timezone = "Időzóna: "
-service_name = "Szolgáltatás: "
-location = "Helyszín: "
-modification_note = """
-Ha az új időpont nem megfelelő Önnek, kérjük, válasszon egy \
-másikat, vagy módosítsa a foglalását az alábbi gombra kattintva."""
+subject = "{{ if .Recurrence }}Ismétlődő időpont {{ if .EmployeeChanged }}módosítva{{ else }}áthelyezve{{ end }}: {{ .ServiceName }}{{ else }}{{ if .EmployeeChanged }}Időpont módosítva{{ else }}Időpont áthelyezve{{ end }}: {{ .ServiceName }}, {{ .Date }}{{ end }}"
+preview = "{{ if .Recurrence }}Az ismétlődő időpontja új részletei - {{ .Recurrence }}{{ else }}Az időpontja új részletei - {{ .Date }}{{ end }}, {{ .Time }}"
+heading_moved = "Az időpontja áthelyezésre került"
+heading_updated = "Az időpontja módosult"
+main_text_moved = """
+{{ .MerchantName }} új időpontra helyezte át a foglalását. \
+Itt találja a frissített részleteket."""
+main_text_updated = """
+{{ .MerchantName }} módosította a foglalását. Itt találja a \
+frissített részleteket."""
+heading_series_moved = "Az ismétlődő időpontja áthelyezésre került"
+heading_series_updated = "Az ismétlődő időpontja módosult"
+main_text_series_moved = """
+{{ .MerchantName }} új időpontra helyezte át az ismétlődő foglalását. \
+Az új részletek az összes következő alkalomra érvényesek."""
+main_text_series_updated = """
+{{ .MerchantName }} módosította az ismétlődő foglalását. Az új \
+részletek az összes következő alkalomra érvényesek."""
+before = "Korábban"
+where = "Hol"
+with = "Kinél"
+service_name = "Szolgáltatás"
+price = "Ár"
 primary_button = "Időpont kezelése"
-extra_info = """
-Az új időpont automatikusan bekerült a naptárába, amennyiben \
-korábban elfogadta a naptárbejegyzést."""
-contact_us_note = """
-Ha kérdése van, vagy segítségre van szüksége, kérjük, vegye fel a \
-kapcsolatot a +36 1 234 5678 telefonszámon, vagy válaszoljon erre az e-mailre."""
+modification_note = """
+Ha a változások nem megfelelőek Önnek, a fenti gombbal kezelheti \
+a foglalását, vagy felveheti a kapcsolatot: {{ .MerchantName }}."""
 
 
 [BookingPending]
-subject = "Megerősítésre vár: {{ .ServiceName }}, {{ .Date }}"
-preview = "{{ .MerchantName }} hamarosan megerősíti - {{ .Date }}, {{ .Time }}"
+subject = "{{ if .Recurrence }}Ismétlődő időpont megerősítésre vár: {{ .ServiceName }}{{ else }}Megerősítésre vár: {{ .ServiceName }}, {{ .Date }}{{ end }}"
+preview = "{{ .MerchantName }} hamarosan megerősíti - {{ if .Recurrence }}{{ .Recurrence }}{{ else }}{{ .Date }}{{ end }}, {{ .Time }}"
 heading = "Az időpontja megerősítésre vár"
 main_text = """
 Köszönjük a foglalást! {{ .MerchantName }} maga hagyja jóvá az új \
@@ -65,7 +64,12 @@ foglalásokat, és amint megerősíti az időpontját, e-mailben értesítjük."
 main_text_merchant = """
 {{ .MerchantName }} felvette Önt egy foglalásra. Az időpont még megerősítésre \
 vár, amint megerősítik, e-mailben értesítjük."""
+heading_series = "Az ismétlődő időpontja megerősítésre vár"
+main_text_series = """
+{{ .MerchantName }} felvette Önt egy ismétlődő foglalásra. Az időpont még \
+megerősítésre vár, amint megerősítik, e-mailben értesítjük."""
 where = "Hol"
+with = "Kinél"
 service_name = "Szolgáltatás"
 price = "Ár"
 primary_button = "Időpont kezelése"
@@ -73,28 +77,26 @@ modification_note = "Változtatna valamin? A fenti gombbal bármikor kezelheti a
 
 
 [BookingReminder]
-subject = "Időpont emlékeztető"
-preview = "Emlékeztető a közelgő időpontjáról!"
-heading = "Emlékeztető a közelgő időpontjáról!"
+subject = "Emlékeztető: {{ .ServiceName }} holnap, {{ .Time }}"
+preview = "Holnap várják Önt: {{ .MerchantName }} - {{ .Date }}, {{ .Time }}"
+heading = "Holnap esedékes az időpontja"
 main_text = """
-Szeretnénk emlékeztetni, hogy hamarosan esedékes a foglalása. Íme \
-az időpontjával kapcsolatos információk:"""
-timezone = "Időzóna: "
-service_name = "Szolgáltatás: "
-location = "Helyszín: "
-primary_button = "Időpont kezelése"
-arrive_on_time_note = """
-Kérjük, érkezzen pontosan a foglalt időpontra. Ha bármilyen \
-kérdése van, vagy módosítaná időpontját, kérjük, vegye fel velünk a kapcsolatot."""
-contact_us_note = """
-Ha bármilyen változtatást szeretne eszközölni az időpontjával \
-kapcsolatban, kérjük, lépjen kapcsolatba velünk legalább 24 órával \
-a tervezett időpont előtt."""
+Szeretnénk emlékeztetni, hogy közeleg az időpontja itt: {{ .MerchantName }}. \
+Alább mindent megtalál, amire szüksége lehet."""
+where = "Hol"
+with = "Kinél"
+service_name = "Szolgáltatás"
+price = "Ár"
+primary_button = "Útvonaltervezés"
+secondary_button = "Időpont kezelése"
+cant_make_it_note = """
+Mégsem tud eljönni? Kérjük, minél előbb jelezze a(z) {{ .MerchantName }} \
+felé, hogy az időpontját másnak adhassák."""
 
 
 [BookingConfirmation]
-subject = "Időpont megerősítve: {{ .ServiceName }}, {{ .Date }}"
-preview = "Az időpontja megerősítve - {{ .Date }}, {{ .Time }}"
+subject = "{{ if .Recurrence }}Ismétlődő időpont megerősítve: {{ .ServiceName }}{{ else }}Időpont megerősítve: {{ .ServiceName }}, {{ .Date }}{{ end }}"
+preview = "{{ if .Recurrence }}Az ismétlődő időpontja megerősítve - {{ .Recurrence }}{{ else }}Az időpontja megerősítve - {{ .Date }}{{ end }}, {{ .Time }}"
 heading = "Az időpontja megerősítve"
 main_text_approval = """
 Jó hír! {{ .MerchantName }} megerősítette a foglalási kérését. \
@@ -105,7 +107,12 @@ amire szüksége lesz."""
 main_text_merchant = """
 {{ .MerchantName }} időpontot foglalt Önnek. Itt talál mindent, \
 amire szüksége lesz."""
+heading_series = "Az ismétlődő időpontja megerősítve"
+main_text_series = """
+{{ .MerchantName }} ismétlődő időpontot foglalt Önnek. Itt látja, mikor \
+ismétlődik, és minden mást, amire szüksége lesz."""
 where = "Hol"
+with = "Kinél"
 service_name = "Szolgáltatás"
 price = "Ár"
 primary_button = "Naptárhoz adás"
@@ -183,3 +190,19 @@ vagy vegye fel a kapcsolatot ügyfélszolgálatunkkal a support@example.com cím
 [Price]
 free = "Ingyenes"
 from = "{{ .Price }}-tól"
+
+[Recurrence.daily]
+one = "Naponta"
+other = "{{ .Count }} naponta"
+
+[Recurrence.weekly]
+one = "Hetente"
+other = "{{ .Count }} hetente"
+
+[Recurrence.monthly]
+one = "Havonta"
+other = "{{ .Count }} havonta"
+
+[Recurrence]
+range = "{{ .SeriesFrom }} – {{ .SeriesUntil }}"
+month_day = "{{ .Day }}. nap"

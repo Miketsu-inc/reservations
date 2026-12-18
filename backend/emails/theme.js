@@ -50,5 +50,9 @@ export const emailTheme = `
   --color-danger-subtle: oklch(0.586 0.199 21 / 0.09);
   --color-info: oklch(0.597 0.167 254.9);
   --color-info-subtle: oklch(0.597 0.167 254.9 / 0.11);
+
+  /* email only, not in input.css: px versions of Tailwind's rem defaults */
+  --breakpoint-sm: 640px;
+  --container-md: 448px;
 }
 `;

@@ -1,9 +1,15 @@
 import React from "react";
-import { Tailwind } from "react-email";
+import { pixelBasedPreset, Tailwind } from "react-email";
 import { emailTheme } from "../theme";
 
 void React;
 
+const config = { presets: [pixelBasedPreset] };
+
 export default function EmailTailwind({ children }) {
-  return <Tailwind theme={emailTheme}>{children}</Tailwind>;
+  return (
+    <Tailwind config={config} theme={emailTheme}>
+      {children}
+    </Tailwind>
+  );
 }

@@ -399,8 +399,7 @@ func buildCancellationEmailParams(seriesParticipants map[uuid.UUID]struct{}, cus
 
 	for bookingId, customerIds := range customerIdsByBooking {
 		for _, cid := range customerIds {
-			// for series participants we send cancellation emails for the entire series in one email
-			// which is handled in the UpdateByMerchant function
+			// series participants get one email about the whole series, see CancelByMerchant and UpdateByMerchant
 			if _, inSeries := seriesParticipants[cid]; !inSeries {
 				params = append(params, river.InsertManyParams{
 					Args: args.BookingCancellationEmail{
@@ -430,11 +429,11 @@ func buildModificationEmailParams(seriesParticipants map[uuid.UUID]struct{}, boo
 			if _, inSeries := seriesParticipants[cid]; !inSeries {
 				params = append(params, river.InsertManyParams{
 					Args: args.BookingModificationEmail{
-						BookingId:      b.Id,
-						CustomerId:     cid,
-						OldServiceName: b.ServiceName,
-						OldFromDate:    b.FromDate,
-						OldToDate:      b.ToDate,
+						BookingId:     b.Id,
+						CustomerId:    cid,
+						OldFromDate:   b.FromDate,
+						OldToDate:     b.ToDate,
+						OldEmployeeId: b.EmployeeId,
 					},
 				})
 			}
@@ -621,7 +620,7 @@ func (s *Service) UpdateFutureBookingOccurrences(ctx context.Context, series dom
 
 			var customerIdsByBooking map[int][]uuid.UUID
 
-			if timestampChanged || participantsChanged || priceChanged {
+			if timestampChanged || participantsChanged || priceChanged || employeeChanged {
 				customerIdsByBooking, err = s.bookingRepo.WithTx(tx).GetParticipantCustomerIdsForBookings(ctx, futureBookingIds)
 				if err != nil {
 					return err
@@ -756,7 +755,7 @@ func (s *Service) UpdateFutureBookingOccurrences(ctx context.Context, series dom
 				}
 			}
 
-			if timestampChanged || priceChanged {
+			if timestampChanged || employeeChanged {
 				modificationParams := buildModificationEmailParams(seriesParticipantsMap, futureBookings, customerIdsByBooking)
 				if len(modificationParams) > 0 {
 					_, err = s.enqueuer.InsertManyFastTx(ctx, tx, modificationParams)
