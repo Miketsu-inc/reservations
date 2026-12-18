@@ -5,7 +5,9 @@ import {
   ActionButton,
   Actions,
   BookingEmail,
+  DateOrRecurrence,
   DetailRow,
+  SeriesRange,
   Ticket,
   TicketDate,
   TicketDetails,
@@ -22,15 +24,25 @@ export default function BookingCancellation() {
   return (
     <BookingEmail
       preview={t("BookingCancellation.preview")}
-      heading={t("BookingCancellation.heading")}
-      intro={t("BookingCancellation.main_text")}
+      heading={
+        <If field="Recurrence" otherwise={t("BookingCancellation.heading")}>
+          {t("BookingCancellation.heading_series")}
+        </If>
+      }
+      intro={
+        <If field="Recurrence" otherwise={t("BookingCancellation.main_text")}>
+          {t("BookingCancellation.main_text_series")}
+        </If>
+      }
       note={t("BookingCancellation.contact_note")}
     >
       <Ticket>
         <TicketSection tone="sunken">
           <Row>
             <Column className="align-top">
-              <TicketDate>{v("Date")}</TicketDate>
+              <TicketDate>
+                <DateOrRecurrence />
+              </TicketDate>
             </Column>
             <Column className="align-top" align="right">
               <TicketDate className="text-fg-danger">
@@ -44,6 +56,7 @@ export default function BookingCancellation() {
           >
             {v("Time")}
           </TicketTime>
+          <SeriesRange />
           <TicketNote>{v("TimeZone")}</TicketNote>
         </TicketSection>
         <TicketDetails>

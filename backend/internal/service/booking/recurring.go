@@ -399,8 +399,7 @@ func buildCancellationEmailParams(seriesParticipants map[uuid.UUID]struct{}, cus
 
 	for bookingId, customerIds := range customerIdsByBooking {
 		for _, cid := range customerIds {
-			// for series participants we send cancellation emails for the entire series in one email
-			// which is handled in the UpdateByMerchant function
+			// series participants get one email about the whole series, see CancelByMerchant and UpdateByMerchant
 			if _, inSeries := seriesParticipants[cid]; !inSeries {
 				params = append(params, river.InsertManyParams{
 					Args: args.BookingCancellationEmail{

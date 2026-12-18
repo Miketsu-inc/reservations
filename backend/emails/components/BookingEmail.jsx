@@ -13,7 +13,7 @@ import {
   Section,
   Text,
 } from "react-email";
-import { Choose, t, v } from "../template";
+import { Choose, If, t, v } from "../template";
 import EmailTailwind from "./EmailTailwind";
 import Footer from "./Footer";
 
@@ -154,6 +154,23 @@ export function TicketNote({ children }) {
     <Text className="m-0 text-[13px] leading-[20px] text-fg-muted">
       {children}
     </Text>
+  );
+}
+
+// a recurring booking shows its repeat pattern and date range instead of a date
+export function DateOrRecurrence() {
+  return (
+    <If field="Recurrence" otherwise={v("Date")}>
+      {v("Recurrence")}
+    </If>
+  );
+}
+
+export function SeriesRange() {
+  return (
+    <If field="Recurrence">
+      <TicketNote>{t("Recurrence.range")}</TicketNote>
+    </If>
   );
 }
 

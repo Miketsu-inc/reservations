@@ -17,7 +17,8 @@ export const previewData = {
   Location: "123 Example Street, Budapest",
   Reason: "The staff member is unavailable",
   ModifyLink: "https://example.com/modify",
-  DirectionsLink: "https://www.google.com/maps/dir/?api=1&destination=47.497900,19.040200",
+  DirectionsLink:
+    "https://www.google.com/maps/dir/?api=1&destination=47.497900,19.040200",
   ManageLink: "https://example.com/manage",
   NewBookingLink: "https://example.com/book",
   PasswordLink: "https://example.com/reset-password",

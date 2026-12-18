@@ -2,6 +2,7 @@ package booking
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -428,7 +429,7 @@ func (s *Service) CreateByCustomer(ctx context.Context, input CreateByCustomerIn
 			}
 		}
 
-		err = s.scheduleNewBookingEmails(ctx, tx, []uuid.UUID{customerId}, []types.BookingStatus{bookingStatus}, bookingId, fromDate, args.ConfirmedViaAuto)
+		err = s.scheduleNewBookingEmails(ctx, tx, []uuid.UUID{customerId}, []types.BookingStatus{bookingStatus}, bookingId, fromDate, args.ConfirmedViaAuto, false)
 		if err != nil {
 			return err
 		}
@@ -619,7 +620,8 @@ func parseRrule(rruleInput RecurringRuleInput, dStart time.Time) (*rrule.RRule, 
 	return rrule, nil
 }
 
-func (s *Service) scheduleNewBookingEmails(ctx context.Context, tx pgx.Tx, customers []uuid.UUID, statuses []types.BookingStatus, bookingId int, fromDate time.Time, confirmedVia args.ConfirmedVia) error {
+// series sends one email about the whole series instead of one about this booking
+func (s *Service) scheduleNewBookingEmails(ctx context.Context, tx pgx.Tx, customers []uuid.UUID, statuses []types.BookingStatus, bookingId int, fromDate time.Time, confirmedVia args.ConfirmedVia, series bool) error {
 	assert.True(len(customers) == len(statuses), "customers and statuses length shall be the same", len(customers), len(statuses))
 
 	reminderDate := fromDate.Add(-24 * time.Hour)
@@ -635,6 +637,7 @@ func (s *Service) scheduleNewBookingEmails(ctx context.Context, tx pgx.Tx, custo
 					BookingId:  bookingId,
 					CustomerId: customerId,
 					Via:        confirmedVia,
+					Series:     series,
 				},
 			})
 		} else {
@@ -643,6 +646,7 @@ func (s *Service) scheduleNewBookingEmails(ctx context.Context, tx pgx.Tx, custo
 					BookingId:       bookingId,
 					CustomerId:      customerId,
 					AddedByMerchant: confirmedVia == args.ConfirmedViaMerchant,
+					Series:          series,
 				},
 			})
 		}
@@ -922,7 +926,7 @@ func (s *Service) CreateByMerchant(ctx context.Context, input CreateByMerchantIn
 		if !isWalkIn {
 			statuses := utils.RepeatSlice([]types.BookingStatus{types.BookingStatusConfirmed}, len(incomingCustomerIds))
 
-			err = s.scheduleNewBookingEmails(ctx, tx, incomingCustomerIds, statuses, bookingId, fromDate, args.ConfirmedViaMerchant)
+			err = s.scheduleNewBookingEmails(ctx, tx, incomingCustomerIds, statuses, bookingId, fromDate, args.ConfirmedViaMerchant, input.IsRecurring)
 			if err != nil {
 				return err
 			}
@@ -1263,10 +1267,13 @@ func (s *Service) UpdateByMerchant(ctx context.Context, bookingId int, input Upd
 
 	seriesParticipantIds := make(map[uuid.UUID]struct{}, len(seriesParticipants))
 	for _, p := range seriesParticipants {
-		if p.CustomerId != nil {
+		if p.IsActive && p.CustomerId != nil {
 			seriesParticipantIds[*p.CustomerId] = struct{}{}
 		}
 	}
+
+	addedToSeries := utils.SliceToSet(seriesParticipantChanges.ToInsert)
+	removedFromSeries := utils.SliceToSet(seriesParticipantChanges.ToDelete)
 
 	return s.txManager.WithTransaction(ctx, func(tx pgx.Tx) error {
 		var oldSeriesRrule string
@@ -1467,21 +1474,39 @@ func (s *Service) UpdateByMerchant(ctx context.Context, bookingId int, input Upd
 
 		if participantsChanged {
 			for _, id := range participantChanges.ToDelete {
-				// TODO: send a modification email for the entire series for series participants if recurring
+				_, inSeries := removedFromSeries[id]
+
 				_, err = s.enqueuer.InsertTx(ctx, tx, args.BookingCancellationEmail{
 					BookingId:          booking.Id,
 					CustomerId:         id,
 					CancellationReason: "",
+					Series:             updateSeries && inSeries,
 				}, nil)
 				if err != nil {
 					return fmt.Errorf("could not schedule booking cancellation email job: %w", err)
 				}
 			}
 
-			if len(participantChanges.ToInsert) > 0 {
-				statuses := utils.RepeatSlice([]types.BookingStatus{participantBookingStatus}, len(participantChanges.ToInsert))
+			var addedToBooking, addedToBookingSeries []uuid.UUID
+			for _, id := range participantChanges.ToInsert {
+				if _, inSeries := addedToSeries[id]; updateSeries && inSeries {
+					addedToBookingSeries = append(addedToBookingSeries, id)
+				} else {
+					addedToBooking = append(addedToBooking, id)
+				}
+			}
 
-				err := s.scheduleNewBookingEmails(ctx, tx, participantChanges.ToInsert, statuses, booking.Id, fromDate, args.ConfirmedViaMerchant)
+			for _, added := range []struct {
+				customers []uuid.UUID
+				series    bool
+			}{{addedToBooking, false}, {addedToBookingSeries, true}} {
+				if len(added.customers) == 0 {
+					continue
+				}
+
+				statuses := utils.RepeatSlice([]types.BookingStatus{participantBookingStatus}, len(added.customers))
+
+				err := s.scheduleNewBookingEmails(ctx, tx, added.customers, statuses, booking.Id, fromDate, args.ConfirmedViaMerchant, added.series)
 				if err != nil {
 					return err
 				}
@@ -1523,27 +1548,26 @@ func (s *Service) UpdateByMerchant(ctx context.Context, bookingId int, input Upd
 			}
 
 			if timeStampChanged || employeeChanged {
-				var modificationEmail river.JobArgs = args.BookingModificationEmail{
-					BookingId:     booking.Id,
-					CustomerId:    id,
-					OldFromDate:   booking.FromDate,
-					OldToDate:     booking.ToDate,
-					OldEmployeeId: booking.EmployeeId,
-				}
-
 				if _, inSeries := seriesParticipantIds[id]; updateSeries && inSeries {
-					modificationEmail = args.BookingSeriesModificationEmail{
+					err = s.scheduleSeriesModificationEmail(ctx, tx, args.BookingSeriesModificationEmail{
 						BookingSeriesId: *booking.BookingSeriesId,
 						CustomerId:      id,
 						BookingId:       booking.Id,
+						OccurrenceIndex: *booking.OccurrenceIndex,
 						OldRrule:        oldSeriesRrule,
 						OldFromDate:     booking.FromDate,
 						OldToDate:       booking.ToDate,
 						OldEmployeeId:   booking.EmployeeId,
-					}
+					})
+				} else {
+					_, err = s.enqueuer.InsertTx(ctx, tx, args.BookingModificationEmail{
+						BookingId:     booking.Id,
+						CustomerId:    id,
+						OldFromDate:   booking.FromDate,
+						OldToDate:     booking.ToDate,
+						OldEmployeeId: booking.EmployeeId,
+					}, nil)
 				}
-
-				_, err = s.enqueuer.InsertTx(ctx, tx, modificationEmail, nil)
 				if err != nil {
 					return fmt.Errorf("could not schedule booking modification email job: %w", err)
 				}
@@ -1552,6 +1576,35 @@ func (s *Service) UpdateByMerchant(ctx context.Context, bookingId int, input Upd
 
 		return nil
 	})
+}
+
+// scheduleSeriesModificationEmail merges the edit into the email already waiting for the
+// customer, if there is one. That email has to start from whichever edit starts earlier,
+// but keep the rule the customer saw before the first edit.
+func (s *Service) scheduleSeriesModificationEmail(ctx context.Context, tx pgx.Tx, email args.BookingSeriesModificationEmail) error {
+	res, err := s.enqueuer.InsertTx(ctx, tx, email, nil)
+	if err != nil || !res.UniqueSkippedAsDuplicate {
+		return err
+	}
+
+	var waiting args.BookingSeriesModificationEmail
+	if err := json.Unmarshal(res.Job.EncodedArgs, &waiting); err != nil {
+		return fmt.Errorf("failed to decode waiting series modification email: %w", err)
+	}
+
+	if waiting.OccurrenceIndex <= email.OccurrenceIndex {
+		return nil
+	}
+
+	if _, err := s.enqueuer.JobCancelTx(ctx, tx, res.Job.ID); err != nil {
+		return err
+	}
+
+	// the earlier occurrence was untouched by the waiting edit, so its own snapshot still holds
+	email.OldRrule = waiting.OldRrule
+
+	_, err = s.enqueuer.InsertTx(ctx, tx, email, nil)
+	return err
 }
 
 type CancelByMerchantInput struct {
@@ -1588,8 +1641,22 @@ func (s *Service) CancelByMerchant(ctx context.Context, bookingId int, input Can
 			return err
 		}
 
+		seriesParticipantIds := map[uuid.UUID]struct{}{}
+
 		if input.CancelFuture {
 			seriesParticipants, err := s.bookingRepo.WithTx(tx).GetBookingSeriesParticipants(ctx, *booking.BookingSeriesId)
+			if err != nil {
+				return err
+			}
+
+			for _, p := range seriesParticipants {
+				if p.IsActive && p.CustomerId != nil {
+					seriesParticipantIds[*p.CustomerId] = struct{}{}
+				}
+			}
+
+			// stops occurrences after the already generated ones from being created
+			err = s.bookingRepo.WithTx(tx).DeactivateBookingSeries(ctx, *booking.BookingSeriesId)
 			if err != nil {
 				return err
 			}
@@ -1610,17 +1677,26 @@ func (s *Service) CancelByMerchant(ctx context.Context, bookingId int, input Can
 			}
 		}
 
+		// series participants who are not on this occurrence still lose the rest of the series
+		recipients := map[uuid.UUID]bool{}
 		for _, participant := range bookingParticipants {
-			// if not walk-in
 			if participant.CustomerId != nil {
-				_, err = s.enqueuer.InsertTx(ctx, tx, args.BookingCancellationEmail{
-					BookingId:          booking.Id,
-					CancellationReason: input.CancellationReason,
-					CustomerId:         *participant.CustomerId,
-				}, nil)
-				if err != nil {
-					return fmt.Errorf("could not schedule booking cancellation email job: %w", err)
-				}
+				recipients[*participant.CustomerId] = false
+			}
+		}
+		for id := range seriesParticipantIds {
+			recipients[id] = true
+		}
+
+		for customerId, inSeries := range recipients {
+			_, err = s.enqueuer.InsertTx(ctx, tx, args.BookingCancellationEmail{
+				BookingId:          booking.Id,
+				CancellationReason: input.CancellationReason,
+				CustomerId:         customerId,
+				Series:             inSeries,
+			}, nil)
+			if err != nil {
+				return fmt.Errorf("could not schedule booking cancellation email job: %w", err)
 			}
 		}
 

@@ -19,6 +19,7 @@ type BookingPendingEmail struct {
 	BookingId       int       `json:"booking_id"`
 	CustomerId      uuid.UUID `json:"customer_id"`
 	AddedByMerchant bool      `json:"added_by_merchant"`
+	Series          bool      `json:"series,omitempty"`
 }
 
 func (BookingPendingEmail) Kind() string { return "booking_pending_email" }
@@ -42,6 +43,7 @@ type BookingConfirmationEmail struct {
 	BookingId  int          `json:"booking_id"`
 	CustomerId uuid.UUID    `json:"customer_id"`
 	Via        ConfirmedVia `json:"via"`
+	Series     bool         `json:"series,omitempty"`
 }
 
 func (BookingConfirmationEmail) Kind() string { return "booking_confirmation_email" }
@@ -72,6 +74,7 @@ type BookingCancellationEmail struct {
 	BookingId          int       `json:"booking_id"`
 	CustomerId         uuid.UUID `json:"customer_id"`
 	CancellationReason string    `json:"cancellation_reason"`
+	Series             bool      `json:"series,omitempty"`
 }
 
 func (BookingCancellationEmail) Kind() string { return "booking_cancellation_email" }
@@ -121,6 +124,7 @@ type BookingSeriesModificationEmail struct {
 	BookingSeriesId int       `json:"booking_series_id" river:"unique"`
 	CustomerId      uuid.UUID `json:"customer_id" river:"unique"`
 	BookingId       int       `json:"booking_id"`
+	OccurrenceIndex int       `json:"occurrence_index"`
 	OldRrule        string    `json:"old_rrule"`
 	OldFromDate     time.Time `json:"old_from_date"`
 	OldToDate       time.Time `json:"old_to_date"`

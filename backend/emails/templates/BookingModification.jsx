@@ -5,8 +5,10 @@ import {
   ActionButton,
   Actions,
   BookingEmail,
+  DateOrRecurrence,
   DetailRow,
   PriceRow,
+  SeriesRange,
   Ticket,
   TicketDate,
   TicketDetails,
@@ -109,14 +111,10 @@ export default function BookingModification() {
 
         <TicketSection top={false}>
           <TicketDate>
-            <If field="Recurrence" otherwise={v("Date")}>
-              {v("Recurrence")}
-            </If>
+            <DateOrRecurrence />
           </TicketDate>
           <TicketTime>{v("Time")}</TicketTime>
-          <If field="Recurrence">
-            <TicketNote>{t("BookingModification.series_range")}</TicketNote>
-          </If>
+          <SeriesRange />
           <TicketNote>{v("TimeZone")}</TicketNote>
         </TicketSection>
 

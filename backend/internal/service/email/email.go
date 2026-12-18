@@ -185,7 +185,11 @@ type BookingPendingData struct {
 	MerchantName    string
 	Price           string
 	PriceType       string
+	EmployeeName    string
 	AddedByMerchant bool
+	Recurrence      string
+	SeriesFrom      string
+	SeriesUntil     string
 }
 
 // Sent when a booking is created but the merchant still has to confirm it.
@@ -214,7 +218,10 @@ type BookingConfirmationData struct {
 	PriceType    string
 	EmployeeName string
 	// "approval", "auto" or "merchant"
-	Via string
+	Via         string
+	Recurrence  string
+	SeriesFrom  string
+	SeriesUntil string
 }
 
 func (s *Service) BookingConfirmation(ctx context.Context, lang language.Tag, to string, data BookingConfirmationData) error {
@@ -252,6 +259,9 @@ type BookingCancellationData struct {
 	Reason         string `json:"reason"`
 	NewBookingLink string `json:"new_booking_link"`
 	MerchantName   string `json:"merchant_name"`
+	Recurrence     string `json:"recurrence"`
+	SeriesFrom     string `json:"series_from"`
+	SeriesUntil    string `json:"series_until"`
 }
 
 func (s *Service) BookingCancellation(ctx context.Context, lang language.Tag, to string, data BookingCancellationData) error {

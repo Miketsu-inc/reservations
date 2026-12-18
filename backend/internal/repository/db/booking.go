@@ -833,14 +833,14 @@ func (r *bookingRepository) GetBookingForEmail(ctx context.Context, bookingId in
 		b.formatted_location, l.geo_point, coalesce(c.email, u.email) as customer_email,
 		bp.status as participant_status, u.language, b.employee_id,
 		coalesce(e.first_name, eu.first_name) as employee_first_name,
-		coalesce(e.last_name, eu.last_name) as employee_last_name
+		coalesce(e.last_name, eu.last_name) as employee_last_name, b.booking_series_id
 	from "Booking" b
 	join "Merchant" m on m.id = b.merchant_id
 	left join "Location" l on l.id = b.location_id
 	left join "Employee" e on e.id = b.employee_id
 	left join "User" eu on eu.id = e.user_id
 	left join "BookingParticipant" bp on bp.booking_id = b.id and bp.customer_id = $2
-	left join "Customer" c on c.id = bp.customer_id
+	left join "Customer" c on c.id = $2
 	left join "User" u on u.id = c.user_id
 	where b.id = $1
 	`

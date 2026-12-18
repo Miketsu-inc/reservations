@@ -54,6 +54,36 @@ func (l bookingLocale) date(t time.Time) string {
 	return email.FormatDate(l.lang, t.In(l.tz))
 }
 
+func (l bookingLocale) longDate(t time.Time) string {
+	return email.FormatDateLong(l.lang, t.In(l.tz))
+}
+
+type seriesSchedule struct {
+	recurrence string
+	from       string
+	until      string
+}
+
+// loadSeriesSchedule describes the series from the given occurrence until its end.
+func loadSeriesSchedule(ctx context.Context, bookingRepo domain.BookingRepository, emailService *email.Service,
+	seriesId int, from time.Time, locale bookingLocale) (seriesSchedule, error) {
+	series, err := bookingRepo.GetBookingSeries(ctx, seriesId)
+	if err != nil {
+		return seriesSchedule{}, err
+	}
+
+	rule, err := rrule.StrToRRule(series.Rrule)
+	if err != nil {
+		return seriesSchedule{}, fmt.Errorf("failed to parse series rrule: %w", err)
+	}
+
+	return seriesSchedule{
+		recurrence: emailService.FormatRecurrence(locale.lang, rule),
+		from:       locale.longDate(from),
+		until:      locale.longDate(rule.GetUntil()),
+	}, nil
+}
+
 func manageBookingLink(bookingId int) string {
 	return fmt.Sprintf("%s/bookings/%d", config.LoadEnvVars().TANGO_URL, bookingId)
 }
@@ -114,7 +144,7 @@ func (w *BookingPendingEmail) Work(ctx context.Context, job *river.Job[args.Book
 		return err
 	}
 
-	return w.emailService.BookingPending(ctx, locale.lang, *booking.CustomerEmail, email.BookingPendingData{
+	data := email.BookingPendingData{
 		Time:            locale.timeRange(booking.FromDate, booking.ToDate),
 		Date:            locale.date(booking.FromDate),
 		Location:        booking.FormattedLocation,
@@ -124,8 +154,20 @@ func (w *BookingPendingEmail) Work(ctx context.Context, job *river.Job[args.Book
 		MerchantName:    booking.MerchantName,
 		Price:           price,
 		PriceType:       booking.PriceType.String(),
+		EmployeeName:    email.FormatShortName(booking.EmployeeFirstName, booking.EmployeeLastName),
 		AddedByMerchant: job.Args.AddedByMerchant,
-	})
+	}
+
+	if job.Args.Series && booking.BookingSeriesId != nil {
+		schedule, err := loadSeriesSchedule(ctx, w.bookingRepo, w.emailService, *booking.BookingSeriesId, booking.FromDate, locale)
+		if err != nil {
+			return err
+		}
+
+		data.Recurrence, data.SeriesFrom, data.SeriesUntil = schedule.recurrence, schedule.from, schedule.until
+	}
+
+	return w.emailService.BookingPending(ctx, locale.lang, *booking.CustomerEmail, data)
 }
 
 type BookingConfirmationEmail struct {
@@ -159,7 +201,7 @@ func (w *BookingConfirmationEmail) Work(ctx context.Context, job *river.Job[args
 		return err
 	}
 
-	return w.emailService.BookingConfirmation(ctx, locale.lang, *booking.CustomerEmail, email.BookingConfirmationData{
+	data := email.BookingConfirmationData{
 		Time:         locale.timeRange(booking.FromDate, booking.ToDate),
 		Date:         locale.date(booking.FromDate),
 		Location:     booking.FormattedLocation,
@@ -171,7 +213,18 @@ func (w *BookingConfirmationEmail) Work(ctx context.Context, job *river.Job[args
 		PriceType:    booking.PriceType.String(),
 		EmployeeName: email.FormatShortName(booking.EmployeeFirstName, booking.EmployeeLastName),
 		Via:          string(job.Args.Via),
-	})
+	}
+
+	if job.Args.Series && booking.BookingSeriesId != nil {
+		schedule, err := loadSeriesSchedule(ctx, w.bookingRepo, w.emailService, *booking.BookingSeriesId, booking.FromDate, locale)
+		if err != nil {
+			return err
+		}
+
+		data.Recurrence, data.SeriesFrom, data.SeriesUntil = schedule.recurrence, schedule.from, schedule.until
+	}
+
+	return w.emailService.BookingConfirmation(ctx, locale.lang, *booking.CustomerEmail, data)
 }
 
 type BookingReminderEmail struct {
@@ -237,20 +290,17 @@ func (w *BookingCancellationEmail) Work(ctx context.Context, job *river.Job[args
 		return err
 	}
 
-	if booking.CustomerEmail == nil {
+	if booking.CustomerEmail == nil || booking.Status == types.BookingStatusCompleted {
 		return nil
 	}
 
-	// TODO: how could we prevent duplicate cancellation emails?
-	// if booking.Status == types.BookingStatusCancelled || booking.ParticipantStatus == types.BookingStatusCancelled {
-	// 	return nil
-	// }
+	// a removed participant no longer has a participant row
+	removed := booking.ParticipantStatus == nil
+	cancelled := booking.Status == types.BookingStatusCancelled ||
+		(!removed && *booking.ParticipantStatus == types.BookingStatusCancelled)
 
-	if booking.ParticipantStatus == nil {
-		return nil
-	}
-
-	if booking.Status == types.BookingStatusCompleted || *booking.ParticipantStatus == types.BookingStatusCompleted {
+	// the customer was added back, or the booking restored, before the job ran
+	if !removed && !cancelled {
 		return nil
 	}
 
@@ -263,7 +313,7 @@ func (w *BookingCancellationEmail) Work(ctx context.Context, job *river.Job[args
 		return err
 	}
 
-	return w.emailService.BookingCancellation(ctx, locale.lang, *booking.CustomerEmail, email.BookingCancellationData{
+	data := email.BookingCancellationData{
 		Time:           locale.timeRange(booking.FromDate, booking.ToDate),
 		Date:           locale.date(booking.FromDate),
 		Location:       booking.FormattedLocation,
@@ -272,7 +322,18 @@ func (w *BookingCancellationEmail) Work(ctx context.Context, job *river.Job[args
 		Reason:         job.Args.CancellationReason,
 		NewBookingLink: fmt.Sprintf("%s/m/%s", config.LoadEnvVars().TANGO_URL, booking.MerchantUrl),
 		MerchantName:   booking.MerchantName,
-	})
+	}
+
+	if job.Args.Series && booking.BookingSeriesId != nil {
+		schedule, err := loadSeriesSchedule(ctx, w.bookingRepo, w.emailService, *booking.BookingSeriesId, booking.FromDate, locale)
+		if err != nil {
+			return err
+		}
+
+		data.Recurrence, data.SeriesFrom, data.SeriesUntil = schedule.recurrence, schedule.from, schedule.until
+	}
+
+	return w.emailService.BookingCancellation(ctx, locale.lang, *booking.CustomerEmail, data)
 }
 
 type BookingModificationEmail struct {
@@ -318,16 +379,7 @@ func NewBookingSeriesModificationEmail(emailService *email.Service, bookingRepo 
 }
 
 func (w *BookingSeriesModificationEmail) Work(ctx context.Context, job *river.Job[args.BookingSeriesModificationEmail]) error {
-	series, err := w.bookingRepo.GetBookingSeries(ctx, job.Args.BookingSeriesId)
-	if err != nil {
-		return err
-	}
-
-	if !series.IsActive {
-		return nil
-	}
-
-	seriesParticipants, err := w.bookingRepo.GetBookingSeriesParticipants(ctx, series.Id)
+	seriesParticipants, err := w.bookingRepo.GetBookingSeriesParticipants(ctx, job.Args.BookingSeriesId)
 	if err != nil {
 		return err
 	}
@@ -353,9 +405,11 @@ func (w *BookingSeriesModificationEmail) Work(ctx context.Context, job *river.Jo
 		return err
 	}
 
-	rule, err := rrule.StrToRRule(series.Rrule)
+	locale := modification.locale
+
+	schedule, err := loadSeriesSchedule(ctx, w.bookingRepo, w.emailService, job.Args.BookingSeriesId, booking.FromDate, locale)
 	if err != nil {
-		return fmt.Errorf("failed to parse series rrule: %w", err)
+		return err
 	}
 
 	oldRule, err := rrule.StrToRRule(job.Args.OldRrule)
@@ -363,12 +417,9 @@ func (w *BookingSeriesModificationEmail) Work(ctx context.Context, job *river.Jo
 		return fmt.Errorf("failed to parse old series rrule: %w", err)
 	}
 
-	locale := modification.locale
 	data := modification.data
-	data.Recurrence = w.emailService.FormatRecurrence(locale.lang, rule)
+	data.Recurrence, data.SeriesFrom, data.SeriesUntil = schedule.recurrence, schedule.from, schedule.until
 	data.OldRecurrence = w.emailService.FormatRecurrence(locale.lang, oldRule)
-	data.SeriesFrom = email.FormatDateLong(locale.lang, booking.FromDate.In(locale.tz))
-	data.SeriesUntil = email.FormatDateLong(locale.lang, rule.GetUntil().In(locale.tz))
 
 	return w.emailService.BookingModification(ctx, locale.lang, *booking.CustomerEmail, data)
 }

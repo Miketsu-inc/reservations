@@ -5,12 +5,17 @@ unsubscribe = "Leiratkozás"
 
 
 [BookingCancellation]
-subject = "Időpont lemondva: {{ .ServiceName }}, {{ .Date }}"
-preview = "{{ .MerchantName }} lemondta az időpontját - {{ .Date }}, {{ .Time }}"
+subject = "{{ if .Recurrence }}Ismétlődő időpont lemondva: {{ .ServiceName }}{{ else }}Időpont lemondva: {{ .ServiceName }}, {{ .Date }}{{ end }}"
+preview = "{{ .MerchantName }} lemondta az {{ if .Recurrence }}ismétlődő időpontját - {{ .Recurrence }}{{ else }}időpontját - {{ .Date }}{{ end }}, {{ .Time }}"
 heading = "Az időpontja lemondásra került"
 main_text = """
 {{ .MerchantName }} lemondta az időpontját. Ha továbbra is szeretne \
 jönni, alább új időpontot választhat."""
+heading_series = "Az ismétlődő időpontja lemondásra került"
+main_text_series = """
+{{ .MerchantName }} lemondta az ismétlődő foglalását, így az alábbi \
+alkalmak elmaradnak. Ha továbbra is szeretne jönni, foglalhat új \
+időpontot."""
 cancelled = "Lemondva"
 where = "Hol"
 service_name = "Szolgáltatás"
@@ -38,7 +43,6 @@ Az új részletek az összes következő alkalomra érvényesek."""
 main_text_series_updated = """
 {{ .MerchantName }} módosította az ismétlődő foglalását. Az új \
 részletek az összes következő alkalomra érvényesek."""
-series_range = "{{ .SeriesFrom }} – {{ .SeriesUntil }}"
 before = "Korábban"
 where = "Hol"
 with = "Kinél"
@@ -51,8 +55,8 @@ a foglalását, vagy felveheti a kapcsolatot: {{ .MerchantName }}."""
 
 
 [BookingPending]
-subject = "Megerősítésre vár: {{ .ServiceName }}, {{ .Date }}"
-preview = "{{ .MerchantName }} hamarosan megerősíti - {{ .Date }}, {{ .Time }}"
+subject = "{{ if .Recurrence }}Ismétlődő időpont megerősítésre vár: {{ .ServiceName }}{{ else }}Megerősítésre vár: {{ .ServiceName }}, {{ .Date }}{{ end }}"
+preview = "{{ .MerchantName }} hamarosan megerősíti - {{ if .Recurrence }}{{ .Recurrence }}{{ else }}{{ .Date }}{{ end }}, {{ .Time }}"
 heading = "Az időpontja megerősítésre vár"
 main_text = """
 Köszönjük a foglalást! {{ .MerchantName }} maga hagyja jóvá az új \
@@ -60,7 +64,12 @@ foglalásokat, és amint megerősíti az időpontját, e-mailben értesítjük."
 main_text_merchant = """
 {{ .MerchantName }} felvette Önt egy foglalásra. Az időpont még megerősítésre \
 vár, amint megerősítik, e-mailben értesítjük."""
+heading_series = "Az ismétlődő időpontja megerősítésre vár"
+main_text_series = """
+{{ .MerchantName }} felvette Önt egy ismétlődő foglalásra. Az időpont még \
+megerősítésre vár, amint megerősítik, e-mailben értesítjük."""
 where = "Hol"
+with = "Kinél"
 service_name = "Szolgáltatás"
 price = "Ár"
 primary_button = "Időpont kezelése"
@@ -86,8 +95,8 @@ felé, hogy az időpontját másnak adhassák."""
 
 
 [BookingConfirmation]
-subject = "Időpont megerősítve: {{ .ServiceName }}, {{ .Date }}"
-preview = "Az időpontja megerősítve - {{ .Date }}, {{ .Time }}"
+subject = "{{ if .Recurrence }}Ismétlődő időpont megerősítve: {{ .ServiceName }}{{ else }}Időpont megerősítve: {{ .ServiceName }}, {{ .Date }}{{ end }}"
+preview = "{{ if .Recurrence }}Az ismétlődő időpontja megerősítve - {{ .Recurrence }}{{ else }}Az időpontja megerősítve - {{ .Date }}{{ end }}, {{ .Time }}"
 heading = "Az időpontja megerősítve"
 main_text_approval = """
 Jó hír! {{ .MerchantName }} megerősítette a foglalási kérését. \
@@ -98,6 +107,10 @@ amire szüksége lesz."""
 main_text_merchant = """
 {{ .MerchantName }} időpontot foglalt Önnek. Itt talál mindent, \
 amire szüksége lesz."""
+heading_series = "Az ismétlődő időpontja megerősítve"
+main_text_series = """
+{{ .MerchantName }} ismétlődő időpontot foglalt Önnek. Itt látja, mikor \
+ismétlődik, és minden mást, amire szüksége lesz."""
 where = "Hol"
 with = "Kinél"
 service_name = "Szolgáltatás"
@@ -191,4 +204,5 @@ one = "Havonta"
 other = "{{ .Count }} havonta"
 
 [Recurrence]
+range = "{{ .SeriesFrom }} – {{ .SeriesUntil }}"
 month_day = "{{ .Day }}. nap"

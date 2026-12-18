@@ -5,12 +5,17 @@ unsubscribe = "Unsubscribe"
 
 
 [BookingCancellation]
-subject = "Booking cancelled: {{ .ServiceName }} on {{ .Date }}"
-preview = "{{ .MerchantName }} cancelled your booking - {{ .Date }}, {{ .Time }}"
+subject = "{{ if .Recurrence }}Recurring booking cancelled: {{ .ServiceName }}{{ else }}Booking cancelled: {{ .ServiceName }} on {{ .Date }}{{ end }}"
+preview = "{{ .MerchantName }} cancelled your {{ if .Recurrence }}recurring booking - {{ .Recurrence }}{{ else }}booking - {{ .Date }}{{ end }}, {{ .Time }}"
 heading = "Your booking has been cancelled"
 main_text = """
 {{ .MerchantName }} has cancelled your booking. If you'd still like to \
 come in, you can pick a new time below."""
+heading_series = "Your recurring booking has been cancelled"
+main_text_series = """
+{{ .MerchantName }} has cancelled your recurring booking, so the \
+appointments below won't take place. If you'd still like to come in, \
+you can book a new time."""
 cancelled = "Cancelled"
 where = "Where"
 service_name = "Service"
@@ -38,7 +43,6 @@ new details apply to all your upcoming appointments."""
 main_text_series_updated = """
 {{ .MerchantName }} made changes to your recurring booking. The new \
 details apply to all your upcoming appointments."""
-series_range = "From {{ .SeriesFrom }} until {{ .SeriesUntil }}"
 before = "Before"
 where = "Where"
 with = "With"
@@ -51,8 +55,8 @@ the button above or contact {{ .MerchantName }}."""
 
 
 [BookingPending]
-subject = "Booking pending: {{ .ServiceName }} on {{ .Date }}"
-preview = "Waiting for {{ .MerchantName }} to confirm - {{ .Date }}, {{ .Time }}"
+subject = "{{ if .Recurrence }}Recurring booking pending: {{ .ServiceName }}{{ else }}Booking pending: {{ .ServiceName }} on {{ .Date }}{{ end }}"
+preview = "Waiting for {{ .MerchantName }} to confirm - {{ if .Recurrence }}{{ .Recurrence }}{{ else }}{{ .Date }}{{ end }}, {{ .Time }}"
 heading = "Your booking is awaiting confirmation"
 main_text = """
 Thanks for booking with {{ .MerchantName }}! They confirm new bookings \
@@ -60,7 +64,12 @@ themselves, so we'll email you as soon as yours is confirmed."""
 main_text_merchant = """
 {{ .MerchantName }} has added you to a booking. It's still awaiting their \
 confirmation, so we'll email you as soon as it's confirmed."""
+heading_series = "Your recurring booking is awaiting confirmation"
+main_text_series = """
+{{ .MerchantName }} has added you to a recurring booking. It's still \
+awaiting their confirmation, so we'll email you as soon as it's confirmed."""
 where = "Where"
+with = "With"
 service_name = "Service"
 price = "Price"
 primary_button = "Manage booking"
@@ -86,8 +95,8 @@ possible so they can give your time to someone else."""
 
 
 [BookingConfirmation]
-subject = "Booking confirmed: {{ .ServiceName }} on {{ .Date }}"
-preview = "Your booking is confirmed - {{ .Date }}, {{ .Time }}"
+subject = "{{ if .Recurrence }}Recurring booking confirmed: {{ .ServiceName }}{{ else }}Booking confirmed: {{ .ServiceName }} on {{ .Date }}{{ end }}"
+preview = "Your {{ if .Recurrence }}recurring booking is confirmed - {{ .Recurrence }}{{ else }}booking is confirmed - {{ .Date }}{{ end }}, {{ .Time }}"
 heading = "Your booking is confirmed"
 main_text_approval = """
 Good news! {{ .MerchantName }} has confirmed your booking request. \
@@ -98,6 +107,10 @@ for the day."""
 main_text_merchant = """
 {{ .MerchantName }} has booked an appointment for you. Here's everything \
 you need for the day."""
+heading_series = "Your recurring booking is confirmed"
+main_text_series = """
+{{ .MerchantName }} has booked a recurring appointment for you. Here's \
+when it repeats and everything else you need."""
 where = "Where"
 with = "With"
 service_name = "Service"
@@ -185,4 +198,5 @@ one = "Every month"
 other = "Every {{ .Count }} months"
 
 [Recurrence]
+range = "From {{ .SeriesFrom }} until {{ .SeriesUntil }}"
 month_day = "day {{ .Day }}"

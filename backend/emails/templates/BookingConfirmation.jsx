@@ -4,8 +4,10 @@ import {
   ActionButton,
   Actions,
   BookingEmail,
+  DateOrRecurrence,
   DetailRow,
   PriceRow,
+  SeriesRange,
   Ticket,
   TicketDate,
   TicketDetails,
@@ -24,23 +26,37 @@ export default function BookingConfirmation() {
   return (
     <BookingEmail
       preview={t("BookingConfirmation.preview")}
-      heading={t("BookingConfirmation.heading")}
+      heading={
+        <If field="Recurrence" otherwise={t("BookingConfirmation.heading")}>
+          {t("BookingConfirmation.heading_series")}
+        </If>
+      }
       intro={
-        <Choose
-          field="Via"
-          cases={{
-            auto: t("BookingConfirmation.main_text_auto"),
-            merchant: t("BookingConfirmation.main_text_merchant"),
-          }}
-          fallback={t("BookingConfirmation.main_text_approval")}
-        />
+        <If
+          field="Recurrence"
+          otherwise={
+            <Choose
+              field="Via"
+              cases={{
+                auto: t("BookingConfirmation.main_text_auto"),
+                merchant: t("BookingConfirmation.main_text_merchant"),
+              }}
+              fallback={t("BookingConfirmation.main_text_approval")}
+            />
+          }
+        >
+          {t("BookingConfirmation.main_text_series")}
+        </If>
       }
       note={t("BookingConfirmation.modification_note")}
     >
       <Ticket>
         <TicketSection>
-          <TicketDate>{v("Date")}</TicketDate>
+          <TicketDate>
+            <DateOrRecurrence />
+          </TicketDate>
           <TicketTime>{v("Time")}</TicketTime>
+          <SeriesRange />
           <TicketNote>{v("TimeZone")}</TicketNote>
         </TicketSection>
         <TicketDetails>

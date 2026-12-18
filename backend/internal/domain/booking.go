@@ -405,6 +405,7 @@ type BookingForEmail struct {
 	EmployeeId        *int                 `db:"employee_id"`
 	EmployeeFirstName *string              `db:"employee_first_name"`
 	EmployeeLastName  *string              `db:"employee_last_name"`
+	BookingSeriesId   *int                 `db:"booking_series_id"`
 }
 
 type BookingSeries struct {
