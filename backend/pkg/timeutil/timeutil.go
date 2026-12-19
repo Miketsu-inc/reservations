@@ -39,3 +39,19 @@ func NewDateRangeFromInclusiveEnd(start, end time.Time, tz *time.Location) DateR
 
 	return NewDateRange(localStart, localEnd, tz)
 }
+
+// StartOfDay is the local midnight of the day containing t in tz
+func StartOfDay(t time.Time, tz *time.Location) time.Time {
+	local := t.In(tz)
+	return time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, tz)
+}
+
+// DaysBetween counts whole days between two local midnights, rounded so DST
+// shifts don't matter
+func DaysBetween(from, to time.Time) int {
+	hours := to.Sub(from).Hours()
+	if hours < 0 {
+		return -int(-hours/24 + 0.5)
+	}
+	return int(hours/24 + 0.5)
+}

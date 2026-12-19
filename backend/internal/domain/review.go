@@ -79,6 +79,7 @@ type ReviewStats struct {
 	Count3Star    int         `db:"count_3_star"`
 	Count2Star    int         `db:"count_2_star"`
 	Count1Star    int         `db:"count_1_star"`
+	Unreplied     int         `db:"unreplied"`
 	ServiceCounts map[int]int `db:"-"`
 }
 

@@ -62,6 +62,11 @@ type BookingRepository interface {
 	GetBookingsForCustomer(ctx context.Context, merchantId, customerId uuid.UUID, employeeId *int, statuses []types.BookingStatus, limit int, cursorStart time.Time, cursorId int) ([]BookingListItem, error)
 	GetBookingsForEmployee(ctx context.Context, merchantId uuid.UUID, employeeId int, statuses []types.BookingStatus, limit int, cursorStart time.Time, cursorId int) ([]BookingListItem, error)
 
+	// Bookings starting in [from, to), cancelled ones included
+	GetBookingsForStatistics(ctx context.Context, merchantId uuid.UUID, from, to time.Time) ([]BookingForStatistics, error)
+	// When each customer whose first visit falls in [from, to) first came
+	GetFirstVisits(ctx context.Context, merchantId uuid.UUID, from, to time.Time) ([]time.Time, error)
+
 	GetReservedTimesByEmployees(ctx context.Context, merchantId uuid.UUID, locationId int, employeeIds []int, startDate time.Time, endDate time.Time) (map[int][]BookingSlot, error)
 	GetAvailableGroupBookings(ctx context.Context, merchantId uuid.UUID, serviceId int, locationId int, employeeIds []int, startDate time.Time, endDate time.Time) ([]AvailableGroupBooking, error)
 	GetClosestAvailableGroupBooking(ctx context.Context, merchantId uuid.UUID, serviceId, locationId int, searchStart, searchEnd time.Time) (Booking, error)
@@ -540,4 +545,14 @@ type BookingListItem struct {
 	EmployeeFirstName     *string              `db:"employee_first_name"`
 	EmployeeLastName      *string              `db:"employee_last_name"`
 	EmployeeAvatarImageId *uuid.UUID           `db:"employee_avatar_image_id"`
+}
+
+type BookingForStatistics struct {
+	EmployeeId   *int      `db:"employee_id"`
+	FromDate     time.Time `db:"from_date"`
+	ToDate       time.Time `db:"to_date"`
+	TotalPrice   float64   `db:"total_price"`
+	CurrencyCode string    `db:"currency_code"`
+	Cancelled    bool      `db:"cancelled"`
+	NoShow       bool      `db:"no_show"`
 }

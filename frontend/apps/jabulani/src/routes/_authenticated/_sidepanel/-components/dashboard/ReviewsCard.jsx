@@ -42,7 +42,7 @@ function GhostReviewRows() {
   ));
 }
 
-export default function ReviewsCard({ merchantId, counts, styles }) {
+export default function ReviewsCard({ merchantId, styles }) {
   const stats = useQuery(reviewQueries.stats(merchantId));
   const latest = useInfiniteQuery(
     reviewQueries.list(merchantId, reviewsListFilters)
@@ -72,7 +72,6 @@ export default function ReviewsCard({ merchantId, counts, styles }) {
       ) : (
         <ReviewsBody
           stats={stats.data}
-          counts={counts}
           reviews={latest.data.pages[0]?.reviews ?? []}
         />
       )}
@@ -80,7 +79,7 @@ export default function ReviewsCard({ merchantId, counts, styles }) {
   );
 }
 
-function ReviewsBody({ stats, counts, reviews }) {
+function ReviewsBody({ stats, reviews }) {
   const split = [
     stats.count_5_star,
     stats.count_4_star,
@@ -109,7 +108,6 @@ function ReviewsBody({ stats, counts, reviews }) {
           <p className="text-fg-muted mt-1.5 text-xs whitespace-nowrap">
             {stats.total_reviews}{" "}
             {stats.total_reviews === 1 ? "review" : "reviews"}
-            {counts ? `, ${counts.new} new` : ""}
           </p>
         </div>
         <ul className="flex-1 space-y-1">
@@ -133,7 +131,7 @@ function ReviewsBody({ stats, counts, reviews }) {
         </ul>
       </div>
 
-      {counts?.unreplied > 0 && (
+      {stats.unreplied > 0 && (
         <Link
           to="/customers/reviews"
           search={{ reply: "unreplied" }}
@@ -143,8 +141,8 @@ function ReviewsBody({ stats, counts, reviews }) {
         >
           <span className="flex items-center gap-2">
             <span className="bg-warning size-2 rounded-full" />
-            {counts.unreplied}{" "}
-            {counts.unreplied === 1 ? "review is" : "reviews are"} waiting for a
+            {stats.unreplied}{" "}
+            {stats.unreplied === 1 ? "review is" : "reviews are"} waiting for a
             reply
           </span>
           <span className="text-fg-primary text-xs font-medium">Reply</span>

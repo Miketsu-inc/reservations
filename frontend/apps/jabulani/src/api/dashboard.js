@@ -19,12 +19,6 @@ export const dashboardQueries = {
       queryKey: [...dashboardQueries.all(merchantId), "time-off"],
       queryFn: () => api.get(`/merchants/${merchantId}/dashboard/time-off`),
     }),
-
-  setup: (merchantId) =>
-    queryOptions({
-      queryKey: [...dashboardQueries.all(merchantId), "setup"],
-      queryFn: () => api.get(`/merchants/${merchantId}/dashboard/setup`),
-    }),
 };
 
 export function invalidateDashboard(client, merchantId) {

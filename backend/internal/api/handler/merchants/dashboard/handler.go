@@ -7,19 +7,23 @@ import (
 
 	"github.com/miketsu-inc/reservations/backend/internal/api/middleware"
 	"github.com/miketsu-inc/reservations/backend/internal/permission"
-	dashboardServ "github.com/miketsu-inc/reservations/backend/internal/service/dashboard"
+	blockedtimeServ "github.com/miketsu-inc/reservations/backend/internal/service/blockedtime"
+	bookingServ "github.com/miketsu-inc/reservations/backend/internal/service/booking"
 	"github.com/miketsu-inc/reservations/backend/internal/types"
 	"github.com/miketsu-inc/reservations/backend/pkg/httputil"
 	"github.com/miketsu-inc/reservations/backend/pkg/validate"
 )
 
+// The dashboard has no logic of its own, it gathers what other services
+// already know
 type Handler struct {
-	service    *dashboardServ.Service
-	middleware *middleware.Manager
+	bookingServ     *bookingServ.Service
+	blockedTimeServ *blockedtimeServ.Service
+	middleware      *middleware.Manager
 }
 
-func NewHandler(s *dashboardServ.Service, m *middleware.Manager) *Handler {
-	return &Handler{service: s, middleware: m}
+func NewHandler(booking *bookingServ.Service, blockedTime *blockedtimeServ.Service, m *middleware.Manager) *Handler {
+	return &Handler{bookingServ: booking, blockedTimeServ: blockedTime, middleware: m}
 }
 
 func (h *Handler) Routes() *httputil.Router {
@@ -29,7 +33,6 @@ func (h *Handler) Routes() *httputil.Router {
 
 	r.Get("/overview", h.GetOverview)
 	r.Get("/time-off", h.GetTimeOff)
-	r.Get("/setup", h.GetSetupProgress)
 
 	return r
 }
@@ -63,21 +66,15 @@ type memberResp struct {
 	CapacityMinutes int                `json:"capacity_minutes"`
 }
 
-type reviewCountsResp struct {
-	New       int `json:"new"`
-	Unreplied int `json:"unreplied"`
-}
-
 type overviewResp struct {
-	PeriodStart  string           `json:"period_start"`
-	PeriodEnd    string           `json:"period_end"`
-	CurrencyCode string           `json:"currency_code"`
-	ShowRevenue  bool             `json:"show_revenue"`
-	Current      totalsResp       `json:"current"`
-	Previous     totalsResp       `json:"previous"`
-	Days         []dayResp        `json:"days"`
-	Team         []memberResp     `json:"team"`
-	Reviews      reviewCountsResp `json:"reviews"`
+	PeriodStart  string       `json:"period_start"`
+	PeriodEnd    string       `json:"period_end"`
+	CurrencyCode string       `json:"currency_code"`
+	ShowRevenue  bool         `json:"show_revenue"`
+	Current      totalsResp   `json:"current"`
+	Previous     totalsResp   `json:"previous"`
+	Days         []dayResp    `json:"days"`
+	Team         []memberResp `json:"team"`
 }
 
 func (h *Handler) GetOverview(w http.ResponseWriter, r *http.Request) error {
@@ -86,12 +83,12 @@ func (h *Handler) GetOverview(w http.ResponseWriter, r *http.Request) error {
 		return validate.NewError("period must be either 7 or 30")
 	}
 
-	overview, err := h.service.GetOverview(r.Context(), period)
+	stats, err := h.bookingServ.GetStatistics(r.Context(), period)
 	if err != nil {
-		return dashboardServ.ErrStatus.Resolve(err, "GetOverview")
+		return bookingServ.ErrStatus.Resolve(err, "GetStatistics")
 	}
 
-	httputil.Success(w, http.StatusOK, mapToOverviewResp(overview))
+	httputil.Success(w, http.StatusOK, mapToOverviewResp(stats))
 
 	return nil
 }
@@ -107,9 +104,9 @@ type timeOffResp struct {
 }
 
 func (h *Handler) GetTimeOff(w http.ResponseWriter, r *http.Request) error {
-	entries, err := h.service.GetTimeOff(r.Context())
+	entries, err := h.blockedTimeServ.GetUpcomingTimeOff(r.Context())
 	if err != nil {
-		return dashboardServ.ErrStatus.Resolve(err, "GetTimeOff")
+		return blockedtimeServ.ErrStatus.Resolve(err, "GetUpcomingTimeOff")
 	}
 
 	resp := make([]timeOffResp, len(entries))
@@ -130,25 +127,7 @@ func (h *Handler) GetTimeOff(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-type setupProgressResp struct {
-	HasServices      bool `json:"has_services"`
-	HasBusinessHours bool `json:"has_business_hours"`
-	HasTeam          bool `json:"has_team"`
-	HasBookings      bool `json:"has_bookings"`
-}
-
-func (h *Handler) GetSetupProgress(w http.ResponseWriter, r *http.Request) error {
-	progress, err := h.service.GetSetupProgress(r.Context())
-	if err != nil {
-		return dashboardServ.ErrStatus.Resolve(err, "GetSetupProgress")
-	}
-
-	httputil.Success(w, http.StatusOK, setupProgressResp(progress))
-
-	return nil
-}
-
-func mapToTotalsResp(in dashboardServ.Totals, showRevenue bool) totalsResp {
+func mapToTotalsResp(in bookingServ.StatisticsTotals, showRevenue bool) totalsResp {
 	resp := totalsResp{
 		Bookings:        in.Bookings,
 		Cancellations:   in.Cancellations,
@@ -164,13 +143,13 @@ func mapToTotalsResp(in dashboardServ.Totals, showRevenue bool) totalsResp {
 	return resp
 }
 
-func mapToOverviewResp(in dashboardServ.Overview) overviewResp {
+func mapToOverviewResp(in bookingServ.Statistics) overviewResp {
 	days := make([]dayResp, len(in.Days))
 	for i, day := range in.Days {
 		days[i] = dayResp{
 			Date:       day.Date.Format(time.DateOnly),
 			Open:       day.Open,
-			totalsResp: mapToTotalsResp(day.Totals, in.ShowRevenue),
+			totalsResp: mapToTotalsResp(day.StatisticsTotals, in.ShowRevenue),
 		}
 	}
 
@@ -202,6 +181,5 @@ func mapToOverviewResp(in dashboardServ.Overview) overviewResp {
 		Previous:     mapToTotalsResp(in.Previous, in.ShowRevenue),
 		Days:         days,
 		Team:         team,
-		Reviews:      reviewCountsResp(in.Reviews),
 	}
 }

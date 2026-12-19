@@ -5,7 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { BarChart, MetricTabs, metricsFor } from "./dashboard/MetricsCard";
 import ReviewsCard from "./dashboard/ReviewsCard";
-import SetupChecklist from "./dashboard/SetupChecklist";
 import TeamCard from "./dashboard/TeamCard";
 import TimeOffCard from "./dashboard/TimeOffCard";
 import {
@@ -58,8 +57,6 @@ export default function OverviewDashboard() {
         </ToggleGroup>
       </header>
 
-      <SetupChecklist merchantId={merchantId} />
-
       <div className={GRID}>
         <Card styles={WIDE}>
           {overview.isError ? (
@@ -92,11 +89,7 @@ export default function OverviewDashboard() {
           )}
         </Card>
 
-        <ReviewsCard
-          merchantId={merchantId}
-          counts={overview.data?.reviews}
-          styles={SMALL}
-        />
+        <ReviewsCard merchantId={merchantId} styles={SMALL} />
 
         {overview.data ? (
           <TeamCard

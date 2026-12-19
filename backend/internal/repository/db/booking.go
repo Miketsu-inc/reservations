@@ -1444,3 +1444,49 @@ func (r *bookingRepository) GetBookingSeriesPhases(ctx context.Context, seriesId
 
 	return bookingSeriesPhases, nil
 }
+
+// A booking counts as cancelled or a no-show when the booking itself is, or
+// when its participants are, which covers customers cancelling their spot
+func (r *bookingRepository) GetBookingsForStatistics(ctx context.Context, merchantId uuid.UUID, from, to time.Time) ([]domain.BookingForStatistics, error) {
+	query := `
+	select b.employee_id, b.from_date, b.to_date, b.total_price::float8 as total_price, b.currency_code,
+		(b.status = 'cancelled' or coalesce(p.all_cancelled, false)) as cancelled,
+		(b.status = 'no-show' or coalesce(p.all_no_show, false)) as no_show
+	from "Booking" b
+	left join lateral (
+		select bool_and(bp.status = 'cancelled') as all_cancelled,
+			bool_and(bp.status = 'no-show') as all_no_show
+		from "BookingParticipant" bp
+		where bp.booking_id = b.id
+	) p on true
+	where b.merchant_id = $1 and b.from_date >= $2 and b.from_date < $3
+	`
+
+	rows, _ := r.db.Query(ctx, query, merchantId, from, to)
+	bookings, err := pgx.CollectRows(rows, pgx.RowToStructByName[domain.BookingForStatistics])
+	if err != nil {
+		return nil, fmt.Errorf("GetBookingsForStatistics: %w", err)
+	}
+
+	return bookings, nil
+}
+
+func (r *bookingRepository) GetFirstVisits(ctx context.Context, merchantId uuid.UUID, from, to time.Time) ([]time.Time, error) {
+	query := `
+	select min(b.from_date) as first_visit
+	from "BookingParticipant" bp
+	join "Booking" b on b.id = bp.booking_id
+	where bp.merchant_id = $1 and bp.customer_id is not null
+		and b.status <> 'cancelled' and bp.status <> 'cancelled'
+	group by bp.customer_id
+	having min(b.from_date) >= $2 and min(b.from_date) < $3
+	`
+
+	rows, _ := r.db.Query(ctx, query, merchantId, from, to)
+	visits, err := pgx.CollectRows(rows, pgx.RowTo[time.Time])
+	if err != nil {
+		return nil, fmt.Errorf("GetFirstVisits: %w", err)
+	}
+
+	return visits, nil
+}

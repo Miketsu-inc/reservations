@@ -21,7 +21,6 @@ export const Route = createFileRoute(
 
     prefetch(dashboardQueries.overview(merchantId, DEFAULT_PERIOD));
     prefetch(dashboardQueries.timeOff(merchantId));
-    prefetch(dashboardQueries.setup(merchantId));
     prefetch(reviewQueries.stats(merchantId));
     void queryClient
       .infiniteQuery(reviewQueries.list(merchantId, reviewsListFilters))

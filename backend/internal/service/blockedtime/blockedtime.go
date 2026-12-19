@@ -22,16 +22,20 @@ import (
 type Service struct {
 	blockedTimeRepo domain.BlockedTimeRepository
 	teamRepo        domain.TeamRepository
+	merchantRepo    domain.MerchantRepository
+	locationRepo    domain.LocationRepository
 	teamService     *team.Service
 	enqueuer        queue.Enqueuer
 	txManager       db.TransactionManager
 }
 
-func NewService(blockedTime domain.BlockedTimeRepository, teamRepo domain.TeamRepository,
-	teamService *team.Service, enqueuer queue.Enqueuer, txManager db.TransactionManager) *Service {
+func NewService(blockedTime domain.BlockedTimeRepository, teamRepo domain.TeamRepository, merchantRepo domain.MerchantRepository,
+	locationRepo domain.LocationRepository, teamService *team.Service, enqueuer queue.Enqueuer, txManager db.TransactionManager) *Service {
 	return &Service{
 		blockedTimeRepo: blockedTime,
 		teamRepo:        teamRepo,
+		merchantRepo:    merchantRepo,
+		locationRepo:    locationRepo,
 		teamService:     teamService,
 		enqueuer:        enqueuer,
 		txManager:       txManager,
