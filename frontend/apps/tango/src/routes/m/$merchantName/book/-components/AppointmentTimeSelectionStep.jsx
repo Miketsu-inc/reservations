@@ -3,7 +3,6 @@ import { merchantQueries } from "@reservations/tango/api/merchants";
 import { dateStringToLocalDate, formatToDateString } from "@reservations/lib";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import "react-day-picker/style.css";
 import AvailableTimeSection from "./AvailableTimeSection";
 import DaySelector from "./DaySelector";
 import EmployeePicker from "./EmployeePicker";

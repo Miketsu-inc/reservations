@@ -20,7 +20,6 @@ import {
 } from "@reservations/lib";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import "react-day-picker/style.css";
 import EmployeePicker from "./EmployeePicker";
 import { StepContentSkeleton } from "./StepContentSkeleton";
 import TimezoneWarning from "./TimezoneWarning";

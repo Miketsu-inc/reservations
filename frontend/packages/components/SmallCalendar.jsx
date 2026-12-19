@@ -1,4 +1,5 @@
 import { DayPicker } from "@daypicker/react";
+import "@daypicker/react/style.css";
 
 function getRangeModifiers({ from, to }) {
   if (from.toDateString() === to.toDateString()) return { range_single: from };
@@ -13,7 +14,7 @@ function getRangeModifiers({ from, to }) {
 export default function SmallCalendar({
   value,
   disabled,
-  animate,
+  animate = true,
   onSelect,
   firstDayOfWeek,
   disabledSelectedModifier,
@@ -28,7 +29,11 @@ export default function SmallCalendar({
     <DayPicker
       mode="single"
       showOutsideDays={true}
-      animate={animate}
+      // The library ignores prefers-reduced-motion, so check it here.
+      animate={
+        animate &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      }
       weekStartsOn={
         firstDayOfWeek === "Monday"
           ? 1
