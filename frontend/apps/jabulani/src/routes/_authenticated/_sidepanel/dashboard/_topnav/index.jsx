@@ -10,7 +10,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import DashboardBookingsList from "../../-components/DashboardBookingsList";
 import DashboardStatistics from "../../-components/DashboardStatistics";
-import AdminDashboard from "../../-components/AdminDashboard";
+import OverviewDashboard from "../../-components/OverviewDashboard";
 import RevenueChart from "../../-components/RevenueChart";
 
 const DEFAULT_PERIOD = 7;
@@ -46,8 +46,12 @@ export const Route = createFileRoute(
 function DashboardPage() {
   const { role } = useAuth();
 
+  if (role === "owner") {
+    return <OverviewDashboard showRevenue />;
+  }
+
   if (role === "admin") {
-    return <AdminDashboard />;
+    return <OverviewDashboard />;
   }
 
   return <MerchantDashboard />;

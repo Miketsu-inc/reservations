@@ -22,6 +22,7 @@ function fakeDays(period) {
       date,
       open,
       bookings: open ? Math.round(weight * 24 + wobble) : 0,
+      revenue: open ? Math.round(weight * 24 + wobble) * 9800 : 0,
       hours: open ? Math.round(42 + weight * 36 + wobble * 2) : 0,
       cancellations: open
         ? Math.max(0, Math.round(weight * 1.6 + (i % 3) - 1))
@@ -34,8 +35,32 @@ function fakeDays(period) {
   });
 }
 
+const money = (value) =>
+  new Intl.NumberFormat("hu-HU", {
+    style: "currency",
+    currency: "HUF",
+    maximumFractionDigits: 0,
+  }).format(value);
+
+// axis labels only need the magnitude
+const compactMoney = (value) =>
+  value >= 1000000
+    ? `${Math.round(value / 100000) / 10}M`
+    : `${Math.round(value / 1000)}k`;
+
 // `good` tells whether a rise is good news, so the change is coloured by meaning
 const METRICS = [
+  {
+    key: "revenue",
+    label: "Revenue",
+    unit: "revenue",
+    good: "up",
+    money: true,
+    totals: {
+      7: [money(1156400), "+12%", "up"],
+      30: [money(4702800), "+7%", "up"],
+    },
+  },
   {
     key: "bookings",
     label: "Bookings",
@@ -78,6 +103,7 @@ const METRICS = [
 const TEAM = [
   {
     name: "Dóra Kiss",
+    revenue: 248000,
     role: "Owner",
     bookings: 24,
     work: 32,
@@ -86,6 +112,7 @@ const TEAM = [
   },
   {
     name: "Bence Horváth",
+    revenue: 262500,
     role: "Admin",
     bookings: 27,
     work: 40,
@@ -94,6 +121,7 @@ const TEAM = [
   },
   {
     name: "Lili Nagy",
+    revenue: 231000,
     role: "Staff",
     bookings: 22,
     work: 36,
@@ -102,6 +130,7 @@ const TEAM = [
   },
   {
     name: "Anna Varga",
+    revenue: 214800,
     role: "Staff",
     bookings: 19,
     work: 36,
@@ -110,6 +139,7 @@ const TEAM = [
   },
   {
     name: "Márk Tóth",
+    revenue: 112600,
     role: "Staff",
     bookings: 14,
     work: 30,
@@ -119,6 +149,7 @@ const TEAM = [
   },
   {
     name: "Zsófia Kertész",
+    revenue: 87500,
     role: "Staff",
     bookings: 12,
     work: 24,
@@ -200,10 +231,12 @@ const initials = (name) =>
 
 const format = (date, options) => date.toLocaleDateString("en-GB", options);
 
-export default function AdminDashboard() {
+// owners and admins share this page, revenue is shown to owners only
+export default function OverviewDashboard({ showRevenue = false }) {
   const [period, setPeriod] = useState(7);
-  const [metricKey, setMetricKey] = useState("bookings");
-  const metric = METRICS.find((m) => m.key === metricKey);
+  const metrics = showRevenue ? METRICS : METRICS.filter((m) => !m.money);
+  const [metricKey, setMetricKey] = useState(metrics[0].key);
+  const metric = metrics.find((m) => m.key === metricKey);
 
   return (
     <div className="flex w-full flex-col gap-4 p-4 lg:min-h-[680px] lg:flex-1">
@@ -227,6 +260,7 @@ export default function AdminDashboard() {
       >
         <Card styles="xl:min-h-0">
           <MetricTabs
+            metrics={metrics}
             period={period}
             selected={metricKey}
             onSelect={setMetricKey}
@@ -243,7 +277,7 @@ export default function AdminDashboard() {
 
         <Card>
           <CardHeader title="Team" />
-          <Team period={period} />
+          <Team period={period} showRevenue={showRevenue} />
         </Card>
 
         <Card>
@@ -297,15 +331,16 @@ function Change({ value, trend, good }) {
 }
 
 // the figures double as tabs that pick what the chart below shows
-function MetricTabs({ period, selected, onSelect }) {
+function MetricTabs({ metrics, period, selected, onSelect }) {
   return (
     <div
       role="tablist"
       aria-label="Metric"
-      className="border-border-subtle grid shrink-0 grid-cols-2 border-b
-        sm:grid-cols-3 xl:grid-cols-5"
+      className={`border-border-subtle grid shrink-0 grid-cols-2 border-b
+        sm:grid-cols-3
+        ${metrics.length > 5 ? "xl:grid-cols-[1.5fr_repeat(5,minmax(0,1fr))]" : "xl:grid-cols-5"}`}
     >
-      {METRICS.map((metric) => {
+      {metrics.map((metric) => {
         const [value, change, trend] = metric.totals[period];
         const active = metric.key === selected;
         return (
@@ -349,7 +384,16 @@ function BarChart({ days, metric }) {
   const [hovered, setHovered] = useState(null);
   const values = days.map((d) => d[metric.key]);
   const max = Math.max(...values, 1);
-  const step = metric.percent ? 25 : max <= 5 ? 1 : max <= 20 ? 5 : 10;
+  const magnitude = 10 ** Math.floor(Math.log10(max));
+  const step = metric.percent
+    ? 25
+    : metric.money
+      ? magnitude / 2
+      : max <= 5
+        ? 1
+        : max <= 20
+          ? 5
+          : 10;
   const ceiling = metric.percent ? 100 : Math.ceil(max / step) * step;
   const ticks = metric.percent
     ? [0, 50, 100]
@@ -358,7 +402,12 @@ function BarChart({ days, metric }) {
   const average =
     open.reduce((sum, d) => sum + d[metric.key], 0) / (open.length || 1);
   const labelEvery = days.length > 10 ? 7 : 1;
-  const suffix = metric.percent ? "%" : "";
+  const show = (value) =>
+    metric.money
+      ? money(value)
+      : metric.percent
+        ? `${Math.round(value)}%`
+        : Math.round(value * 10) / 10;
 
   return (
     <figure className="flex min-h-56 flex-1 flex-col">
@@ -377,8 +426,7 @@ function BarChart({ days, metric }) {
                 className="text-fg-muted absolute right-0 -translate-y-1/2
                   text-xs tabular-nums"
               >
-                {tick}
-                {suffix}
+                {metric.money ? compactMoney(tick) : show(tick)}
               </span>
             )}
           </div>
@@ -393,8 +441,7 @@ function BarChart({ days, metric }) {
             className="text-fg-muted bg-bg-raised absolute bottom-1 left-0
               rounded px-1 text-xs tabular-nums"
           >
-            Avg {Math.round(average * 10) / 10}
-            {suffix}
+            Avg {show(average)}
           </span>
         </div>
 
@@ -438,7 +485,9 @@ function BarChart({ days, metric }) {
                     </p>
                     <p className="mt-0.5 text-sm font-semibold tabular-nums">
                       {day.open
-                        ? `${value}${suffix} ${metric.percent ? "booked" : metric.unit}`
+                        ? metric.money
+                          ? show(value)
+                          : `${show(value)} ${metric.percent ? "booked" : metric.unit}`
                         : "Closed"}
                     </p>
                   </div>
@@ -560,15 +609,19 @@ function Reviews({ period }) {
 // one column template shared by the header and the rows keeps them aligned
 const TEAM_COLUMNS =
   "grid grid-cols-[minmax(0,1.1fr)_4.5rem_4.5rem_minmax(0,1.6fr)] items-center gap-x-6";
+const TEAM_COLUMNS_REVENUE =
+  "grid grid-cols-[minmax(0,1.1fr)_4.5rem_4.5rem_7rem_minmax(0,1.6fr)] items-center gap-x-6";
 
-function Team({ period }) {
+function Team({ period, showRevenue }) {
   const weeks = period / 7;
+  const columns = showRevenue ? TEAM_COLUMNS_REVENUE : TEAM_COLUMNS;
   return (
     <div className="px-5 pb-1">
-      <div className={`${TEAM_COLUMNS} text-fg-muted py-2.5 text-xs`}>
+      <div className={`${columns} text-fg-muted py-2.5 text-xs`}>
         <span>Member</span>
         <span className="text-right">Bookings</span>
         <span className="text-right">No-shows</span>
+        {showRevenue && <span className="text-right">Revenue</span>}
         <span>Hours booked</span>
       </div>
       <ul
@@ -578,7 +631,7 @@ function Team({ period }) {
           const work = Math.round(member.work * weeks);
           const booked = Math.round((work * member.booked) / 100);
           return (
-            <li key={member.name} className={`${TEAM_COLUMNS} py-2.5 text-sm`}>
+            <li key={member.name} className={`${columns} py-2.5 text-sm`}>
               <div className="flex min-w-0 items-center gap-3">
                 <span className="relative shrink-0">
                   <Avatar
@@ -608,6 +661,11 @@ function Team({ period }) {
               >
                 {member.noShows}
               </span>
+              {showRevenue && (
+                <span className="text-right tabular-nums">
+                  {money(member.revenue * weeks)}
+                </span>
+              )}
               <div
                 className="flex items-center gap-4"
                 title={`${booked} of ${work} working hours booked`}
