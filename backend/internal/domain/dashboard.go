@@ -17,7 +17,6 @@ type DashboardRepository interface {
 	// Active employees' blocked times touching the local days in [fromDay, toDay]
 	GetDashboardBlockedTimes(ctx context.Context, merchantId uuid.UUID, fromDay, toDay time.Time, from, to time.Time) ([]DashboardBlockedTime, error)
 	GetDashboardReviewCounts(ctx context.Context, merchantId uuid.UUID, since time.Time) (DashboardReviewCounts, error)
-	GetCustomersDueBack(ctx context.Context, merchantId uuid.UUID, now time.Time, limit int) ([]CustomerDueBack, error)
 	GetSetupProgress(ctx context.Context, merchantId uuid.UUID, locationId int) (SetupProgress, error)
 }
 
@@ -50,16 +49,6 @@ type DashboardBlockedTime struct {
 type DashboardReviewCounts struct {
 	New       int `db:"new"`
 	Unreplied int `db:"unreplied"`
-}
-
-type CustomerDueBack struct {
-	CustomerId      uuid.UUID `db:"customer_id"`
-	FirstName       string    `db:"first_name"`
-	LastName        string    `db:"last_name"`
-	LastVisit       time.Time `db:"last_visit"`
-	LastServiceName string    `db:"last_service_name"`
-	UsualGapDays    int       `db:"usual_gap_days"`
-	Visits          int       `db:"visits"`
 }
 
 type SetupProgress struct {

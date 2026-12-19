@@ -127,58 +127,6 @@ func (r *dashboardRepository) GetDashboardReviewCounts(ctx context.Context, merc
 	return counts, nil
 }
 
-// Regulars with at least three visits whose usual gap between visits has
-// clearly passed since the last one, and who have nothing booked yet.
-// Customers gone for over a year are left out, they are unlikely to return.
-func (r *dashboardRepository) GetCustomersDueBack(ctx context.Context, merchantId uuid.UUID, now time.Time, limit int) ([]domain.CustomerDueBack, error) {
-	query := `
-	with visits as (
-		select bp.customer_id, b.from_date, b.service_name,
-			row_number() over (partition by bp.customer_id order by b.from_date desc) as recency
-		from "BookingParticipant" bp
-		join "Booking" b on b.id = bp.booking_id
-		where bp.merchant_id = $1 and bp.customer_id is not null and b.from_date < $2
-			and b.status not in ('cancelled', 'no-show') and bp.status not in ('cancelled', 'no-show')
-	),
-	regulars as (
-		select customer_id, count(*)::int as visits, max(from_date) as last_visit,
-			extract(epoch from max(from_date) - min(from_date)) / (count(*) - 1) / 86400 as usual_gap
-		from visits
-		group by customer_id
-		having count(*) >= 3
-	)
-	select c.id as customer_id,
-		coalesce(c.first_name, u.first_name, '') as first_name,
-		coalesce(c.last_name, u.last_name, '') as last_name,
-		rg.last_visit, v.service_name as last_service_name,
-		round(rg.usual_gap)::int as usual_gap_days, rg.visits
-	from regulars rg
-	join "Customer" c on c.id = rg.customer_id and not c.is_blacklisted
-	left join "User" u on u.id = c.user_id
-	join visits v on v.customer_id = rg.customer_id and v.recency = 1
-	where rg.usual_gap >= 7
-		and extract(epoch from $2 - rg.last_visit) / 86400 > rg.usual_gap * 1.25
-		and rg.last_visit > $2 - interval '365 days'
-		and not exists (
-			select 1
-			from "BookingParticipant" bp
-			join "Booking" b on b.id = bp.booking_id
-			where bp.customer_id = rg.customer_id and b.from_date >= $2
-				and b.status <> 'cancelled' and bp.status <> 'cancelled'
-		)
-	order by extract(epoch from $2 - rg.last_visit) / 86400 / rg.usual_gap desc
-	limit $3
-	`
-
-	rows, _ := r.db.Query(ctx, query, merchantId, now, limit)
-	customers, err := pgx.CollectRows(rows, pgx.RowToStructByName[domain.CustomerDueBack])
-	if err != nil {
-		return nil, fmt.Errorf("GetCustomersDueBack: %w", err)
-	}
-
-	return customers, nil
-}
-
 func (r *dashboardRepository) GetSetupProgress(ctx context.Context, merchantId uuid.UUID, locationId int) (domain.SetupProgress, error) {
 	query := `
 	select

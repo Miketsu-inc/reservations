@@ -5,7 +5,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/miketsu-inc/reservations/backend/internal/api/middleware"
 	"github.com/miketsu-inc/reservations/backend/internal/permission"
 	dashboardServ "github.com/miketsu-inc/reservations/backend/internal/service/dashboard"
@@ -30,7 +29,6 @@ func (h *Handler) Routes() *httputil.Router {
 
 	r.Get("/overview", h.GetOverview)
 	r.Get("/time-off", h.GetTimeOff)
-	r.Get("/customers-due-back", h.GetCustomersDueBack)
 	r.Get("/setup", h.GetSetupProgress)
 
 	return r
@@ -125,32 +123,6 @@ func (h *Handler) GetTimeOff(w http.ResponseWriter, r *http.Request) error {
 			End:        entry.End.Format(time.DateOnly),
 			Days:       entry.Days,
 		}
-	}
-
-	httputil.Success(w, http.StatusOK, resp)
-
-	return nil
-}
-
-type customerDueBackResp struct {
-	CustomerId      uuid.UUID `json:"customer_id"`
-	FirstName       string    `json:"first_name"`
-	LastName        string    `json:"last_name"`
-	LastVisit       time.Time `json:"last_visit"`
-	LastServiceName string    `json:"last_service_name"`
-	UsualGapDays    int       `json:"usual_gap_days"`
-	Visits          int       `json:"visits"`
-}
-
-func (h *Handler) GetCustomersDueBack(w http.ResponseWriter, r *http.Request) error {
-	customers, err := h.service.GetCustomersDueBack(r.Context())
-	if err != nil {
-		return dashboardServ.ErrStatus.Resolve(err, "GetCustomersDueBack")
-	}
-
-	resp := make([]customerDueBackResp, len(customers))
-	for i, customer := range customers {
-		resp[i] = customerDueBackResp(customer)
 	}
 
 	httputil.Success(w, http.StatusOK, resp)

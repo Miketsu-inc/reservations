@@ -11,10 +11,7 @@ import (
 	"github.com/miketsu-inc/reservations/backend/internal/types"
 )
 
-const (
-	timeOffWindowDays     = 30
-	customersDueBackLimit = 5
-)
+const timeOffWindowDays = 30
 
 type Service struct {
 	dashboardRepo domain.DashboardRepository
@@ -514,12 +511,6 @@ func groupTimeOff(blockedTimes []domain.DashboardBlockedTime, employees []domain
 	})
 
 	return entries
-}
-
-func (s *Service) GetCustomersDueBack(ctx context.Context) ([]domain.CustomerDueBack, error) {
-	actor := actor.MustGetFromContext(ctx)
-
-	return s.dashboardRepo.GetCustomersDueBack(ctx, actor.MerchantId, time.Now(), customersDueBackLimit)
 }
 
 func (s *Service) GetSetupProgress(ctx context.Context) (domain.SetupProgress, error) {

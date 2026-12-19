@@ -3,7 +3,6 @@ import { dashboardQueries } from "@reservations/jabulani/api/dashboard";
 import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import DueBackCard from "./dashboard/DueBackCard";
 import { BarChart, MetricTabs, metricsFor } from "./dashboard/MetricsCard";
 import ReviewsCard from "./dashboard/ReviewsCard";
 import SetupChecklist from "./dashboard/SetupChecklist";
@@ -19,16 +18,15 @@ import {
 
 export const DEFAULT_PERIOD = 7;
 
-// The cards stack on phones, pair up on tablets and fill exactly one screen
-// from 2xl up. Dense flow lets the small cards share a row below 2xl.
+// The cards stack on phones, pair up from md and fill exactly one screen from
+// 2xl up: chart and team on the left, reviews and time off on the right.
+// Dense flow lets the two short cards share a row below 2xl.
 const GRID = `grid grid-cols-1 gap-4 md:grid-flow-row-dense md:grid-cols-2
-  lg:grid-cols-6 2xl:min-h-0 2xl:flex-1
-  2xl:grid-cols-[minmax(0,1fr)_minmax(0,22rem)_minmax(0,24rem)]
+  2xl:min-h-0 2xl:flex-1 2xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]
   2xl:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]`;
-const WIDE = "md:col-span-2 lg:col-span-6 2xl:col-span-1";
+const WIDE = "md:col-span-2 2xl:col-span-1";
 // short lists shrink to fit below 2xl, empty states keep enough room
-const SMALL = `min-h-80 max-h-[26rem] lg:col-span-2 2xl:col-span-1
-  2xl:min-h-0 2xl:max-h-none`;
+const SMALL = "min-h-80 max-h-[26rem] 2xl:min-h-0 2xl:max-h-none";
 
 // owners and admins share this page, the API leaves revenue out for admins
 export default function OverviewDashboard() {
@@ -63,7 +61,7 @@ export default function OverviewDashboard() {
       <SetupChecklist merchantId={merchantId} />
 
       <div className={GRID}>
-        <Card styles="md:col-span-2 lg:col-span-6 2xl:col-span-2">
+        <Card styles={WIDE}>
           {overview.isError ? (
             <CardError error={overview.error} />
           ) : overview.isLoading ? (
@@ -118,12 +116,7 @@ export default function OverviewDashboard() {
           </Card>
         )}
 
-        <DueBackCard merchantId={merchantId} styles={SMALL} />
-
-        <TimeOffCard
-          merchantId={merchantId}
-          styles={`${SMALL} md:col-span-2`}
-        />
+        <TimeOffCard merchantId={merchantId} styles={SMALL} />
       </div>
     </div>
   );

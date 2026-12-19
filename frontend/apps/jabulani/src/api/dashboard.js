@@ -20,13 +20,6 @@ export const dashboardQueries = {
       queryFn: () => api.get(`/merchants/${merchantId}/dashboard/time-off`),
     }),
 
-  customersDueBack: (merchantId) =>
-    queryOptions({
-      queryKey: [...dashboardQueries.all(merchantId), "customers-due-back"],
-      queryFn: () =>
-        api.get(`/merchants/${merchantId}/dashboard/customers-due-back`),
-    }),
-
   setup: (merchantId) =>
     queryOptions({
       queryKey: [...dashboardQueries.all(merchantId), "setup"],
