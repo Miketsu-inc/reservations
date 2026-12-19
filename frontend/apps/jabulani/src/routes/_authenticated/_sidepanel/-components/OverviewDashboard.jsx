@@ -1,5 +1,12 @@
-import { TradeUpIcon } from "@hugeicons/core-free-icons";
+import {
+  BeachIcon,
+  ChartHistogramIcon,
+  StarIcon,
+  TradeUpIcon,
+  UserAdd01Icon,
+} from "@hugeicons/core-free-icons";
 import { Avatar, Icon, Toggle, ToggleGroup } from "@reservations/components";
+import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
 // TODO: fake data for layout review, replace with real queries
@@ -334,9 +341,7 @@ export default function OverviewDashboard({ showRevenue = false }) {
             selected={metricKey}
             onSelect={setMetricKey}
           />
-          <div
-            className="flex min-h-72 flex-1 flex-col px-5 pt-8 pb-4 xl:min-h-0"
-          >
+          <div className="flex min-h-72 flex-1 flex-col px-5 pb-4 xl:min-h-0">
             <BarChart
               days={fakeDays(period, data.empty)}
               metric={metric}
@@ -402,14 +407,54 @@ function StripHeader({ styles = "", children }) {
   );
 }
 
-function EmptyState({ title, text }) {
+const SECONDARY_LINK = `bg-bg-input text-fg border-border-strong shadow-card
+  hover:bg-hover focus-visible:outline-primary inline-flex items-center
+  rounded-lg border px-3 py-1.5 text-sm font-medium focus-visible:outline-2
+  focus-visible:outline-offset-2`;
+
+// an icon tile with soft rings fading out around it, a title, one line on what
+// fills this space and an optional next step
+function EmptyState({ icon, title, text, action }) {
   return (
     <div
-      className="flex flex-1 flex-col items-center justify-center px-5 py-10
-        text-center"
+      className="relative flex flex-1 flex-col items-center justify-center px-6
+        py-10 text-center"
     >
-      <p className="text-sm font-medium">{title}</p>
-      <p className="text-fg-muted mt-1 max-w-64 text-sm">{text}</p>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0
+          bg-[radial-gradient(closest-side,var(--color-bg-raised)_55%,transparent)]"
+      />
+      <div className="relative mb-5 flex size-12 items-center justify-center">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute flex size-64 items-center
+            justify-center
+            mask-[radial-gradient(circle,black_25%,transparent_70%)]"
+        >
+          {["size-20", "size-32", "size-44", "size-56"].map((size) => (
+            <span
+              key={size}
+              className={`border-border absolute rounded-full border ${size}`}
+            />
+          ))}
+        </div>
+        <span
+          className="bg-bg-raised border-border shadow-card relative flex
+            size-12 items-center justify-center rounded-xl border"
+        >
+          <Icon icon={icon} styles="text-fg-primary size-5" />
+        </span>
+      </div>
+      <p className="relative text-sm font-medium">{title}</p>
+      <p className="text-fg-muted relative mt-1 max-w-72 text-sm text-balance">
+        {text}
+      </p>
+      {action && (
+        <Link to={action.to} className={`${SECONDARY_LINK} relative mt-4`}>
+          {action.label}
+        </Link>
+      )}
     </div>
   );
 }
@@ -515,27 +560,37 @@ function MetricTabs({ metrics, period, empty, selected, onSelect }) {
   );
 }
 
-// a round ceiling a little above the busiest day, split into halves
+const NICE_STEPS = [1, 2, 2.5, 5, 10];
+
+// gridlines sit on round steps, at most five of them, and the plot keeps one
+// more empty step above the top line so every gap is the same height
 function chartScale(max, metric) {
   if (metric.percent) {
-    return 100;
+    return { step: 25, lines: 4 };
   }
-  if (max <= 0) {
-    return metric.money ? 100000 : 10;
+  const target = max > 0 ? max : metric.money ? 100000 : 10;
+  const magnitude = 10 ** Math.floor(Math.log10(target / 5));
+  for (const multiplier of NICE_STEPS) {
+    const step = multiplier * magnitude;
+    const lines = Math.ceil(target / step);
+    if ((metric.money || Number.isInteger(step)) && lines <= 5) {
+      return { step, lines: Math.max(lines, 2) };
+    }
   }
-  const magnitude = 10 ** Math.floor(Math.log10(max));
-  const step = magnitude / 2;
-  return Math.max(Math.ceil((max * 1.05) / step) * step, metric.money ? 0 : 2);
+  return { step: 10 * magnitude, lines: 2 };
 }
 
 function BarChart({ days, metric, period }) {
   const [hovered, setHovered] = useState(null);
   const values = days.map((d) => d[metric.key]);
-  const ceiling = chartScale(Math.max(...values), metric);
+  const { step, lines } = chartScale(Math.max(...values), metric);
+  const domain = step * (lines + 1);
   const labelEvery = days.length > 10 ? 7 : 1;
   const isEmpty = values.every((value) => value === 0);
-  // an empty chart keeps only the baseline so the message stands alone
-  const ticks = isEmpty ? [0] : [0, ceiling / 2, ceiling];
+  // an empty chart keeps only the baseline, so the stand-in bars stay quiet
+  const ticks = isEmpty
+    ? [0]
+    : Array.from({ length: lines + 1 }, (_, i) => i * step);
   const show = (value) =>
     metric.money
       ? money(value)
@@ -553,7 +608,7 @@ function BarChart({ days, metric, period }) {
             className={`pointer-events-none absolute inset-x-0 border-t ${
               tick ? "border-border-subtle" : "border-border"
             }`}
-            style={{ bottom: `${(tick / ceiling) * 100}%` }}
+            style={{ bottom: `${(tick / domain) * 100}%` }}
           >
             {tick > 0 && (
               <span
@@ -567,12 +622,36 @@ function BarChart({ days, metric, period }) {
         ))}
 
         {isEmpty && (
-          <p
-            className="text-fg-muted absolute inset-0 flex items-center
-              justify-center text-sm"
-          >
-            {metric.empty} in the last {period} days
-          </p>
+          <>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 flex items-end
+                gap-1 mask-[linear-gradient(to_top,black,transparent_85%)]
+                pr-12"
+            >
+              {days.map((day, i) => (
+                <div
+                  key={day.date.toISOString()}
+                  className="flex h-full flex-1 items-end justify-center"
+                >
+                  <div
+                    className="bg-bg-sunken w-full max-w-10 rounded-t"
+                    style={{
+                      height: `${DAY_WEIGHTS[day.date.getDay()] * (60 + (i % 3) * 6)}%`,
+                    }}
+                  />
+                </div>
+              ))}
+            </div>
+            <div className="absolute inset-0 z-1 flex pr-12">
+              <EmptyState
+                icon={ChartHistogramIcon}
+                title={`${metric.empty} in the last ${period} days`}
+                text="The chart fills in day by day as customers book."
+                action={{ to: "/calendar", label: "Open calendar" }}
+              />
+            </div>
+          </>
         )}
 
         <div
@@ -593,7 +672,7 @@ function BarChart({ days, metric, period }) {
                     ${hovered === i ? "bg-primary-hover" : "bg-primary"}
                     ${hovered !== null && hovered !== i ? "opacity-50" : ""}`}
                     style={{
-                      height: `${Math.max((value / ceiling) * 100, 1)}%`,
+                      height: `${Math.max((value / domain) * 100, 1)}%`,
                     }}
                   />
                 )}
@@ -672,8 +751,9 @@ function Reviews({ period, ratings, reviews }) {
   if (ratings.total === 0) {
     return (
       <EmptyState
+        icon={StarIcon}
         title="No reviews yet"
-        text="Ratings and comments show up here once customers review a visit."
+        text="Customers can rate their visit after the appointment. Their ratings and comments land here."
       />
     );
   }
@@ -769,7 +849,7 @@ function Team({ period, team, showRevenue }) {
   const weeks = period / 7;
   const columns = showRevenue ? TEAM_COLUMNS.revenue : TEAM_COLUMNS.base;
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <StripHeader styles={columns}>
         <span>Member</span>
         <span className="hidden text-right md:block">Bookings</span>
@@ -830,6 +910,16 @@ function Team({ period, team, showRevenue }) {
           );
         })}
       </ul>
+      {team.length === 1 && (
+        <div className="border-border-subtle flex flex-1 border-t">
+          <EmptyState
+            icon={UserAdd01Icon}
+            title="Invite your team"
+            text="Add members to compare bookings and hours booked across everyone."
+            action={{ to: "/team/invitations", label: "Invite members" }}
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -840,8 +930,10 @@ function TimeOff({ entries }) {
   if (entries.length === 0) {
     return (
       <EmptyState
+        icon={BeachIcon}
         title="No time off planned"
-        text="Holidays and sick days your team adds show up here."
+        text="Holidays and sick days blocked in the calendar show up here."
+        action={{ to: "/calendar", label: "Open calendar" }}
       />
     );
   }
