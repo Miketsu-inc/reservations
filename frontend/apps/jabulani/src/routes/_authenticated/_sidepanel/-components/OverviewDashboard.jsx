@@ -412,40 +412,34 @@ const SECONDARY_LINK = `bg-bg-input text-fg border-border-strong shadow-card
   rounded-lg border px-3 py-1.5 text-sm font-medium focus-visible:outline-2
   focus-visible:outline-offset-2`;
 
-// an icon tile with soft rings fading out around it, a title, one line on what
-// fills this space and an optional next step
-function EmptyState({ icon, title, text, action }) {
+// empty cards show a faint preview of the content that will fill them, with
+// the message on a soft clearing in the middle
+function EmptyState({ icon, title, text, action, preview }) {
   return (
     <div
-      className="relative flex flex-1 flex-col items-center justify-center px-6
-        py-10 text-center"
+      className="relative flex flex-1 flex-col items-center justify-center
+        overflow-hidden px-6 py-10 text-center"
     >
+      {preview && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0
+            mask-[linear-gradient(to_bottom,black,transparent_90%)]"
+        >
+          {preview}
+        </div>
+      )}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0
-          bg-[radial-gradient(closest-side,var(--color-bg-raised)_55%,transparent)]"
+          bg-[radial-gradient(closest-side,var(--color-bg-raised)_60%,transparent)]"
       />
-      <div className="relative mb-5 flex size-12 items-center justify-center">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute flex size-64 items-center
-            justify-center
-            mask-[radial-gradient(circle,black_25%,transparent_70%)]"
-        >
-          {["size-20", "size-32", "size-44", "size-56"].map((size) => (
-            <span
-              key={size}
-              className={`border-border absolute rounded-full border ${size}`}
-            />
-          ))}
-        </div>
-        <span
-          className="bg-bg-raised border-border shadow-card relative flex
-            size-12 items-center justify-center rounded-xl border"
-        >
-          <Icon icon={icon} styles="text-fg-primary size-5" />
-        </span>
-      </div>
+      <span
+        className="bg-primary-subtle text-fg-primary relative mb-4 flex size-10
+          items-center justify-center rounded-lg"
+      >
+        <Icon icon={icon} styles="size-5" />
+      </span>
       <p className="relative text-sm font-medium">{title}</p>
       <p className="text-fg-muted relative mt-1 max-w-72 text-sm text-balance">
         {text}
@@ -457,6 +451,79 @@ function EmptyState({ icon, title, text, action }) {
       )}
     </div>
   );
+}
+
+function GhostLine({ width, styles = "" }) {
+  return (
+    <span
+      className={`bg-bg-sunken block h-2 rounded-full ${styles}`}
+      style={{ width }}
+    />
+  );
+}
+
+const GHOST_ROWS = [0, 1, 2, 3, 4, 5];
+
+function GhostMemberRows({ columns, showRevenue }) {
+  return GHOST_ROWS.map((row) => (
+    <div
+      key={row}
+      className={`${columns} border-border-subtle border-b px-5 py-3.5`}
+    >
+      <div className="flex items-center gap-3">
+        <span
+          className="border-border-strong size-8 shrink-0 rounded-full border
+            border-dashed"
+        />
+        <div className="space-y-1.5">
+          <GhostLine width={`${6 + (row % 3)}rem`} />
+          <GhostLine width="3rem" />
+        </div>
+      </div>
+      <GhostLine width="1.5rem" styles="ml-auto hidden md:block" />
+      <GhostLine width="1rem" styles="ml-auto hidden md:block" />
+      {showRevenue && (
+        <GhostLine width="4rem" styles="ml-auto hidden md:block" />
+      )}
+      <GhostLine width={`${40 + ((row * 17) % 45)}%`} />
+    </div>
+  ));
+}
+
+function GhostListRows() {
+  return GHOST_ROWS.map((row) => (
+    <div
+      key={row}
+      className="border-border-subtle flex items-center gap-3 border-b px-5
+        py-3.5"
+    >
+      <span className="bg-bg-sunken size-8 shrink-0 rounded-full" />
+      <div className="flex-1 space-y-1.5">
+        <GhostLine width={`${35 + ((row * 13) % 30)}%`} />
+        <GhostLine width="20%" />
+      </div>
+      <div className="flex flex-col items-end space-y-1.5">
+        <GhostLine width="4rem" />
+        <GhostLine width="2.5rem" />
+      </div>
+    </div>
+  ));
+}
+
+function GhostReviewRows() {
+  return GHOST_ROWS.map((row) => (
+    <div
+      key={row}
+      className="border-border-subtle space-y-2 border-b px-5 py-4"
+    >
+      <div className="flex items-center justify-between">
+        <GhostLine width={`${5 + (row % 3)}rem`} />
+        <Stars rating={0} size="size-3" />
+      </div>
+      <GhostLine width="90%" />
+      <GhostLine width={`${50 + ((row * 11) % 30)}%`} />
+    </div>
+  ));
 }
 
 function Change({ value, trend, good }) {
@@ -751,6 +818,7 @@ function Reviews({ period, ratings, reviews }) {
   if (ratings.total === 0) {
     return (
       <EmptyState
+        preview={<GhostReviewRows />}
         icon={StarIcon}
         title="No reviews yet"
         text="Customers can rate their visit after the appointment. Their ratings and comments land here."
@@ -913,6 +981,9 @@ function Team({ period, team, showRevenue }) {
       {team.length === 1 && (
         <div className="border-border-subtle flex flex-1 border-t">
           <EmptyState
+            preview={
+              <GhostMemberRows columns={columns} showRevenue={showRevenue} />
+            }
             icon={UserAdd01Icon}
             title="Invite your team"
             text="Add members to compare bookings and hours booked across everyone."
@@ -930,6 +1001,7 @@ function TimeOff({ entries }) {
   if (entries.length === 0) {
     return (
       <EmptyState
+        preview={<GhostListRows />}
         icon={BeachIcon}
         title="No time off planned"
         text="Holidays and sick days blocked in the calendar show up here."
