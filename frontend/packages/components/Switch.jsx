@@ -1,5 +1,18 @@
 import { useState } from "react";
 
+const sizes = {
+  small: { track: "h-5 w-8", on: "right-1 left-4", off: "right-4 left-1" },
+  medium: { track: "h-6 w-10", on: "right-1 left-5", off: "right-5 left-1" },
+  large: { track: "h-7 w-12", on: "right-1 left-6", off: "right-6 left-1" },
+};
+
+// The leading edge moves first and the trailing edge catches up, so the thumb
+// stretches towards its new position and then pulls back into a circle.
+const thumbTransitions = {
+  on: "[transition:right_150ms_ease-out,left_200ms_ease-in-out_75ms]",
+  off: "[transition:left_150ms_ease-out,right_200ms_ease-in-out_75ms]",
+};
+
 export default function Switch({
   size = "medium",
   defaultValue = false,
@@ -10,6 +23,7 @@ export default function Switch({
   ...props
 }) {
   const [isOn, setIsOn] = useState(defaultValue);
+  const state = isOn ? "on" : "off";
 
   return (
     <button
@@ -27,18 +41,16 @@ export default function Switch({
         isOn
           ? `${variant === "monochrome" ? "bg-fg" : "bg-primary"}`
           : "bg-bg-inactive"
-        }
-        ${size === "small" ? "pr-4" : size === "medium" ? "pr-5" : size === "large" ? "pr-6" : ""}
-        ${styles} outline-primary w-fit cursor-pointer rounded-full py-1 pl-1
-        outline-offset-2 transition-colors duration-150 focus-visible:outline-2
-        disabled:cursor-not-allowed disabled:opacity-50`}
+        } ${sizes[size].track} ${styles} outline-primary relative shrink-0
+        cursor-pointer rounded-full outline-offset-2 transition-colors
+        duration-150 focus-visible:outline-2 disabled:cursor-not-allowed
+        disabled:opacity-50`}
       {...props}
     >
       <div
-        className={`${isOn ? `${size === "small" ? "translate-x-3" : size === "medium" ? "translate-x-4" : size === "large" ? "translate-x-5" : ""}` : "translate-x-0"}
-          ${size === "small" ? "size-3" : size === "medium" ? "size-4" : size === "large" ? "size-5" : ""}
-          pointer-events-none rounded-full bg-white shadow-sm
-          transition-transform duration-150 outline-none`}
+        className={`${sizes[size][state]} ${thumbTransitions[state]}
+          pointer-events-none absolute inset-y-1 rounded-full bg-white shadow-sm
+          outline-none motion-reduce:transition-none`}
       ></div>
     </button>
   );
