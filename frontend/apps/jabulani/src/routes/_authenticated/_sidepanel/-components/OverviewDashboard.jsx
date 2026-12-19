@@ -435,10 +435,10 @@ function EmptyState({ icon, title, text, action, preview }) {
           bg-[radial-gradient(closest-side,var(--color-bg-raised)_60%,transparent)]"
       />
       <span
-        className="bg-primary-subtle text-fg-primary relative mb-4 flex size-10
-          items-center justify-center rounded-lg"
+        className="bg-bg-raised border-border shadow-card relative mb-5 flex
+          size-12 items-center justify-center rounded-xl border"
       >
-        <Icon icon={icon} styles="size-5" />
+        <Icon icon={icon} styles="text-fg-primary size-5" />
       </span>
       <p className="relative text-sm font-medium">{title}</p>
       <p className="text-fg-muted relative mt-1 max-w-72 text-sm text-balance">
