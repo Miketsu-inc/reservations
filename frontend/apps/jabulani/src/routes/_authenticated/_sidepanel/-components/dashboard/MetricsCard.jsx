@@ -1,5 +1,15 @@
 import { ChartHistogramIcon } from "@hugeicons/core-free-icons";
 import { useEffect, useRef, useState } from "react";
+import {
+  Bar,
+  CartesianGrid,
+  BarChart as RechartsBarChart,
+  Rectangle,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { Change, compactMoney, EmptyState, formatDate, parseDay } from "./ui";
 
 const hoursBooked = (totals) =>
@@ -210,153 +220,195 @@ function chartScale(max, metric) {
 // stand-in bar heights for an empty chart, shaped like a usual week
 const GHOST_WEEK = [0.6, 0.55, 0.7, 0.75, 0.85, 1, 0.95];
 
+// room for the value labels on the right and the day labels below
+const Y_AXIS_WIDTH = 48;
+const X_AXIS_HEIGHT = 24;
+
+function formatTick(tick, metric) {
+  if (tick === 0) {
+    return "";
+  }
+  return metric.money
+    ? compactMoney(tick)
+    : metric.percent
+      ? `${tick}%`
+      : `${tick}`;
+}
+
+function ChartTooltip({ active, payload, metric, money }) {
+  const day = payload?.[0]?.payload;
+  if (!active || !day) {
+    return null;
+  }
+
+  const value = metric.money
+    ? money(day.value)
+    : metric.percent
+      ? `${Math.round(day.value)}% booked`
+      : `${day.value} ${metric.unit[day.value === 1 ? 0 : 1]}`;
+
+  return (
+    <div
+      className="bg-bg-overlay shadow-overlay border-border rounded-lg border
+        px-3 py-2 text-xs whitespace-nowrap"
+    >
+      <p className="text-fg-muted">
+        {formatDate(day.date, {
+          weekday: "short",
+          day: "numeric",
+          month: "short",
+        })}
+      </p>
+      <p className="mt-0.5 text-sm font-semibold tabular-nums">
+        {!day.open && day.value === 0 ? "Closed" : value}
+      </p>
+    </div>
+  );
+}
+
+function EmptyChart({ days, metric, period }) {
+  return (
+    <div
+      className="absolute inset-0 z-1"
+      style={{ right: Y_AXIS_WIDTH, bottom: X_AXIS_HEIGHT }}
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 flex items-end gap-1
+          mask-[linear-gradient(to_top,black,transparent_85%)]"
+      >
+        {days.map((day, i) => (
+          <div
+            key={day.key}
+            className="flex h-full flex-1 items-end justify-center"
+          >
+            {day.open && (
+              <div
+                className="bg-bg-sunken w-full max-w-10 rounded-t"
+                style={{
+                  height: `${GHOST_WEEK[day.date.getDay()] * (60 + (i % 3) * 6)}%`,
+                }}
+              />
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="absolute inset-0 flex">
+        <EmptyState
+          icon={ChartHistogramIcon}
+          title={`${metric.empty} in the last ${period} days`}
+          text="The chart fills in day by day as customers book."
+          action={{ to: "/calendar", label: "Open calendar" }}
+        />
+      </div>
+    </div>
+  );
+}
+
 export function BarChart({ days: apiDays, metric, money, period }) {
   const [hovered, setHovered] = useState(null);
   const days = apiDays.map((day) => ({
+    key: day.date,
     date: parseDay(day.date),
     open: day.open,
     value: metric.value(day),
   }));
   const values = days.map((day) => day.value);
   const { step, lines } = chartScale(Math.max(...values), metric);
-  const domain = step * (lines + 1);
-  const labelEvery = days.length > 10 ? 7 : 1;
   const isEmpty = values.every((value) => value === 0);
   // an empty chart keeps only the baseline, so the stand-in bars stay quiet
   const ticks = isEmpty
     ? [0]
     : Array.from({ length: lines + 1 }, (_, i) => i * step);
 
-  const show = (value) =>
-    metric.money
-      ? money(value)
-      : metric.percent
-        ? `${Math.round(value)}% booked`
-        : `${value} ${metric.unit[value === 1 ? 0 : 1]}`;
+  // a week names every day, a month marks every seventh back from today
+  const labelEvery = days.length > 10 ? 7 : 1;
+  const dayTicks = days
+    .filter((_, i) => (days.length - 1 - i) % labelEvery === 0)
+    .map((day) => day.key);
+  const dayLabel = (key) =>
+    formatDate(
+      parseDay(key),
+      labelEvery === 1
+        ? { weekday: "short" }
+        : { day: "numeric", month: "short" }
+    );
 
   return (
-    <figure className="flex min-h-0 flex-1 flex-col">
+    <figure className="relative flex min-h-0 flex-1 flex-col">
       <figcaption className="sr-only">{metric.label} per day</figcaption>
-      <div className="relative flex min-h-0 flex-1">
-        {ticks.map((tick) => (
-          <div
-            key={tick}
-            className={`pointer-events-none absolute inset-x-0 border-t ${
-              tick ? "border-border-subtle" : "border-border"
-            }`}
-            style={{ bottom: `${(tick / domain) * 100}%` }}
-          >
-            {tick > 0 && (
-              <span
-                className="text-fg-muted absolute right-0 bottom-1 text-xs
-                  tabular-nums"
-              >
-                {metric.money
-                  ? compactMoney(tick)
-                  : metric.percent
-                    ? `${tick}%`
-                    : tick}
-              </span>
-            )}
-          </div>
-        ))}
-
-        {isEmpty && (
-          <>
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 flex items-end
-                gap-1 mask-[linear-gradient(to_top,black,transparent_85%)]
-                pr-12"
-            >
-              {days.map((day, i) => (
-                <div
-                  key={day.date.toISOString()}
-                  className="flex h-full flex-1 items-end justify-center"
-                >
-                  {day.open && (
-                    <div
-                      className="bg-bg-sunken w-full max-w-10 rounded-t"
-                      style={{
-                        height: `${GHOST_WEEK[day.date.getDay()] * (60 + (i % 3) * 6)}%`,
-                      }}
-                    />
-                  )}
-                </div>
-              ))}
-            </div>
-            <div className="absolute inset-0 z-1 flex pr-12">
-              <EmptyState
-                icon={ChartHistogramIcon}
-                title={`${metric.empty} in the last ${period} days`}
-                text="The chart fills in day by day as customers book."
-                action={{ to: "/calendar", label: "Open calendar" }}
-              />
-            </div>
-          </>
-        )}
-
-        <div
-          className="relative flex flex-1 items-end gap-1 pr-12"
+      {isEmpty && <EmptyChart days={days} metric={metric} period={period} />}
+      <ResponsiveContainer
+        width="100%"
+        height="100%"
+        initialDimension={{ width: 100, height: 100 }}
+      >
+        <RechartsBarChart
+          data={days}
+          margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
+          barCategoryGap={4}
+          onMouseMove={(state) =>
+            setHovered(
+              state?.activeTooltipIndex != null
+                ? Number(state.activeTooltipIndex)
+                : null
+            )
+          }
           onMouseLeave={() => setHovered(null)}
         >
-          {days.map((day, i) => (
-            <div
-              key={day.date.toISOString()}
-              className="relative flex h-full flex-1 items-end justify-center"
-              onMouseEnter={() => setHovered(i)}
-            >
-              {day.value > 0 && (
-                <div
-                  className={`w-full max-w-10 rounded-t transition-opacity
-                  ${hovered === i ? "bg-primary-hover" : "bg-primary"}
-                  ${hovered !== null && hovered !== i ? "opacity-50" : ""}`}
-                  style={{
-                    height: `${Math.min(Math.max((day.value / domain) * 100, 1), 100)}%`,
-                  }}
-                />
-              )}
-              {hovered === i && !isEmpty && (
-                <div
-                  className="bg-bg-overlay shadow-overlay border-border
-                    pointer-events-none absolute bottom-full left-1/2 z-10 mb-2
-                    -translate-x-1/2 rounded-lg border px-3 py-2 text-xs
-                    whitespace-nowrap"
-                >
-                  <p className="text-fg-muted">
-                    {formatDate(day.date, {
-                      weekday: "short",
-                      day: "numeric",
-                      month: "short",
-                    })}
-                  </p>
-                  <p className="mt-0.5 text-sm font-semibold tabular-nums">
-                    {!day.open && day.value === 0 ? "Closed" : show(day.value)}
-                  </p>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="text-fg-muted mt-2 flex gap-1 pr-12 text-xs">
-        {days.map((day, i) => (
-          <span
-            key={day.date.toISOString()}
-            className="flex-1 text-center whitespace-nowrap"
-          >
-            {(days.length - 1 - i) % labelEvery === 0
-              ? formatDate(
-                  day.date,
-                  labelEvery === 1
-                    ? { weekday: "short" }
-                    : { day: "numeric", month: "short" }
-                )
-              : ""}
-          </span>
-        ))}
-      </div>
+          <CartesianGrid vertical={false} stroke="var(--border-subtle)" />
+          <XAxis
+            dataKey="key"
+            ticks={dayTicks}
+            interval={0}
+            tickFormatter={dayLabel}
+            tickLine={false}
+            axisLine={{ stroke: "var(--border)" }}
+            tick={{ fill: "var(--fg-muted)", fontSize: 12 }}
+            height={X_AXIS_HEIGHT}
+          />
+          <YAxis
+            orientation="right"
+            width={Y_AXIS_WIDTH}
+            // one empty step above the top line keeps every gap the same
+            domain={[0, step * (lines + 1)]}
+            ticks={ticks}
+            interval={0}
+            tickFormatter={(tick) => formatTick(tick, metric)}
+            tickLine={false}
+            axisLine={false}
+            tick={{ fill: "var(--fg-muted)", fontSize: 12 }}
+            allowDataOverflow
+          />
+          {!isEmpty && (
+            <Tooltip
+              cursor={false}
+              isAnimationActive={false}
+              content={<ChartTooltip metric={metric} money={money} />}
+            />
+          )}
+          <Bar
+            dataKey="value"
+            maxBarSize={40}
+            radius={[4, 4, 0, 0]}
+            minPointSize={(value) => (value > 0 ? 2 : 0)}
+            animationDuration={300}
+            shape={(props) => (
+              <Rectangle
+                {...props}
+                fill={
+                  hovered === props.index
+                    ? "var(--primary-hover)"
+                    : "var(--primary)"
+                }
+                fillOpacity={
+                  hovered !== null && hovered !== props.index ? 0.5 : 1
+                }
+              />
+            )}
+          />
+        </RechartsBarChart>
+      </ResponsiveContainer>
     </figure>
   );
 }
