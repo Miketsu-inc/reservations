@@ -1462,15 +1462,12 @@ func (s *Service) UpdateByMerchant(ctx context.Context, bookingId int, input Upd
 			}
 		}
 
-		if timeStampChanged {
-			// TODO: don't forget to change this when we will consider employee changes in this
-			if booking.EmployeeId != nil {
-				_, err = s.enqueuer.InsertTx(ctx, tx, args.SyncUpdateBooking{
-					BookingId: booking.Id,
-				}, nil)
-				if err != nil {
-					return err
-				}
+		if employeeChanged || (timeStampChanged && booking.EmployeeId != nil) {
+			_, err = s.enqueuer.InsertTx(ctx, tx, args.SyncUpdateBooking{
+				BookingId: booking.Id,
+			}, nil)
+			if err != nil {
+				return err
 			}
 		}
 

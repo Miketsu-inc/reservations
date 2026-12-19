@@ -814,7 +814,17 @@ func (s *Service) SyncNewBooking(ctx context.Context, bookingId int) error {
 		return err
 	}
 
-	if booking.EmployeeId == nil {
+	if booking.EmployeeId == nil || booking.Status == types.BookingStatusCancelled {
+		return nil
+	}
+
+	events, err := s.externalCalendarRepo.GetExternalCalendarEventsByInternal(ctx, types.EventInternalTypeBooking, bookingId)
+	if err != nil {
+		return err
+	}
+
+	// the event was already created, e.g. by an update which ran before this job
+	if len(events) > 0 {
 		return nil
 	}
 
@@ -857,31 +867,79 @@ func (s *Service) SyncUpdateBooking(ctx context.Context, bookingId int) error {
 		return err
 	}
 
-	if len(events) == 0 {
-		return nil
-	}
-
 	if len(events) > 1 {
 		return fmt.Errorf("bookings and external calendar events should match 1 to 1")
 	}
 
-	extCalendar, err := s.externalCalendarRepo.GetExternalCalendar(ctx, events[0].ExternalCalendarId)
-	if err != nil {
-		return err
+	var employeeCalendar domain.ExternalCalendar
+	hasEmployeeCalendar := false
+
+	if booking.EmployeeId != nil && booking.Status != types.BookingStatusCancelled {
+		employeeCalendar, err = s.externalCalendarRepo.GetExternalCalendarByEmployeeId(ctx, *booking.EmployeeId)
+		if err == nil {
+			hasEmployeeCalendar = true
+		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
 	}
 
-	return s.syncGoogleEvent(ctx, extCalendar, syncType{
-		ExternalEventId:         &events[0].Id,
-		ExternalEventExternalId: &events[0].ExternalEventId,
+	if len(events) == 1 {
+		if hasEmployeeCalendar && events[0].ExternalCalendarId == employeeCalendar.Id {
+			return s.syncGoogleEvent(ctx, employeeCalendar, syncType{
+				ExternalEventId:         &events[0].Id,
+				ExternalEventExternalId: &events[0].ExternalEventId,
+				InternalType:            types.EventInternalTypeBooking,
+				InternalId:              bookingId,
+				Action:                  "UPDATE",
+				FromDate:                &booking.FromDate,
+				ToDate:                  &booking.ToDate,
+				IsAllDay:                false,
+				IsBlocking:              true,
+				// TODO: merchant timezone is likely equal to extCalendar timezone but not guaranteed
+				GoogleEvent: bookingToGoogleEvent(booking, employeeCalendar.Timezone),
+			})
+		}
+
+		// the event is not in the current employee's calendar, it has to be deleted
+		// before inserting the new one to keep the 1 to 1 relation
+		extCalendar, err := s.externalCalendarRepo.GetExternalCalendar(ctx, events[0].ExternalCalendarId)
+		if err != nil {
+			return err
+		}
+
+		err = s.syncGoogleEvent(ctx, extCalendar, syncType{
+			ExternalEventId:         &events[0].Id,
+			ExternalEventExternalId: &events[0].ExternalEventId,
+			InternalType:            types.EventInternalTypeBooking,
+			InternalId:              bookingId,
+			Action:                  "DELETE",
+			FromDate:                nil,
+			ToDate:                  nil,
+			IsAllDay:                false,
+			IsBlocking:              true,
+			GoogleEvent:             nil,
+		})
+		if err != nil {
+			return err
+		}
+	}
+
+	if !hasEmployeeCalendar {
+		return nil
+	}
+
+	return s.syncGoogleEvent(ctx, employeeCalendar, syncType{
+		ExternalEventId:         nil,
+		ExternalEventExternalId: nil,
 		InternalType:            types.EventInternalTypeBooking,
 		InternalId:              bookingId,
-		Action:                  "UPDATE",
+		Action:                  "INSERT",
 		FromDate:                &booking.FromDate,
 		ToDate:                  &booking.ToDate,
 		IsAllDay:                false,
 		IsBlocking:              true,
 		// TODO: merchant timezone is likely equal to extCalendar timezone but not guaranteed
-		GoogleEvent: bookingToGoogleEvent(booking, extCalendar.Timezone),
+		GoogleEvent: bookingToGoogleEvent(booking, employeeCalendar.Timezone),
 	})
 }
 
