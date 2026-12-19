@@ -1,9 +1,6 @@
-import {
-  ArrowDownRight01Icon,
-  ArrowUpRight01Icon,
-} from "@hugeicons/core-free-icons";
+import { TradeUpIcon } from "@hugeicons/core-free-icons";
 import { Avatar, Icon, Toggle, ToggleGroup } from "@reservations/components";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // TODO: fake data for layout review, replace with real queries
 const TODAY = new Date(2026, 11, 15);
@@ -11,13 +8,13 @@ const TODAY = new Date(2026, 11, 15);
 // weekly rhythm of a salon, Sunday closed
 const DAY_WEIGHTS = [0, 0.55, 0.7, 0.75, 0.85, 1, 0.95];
 
-function fakeDays(period) {
+function fakeDays(period, empty) {
   return Array.from({ length: period }, (_, i) => {
     const date = new Date(TODAY);
     date.setDate(TODAY.getDate() - (period - 1 - i));
     const weight = DAY_WEIGHTS[date.getDay()];
     const wobble = ((i * 7) % 5) - 2;
-    const open = weight > 0;
+    const open = weight > 0 && !empty;
     return {
       date,
       open,
@@ -52,6 +49,7 @@ const compactMoney = (value) =>
 const METRICS = [
   {
     key: "revenue",
+    empty: "No revenue",
     label: "Revenue",
     unit: "revenue",
     good: "up",
@@ -63,6 +61,7 @@ const METRICS = [
   },
   {
     key: "bookings",
+    empty: "No bookings",
     label: "Bookings",
     unit: "bookings",
     good: "up",
@@ -70,6 +69,7 @@ const METRICS = [
   },
   {
     key: "hours",
+    empty: "No hours booked",
     label: "Hours booked",
     unit: "% of working hours",
     good: "up",
@@ -78,6 +78,7 @@ const METRICS = [
   },
   {
     key: "cancellations",
+    empty: "No cancellations",
     label: "Cancellations",
     unit: "cancellations",
     good: "down",
@@ -85,6 +86,7 @@ const METRICS = [
   },
   {
     key: "noShows",
+    empty: "No no-shows",
     label: "No-shows",
     unit: "no-shows",
     good: "down",
@@ -92,6 +94,7 @@ const METRICS = [
   },
   {
     key: "newCustomers",
+    empty: "No new customers",
     label: "New customers",
     unit: "new customers",
     good: "up",
@@ -223,9 +226,72 @@ const TIME_OFF = [
   },
 ];
 
+const EXTRA_NAMES = [
+  "Petra Szabó",
+  "Dániel Molnár",
+  "Eszter Balogh",
+  "Kristóf Papp",
+  "Nóra Farkas",
+  "Bálint Takács",
+  "Vivien Juhász",
+  "Levente Mészáros",
+];
+
+// TODO: remove with the fake data, `?demo=empty` and `?demo=full` preview
+// a brand new business and a busy one
+function fakeData() {
+  const demo = new URLSearchParams(window.location.search).get("demo");
+
+  if (demo === "empty") {
+    return {
+      empty: true,
+      team: [{ ...TEAM[0], bookings: 0, revenue: 0, booked: 0, noShows: 0 }],
+      ratings: { average: 0, total: 0, recent: { 7: 0, 30: 0 }, split: [] },
+      reviews: [],
+      timeOff: [],
+    };
+  }
+
+  if (demo === "full") {
+    const extra = EXTRA_NAMES.map((name, i) => ({
+      name,
+      role: "Staff",
+      revenue: 60000 + i * 17000,
+      bookings: 8 + i * 2,
+      work: 20 + (i % 3) * 8,
+      booked: 35 + i * 7,
+      noShows: i % 4 === 0 ? 1 : 0,
+    }));
+    const reviews = [1, 2, 3].flatMap((round) =>
+      REVIEWS.map((review) => ({ ...review, name: `${review.name} ${round}` }))
+    );
+    const timeOff = [...TIME_OFF, ...TIME_OFF, ...TIME_OFF].map((entry, i) => {
+      const start = new Date(entry.start);
+      start.setDate(start.getDate() + (i > 3 ? i : 0));
+      return { ...entry, start };
+    });
+    return {
+      empty: false,
+      team: [...TEAM, ...extra],
+      ratings: RATINGS,
+      reviews,
+      timeOff,
+    };
+  }
+
+  return {
+    empty: false,
+    team: TEAM,
+    ratings: RATINGS,
+    reviews: REVIEWS,
+    timeOff: TIME_OFF,
+  };
+}
+
 const initials = (name) =>
   name
     .split(" ")
+    .slice(0, 2)
     .map((part) => part[0])
     .join("");
 
@@ -237,9 +303,10 @@ export default function OverviewDashboard({ showRevenue = false }) {
   const metrics = showRevenue ? METRICS : METRICS.filter((m) => !m.money);
   const [metricKey, setMetricKey] = useState(metrics[0].key);
   const metric = metrics.find((m) => m.key === metricKey);
+  const data = fakeData();
 
   return (
-    <div className="flex w-full flex-col gap-4 p-4 lg:min-h-[680px] lg:flex-1">
+    <div className="flex w-full flex-col gap-4 p-4 xl:min-h-[680px] xl:flex-1">
       <header className="flex items-center justify-between gap-4">
         <h1 className="text-lg font-semibold tracking-tight">Overview</h1>
         <ToggleGroup
@@ -254,35 +321,47 @@ export default function OverviewDashboard({ showRevenue = false }) {
       </header>
 
       <div
-        className="grid min-h-0 flex-1 grid-cols-1 gap-4
-          xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]
-          xl:grid-rows-[minmax(0,1fr)_auto]"
+        className="grid grid-cols-1 gap-4 md:grid-flow-row-dense md:grid-cols-2
+          xl:min-h-0 xl:flex-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]
+          xl:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]
+          2xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]"
       >
-        <Card styles="xl:min-h-0">
+        <Card styles="md:col-span-2 xl:col-span-1">
           <MetricTabs
             metrics={metrics}
             period={period}
+            empty={data.empty}
             selected={metricKey}
             onSelect={setMetricKey}
           />
-          <div className="flex min-h-0 flex-1 flex-col px-5 pt-6 pb-4">
-            <BarChart days={fakeDays(period)} metric={metric} />
+          <div
+            className="flex min-h-72 flex-1 flex-col px-5 pt-8 pb-4 xl:min-h-0"
+          >
+            <BarChart
+              days={fakeDays(period, data.empty)}
+              metric={metric}
+              period={period}
+            />
           </div>
         </Card>
 
-        <Card styles="xl:min-h-0">
+        <Card styles="max-xl:h-[28rem]">
           <CardHeader title="Reviews" />
-          <Reviews period={period} />
+          <Reviews
+            period={period}
+            ratings={data.ratings}
+            reviews={data.reviews}
+          />
         </Card>
 
-        <Card>
+        <Card styles="max-xl:max-h-[32rem] md:col-span-2 xl:col-span-1">
           <CardHeader title="Team" />
-          <Team period={period} showRevenue={showRevenue} />
+          <Team period={period} team={data.team} showRevenue={showRevenue} />
         </Card>
 
-        <Card>
+        <Card styles="max-xl:h-[28rem]">
           <CardHeader title="Time off" />
-          <TimeOff />
+          <TimeOff entries={data.timeOff} />
         </Card>
       </div>
     </div>
@@ -292,7 +371,7 @@ export default function OverviewDashboard({ showRevenue = false }) {
 function Card({ styles = "", children }) {
   return (
     <section
-      className={`bg-bg-raised border-border shadow-card flex flex-col
+      className={`bg-bg-raised border-border shadow-card flex min-h-0 flex-col
         overflow-hidden rounded-xl border ${styles}`}
     >
       {children}
@@ -311,37 +390,90 @@ function CardHeader({ title }) {
   );
 }
 
+// the tinted strip that labels columns or groups, edge to edge in the card
+function StripHeader({ styles = "", children }) {
+  return (
+    <div
+      className={`bg-bg border-border-subtle text-fg-muted sticky top-0 z-1
+        border-b px-5 py-2 text-xs ${styles}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+function EmptyState({ title, text }) {
+  return (
+    <div
+      className="flex flex-1 flex-col items-center justify-center px-5 py-10
+        text-center"
+    >
+      <p className="text-sm font-medium">{title}</p>
+      <p className="text-fg-muted mt-1 max-w-64 text-sm">{text}</p>
+    </div>
+  );
+}
+
 function Change({ value, trend, good }) {
   if (!trend) {
-    return <span className="text-fg-muted text-xs">No change</span>;
+    return (
+      <span className="text-fg-muted text-xs whitespace-nowrap">No change</span>
+    );
   }
   const positive = trend === good;
   return (
     <span
-      className={`inline-flex items-center gap-0.5 text-xs font-medium
-        tabular-nums ${positive ? "text-fg-success" : "text-fg-danger"}`}
+      className={`inline-flex items-center gap-1 text-xs font-medium
+        whitespace-nowrap tabular-nums
+        ${positive ? "text-fg-success" : "text-fg-danger"}`}
     >
       <Icon
-        icon={trend === "up" ? ArrowUpRight01Icon : ArrowDownRight01Icon}
-        styles="size-3.5"
+        icon={TradeUpIcon}
+        styles={`size-4 ${trend === "down" ? "rotate-x-180" : ""}`}
       />
       {value}
     </span>
   );
 }
 
-// the figures double as tabs that pick what the chart below shows
-function MetricTabs({ metrics, period, selected, onSelect }) {
+// the figures double as tabs that pick what the chart below shows, on
+// narrow screens the row scrolls sideways instead of wrapping
+function MetricTabs({ metrics, period, empty, selected, onSelect }) {
+  const listRef = useRef(null);
+  const [hasMore, setHasMore] = useState(false);
+
+  // fade the right edge while more tabs are hidden past it
+  const updateFade = () => {
+    const list = listRef.current;
+    if (list) {
+      setHasMore(list.scrollWidth - list.clientWidth - list.scrollLeft > 1);
+    }
+  };
+
+  useEffect(() => {
+    updateFade();
+    const observer = new ResizeObserver(updateFade);
+    observer.observe(listRef.current);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <div
+      ref={listRef}
       role="tablist"
       aria-label="Metric"
-      className={`border-border-subtle grid shrink-0 grid-cols-2 border-b
-        sm:grid-cols-3
-        ${metrics.length > 5 ? "xl:grid-cols-[1.5fr_repeat(5,minmax(0,1fr))]" : "xl:grid-cols-5"}`}
+      onScroll={updateFade}
+      className={`border-border-subtle flex shrink-0 [scrollbar-width:none]
+        overflow-x-auto border-b ${
+          hasMore
+            ? "mask-[linear-gradient(to_right,black_calc(100%-4rem),transparent)]"
+            : ""
+        }`}
     >
       {metrics.map((metric) => {
-        const [value, change, trend] = metric.totals[period];
+        const [value, change, trend] = empty
+          ? [metric.money ? money(0) : metric.percent ? "0%" : "0", "", null]
+          : metric.totals[period];
         const active = metric.key === selected;
         return (
           <button
@@ -350,25 +482,28 @@ function MetricTabs({ metrics, period, selected, onSelect }) {
             role="tab"
             aria-selected={active}
             onClick={() => onSelect(metric.key)}
-            className={`focus-visible:ring-primary-focus relative px-5 py-4
-            text-left transition-colors focus-visible:ring-2
-            focus-visible:outline-none focus-visible:ring-inset ${
-              active ? "" : "hover:bg-hover"
-            }`}
+            className={`focus-visible:ring-primary-focus relative flex-1 px-5
+            py-4 text-left transition-colors focus-visible:ring-2
+            focus-visible:outline-none focus-visible:ring-inset
+            ${metric.money ? "min-w-52 flex-[1.4]" : "min-w-36"}
+            ${active ? "" : "hover:bg-hover"}`}
           >
             <span
-              className={`block text-sm
+              className={`block truncate text-sm
               ${active ? "text-fg font-medium" : "text-fg-muted"}`}
             >
               {metric.label}
             </span>
             <span className="mt-1 flex items-baseline gap-2">
               <span
-                className="text-2xl font-semibold tracking-tight tabular-nums"
+                className="text-2xl font-semibold tracking-tight
+                  whitespace-nowrap tabular-nums"
               >
                 {value}
               </span>
-              <Change value={change} trend={trend} good={metric.good} />
+              {!empty && (
+                <Change value={change} trend={trend} good={metric.good} />
+              )}
             </span>
             {active && (
               <span className="bg-primary absolute inset-x-5 bottom-0 h-0.5" />
@@ -380,28 +515,27 @@ function MetricTabs({ metrics, period, selected, onSelect }) {
   );
 }
 
-function BarChart({ days, metric }) {
+// a round ceiling a little above the busiest day, split into halves
+function chartScale(max, metric) {
+  if (metric.percent) {
+    return 100;
+  }
+  if (max <= 0) {
+    return metric.money ? 100000 : 10;
+  }
+  const magnitude = 10 ** Math.floor(Math.log10(max));
+  const step = magnitude / 2;
+  return Math.max(Math.ceil((max * 1.05) / step) * step, metric.money ? 0 : 2);
+}
+
+function BarChart({ days, metric, period }) {
   const [hovered, setHovered] = useState(null);
   const values = days.map((d) => d[metric.key]);
-  const max = Math.max(...values, 1);
-  const magnitude = 10 ** Math.floor(Math.log10(max));
-  const step = metric.percent
-    ? 25
-    : metric.money
-      ? magnitude / 2
-      : max <= 5
-        ? 1
-        : max <= 20
-          ? 5
-          : 10;
-  const ceiling = metric.percent ? 100 : Math.ceil(max / step) * step;
-  const ticks = metric.percent
-    ? [0, 50, 100]
-    : [0, Math.round(ceiling / 2), ceiling];
-  const open = days.filter((d) => d.open);
-  const average =
-    open.reduce((sum, d) => sum + d[metric.key], 0) / (open.length || 1);
+  const ceiling = chartScale(Math.max(...values), metric);
   const labelEvery = days.length > 10 ? 7 : 1;
+  const isEmpty = values.every((value) => value === 0);
+  // an empty chart keeps only the baseline so the message stands alone
+  const ticks = isEmpty ? [0] : [0, ceiling / 2, ceiling];
   const show = (value) =>
     metric.money
       ? money(value)
@@ -410,7 +544,7 @@ function BarChart({ days, metric }) {
         : Math.round(value * 10) / 10;
 
   return (
-    <figure className="flex min-h-56 flex-1 flex-col">
+    <figure className="flex min-h-0 flex-1 flex-col">
       <figcaption className="sr-only">{metric.label} per day</figcaption>
       <div className="relative flex min-h-0 flex-1">
         {ticks.map((tick) => (
@@ -423,8 +557,8 @@ function BarChart({ days, metric }) {
           >
             {tick > 0 && (
               <span
-                className="text-fg-muted absolute right-0 -translate-y-1/2
-                  text-xs tabular-nums"
+                className="text-fg-muted absolute right-0 bottom-1 text-xs
+                  tabular-nums"
               >
                 {metric.money ? compactMoney(tick) : show(tick)}
               </span>
@@ -432,21 +566,17 @@ function BarChart({ days, metric }) {
           </div>
         ))}
 
-        <div
-          className="pointer-events-none absolute right-10 left-0 z-1"
-          style={{ bottom: `${(average / ceiling) * 100}%` }}
-        >
-          <div className="border-fg-muted border-t border-dashed opacity-50" />
-          <span
-            className="text-fg-muted bg-bg-raised absolute bottom-1 left-0
-              rounded px-1 text-xs tabular-nums"
+        {isEmpty && (
+          <p
+            className="text-fg-muted absolute inset-0 flex items-center
+              justify-center text-sm"
           >
-            Avg {show(average)}
-          </span>
-        </div>
+            {metric.empty} in the last {period} days
+          </p>
+        )}
 
         <div
-          className="relative flex flex-1 items-end gap-1 pr-10"
+          className="relative flex flex-1 items-end gap-1 pr-12"
           onMouseLeave={() => setHovered(null)}
         >
           {days.map((day, i) => {
@@ -457,19 +587,17 @@ function BarChart({ days, metric }) {
                 className="relative flex h-full flex-1 items-end justify-center"
                 onMouseEnter={() => setHovered(i)}
               >
-                {day.open ? (
+                {day.open && value > 0 && (
                   <div
                     className={`w-full max-w-10 rounded-t transition-opacity
-                      ${hovered === i ? "bg-primary-hover" : "bg-primary"}
-                      ${hovered !== null && hovered !== i ? "opacity-50" : ""}`}
+                    ${hovered === i ? "bg-primary-hover" : "bg-primary"}
+                    ${hovered !== null && hovered !== i ? "opacity-50" : ""}`}
                     style={{
-                      height: `${Math.max((value / ceiling) * 100, value ? 1 : 0.6)}%`,
+                      height: `${Math.max((value / ceiling) * 100, 1)}%`,
                     }}
                   />
-                ) : (
-                  <div className="bg-border h-1 w-full max-w-10 rounded-t" />
                 )}
-                {hovered === i && (
+                {hovered === i && !isEmpty && (
                   <div
                     className="bg-bg-overlay shadow-overlay border-border
                       pointer-events-none absolute bottom-full left-1/2 z-10
@@ -484,11 +612,11 @@ function BarChart({ days, metric }) {
                       })}
                     </p>
                     <p className="mt-0.5 text-sm font-semibold tabular-nums">
-                      {day.open
-                        ? metric.money
+                      {!day.open
+                        ? "Closed"
+                        : metric.money
                           ? show(value)
-                          : `${show(value)} ${metric.percent ? "booked" : metric.unit}`
-                        : "Closed"}
+                          : `${show(value)} ${metric.percent ? "booked" : metric.unit}`}
                     </p>
                   </div>
                 )}
@@ -498,7 +626,7 @@ function BarChart({ days, metric }) {
         </div>
       </div>
 
-      <div className="text-fg-muted mt-2 flex gap-1 pr-10 text-xs">
+      <div className="text-fg-muted mt-2 flex gap-1 pr-12 text-xs">
         {days.map((day, i) => (
           <span
             key={day.date.toISOString()}
@@ -540,30 +668,39 @@ function Stars({ rating, size = "size-3.5" }) {
   );
 }
 
-function Reviews({ period }) {
-  const most = Math.max(...RATINGS.split);
+function Reviews({ period, ratings, reviews }) {
+  if (ratings.total === 0) {
+    return (
+      <EmptyState
+        title="No reviews yet"
+        text="Ratings and comments show up here once customers review a visit."
+      />
+    );
+  }
+
+  const most = Math.max(...ratings.split);
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div
-        className="border-border-subtle flex items-center gap-6 border-b px-5
-          py-4"
+        className="border-border-subtle flex shrink-0 items-center gap-6
+          border-b px-5 py-4"
       >
         <div className="shrink-0">
           <p
             className="text-3xl leading-none font-semibold tracking-tight
               tabular-nums"
           >
-            {RATINGS.average.toFixed(1)}
+            {ratings.average.toFixed(1)}
           </p>
           <div className="mt-2">
-            <Stars rating={RATINGS.average} />
+            <Stars rating={ratings.average} />
           </div>
-          <p className="text-fg-muted mt-1.5 text-xs">
-            {RATINGS.total} reviews, {RATINGS.recent[period]} new
+          <p className="text-fg-muted mt-1.5 text-xs whitespace-nowrap">
+            {ratings.total} reviews, {ratings.recent[period]} new
           </p>
         </div>
         <ul className="flex-1 space-y-1">
-          {RATINGS.split.map((count, i) => (
+          {ratings.split.map((count, i) => (
             <li key={i} className="flex items-center gap-2 text-xs">
               <span className="text-fg-muted w-2 tabular-nums">{5 - i}</span>
               <div
@@ -575,7 +712,7 @@ function Reviews({ period }) {
                   style={{ width: `${(count / most) * 100}%` }}
                 />
               </div>
-              <span className="text-fg-muted w-5 text-right tabular-nums">
+              <span className="text-fg-muted w-6 text-right tabular-nums">
                 {count}
               </span>
             </li>
@@ -584,11 +721,10 @@ function Reviews({ period }) {
       </div>
 
       <ul
-        className="divide-border-subtle min-h-0 flex-1 divide-y overflow-y-auto
-          px-5"
+        className="divide-border-subtle min-h-0 flex-1 divide-y overflow-y-auto"
       >
-        {REVIEWS.map((review) => (
-          <li key={review.name} className="py-3">
+        {reviews.map((review) => (
+          <li key={review.name} className="px-5 py-3">
             <div className="flex items-center justify-between gap-3">
               <p className="truncate text-sm font-medium">{review.name}</p>
               <Stars rating={review.rating} size="size-3" />
@@ -606,45 +742,51 @@ function Reviews({ period }) {
   );
 }
 
-// one column template shared by the header and the rows keeps them aligned
-const TEAM_COLUMNS =
-  "grid grid-cols-[minmax(0,1.1fr)_4.5rem_4.5rem_minmax(0,1.6fr)] items-center gap-x-6";
-const TEAM_COLUMNS_REVENUE =
-  "grid grid-cols-[minmax(0,1.1fr)_4.5rem_4.5rem_7rem_minmax(0,1.6fr)] items-center gap-x-6";
-
-function Team({ period, showRevenue }) {
-  const weeks = period / 7;
-  const columns = showRevenue ? TEAM_COLUMNS_REVENUE : TEAM_COLUMNS;
+function MemberAvatar({ name, away }) {
   return (
-    <div className="px-5 pb-1">
-      <div className={`${columns} text-fg-muted py-2.5 text-xs`}>
+    <span className="relative shrink-0">
+      <Avatar initials={initials(name)} styles="size-8! text-xs!" />
+      {away && (
+        <span
+          className="bg-warning ring-bg-raised absolute -right-0.5 -bottom-0.5
+            size-2.5 rounded-full ring-2"
+        />
+      )}
+    </span>
+  );
+}
+
+// one column template shared by the header and the rows keeps them aligned,
+// on small screens only the member and hours booked stay
+const TEAM_COLUMNS = {
+  base: `grid grid-cols-[minmax(0,1fr)_9rem] items-center gap-x-6
+    md:grid-cols-[minmax(0,1.1fr)_4.5rem_4.5rem_minmax(0,1.6fr)]`,
+  revenue: `grid grid-cols-[minmax(0,1fr)_9rem] items-center gap-x-6
+    md:grid-cols-[minmax(0,1.1fr)_4.5rem_4.5rem_7rem_minmax(0,1.6fr)]`,
+};
+
+function Team({ period, team, showRevenue }) {
+  const weeks = period / 7;
+  const columns = showRevenue ? TEAM_COLUMNS.revenue : TEAM_COLUMNS.base;
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      <StripHeader styles={columns}>
         <span>Member</span>
-        <span className="text-right">Bookings</span>
-        <span className="text-right">No-shows</span>
-        {showRevenue && <span className="text-right">Revenue</span>}
+        <span className="hidden text-right md:block">Bookings</span>
+        <span className="hidden text-right md:block">No-shows</span>
+        {showRevenue && (
+          <span className="hidden text-right md:block">Revenue</span>
+        )}
         <span>Hours booked</span>
-      </div>
-      <ul
-        className="divide-border-subtle border-border-subtle divide-y border-t"
-      >
-        {TEAM.map((member) => {
+      </StripHeader>
+      <ul className="divide-border-subtle divide-y">
+        {team.map((member) => {
           const work = Math.round(member.work * weeks);
           const booked = Math.round((work * member.booked) / 100);
           return (
-            <li key={member.name} className={`${columns} py-2.5 text-sm`}>
+            <li key={member.name} className={`${columns} px-5 py-2.5 text-sm`}>
               <div className="flex min-w-0 items-center gap-3">
-                <span className="relative shrink-0">
-                  <Avatar
-                    initials={initials(member.name)}
-                    styles="size-8! text-xs!"
-                  />
-                  {member.away && (
-                    <span
-                      className="bg-warning ring-bg-raised absolute -right-0.5
-                        -bottom-0.5 size-2.5 rounded-full ring-2"
-                    />
-                  )}
-                </span>
+                <MemberAvatar name={member.name} away={member.away} />
                 <div className="min-w-0">
                   <p className="truncate font-medium">{member.name}</p>
                   <p className="text-fg-muted truncate text-xs">
@@ -652,17 +794,17 @@ function Team({ period, showRevenue }) {
                   </p>
                 </div>
               </div>
-              <span className="text-right tabular-nums">
+              <span className="hidden text-right tabular-nums md:block">
                 {Math.round(member.bookings * weeks)}
               </span>
               <span
-                className={`text-right tabular-nums
+                className={`hidden text-right tabular-nums md:block
                 ${member.noShows ? "" : "text-fg-muted"}`}
               >
                 {member.noShows}
               </span>
               {showRevenue && (
-                <span className="text-right tabular-nums">
+                <span className="hidden text-right tabular-nums md:block">
                   {money(member.revenue * weeks)}
                 </span>
               )}
@@ -679,7 +821,7 @@ function Team({ period, showRevenue }) {
                     style={{ width: `${member.booked}%` }}
                   />
                 </div>
-                <span className="w-24 shrink-0 text-right tabular-nums">
+                <span className="shrink-0 text-right tabular-nums md:w-20">
                   {booked}
                   <span className="text-fg-muted"> / {work} h</span>
                 </span>
@@ -694,19 +836,28 @@ function Team({ period, showRevenue }) {
 
 const short = (date) => format(date, { day: "numeric", month: "short" });
 
-function TimeOff() {
+function TimeOff({ entries }) {
+  if (entries.length === 0) {
+    return (
+      <EmptyState
+        title="No time off planned"
+        text="Holidays and sick days your team adds show up here."
+      />
+    );
+  }
+
   const groups = [
-    { title: "Away now", entries: TIME_OFF.filter((e) => e.start <= TODAY) },
-    { title: "Coming up", entries: TIME_OFF.filter((e) => e.start > TODAY) },
-  ];
+    { title: "Away now", entries: entries.filter((e) => e.start <= TODAY) },
+    { title: "Coming up", entries: entries.filter((e) => e.start > TODAY) },
+  ].filter((group) => group.entries.length > 0);
 
   return (
-    <div className="px-5 pb-2">
+    <div className="min-h-0 flex-1 overflow-y-auto">
       {groups.map((group) => (
         <section key={group.title}>
-          <h3 className="text-fg-muted pt-3 pb-1 text-xs">{group.title}</h3>
+          <StripHeader>{group.title}</StripHeader>
           <ul className="divide-border-subtle divide-y">
-            {group.entries.map((entry) => {
+            {group.entries.map((entry, i) => {
               const away = entry.start <= TODAY;
               const end = new Date(entry.start);
               end.setDate(end.getDate() + Math.ceil(entry.days) - 1);
@@ -723,21 +874,10 @@ function TimeOff() {
                     : `${entry.days} days`;
               return (
                 <li
-                  key={entry.name + entry.start.toISOString()}
-                  className="flex items-center gap-3 py-2.5"
+                  key={`${entry.name}-${i}`}
+                  className="flex items-center gap-3 px-5 py-2.5"
                 >
-                  <span className="relative shrink-0">
-                    <Avatar
-                      initials={initials(entry.name)}
-                      styles="size-8! text-xs!"
-                    />
-                    {away && (
-                      <span
-                        className="bg-warning ring-bg-raised absolute -right-0.5
-                          -bottom-0.5 size-2.5 rounded-full ring-2"
-                      />
-                    )}
-                  </span>
+                  <MemberAvatar name={entry.name} away={away} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{entry.name}</p>
                     <p className="text-fg-muted truncate text-xs">
