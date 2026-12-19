@@ -645,65 +645,6 @@ func (r *bookingRepository) GetBooking(ctx context.Context, bookingId int) (doma
 	return booking, nil
 }
 
-func (r *bookingRepository) GetLatestBookings(ctx context.Context, merchantId uuid.UUID, employeeId *int, afterDate time.Time, rowLimit int) ([]domain.PublicBookingDetails, error) {
-	bookings, err := r.getDashboardBookings(ctx, merchantId, employeeId, afterDate, rowLimit, "b.id desc")
-	if err != nil {
-		return []domain.PublicBookingDetails{}, fmt.Errorf("GetLatestBookings: %w", err)
-	}
-
-	return bookings, nil
-}
-
-func (r *bookingRepository) GetUpcomingBookings(ctx context.Context, merchantId uuid.UUID, employeeId *int, afterDate time.Time, rowLimit int) ([]domain.PublicBookingDetails, error) {
-	bookings, err := r.getDashboardBookings(ctx, merchantId, employeeId, afterDate, rowLimit, "b.from_date")
-	if err != nil {
-		return []domain.PublicBookingDetails{}, fmt.Errorf("GetUpcomingBookings: %w", err)
-	}
-
-	return bookings, nil
-}
-
-// the bookings are limited before the joins, so participants are only aggregated for the returned rows
-func (r *bookingRepository) getDashboardBookings(ctx context.Context, merchantId uuid.UUID, employeeId *int, afterDate time.Time, rowLimit int, orderBy string) ([]domain.PublicBookingDetails, error) {
-	query := fmt.Sprintf(`
-	select b.id, b.booking_type, b.status as booking_status, b.is_recurring, b.from_date, b.to_date, b.merchant_note,
-		row(b.price_per_person, b.currency_code) as price_per_person, b.price_type, b.service_name, s.color as service_color, b.current_participants, b.max_participants,
-		coalesce(p.participants, '[]'::jsonb) as participants, coalesce(p.has_customer_note, false) as has_customer_note,
-		b.employee_id, coalesce(e.first_name, eu.first_name) as employee_first_name, coalesce(e.last_name, eu.last_name) as employee_last_name,
-		coalesce(e.avatar_image_id, eu.avatar_image_id) as employee_avatar_image_id
-	from (
-		select * from "Booking" b
-		where b.merchant_id = $1 and b.from_date >= $2 and b.status not in ('completed', 'cancelled')
-			and ($4::bigint is null or b.employee_id = $4)
-		order by %[1]s
-		limit $3
-	) b
-	left join "Service" s on b.service_id = s.id
-	left join lateral (
-		select
-			jsonb_agg(
-				jsonb_build_object(
-					'customer_id', c.id,
-					'first_name', coalesce(c.first_name, u.first_name),
-					'last_name', coalesce(c.last_name, u.last_name),
-					'avatar_image_id', u.avatar_image_id
-				) order by bp.id
-			) as participants,
-			bool_or(coalesce(bp.customer_note, '') <> '') as has_customer_note
-		from "BookingParticipant" bp
-		join "Customer" c on bp.customer_id = c.id
-		left join "User" u on c.user_id = u.id
-		where bp.booking_id = b.id and bp.status not in ('completed', 'cancelled')
-	) p on true
-	left join "Employee" e on b.employee_id = e.id
-	left join "User" eu on e.user_id = eu.id
-	order by %[1]s
-	`, orderBy)
-
-	rows, _ := r.db.Query(ctx, query, merchantId, afterDate, rowLimit, employeeId)
-	return pgx.CollectRows(rows, pgx.RowToStructByName[domain.PublicBookingDetails])
-}
-
 func (r *bookingRepository) GetBookingsForCalendar(ctx context.Context, merchantId uuid.UUID, employeeId *int, startTime, endTime time.Time) ([]domain.BookingForCalendar, error) {
 	query := `
 	select b.id, b.booking_type, b.status as booking_status, b.is_recurring, b.from_date, b.to_date, b.merchant_note,

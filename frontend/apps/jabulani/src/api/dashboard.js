@@ -4,55 +4,35 @@ import { keepPreviousData, queryOptions } from "@tanstack/react-query";
 export const dashboardQueries = {
   all: (merchantId) => [merchantId, "dashboard"],
 
-  bookings: (merchantId, view) =>
+  overview: (merchantId, period) =>
     queryOptions({
-      queryKey: [...dashboardQueries.all(merchantId), "bookings", view],
+      queryKey: [...dashboardQueries.all(merchantId), "overview", period],
       queryFn: () =>
-        api.get(`/merchants/${merchantId}/dashboard/bookings/${view}`),
+        api.get(`/merchants/${merchantId}/dashboard/overview`, {
+          params: { period },
+        }),
+      placeholderData: keepPreviousData,
     }),
 
-  statistics: (merchantId, period) => {
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  timeOff: (merchantId) =>
+    queryOptions({
+      queryKey: [...dashboardQueries.all(merchantId), "time-off"],
+      queryFn: () => api.get(`/merchants/${merchantId}/dashboard/time-off`),
+    }),
 
-    return queryOptions({
-      queryKey: [
-        ...dashboardQueries.all(merchantId),
-        "statistics",
-        period,
-        timeZone,
-      ],
+  customersDueBack: (merchantId) =>
+    queryOptions({
+      queryKey: [...dashboardQueries.all(merchantId), "customers-due-back"],
       queryFn: () =>
-        api.get(`/merchants/${merchantId}/dashboard/statistics`, {
-          params: { period, time_zone: timeZone },
-        }),
-      placeholderData: keepPreviousData,
-    });
-  },
+        api.get(`/merchants/${merchantId}/dashboard/customers-due-back`),
+    }),
 
-  revenue: (merchantId, period) => {
-    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-
-    return queryOptions({
-      queryKey: [
-        ...dashboardQueries.all(merchantId),
-        "revenue",
-        period,
-        timeZone,
-      ],
-      queryFn: () =>
-        api.get(`/merchants/${merchantId}/dashboard/revenue`, {
-          params: { period, time_zone: timeZone },
-        }),
-      placeholderData: keepPreviousData,
-    });
-  },
+  setup: (merchantId) =>
+    queryOptions({
+      queryKey: [...dashboardQueries.all(merchantId), "setup"],
+      queryFn: () => api.get(`/merchants/${merchantId}/dashboard/setup`),
+    }),
 };
-
-export function invalidateDashboardBookings(client, merchantId) {
-  void client.invalidateQueries({
-    queryKey: [...dashboardQueries.all(merchantId), "bookings"],
-  });
-}
 
 export function invalidateDashboard(client, merchantId) {
   void client.invalidateQueries({

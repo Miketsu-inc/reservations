@@ -2,10 +2,8 @@ package merchants
 
 import (
 	"net/http"
-	"strconv"
 	"time"
 
-	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/miketsu-inc/reservations/backend/internal/api/middleware/actor"
 	bookingServ "github.com/miketsu-inc/reservations/backend/internal/service/booking"
@@ -85,29 +83,6 @@ func (h *Handler) UpdateName(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-type getDashboardBookingsResp struct {
-	Bookings []dashboardBookingResp `json:"bookings"`
-}
-
-type dashboardBookingResp struct {
-	ID                  int                      `json:"id"`
-	BookingType         types.BookingType        `json:"booking_type"`
-	BookingStatus       types.BookingStatus      `json:"booking_status"`
-	IsRecurring         bool                     `json:"is_recurring"`
-	FromDate            time.Time                `json:"from_date"`
-	ToDate              time.Time                `json:"to_date"`
-	HasCustomerNote     bool                     `json:"has_customer_note"`
-	MerchantNote        *string                  `json:"merchant_note"`
-	ServiceName         string                   `json:"service_name"`
-	ServiceColor        *string                  `json:"service_color"`
-	Price               currencyx.FormattedPrice `json:"price"`
-	PriceType           types.PriceType          `json:"price_type"`
-	CurrentParticipants int                      `json:"current_participants"`
-	MaxParticipants     int                      `json:"max_participants"`
-	Participants        []customerResp           `json:"participants"`
-	Employee            *employeeResp            `json:"employee"`
-}
-
 type customerResp struct {
 	Id        uuid.UUID `json:"id"`
 	FirstName *string   `json:"first_name"`
@@ -122,96 +97,10 @@ type employeeResp struct {
 	AvatarUrl *string `json:"avatar_url"`
 }
 
-func (h *Handler) GetDashboardBookings(w http.ResponseWriter, r *http.Request) error {
-	view := chi.URLParam(r, "view")
-	if view != "latest" && view != "upcoming" {
-		return validate.NewError("view must be either latest or upcoming")
-	}
-
-	result, err := h.bookingServ.GetDashboardBookings(r.Context(), view)
-	if err != nil {
-		return bookingServ.ErrStatus.Resolve(err, "GetDashboardBookings")
-	}
-
-	httputil.Success(w, http.StatusOK, mapToGetDashboardBookingsResp(result))
-
-	return nil
-}
-
-type dashboardStatisticsResp struct {
-	PeriodStart           string `json:"period_start"`
-	PeriodEnd             string `json:"period_end"`
-	RevenueSum            string `json:"revenue_sum"`
-	RevenueChange         int    `json:"revenue_change"`
-	Bookings              int    `json:"bookings"`
-	BookingsChange        int    `json:"bookings_change"`
-	Cancellations         int    `json:"cancellations"`
-	CancellationsChange   int    `json:"cancellations_change"`
-	AverageDuration       int    `json:"average_duration"`
-	AverageDurationChange int    `json:"average_duration_change"`
-}
-
-func dashboardPeriodFromRequest(r *http.Request) (int, error) {
-	period, err := strconv.Atoi(r.URL.Query().Get("period"))
-	if err != nil || (period != 7 && period != 30) {
-		return 0, validate.NewError("period must be either 7 or 30")
-	}
-
-	return period, nil
-}
-
-func (h *Handler) GetDashboardStatistics(w http.ResponseWriter, r *http.Request) error {
-	period, err := dashboardPeriodFromRequest(r)
-	if err != nil {
-		return err
-	}
-
-	timezone, err := time.LoadLocation(r.URL.Query().Get("time_zone"))
-	if err != nil {
-		return validate.NewError("invalid dashboard time zone")
-	}
-
-	statistics, err := h.service.GetDashboardStatistics(r.Context(), period, timezone)
-	if err != nil {
-		return merchantServ.ErrStatus.Resolve(err, "GetDashboardStatistics")
-	}
-
-	httputil.Success(w, http.StatusOK, mapToDashboardStatisticsResp(statistics))
-
-	return nil
-}
-
-type dashboardRevenueResp struct {
-	PeriodStart string            `json:"period_start"`
-	PeriodEnd   string            `json:"period_end"`
-	Revenue     []revenueStatResp `json:"revenue"`
-}
-
 type revenueStatResp struct {
 	Value          currencyx.Price          `json:"value"`
 	FormattedValue currencyx.FormattedPrice `json:"formatted_value"`
 	Day            string                   `json:"day"`
-}
-
-func (h *Handler) GetDashboardRevenue(w http.ResponseWriter, r *http.Request) error {
-	period, err := dashboardPeriodFromRequest(r)
-	if err != nil {
-		return err
-	}
-
-	timezone, err := time.LoadLocation(r.URL.Query().Get("time_zone"))
-	if err != nil {
-		return validate.NewError("invalid dashboard time zone")
-	}
-
-	revenue, err := h.service.GetDashboardRevenue(r.Context(), period, timezone)
-	if err != nil {
-		return merchantServ.ErrStatus.Resolve(err, "GetDashboardRevenue")
-	}
-
-	httputil.Success(w, http.StatusOK, mapToDashboardRevenueResp(revenue))
-
-	return nil
 }
 
 type checkUrlReq struct {

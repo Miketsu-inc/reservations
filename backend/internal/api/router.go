@@ -18,6 +18,7 @@ import (
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/blockedtimetypes"
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/bookings"
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/customers"
+	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/dashboard"
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/locations"
 	merchantReviews "github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/reviews"
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/servicecategories"
@@ -47,6 +48,7 @@ type Handlers struct {
 	BlockedTimes      *blockedtimes.Handler
 	BlockedTimeTypes  *blockedtimetypes.Handler
 	Customers         *customers.Handler
+	Dashboard         *dashboard.Handler
 	Favorites         *favorites.Handler
 	Integrations      *integrations.Handler
 	Invitations       *invitations.Handler
@@ -104,10 +106,6 @@ func NewRouter(h *Handlers) *httputil.Router {
 				r.Patch("/settings/business-hours", h.Merchants.UpdateBusinessHoursSettings)
 			})
 
-			r.Get("/dashboard/statistics", h.Merchants.GetDashboardStatistics)
-			r.Get("/dashboard/revenue", h.Merchants.GetDashboardRevenue)
-			r.Get("/dashboard/bookings/{view}", h.Merchants.GetDashboardBookings)
-
 			r.Get("/settings/merchant-profile", h.Merchants.GetMerchantProfileSettings)
 			r.Get("/settings/scheduling", h.Merchants.GetSchedulingSettings)
 			r.Get("/settings/business-hours", h.Merchants.GetBusinessHoursSettings)
@@ -124,6 +122,7 @@ func NewRouter(h *Handlers) *httputil.Router {
 			r.Mount("/blocked-times", h.BlockedTimes.Routes())
 			r.Mount("/blocked-time-types", h.BlockedTimeTypes.Routes())
 			r.Mount("/customers", h.Customers.Routes())
+			r.Mount("/dashboard", h.Dashboard.Routes())
 			r.Mount("/locations", h.Locations.Routes())
 			r.Mount("/reviews", h.MerchantReviews.Routes())
 			r.Mount("/services", h.Services.Routes())

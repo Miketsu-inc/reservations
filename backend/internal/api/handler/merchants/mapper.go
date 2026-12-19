@@ -28,45 +28,6 @@ func mapToUpdateNameInput(in updateNameReq) merchantServ.UpdateNameInput {
 	}
 }
 
-func mapToGetDashboardBookingsResp(in []domain.PublicBookingDetails) getDashboardBookingsResp {
-	bookings := make([]dashboardBookingResp, len(in))
-
-	for i, booking := range in {
-		participants := make([]customerResp, len(booking.Participants))
-		for j, p := range booking.Participants {
-			participants[j] = customerResp{
-				Id:        p.CustomerId,
-				FirstName: p.FirstName,
-				LastName:  p.LastName,
-				AvatarUrl: mediaServ.NewURL(p.AvatarImageId, mediaServ.VariantSmall),
-			}
-		}
-
-		bookings[i] = dashboardBookingResp{
-			ID:                  booking.ID,
-			BookingType:         booking.BookingType,
-			BookingStatus:       booking.BookingStatus,
-			IsRecurring:         booking.IsRecurring,
-			FromDate:            booking.FromDate,
-			ToDate:              booking.ToDate,
-			HasCustomerNote:     booking.HasCustomerNote,
-			MerchantNote:        booking.MerchantNote,
-			ServiceName:         booking.ServiceName,
-			ServiceColor:        booking.ServiceColor,
-			Price:               booking.Price.ToFormatted(),
-			PriceType:           booking.PriceType,
-			CurrentParticipants: booking.CurrentParticipants,
-			MaxParticipants:     booking.MaxParticipants,
-			Participants:        participants,
-			Employee:            mapToEmployeeResp(booking.EmployeeId, booking.EmployeeFirstName, booking.EmployeeLastName, booking.EmployeeAvatarImageId),
-		}
-	}
-
-	return getDashboardBookingsResp{
-		Bookings: bookings,
-	}
-}
-
 func mapToEmployeeResp(id *int, firstName, lastName *string, avatarImageId *uuid.UUID) *employeeResp {
 	if id == nil {
 		return nil
@@ -77,38 +38,6 @@ func mapToEmployeeResp(id *int, firstName, lastName *string, avatarImageId *uuid
 		FirstName: firstName,
 		LastName:  lastName,
 		AvatarUrl: mediaServ.NewURL(avatarImageId, mediaServ.VariantSmall),
-	}
-}
-
-func mapToDashboardStatisticsResp(in merchantServ.GetDashboardStatisticsResult) dashboardStatisticsResp {
-	return dashboardStatisticsResp{
-		PeriodStart:           in.PeriodStart.Format(time.DateOnly),
-		PeriodEnd:             in.PeriodEnd.Format(time.DateOnly),
-		RevenueSum:            in.Statistics.RevenueSum,
-		RevenueChange:         in.Statistics.RevenueChange,
-		Bookings:              in.Statistics.Bookings,
-		BookingsChange:        in.Statistics.BookingsChange,
-		Cancellations:         in.Statistics.Cancellations,
-		CancellationsChange:   in.Statistics.CancellationsChange,
-		AverageDuration:       in.Statistics.AverageDuration,
-		AverageDurationChange: in.Statistics.AverageDurationChange,
-	}
-}
-
-func mapToDashboardRevenueResp(in domain.DashboardRevenue) dashboardRevenueResp {
-	revenue := make([]revenueStatResp, len(in.Revenue))
-	for i, stat := range in.Revenue {
-		revenue[i] = revenueStatResp{
-			Value:          stat.Value,
-			FormattedValue: stat.Value.ToFormatted(),
-			Day:            stat.Day.Format(time.DateOnly),
-		}
-	}
-
-	return dashboardRevenueResp{
-		PeriodStart: in.PeriodStart.Format(time.DateOnly),
-		PeriodEnd:   in.PeriodEnd.Format(time.DateOnly),
-		Revenue:     revenue,
 	}
 }
 

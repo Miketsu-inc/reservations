@@ -6,7 +6,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/miketsu-inc/reservations/backend/internal/types"
-	"github.com/miketsu-inc/reservations/backend/pkg/currencyx"
 	"github.com/miketsu-inc/reservations/backend/pkg/db"
 )
 
@@ -36,9 +35,6 @@ type MerchantRepository interface {
 	GetSchedulingSettings(ctx context.Context, merchantId uuid.UUID) (SchedulingSettings, error)
 	GetBookingSettingsByMerchantAndService(ctx context.Context, merchantId uuid.UUID, serviceId int) (MerchantBookingSettings, error)
 	GetMerchantSummary(ctx context.Context, merchantId uuid.UUID, locationId int) (MerchantSummary, error)
-
-	GetDashboardStats(ctx context.Context, merchantId uuid.UUID, employeeId *int, startDate time.Time, endDate time.Time, prevStartDate time.Time) (DashboardStatistics, error)
-	GetRevenueStats(ctx context.Context, merchantId uuid.UUID, employeeId *int, startDate time.Time, endDate time.Time, timezone *time.Location) ([]RevenueStat, error)
 
 	NewBusinessHours(ctx context.Context, locationId int, businessHours BusinessHours) error
 	DeleteOutdatedBusinessHours(ctx context.Context, locationId int, businessHours BusinessHours) error
@@ -179,28 +175,6 @@ type SchedulingSettings struct {
 	BookingWindowMax int                `db:"booking_window_max"`
 	BufferTime       int                `db:"buffer_time"`
 	ApprovalPolicy   types.ApprovalType `db:"approval_policy"`
-}
-
-type RevenueStat struct {
-	Value currencyx.Price `json:"value" db:"value"`
-	Day   time.Time       `json:"day" db:"day"`
-}
-
-type DashboardStatistics struct {
-	RevenueSum            string `json:"revenue_sum"`
-	RevenueChange         int    `json:"revenue_change"`
-	Bookings              int    `json:"bookings"`
-	BookingsChange        int    `json:"bookings_change"`
-	Cancellations         int    `json:"cancellations"`
-	CancellationsChange   int    `json:"cancellations_change"`
-	AverageDuration       int    `json:"average_duration"`
-	AverageDurationChange int    `json:"average_duration_change"`
-}
-
-type DashboardRevenue struct {
-	PeriodStart time.Time     `json:"period_start"`
-	PeriodEnd   time.Time     `json:"period_end"`
-	Revenue     []RevenueStat `json:"revenue"`
 }
 
 type MerchantSummary struct {

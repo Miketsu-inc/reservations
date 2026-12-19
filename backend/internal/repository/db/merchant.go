@@ -4,17 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"math"
-	"strconv"
 	"time"
 
-	"github.com/bojanz/currency"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/miketsu-inc/reservations/backend/internal/domain"
 	"github.com/miketsu-inc/reservations/backend/internal/types"
-	"github.com/miketsu-inc/reservations/backend/internal/utils"
-	"github.com/miketsu-inc/reservations/backend/pkg/currencyx"
 	"github.com/miketsu-inc/reservations/backend/pkg/db"
 )
 
@@ -394,160 +389,6 @@ func (r *merchantRepository) GetMerchantSummary(ctx context.Context, merchantId 
 	}
 
 	return summary, nil
-}
-
-func (r *merchantRepository) GetDashboardStats(ctx context.Context, merchantId uuid.UUID, employeeId *int, startDate, endDate, prevStartDate time.Time) (domain.DashboardStatistics, error) {
-	query := `
-	WITH participant as (
-		SELECT
-			booking_id,
-			BOOL_OR(status = 'cancelled') as cancelled_by_user
-		FROM "BookingParticipant"
-		GROUP BY booking_id
-	),
-	base AS (
-		SELECT
-			to_date,
-			total_price as price,
-			currency_code as currency,
-			EXTRACT(EPOCH FROM (to_date - from_date)) / 60 AS duration,
-			COALESCE(bp.cancelled_by_user, FALSE) as cancelled_by_user,
-			(b.status in ('cancelled')) as cancelled
-		FROM "Booking" b
-		left join participant bp on bp.booking_id = b.id
-		WHERE merchant_id = $1 and ($6::bigint is null or b.employee_id = $6)
-		order by b.id
-	),
-	current AS (
-		SELECT
-			SUM(price) FILTER (WHERE NOT cancelled) AS revenue,
-			COUNT(*) FILTER (WHERE NOT cancelled) AS bookings,
-			COUNT(*) FILTER (WHERE cancelled_by_user) AS cancellations,
-			AVG(duration) FILTER (WHERE NOT cancelled) AS avg_duration
-		FROM base
-		WHERE to_date >= $2 AND to_date < $3
-	),
-	current_totals AS (
-		SELECT
-			COALESCE(SUM(revenue), 0) AS revenue_sum,
-			COALESCE(SUM(bookings), 0) AS bookings,
-			COALESCE(SUM(cancellations), 0) AS cancellations,
-			COALESCE(CAST(AVG(avg_duration) AS INTEGER), 0) AS average_duration
-		FROM current
-	),
-	previous AS (
-		SELECT
-			COALESCE(SUM(price) FILTER (WHERE NOT cancelled), 0) AS revenue_sum,
-			COUNT(*) FILTER (WHERE NOT cancelled) AS bookings,
-			COUNT(*) FILTER (WHERE cancelled_by_user) AS cancellations,
-			CAST(AVG(duration) FILTER (WHERE NOT cancelled) AS INTEGER) AS average_duration
-		FROM base
-		WHERE to_date >= $4 AND to_date < $5
-	),
-	single_currency as (
-		select currency
-		from base
-		group by currency
-		order by count(*) desc, currency asc
-		limit 1
-	)
-	SELECT
-		ct.revenue_sum, p.revenue_sum,
-		ct.bookings, p.bookings,
-		ct.cancellations, p.cancellations,
-		COALESCE(ct.average_duration, 0), COALESCE(p.average_duration, 0),
-		sc.currency
-	FROM current_totals ct
-	cross join previous p
-	cross join single_currency sc
-	`
-
-	var stats domain.DashboardStatistics
-
-	var (
-		currRevenue, prevRevenue             string
-		currBookings, prevBookings           int
-		currCancellations, prevCancellations int
-		currAvgDuration, prevAvgDuration     int
-		curr                                 string
-	)
-
-	err := r.db.QueryRow(ctx, query, merchantId, startDate, endDate, prevStartDate, startDate, employeeId).Scan(
-		&currRevenue, &prevRevenue,
-		&currBookings, &prevBookings,
-		&currCancellations, &prevCancellations,
-		&currAvgDuration, &prevAvgDuration,
-		&curr,
-	)
-	if err != nil {
-		if !errors.Is(err, pgx.ErrNoRows) {
-			return domain.DashboardStatistics{}, fmt.Errorf("GetDashboardStats: %w", err)
-		}
-	}
-
-	var formattedRevenue string
-
-	// if no rows are returned
-	if curr != "" {
-		amount, err := currency.NewAmount(currRevenue, curr)
-		if err != nil {
-			return domain.DashboardStatistics{}, fmt.Errorf("GetDashboardStats: %w", err)
-		}
-
-		formattedRevenue, err = currencyx.Format(amount)
-		if err != nil {
-			return domain.DashboardStatistics{}, fmt.Errorf("GetDashboardStats: %w", err)
-		}
-	} else {
-		formattedRevenue = "0"
-	}
-
-	stats.RevenueSum = formattedRevenue
-	stats.Bookings = currBookings
-	stats.Cancellations = currCancellations
-	stats.AverageDuration = currAvgDuration
-
-	stats.RevenueChange = utils.CalculatePercentChange(hundredths(prevRevenue), hundredths(currRevenue))
-	stats.BookingsChange = utils.CalculatePercentChange(prevBookings, currBookings)
-	stats.CancellationsChange = utils.CalculatePercentChange(prevCancellations, currCancellations) * -1
-	stats.AverageDurationChange = utils.CalculatePercentChange(prevAvgDuration, currAvgDuration)
-
-	return stats, nil
-}
-
-func hundredths(amount string) int {
-	f, err := strconv.ParseFloat(amount, 64)
-	if err != nil {
-		return 0
-	}
-
-	return int(math.Round(f * 100))
-}
-
-// TODO: in the future only completed bookings should count towards revenue
-// Time zone conversion is needed here because we group by day
-func (r *merchantRepository) GetRevenueStats(ctx context.Context, merchantId uuid.UUID, employeeId *int, startDate, endDate time.Time, timezone *time.Location) ([]domain.RevenueStat, error) {
-	query := `
-	SELECT
-		DATE(b.from_date AT TIME ZONE $4::text) AS day,
-		ROW(SUM(b.total_price), b.currency_code) AS value
-	FROM "Booking" b
-	WHERE b.merchant_id = $1
-		AND b.from_date >= $2
-		AND b.from_date < $3
-		AND b.status NOT IN ('cancelled')
-		AND ($5::bigint IS NULL OR b.employee_id = $5)
-	GROUP BY DATE(b.from_date AT TIME ZONE $4::text), b.currency_code
-	ORDER BY day
-	`
-
-	rows, _ := r.db.Query(ctx, query, merchantId, startDate, endDate, timezone.String(), employeeId)
-	revenue, err := pgx.CollectRows(rows, pgx.RowToStructByName[domain.RevenueStat])
-	if err != nil {
-		return []domain.RevenueStat{}, fmt.Errorf("GetRevenueStats: %w", err)
-	}
-
-	return revenue, nil
 }
 
 // Business hours ending at midnight are stored as 24:00 so that start_time < end_time holds,

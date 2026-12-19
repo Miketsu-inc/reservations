@@ -2,10 +2,7 @@ import {
   customerQueries,
   invalidateCustomerBookings,
 } from "@reservations/jabulani/api/customers";
-import {
-  invalidateDashboard,
-  invalidateDashboardBookings,
-} from "@reservations/jabulani/api/dashboard";
+import { invalidateDashboard } from "@reservations/jabulani/api/dashboard";
 import { api } from "@reservations/lib";
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
 
@@ -58,7 +55,7 @@ export function invalidateShownBookings(client, merchantId) {
   void client.invalidateQueries({
     queryKey: [...calendarQueries.all(merchantId), "booking"],
   });
-  invalidateDashboardBookings(client, merchantId);
+  invalidateDashboard(client, merchantId);
 }
 
 function invalidateBookingTotals(client, merchantId, customerIds) {

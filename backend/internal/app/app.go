@@ -21,6 +21,7 @@ import (
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/blockedtimetypes"
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/bookings"
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/customers"
+	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/dashboard"
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/locations"
 	merchantReviews "github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/reviews"
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/servicecategories"
@@ -40,6 +41,7 @@ import (
 	bookingSrv "github.com/miketsu-inc/reservations/backend/internal/service/booking"
 	"github.com/miketsu-inc/reservations/backend/internal/service/catalog"
 	customerSrv "github.com/miketsu-inc/reservations/backend/internal/service/customer"
+	dashboardSrv "github.com/miketsu-inc/reservations/backend/internal/service/dashboard"
 	emailSrv "github.com/miketsu-inc/reservations/backend/internal/service/email"
 	externalcalendarSrv "github.com/miketsu-inc/reservations/backend/internal/service/externalcalendar"
 	favoriteSrv "github.com/miketsu-inc/reservations/backend/internal/service/favorite"
@@ -78,6 +80,7 @@ func New(ctx context.Context, cfg *config.Config) (*App, error) {
 	bookingRepo := repos.NewBookingRepository(dbConn)
 	catalogRepo := repos.NewCatalogRepository(dbConn)
 	customerRep := repos.NewCustomerRepository(dbConn)
+	dashboardRepo := repos.NewDashboardRepository(dbConn)
 	externalCalendarRepo := repos.NewExternalCalendarRepository(dbConn)
 	favoriteRepo := repos.NewFavoriteRepository(dbConn)
 	imageRepo := repos.NewImageRepository(dbConn)
@@ -111,6 +114,7 @@ func New(ctx context.Context, cfg *config.Config) (*App, error) {
 	userService := userSrv.NewService(userRepo, customerRep, teamRepo, transactionManager)
 	mediaService := mediaSrv.NewService(imageRepo, userRepo, teamRepo, locationRepo, merchantRepo, uploadsBucket, mediaBucket, imgproxyClient, nil, transactionManager)
 	reviewService := reviewSrv.NewService(reviewRepo, bookingRepo, locationRepo)
+	dashboardService := dashboardSrv.NewService(dashboardRepo, merchantRepo, locationRepo)
 
 	enqueuer, err := queue.NewClient(dbConn, workers.Deps{
 		AuthService:        authService,
@@ -148,6 +152,7 @@ func New(ctx context.Context, cfg *config.Config) (*App, error) {
 		BlockedTimes:      blockedtimes.NewHandler(blockedTimeService),
 		BlockedTimeTypes:  blockedtimetypes.NewHandler(blockedTimeService, middlewareManager),
 		Customers:         customers.NewHandler(customerService, middlewareManager),
+		Dashboard:         dashboard.NewHandler(dashboardService, middlewareManager),
 		Integrations:      integrations.NewHandler(externalCalendarService),
 		Invitations:       invitations.NewHandler(teamService, middlewareManager),
 		Media:             mediaHandler.NewHandler(mediaService, middlewareManager),

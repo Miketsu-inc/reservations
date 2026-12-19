@@ -16,6 +16,8 @@ import ReviewCard from "./reviews/-components/ReviewCard";
 import ReviewFilters from "./reviews/-components/ReviewFilters";
 import ReviewSummary from "./reviews/-components/ReviewSummary";
 
+const REPLY_FILTERS = ["unreplied", "replied"];
+
 const INITIAL_FILTERS = {
   stars: "all",
   hasReply: "all",
@@ -29,7 +31,13 @@ export const Route = createFileRoute(
   "/_authenticated/_sidepanel/customers/_topnav/reviews"
 )({
   component: MerchantReviewsPage,
+  // links can open the page on a reply filter, e.g. from the dashboard
+  validateSearch: (search) => ({
+    reply: REPLY_FILTERS.includes(search.reply) ? search.reply : undefined,
+  }),
+  loaderDeps: ({ search: { reply } }) => ({ reply }),
   loader: ({
+    deps: { reply },
     context: {
       queryClient,
       authContext: { merchantId },
@@ -37,7 +45,9 @@ export const Route = createFileRoute(
   }) => {
     void queryClient.query(reviewQueries.stats(merchantId)).catch(() => {});
     void queryClient
-      .infiniteQuery(reviewQueries.list(merchantId))
+      .infiniteQuery(
+        reviewQueries.list(merchantId, reply ? { hasReply: reply } : {})
+      )
       .catch(() => {});
     void queryClient.query(serviceQueries.active(merchantId)).catch(() => {});
     void queryClient.query(teamQueries.active(merchantId)).catch(() => {});
@@ -49,7 +59,11 @@ function MerchantReviewsPage() {
   const { merchantId } = useAuth();
   const { showToast } = useToast();
 
-  const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const { reply: replyFilter } = Route.useSearch();
+  const [filters, setFilters] = useState(() => ({
+    ...INITIAL_FILTERS,
+    hasReply: replyFilter ?? INITIAL_FILTERS.hasReply,
+  }));
   const [reportingReview, setReportingReview] = useState(null);
 
   const {

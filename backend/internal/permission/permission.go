@@ -10,13 +10,13 @@ import (
 
 var roleGrants = map[types.EmployeeRole]Grants{
 	types.EmployeeRoleOwner: {
-		Actions: []Action{DeleteMerchant, RenameMerchant, EditSettings, ManageTeam, ManageCustomers, ManageServices},
+		Actions: []Action{DeleteMerchant, RenameMerchant, EditSettings, ManageTeam, ManageCustomers, ManageServices, ViewDashboard, ViewRevenue},
 		View:    map[Resource]Scope{Bookings: All, BlockedTimes: All, Team: All, Services: All, Reviews: All},
 		Edit:    map[Resource]Scope{Bookings: All, BlockedTimes: All, Team: Own, Services: All, Reviews: All},
 		Manage:  []types.EmployeeRole{types.EmployeeRoleAdmin, types.EmployeeRoleStaff},
 	},
 	types.EmployeeRoleAdmin: {
-		Actions: []Action{EditSettings, ManageTeam, ManageCustomers, ManageServices},
+		Actions: []Action{EditSettings, ManageTeam, ManageCustomers, ManageServices, ViewDashboard},
 		View:    map[Resource]Scope{Bookings: All, BlockedTimes: All, Team: All, Services: All, Reviews: All},
 		Edit:    map[Resource]Scope{Bookings: All, BlockedTimes: All, Team: Own, Services: All, Reviews: All},
 		Manage:  []types.EmployeeRole{types.EmployeeRoleStaff},

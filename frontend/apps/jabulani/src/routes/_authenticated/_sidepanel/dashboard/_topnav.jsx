@@ -1,6 +1,7 @@
 import { DashboardSquare01Icon } from "@hugeicons/core-free-icons";
 import { Icon } from "@reservations/components";
 import { TopNavBar, TopNavBarItem } from "@reservations/jabulani/components";
+import { ACTIONS } from "@reservations/jabulani/lib";
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute(
@@ -8,7 +9,7 @@ export const Route = createFileRoute(
 )({
   beforeLoad: ({ context: { authContext } }) => {
     // staff land on the calendar instead of a dashboard
-    if (authContext?.role === "staff") {
+    if (!authContext?.permissions?.actions?.includes(ACTIONS.VIEW_DASHBOARD)) {
       throw redirect({ to: "/calendar", replace: true });
     }
   },
