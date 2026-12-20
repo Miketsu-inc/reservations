@@ -44,6 +44,12 @@ function invalidateEvents(client, merchantId) {
   });
 }
 
+// time off and working hours on the dashboard come from blocked times
+function invalidateBlockedTimes(client, merchantId) {
+  invalidateEvents(client, merchantId);
+  invalidateDashboard(client, merchantId);
+}
+
 function invalidateBooking(client, merchantId, bookingId) {
   void client.invalidateQueries({
     queryKey: calendarQueries.booking(merchantId, bookingId).queryKey,
@@ -141,7 +147,7 @@ export const calendarMutations = {
               ...blockedTime,
             }),
       onSuccess: (_data, _variables, _result, { client }) =>
-        invalidateEvents(client, merchantId),
+        invalidateBlockedTimes(client, merchantId),
     }),
 
   deleteBlockedTime: (merchantId) =>
@@ -149,6 +155,6 @@ export const calendarMutations = {
       mutationFn: (blockedTimeId) =>
         api.delete(`/merchants/${merchantId}/blocked-times/${blockedTimeId}`),
       onSuccess: (_data, _blockedTimeId, _result, { client }) =>
-        invalidateEvents(client, merchantId),
+        invalidateBlockedTimes(client, merchantId),
     }),
 };
