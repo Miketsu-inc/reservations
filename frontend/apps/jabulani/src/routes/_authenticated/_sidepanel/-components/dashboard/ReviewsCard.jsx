@@ -134,8 +134,8 @@ function ReviewsBody({ stats, reviews }) {
         <Link
           to="/customers/reviews"
           search={{ reply: "unreplied" }}
-          className="bg-bg-sunken border-border-subtle text-fg-muted
-            hover:text-fg shrink-0 border-b px-5 py-2 text-xs transition-colors"
+          className="bg-bg border-border-subtle text-fg-muted hover:bg-hover
+            shrink-0 border-b px-5 py-2 text-xs transition-colors"
         >
           Waiting for a reply · {stats.unreplied}
         </Link>
@@ -145,40 +145,47 @@ function ReviewsBody({ stats, reviews }) {
         className="divide-border-subtle min-h-0 flex-1 divide-y overflow-y-auto"
       >
         {reviews.map((review) => (
-          <li key={review.id} className="flex gap-3 px-5 py-3">
-            <div className="min-w-0 flex-1">
-              {review.comment && (
-                <p className="mb-1.5 line-clamp-2 text-sm">
-                  “{review.comment}”
-                </p>
-              )}
-              <div
-                className="text-fg-muted flex items-center justify-between gap-3
-                  text-xs"
-              >
-                <span className="truncate">
-                  {fullName(review.customer) || "Customer"} ·{" "}
-                  {relativeDay(review.created_at)}
-                </span>
+          <li key={review.id} className="space-y-1.5 px-5 py-3">
+            {review.comment && (
+              <div className="flex justify-between gap-3">
+                <p className="line-clamp-2 text-sm">“{review.comment}”</p>
+                <Rating rating={review.rating} />
+              </div>
+            )}
+            <div
+              className="text-fg-muted flex items-center justify-between gap-3
+                text-xs"
+            >
+              <span className="truncate">
+                {fullName(review.customer) || "Customer"} ·{" "}
+                {relativeDay(review.created_at)}
+              </span>
+              <span className="flex shrink-0 items-center gap-3">
                 {review.reply && (
-                  <span className="flex shrink-0 items-center gap-1">
+                  <span className="flex items-center gap-1">
                     <Icon icon={ArrowTurnBackwardIcon} styles="size-3.5" />
                     Replied
                   </span>
                 )}
-              </div>
+                {!review.comment && <Rating rating={review.rating} />}
+              </span>
             </div>
-            <span
-              className="text-fg-muted flex h-5 shrink-0 items-center gap-1
-                text-xs font-semibold tabular-nums"
-              aria-label={`${review.rating} out of 5`}
-            >
-              <Star size="size-3" />
-              {review.rating}
-            </span>
           </li>
         ))}
       </ul>
     </div>
+  );
+}
+
+function Rating({ rating }) {
+  return (
+    <span
+      className="text-fg-muted flex h-5 shrink-0 items-center gap-1 text-xs
+        font-semibold tabular-nums"
+      aria-label={`${rating} out of 5`}
+    >
+      <Star size="size-3" />
+      {rating}
+    </span>
   );
 }
