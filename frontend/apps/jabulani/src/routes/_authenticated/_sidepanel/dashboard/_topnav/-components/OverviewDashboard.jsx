@@ -3,11 +3,11 @@ import { dashboardQueries } from "@reservations/jabulani/api/dashboard";
 import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { BarChart, MetricTabs, metricsFor } from "./MetricsCard";
+import MetricsCard from "./MetricsCard";
 import ReviewsCard from "./ReviewsCard";
 import TeamCard from "./TeamCard";
 import TimeOffCard from "./TimeOffCard";
-import { Card, CardError, CardHeader, LoadingRows, moneyFormatter } from "./ui";
+import { moneyFormatter } from "./ui";
 
 export const DEFAULT_PERIOD = 7;
 
@@ -21,13 +21,13 @@ const WIDE = "md:col-span-2 2xl:col-span-1";
 // short lists shrink to fit below 2xl, empty states keep enough room
 const SMALL = "min-h-80 max-h-[26rem] 2xl:min-h-0 2xl:max-h-none";
 
-// owners and admins share this page, the API leaves revenue out for admins
 function greeting(firstName) {
   const hour = new Date().getHours();
   const part = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
   return firstName ? `Good ${part}, ${firstName}` : `Good ${part}`;
 }
 
+// owners and admins share this page, the API leaves revenue out for admins
 export default function OverviewDashboard() {
   const { merchantId, can, firstName } = useAuth();
   const [period, setPeriod] = useState(DEFAULT_PERIOD);
@@ -35,9 +35,6 @@ export default function OverviewDashboard() {
 
   const showRevenue =
     overview.data?.show_revenue ?? can.do(ACTIONS.VIEW_REVENUE);
-  const metrics = metricsFor(showRevenue);
-  const [metricKey, setMetricKey] = useState(metrics[0].key);
-  const metric = metrics.find((m) => m.key === metricKey) ?? metrics[0];
 
   const currency = overview.data?.currency_code;
   const money = useMemo(() => moneyFormatter(currency ?? "HUF"), [currency]);
@@ -60,56 +57,22 @@ export default function OverviewDashboard() {
       </header>
 
       <div className={GRID}>
-        <Card styles={WIDE}>
-          {overview.isError ? (
-            <CardError error={overview.error} />
-          ) : overview.isLoading ? (
-            <div className="min-h-72 flex-1">
-              <LoadingRows />
-            </div>
-          ) : (
-            <>
-              <MetricTabs
-                metrics={metrics}
-                current={overview.data.current}
-                previous={overview.data.previous}
-                money={money}
-                selected={metric.key}
-                onSelect={setMetricKey}
-              />
-              <div
-                className="flex min-h-72 flex-1 flex-col px-5 pb-4 2xl:min-h-0"
-              >
-                <BarChart
-                  days={overview.data.days}
-                  metric={metric}
-                  money={money}
-                  period={period}
-                />
-              </div>
-            </>
-          )}
-        </Card>
+        <MetricsCard
+          overview={overview}
+          period={period}
+          showRevenue={showRevenue}
+          money={money}
+          styles={WIDE}
+        />
 
         <ReviewsCard merchantId={merchantId} styles={SMALL} />
 
-        {overview.data ? (
-          <TeamCard
-            team={overview.data.team}
-            showRevenue={showRevenue}
-            money={money}
-            styles={`max-h-[32rem] 2xl:max-h-none ${WIDE}`}
-          />
-        ) : (
-          <Card styles={`h-80 2xl:h-auto ${WIDE}`}>
-            <CardHeader title="Team" />
-            {overview.isError ? (
-              <CardError error={overview.error} />
-            ) : (
-              <LoadingRows />
-            )}
-          </Card>
-        )}
+        <TeamCard
+          overview={overview}
+          showRevenue={showRevenue}
+          money={money}
+          styles={WIDE}
+        />
 
         <TimeOffCard merchantId={merchantId} styles={SMALL} />
       </div>

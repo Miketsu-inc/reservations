@@ -1,12 +1,14 @@
 import { UserAdd01Icon } from "@hugeicons/core-free-icons";
+import { toAvatar } from "@reservations/lib";
 import {
   Card,
+  CardError,
   CardHeader,
   EmptyState,
-  fullName,
   GHOST_ROWS,
   GhostLine,
   HeaderLink,
+  LoadingRows,
   MemberAvatar,
   StripHeader,
 } from "./ui";
@@ -50,11 +52,25 @@ function GhostMemberRows({ columns, showRevenue }) {
   ));
 }
 
-export default function TeamCard({ team, showRevenue, money, styles }) {
+export default function TeamCard({ overview, showRevenue, money, styles }) {
+  if (!overview.data) {
+    return (
+      <Card styles={`h-80 2xl:h-auto ${styles}`}>
+        <CardHeader title="Team" />
+        {overview.isError ? (
+          <CardError error={overview.error} />
+        ) : (
+          <LoadingRows />
+        )}
+      </Card>
+    );
+  }
+
+  const team = overview.data.team;
   const columns = showRevenue ? TEAM_COLUMNS.revenue : TEAM_COLUMNS.base;
 
   return (
-    <Card styles={styles}>
+    <Card styles={`max-h-[32rem] 2xl:max-h-none ${styles}`}>
       <CardHeader
         title="Team"
         action={<HeaderLink to="/team">Manage team</HeaderLink>}
@@ -71,7 +87,7 @@ export default function TeamCard({ team, showRevenue, money, styles }) {
         </StripHeader>
         <ul className="divide-border-subtle divide-y">
           {team.map((member) => {
-            const name = fullName(member);
+            const { name } = toAvatar(member);
             const booked = hours(member.booked_minutes);
             const working = hours(member.capacity_minutes);
             const share =
@@ -81,7 +97,7 @@ export default function TeamCard({ team, showRevenue, money, styles }) {
             return (
               <li key={member.id} className={`${columns} px-5 py-2.5 text-sm`}>
                 <div className="flex min-w-0 items-center gap-3">
-                  <MemberAvatar name={name} away={member.away_today} />
+                  <MemberAvatar person={member} away={member.away_today} />
                   <div className="min-w-0">
                     <p className="truncate font-medium">{name}</p>
                     <p className="text-fg-muted truncate text-xs">

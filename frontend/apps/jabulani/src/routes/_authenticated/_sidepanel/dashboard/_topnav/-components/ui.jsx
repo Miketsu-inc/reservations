@@ -1,5 +1,6 @@
 import { TradeUpIcon } from "@hugeicons/core-free-icons";
 import { Avatar, Icon, ServerError } from "@reservations/components";
+import { toAvatar } from "@reservations/lib";
 import { Link } from "@tanstack/react-router";
 
 export const formatDate = (date, options) =>
@@ -7,12 +8,6 @@ export const formatDate = (date, options) =>
 
 export const shortDate = (date) =>
   formatDate(date, { day: "numeric", month: "short" });
-
-// "2026-12-15" from the API is a local calendar day, not a UTC midnight
-export function parseDay(value) {
-  const [year, month, day] = value.split("-").map(Number);
-  return new Date(year, month - 1, day);
-}
 
 export function startOfToday() {
   const today = new Date();
@@ -42,16 +37,6 @@ export const compactMoney = (value) =>
     : value >= 1000
       ? `${Math.round(value / 100) / 10}k`
       : `${Math.round(value)}`;
-
-export const fullName = (person) =>
-  [person.first_name, person.last_name].filter(Boolean).join(" ");
-
-const initials = (name) =>
-  name
-    .split(" ")
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("");
 
 export function Card({ styles = "", children }) {
   return (
@@ -204,35 +189,16 @@ export function LoadingRows() {
   );
 }
 
-export function Star({ filled = true, size = "size-3.5" }) {
-  return (
-    <svg
-      viewBox="0 0 20 20"
-      className={`${size} ${filled ? "fill-warning" : "fill-bg-inactive"}`}
-      aria-hidden="true"
-    >
-      <path
-        d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L10 14.8l-5.2 2.8 1-5.8L1.5
-          7.7l5.9-.8z"
-      />
-    </svg>
-  );
-}
-
-export function Stars({ rating, size = "size-3.5" }) {
-  return (
-    <span className="flex gap-px" aria-label={`${rating} out of 5`}>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <Star key={n} filled={n <= Math.round(rating)} size={size} />
-      ))}
-    </span>
-  );
-}
-
-export function MemberAvatar({ name, away }) {
+export function MemberAvatar({ person, away }) {
+  const { img, initials, name } = toAvatar(person);
   return (
     <span className="relative shrink-0">
-      <Avatar initials={initials(name)} styles="size-8! text-xs!" />
+      <Avatar
+        img={img}
+        initials={initials}
+        alt={name}
+        styles="size-8! text-xs!"
+      />
       {away && (
         <span
           className="bg-warning ring-bg-raised absolute -right-0.5 -bottom-0.5

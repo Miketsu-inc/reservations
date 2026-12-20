@@ -10,15 +10,30 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Change, compactMoney, EmptyState, formatDate, parseDay } from "./ui";
+import { dateStringToLocalDate } from "@reservations/lib";
+import {
+  Card,
+  CardError,
+  Change,
+  compactMoney,
+  EmptyState,
+  formatDate,
+  LoadingRows,
+} from "./ui";
 
 const hoursBooked = (totals) =>
   totals.capacity_minutes > 0
     ? (totals.booked_minutes / totals.capacity_minutes) * 100
     : 0;
 
+const count = (value) => `${value}`;
+const percent = (value) => `${Math.round(value)}%`;
+const counted = (one, many) => (value) =>
+  `${value} ${value === 1 ? one : many}`;
+
 // `good` tells whether a rise is good news, so changes are coloured by meaning.
-// `change` picks how a change reads: a percentage, percentage points or a count
+// `change` picks how a change reads: a percentage, percentage points or a count.
+// `format` writes the headline, `tick` the axis and `describe` the tooltip
 const METRICS = [
   {
     key: "revenue",
@@ -28,56 +43,111 @@ const METRICS = [
     change: "percent",
     empty: "No revenue",
     value: (totals) => totals.revenue ?? 0,
+    format: (value, money) => money(value),
+    tick: compactMoney,
   },
   {
     key: "bookings",
     label: "Bookings",
-    unit: ["booking", "bookings"],
     good: "up",
     change: "percent",
     empty: "No bookings",
     value: (totals) => totals.bookings,
+    format: count,
+    tick: count,
+    describe: counted("booking", "bookings"),
   },
   {
     key: "hours",
     label: "Hours booked",
-    percent: true,
     good: "up",
     change: "points",
     empty: "No hours booked",
     value: hoursBooked,
+    format: percent,
+    tick: percent,
+    describe: (value) => `${percent(value)} booked`,
+    // a share always runs from 0 to 100%
+    scale: { step: 25, lines: 4 },
   },
   {
     key: "cancellations",
     label: "Cancellations",
-    unit: ["cancellation", "cancellations"],
     good: "down",
     change: "count",
     empty: "No cancellations",
     value: (totals) => totals.cancellations,
+    format: count,
+    tick: count,
+    describe: counted("cancellation", "cancellations"),
   },
   {
     key: "noShows",
     label: "No-shows",
-    unit: ["no-show", "no-shows"],
     good: "down",
     change: "count",
     empty: "No no-shows",
     value: (totals) => totals.no_shows,
+    format: count,
+    tick: count,
+    describe: counted("no-show", "no-shows"),
   },
   {
     key: "newCustomers",
     label: "New customers",
-    unit: ["new customer", "new customers"],
     good: "up",
     change: "count",
     empty: "No new customers",
     value: (totals) => totals.new_customers,
+    format: count,
+    tick: count,
+    describe: counted("new customer", "new customers"),
   },
 ];
 
-export function metricsFor(showRevenue) {
-  return showRevenue ? METRICS : METRICS.filter((metric) => !metric.money);
+export default function MetricsCard({
+  overview,
+  period,
+  showRevenue,
+  money,
+  styles,
+}) {
+  const metrics = showRevenue
+    ? METRICS
+    : METRICS.filter((metric) => !metric.money);
+  const [metricKey, setMetricKey] = useState(metrics[0].key);
+  const metric = metrics.find((m) => m.key === metricKey) ?? metrics[0];
+
+  return (
+    <Card styles={styles}>
+      {overview.isError ? (
+        <CardError error={overview.error} />
+      ) : overview.isLoading ? (
+        <div className="min-h-72 flex-1">
+          <LoadingRows />
+        </div>
+      ) : (
+        <>
+          <MetricTabs
+            metrics={metrics}
+            current={overview.data.current}
+            previous={overview.data.previous}
+            money={money}
+            selected={metric.key}
+            onSelect={setMetricKey}
+          />
+          <div className="flex min-h-72 flex-1 flex-col px-5 pb-4 2xl:min-h-0">
+            <BarChart
+              days={overview.data.days}
+              metric={metric}
+              money={money}
+              period={period}
+            />
+          </div>
+        </>
+      )}
+    </Card>
+  );
 }
 
 const signed = (value, label) => `${value > 0 ? "+" : "−"}${label}`;
@@ -96,8 +166,8 @@ function changeOf(metric, current, previous) {
     const points = Math.round(diff);
     label = points && signed(points, `${Math.abs(points)} pts`);
   } else if (metric.change === "percent" && before > 0) {
-    const percent = Math.round((diff / before) * 100);
-    label = percent && signed(percent, `${Math.abs(percent)}%`);
+    const change = Math.round((diff / before) * 100);
+    label = change && signed(change, `${Math.abs(change)}%`);
   } else if (metric.money) {
     label = Math.round(diff) && signed(diff, compactMoney(Math.abs(diff)));
   } else {
@@ -110,14 +180,7 @@ function changeOf(metric, current, previous) {
   return { trend: diff > 0 ? "up" : "down", label };
 }
 
-export function MetricTabs({
-  metrics,
-  current,
-  previous,
-  money,
-  selected,
-  onSelect,
-}) {
+function MetricTabs({ metrics, current, previous, money, selected, onSelect }) {
   const listRef = useRef(null);
   const [hasMore, setHasMore] = useState(false);
 
@@ -176,11 +239,7 @@ export function MetricTabs({
                 className="text-2xl font-semibold tracking-tight
                   whitespace-nowrap tabular-nums"
               >
-                {metric.money
-                  ? money(value)
-                  : metric.percent
-                    ? `${Math.round(value)}%`
-                    : value}
+                {metric.format(value, money)}
               </span>
               <Change
                 change={changeOf(metric, current, previous)}
@@ -202,8 +261,8 @@ const NICE_STEPS = [1, 2, 2.5, 5, 10];
 // gridlines sit on round steps, at most five of them, and the plot keeps one
 // more empty step above the top line so every gap is the same height
 function chartScale(max, metric) {
-  if (metric.percent) {
-    return { step: 25, lines: 4 };
+  if (metric.scale) {
+    return metric.scale;
   }
   const target = max > 0 ? max : metric.money ? 100000 : 10;
   const magnitude = 10 ** Math.floor(Math.log10(target / 5));
@@ -224,16 +283,8 @@ const GHOST_WEEK = [0.6, 0.55, 0.7, 0.75, 0.85, 1, 0.95];
 const Y_AXIS_WIDTH = 48;
 const X_AXIS_HEIGHT = 24;
 
-function formatTick(tick, metric) {
-  if (tick === 0) {
-    return "";
-  }
-  return metric.money
-    ? compactMoney(tick)
-    : metric.percent
-      ? `${tick}%`
-      : `${tick}`;
-}
+// the baseline needs no label
+const formatTick = (tick, metric) => (tick === 0 ? "" : metric.tick(tick));
 
 function ChartTooltip({ active, payload, metric, money }) {
   const day = payload?.[0]?.payload;
@@ -241,11 +292,7 @@ function ChartTooltip({ active, payload, metric, money }) {
     return null;
   }
 
-  const value = metric.money
-    ? money(day.value)
-    : metric.percent
-      ? `${Math.round(day.value)}% booked`
-      : `${day.value} ${metric.unit[day.value === 1 ? 0 : 1]}`;
+  const value = (metric.describe ?? metric.format)(day.value, money);
 
   return (
     <div
@@ -305,11 +352,11 @@ function EmptyChart({ days, metric, period }) {
   );
 }
 
-export function BarChart({ days: apiDays, metric, money, period }) {
+function BarChart({ days: apiDays, metric, money, period }) {
   const [hovered, setHovered] = useState(null);
   const days = apiDays.map((day) => ({
     key: day.date,
-    date: parseDay(day.date),
+    date: dateStringToLocalDate(day.date),
     open: day.open,
     value: metric.value(day),
   }));
@@ -328,7 +375,7 @@ export function BarChart({ days: apiDays, metric, money, period }) {
     .map((day) => day.key);
   const dayLabel = (key) =>
     formatDate(
-      parseDay(key),
+      dateStringToLocalDate(key),
       labelEvery === 1
         ? { weekday: "short" }
         : { day: "numeric", month: "short" }

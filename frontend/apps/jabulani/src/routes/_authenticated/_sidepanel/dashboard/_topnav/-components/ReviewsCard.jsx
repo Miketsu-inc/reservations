@@ -1,7 +1,7 @@
 import { ArrowTurnBackwardIcon, StarIcon } from "@hugeicons/core-free-icons";
-import { Icon } from "@reservations/components";
+import { Icon, StarRating } from "@reservations/components";
 import { reviewQueries } from "@reservations/jabulani/api/reviews";
-import { formatRelativeDate } from "@reservations/lib";
+import { formatRelativeDate, toAvatar } from "@reservations/lib";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
@@ -9,13 +9,10 @@ import {
   CardError,
   CardHeader,
   EmptyState,
-  fullName,
   GHOST_ROWS,
   GhostLine,
   HeaderLink,
   LoadingRows,
-  Star,
-  Stars,
 } from "./ui";
 
 const LATEST_LIMIT = 6;
@@ -101,8 +98,16 @@ function ReviewsBody({ stats, reviews }) {
           >
             {stats.average_rating.toFixed(1)}
           </p>
-          <div className="mt-2">
-            <Stars rating={stats.average_rating} />
+          <div
+            className="mt-2"
+            role="img"
+            aria-label={`${stats.average_rating.toFixed(1)} out of 5`}
+          >
+            <StarRating
+              value={Math.round(stats.average_rating)}
+              iconStyles="size-3.5"
+              styles="gap-px"
+            />
           </div>
           <p className="text-fg-muted mt-1.5 text-xs whitespace-nowrap">
             {stats.total_reviews}{" "}
@@ -157,7 +162,7 @@ function ReviewsBody({ stats, reviews }) {
                 text-xs"
             >
               <span className="truncate">
-                {fullName(review.customer) || "Customer"} ·{" "}
+                {toAvatar(review.customer, "Customer").name} ·{" "}
                 {relativeDay(review.created_at)}
               </span>
               <span className="flex shrink-0 items-center gap-3">
@@ -184,7 +189,7 @@ function Rating({ rating }) {
         font-semibold tabular-nums"
       aria-label={`${rating} out of 5`}
     >
-      <Star size="size-3" />
+      <Icon icon={StarIcon} styles="size-3 fill-warning text-warning" />
       {rating}
     </span>
   );

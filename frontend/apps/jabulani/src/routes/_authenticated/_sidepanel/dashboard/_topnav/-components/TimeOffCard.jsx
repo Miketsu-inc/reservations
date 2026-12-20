@@ -1,16 +1,15 @@
 import { BeachIcon } from "@hugeicons/core-free-icons";
 import { dashboardQueries } from "@reservations/jabulani/api/dashboard";
+import { dateStringToLocalDate, toAvatar } from "@reservations/lib";
 import { useQuery } from "@tanstack/react-query";
 import {
   Card,
   CardError,
   CardHeader,
   EmptyState,
-  fullName,
   GhostListRows,
   LoadingRows,
   MemberAvatar,
-  parseDay,
   shortDate,
   startOfToday,
   StripHeader,
@@ -47,8 +46,8 @@ function TimeOffList({ entries: apiEntries }) {
   const today = startOfToday();
   const entries = apiEntries.map((entry) => ({
     ...entry,
-    name: fullName(entry),
-    day: parseDay(entry.day),
+    name: toAvatar(entry).name,
+    day: dateStringToLocalDate(entry.day),
   }));
 
   const groups = [
@@ -69,7 +68,7 @@ function TimeOffList({ entries: apiEntries }) {
                   key={`${entry.employee_id}-${entry.day.toISOString()}-${entry.reason}`}
                   className="flex items-center gap-3 px-5 py-2.5"
                 >
-                  <MemberAvatar name={entry.name} away={away} />
+                  <MemberAvatar person={entry} away={away} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{entry.name}</p>
                     <p className="text-fg-muted truncate text-xs">
