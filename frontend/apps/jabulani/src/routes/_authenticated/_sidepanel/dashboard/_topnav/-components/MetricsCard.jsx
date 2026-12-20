@@ -31,9 +31,6 @@ const percent = (value) => `${Math.round(value)}%`;
 const counted = (one, many) => (value) =>
   `${value} ${value === 1 ? one : many}`;
 
-// `good` tells whether a rise is good news, so changes are coloured by meaning.
-// `change` picks how a change reads: a percentage, percentage points or a count.
-// `format` writes the headline, `tick` the axis and `describe` the tooltip
 const METRICS = [
   {
     key: "revenue",
@@ -67,7 +64,6 @@ const METRICS = [
     format: percent,
     tick: percent,
     describe: (value) => `${percent(value)} booked`,
-    // a share always runs from 0 to 100%
     scale: { step: 25, lines: 4 },
   },
   {
@@ -184,7 +180,6 @@ function MetricTabs({ metrics, current, previous, money, selected, onSelect }) {
   const listRef = useRef(null);
   const [hasMore, setHasMore] = useState(false);
 
-  // fade the right edge while more tabs are hidden past it
   const updateFade = () => {
     const list = listRef.current;
     if (list) {
@@ -258,8 +253,6 @@ function MetricTabs({ metrics, current, previous, money, selected, onSelect }) {
 
 const NICE_STEPS = [1, 2, 2.5, 5, 10];
 
-// gridlines sit on round steps, at most five of them, and the plot keeps one
-// more empty step above the top line so every gap is the same height
 function chartScale(max, metric) {
   if (metric.scale) {
     return metric.scale;
@@ -276,14 +269,11 @@ function chartScale(max, metric) {
   return { step: 10 * magnitude, lines: 2 };
 }
 
-// stand-in bar heights for an empty chart, shaped like a usual week
 const GHOST_WEEK = [0.6, 0.55, 0.7, 0.75, 0.85, 1, 0.95];
 
-// room for the value labels on the right and the day labels below
 const Y_AXIS_WIDTH = 48;
 const X_AXIS_HEIGHT = 24;
 
-// the baseline needs no label
 const formatTick = (tick, metric) => (tick === 0 ? "" : metric.tick(tick));
 
 function ChartTooltip({ active, payload, metric, money }) {
@@ -363,12 +353,10 @@ function BarChart({ days: apiDays, metric, money, period }) {
   const values = days.map((day) => day.value);
   const { step, lines } = chartScale(Math.max(...values), metric);
   const isEmpty = values.every((value) => value === 0);
-  // an empty chart keeps only the baseline, so the stand-in bars stay quiet
   const ticks = isEmpty
     ? [0]
     : Array.from({ length: lines + 1 }, (_, i) => i * step);
 
-  // a week names every day, a month marks every seventh back from today
   const labelEvery = days.length > 10 ? 7 : 1;
   const dayTicks = days
     .filter((_, i) => (days.length - 1 - i) % labelEvery === 0)

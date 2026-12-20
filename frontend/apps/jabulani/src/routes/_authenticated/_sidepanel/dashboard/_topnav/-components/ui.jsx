@@ -15,8 +15,7 @@ export function startOfToday() {
   return today;
 }
 
-// forints read naturally only in Hungarian formatting ("12 000 Ft"), other
-// currencies follow the browser with their short symbol ("$120")
+// forints read naturally only in Hungarian formatting ("12 000 Ft")
 export function moneyFormatter(currency) {
   const formatter = new Intl.NumberFormat(
     currency === "HUF" ? "hu-HU" : undefined,
@@ -30,7 +29,6 @@ export function moneyFormatter(currency) {
   return (value) => formatter.format(value);
 }
 
-// axis labels only need the magnitude
 export const compactMoney = (value) =>
   value >= 1000000
     ? `${Math.round(value / 100000) / 10}M`
@@ -61,7 +59,6 @@ export function CardHeader({ title, action }) {
   );
 }
 
-// a quiet link in a card header, e.g. to the page with everything
 export function HeaderLink({ to, search, children }) {
   return (
     <Link
@@ -83,7 +80,6 @@ export function CardError({ error }) {
   );
 }
 
-// the tinted strip that labels columns or groups, edge to edge in the card
 export function StripHeader({ styles = "", children }) {
   return (
     <div
@@ -100,8 +96,6 @@ export const SECONDARY_LINK = `bg-bg-input text-fg border-border-strong
   items-center rounded-lg border px-3 py-1.5 text-sm font-medium
   focus-visible:outline-2 focus-visible:outline-offset-2`;
 
-// empty cards show a faint preview of the content that will fill them, with
-// the message on a soft clearing in the middle
 export function EmptyState({ icon, title, text, action, preview }) {
   return (
     <div
@@ -156,7 +150,6 @@ export function GhostLine({ width, styles = "" }) {
 
 export const GHOST_ROWS = [0, 1, 2, 3, 4, 5];
 
-// stand-in rows for a person list, while it loads or when it is empty
 export function GhostListRows() {
   return GHOST_ROWS.map((row) => (
     <div
@@ -177,7 +170,6 @@ export function GhostListRows() {
   ));
 }
 
-// a card body that is still loading keeps its shape with faint rows
 export function LoadingRows() {
   return (
     <div

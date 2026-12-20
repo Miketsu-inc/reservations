@@ -31,7 +31,6 @@ export const Route = createFileRoute(
   "/_authenticated/_sidepanel/customers/_topnav/reviews"
 )({
   component: MerchantReviewsPage,
-  // links can open the page on a reply filter, e.g. from the dashboard
   validateSearch: (search) => ({
     reply: REPLY_FILTERS.includes(search.reply) ? search.reply : undefined,
   }),

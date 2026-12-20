@@ -25,7 +25,6 @@ type BlockedTimeRepository interface {
 	GetBlockedTimeEmployees(ctx context.Context, blockedTimeId int) (BlockedTimeEmployees, error)
 	GetBlockedTimesForCalendar(ctx context.Context, merchantId uuid.UUID, employeeId *int, startTime, endTime, startDay, endDay time.Time) ([]BlockedTimeEvent, error)
 	GetBlockedTimesByEmployees(ctx context.Context, merchantId uuid.UUID, employeeIds []int, startTime, endTime, startDay, endDay time.Time) (map[int][]BlockedTimes, error)
-	// Full days off in [startDay, endDay], with the type's name as the reason
 	GetDaysOff(ctx context.Context, merchantId uuid.UUID, startDay, endDay time.Time) ([]DayOff, error)
 
 	NewBlockedTimeType(ctx context.Context, merchantId uuid.UUID, blockedTimeType BlockedTimeType) error

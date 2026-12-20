@@ -11,14 +11,10 @@ import { moneyFormatter } from "./ui";
 
 export const DEFAULT_PERIOD = 7;
 
-// The cards stack on phones, pair up from md and fill exactly one screen from
-// 2xl up: chart and team on the left, reviews and time off on the right.
-// Dense flow lets the two short cards share a row below 2xl.
 const GRID = `grid grid-cols-1 gap-4 md:grid-flow-row-dense md:grid-cols-2
   2xl:min-h-0 2xl:flex-1 2xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]
   2xl:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]`;
 const WIDE = "md:col-span-2 2xl:col-span-1";
-// short lists shrink to fit below 2xl, empty states keep enough room
 const SMALL = "min-h-80 max-h-[26rem] 2xl:min-h-0 2xl:max-h-none";
 
 function greeting(firstName) {
@@ -27,7 +23,6 @@ function greeting(firstName) {
   return firstName ? `Good ${part}, ${firstName}` : `Good ${part}`;
 }
 
-// owners and admins share this page, the API leaves revenue out for admins
 export default function OverviewDashboard() {
   const { merchantId, can, firstName } = useAuth();
   const [period, setPeriod] = useState(DEFAULT_PERIOD);

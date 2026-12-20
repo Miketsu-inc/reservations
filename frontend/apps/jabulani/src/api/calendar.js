@@ -44,7 +44,6 @@ function invalidateEvents(client, merchantId) {
   });
 }
 
-// time off and working hours on the dashboard come from blocked times
 function invalidateBlockedTimes(client, merchantId) {
   invalidateEvents(client, merchantId);
   invalidateDashboard(client, merchantId);

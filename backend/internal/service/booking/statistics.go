@@ -24,7 +24,6 @@ type StatisticsTotals struct {
 
 type StatisticsDay struct {
 	Date time.Time
-	// the business is open on this weekday
 	Open bool
 	StatisticsTotals
 }
@@ -53,9 +52,6 @@ type Statistics struct {
 	Team         []MemberStatistics
 }
 
-// GetStatistics sums up the last period days, today included, next to the
-// period before them. Days follow the business's time zone, and working hours
-// are the business hours minus each member's blocked time.
 func (s *Service) GetStatistics(ctx context.Context, period int) (Statistics, error) {
 	actor := actor.MustGetFromContext(ctx)
 	tz := actor.Timezone
@@ -116,16 +112,13 @@ func (s *Service) GetStatistics(ctx context.Context, period int) (Statistics, er
 		blockedTimes:  blockedTimes,
 	})
 
-	// revenue is the owner's business, the handler leaves it out for everyone else
 	stats.ShowRevenue = permission.For(actor).Do(permission.ViewRevenue)
 
 	return stats, nil
 }
 
 type statisticsInput struct {
-	tz *time.Location
-	// local midnights, the previous period runs from prevStart to start and
-	// the current one from start to end
+	tz                           *time.Location
 	prevStart, start, end, today time.Time
 	currencyCode                 string
 	businessHours                domain.BusinessHours
@@ -151,7 +144,6 @@ func buildStatistics(in statisticsInput) Statistics {
 		days[i] = StatisticsDay{Date: date, Open: in.businessHours.OpenMinutes(date) > 0}
 	}
 
-	// owners first, then admins and staff
 	employees := slices.Clone(in.employees)
 	slices.SortStableFunc(employees, func(a, b domain.Employee) int {
 		return roleOrder[a.Role] - roleOrder[b.Role]
@@ -289,7 +281,6 @@ func (t *StatisticsTotals) add(other StatisticsTotals) {
 	t.CapacityMinutes += other.CapacityMinutes
 }
 
-// minutes of partial-day blocked time that fall into the business hours of a day
 func blockedMinutes(businessHours domain.BusinessHours, blocked []domain.BlockedTimes, date time.Time) int {
 	minutes := 0
 	open := businessHours.OpenRanges(date)

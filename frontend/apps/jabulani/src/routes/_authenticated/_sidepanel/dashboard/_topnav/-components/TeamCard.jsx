@@ -15,8 +15,6 @@ import {
 
 const ROLE_LABELS = { owner: "Owner", admin: "Admin", staff: "Staff" };
 
-// one column template shared by the header and the rows keeps them aligned,
-// on small screens only the member and hours booked stay
 const TEAM_COLUMNS = {
   base: `grid grid-cols-[minmax(0,1fr)_9rem] items-center gap-x-6
     md:grid-cols-[minmax(0,1.1fr)_4.5rem_4.5rem_minmax(0,1.6fr)]`,

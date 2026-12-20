@@ -103,7 +103,6 @@ function invalidateBlockedTimeTypes(client, merchantId) {
   });
 }
 
-// blocked time types name the time off on the dashboard
 function invalidateCalendarEvents(client, merchantId) {
   void client.invalidateQueries({
     queryKey: [...calendarQueries.all(merchantId), "events"],
@@ -170,7 +169,6 @@ export const settingsMutations = {
           queryKey:
             settingsQueries.normalizedBusinessHours(merchantId).queryKey,
         });
-        // working hours on the dashboard follow the business hours
         invalidateDashboard(client, merchantId);
       },
     }),

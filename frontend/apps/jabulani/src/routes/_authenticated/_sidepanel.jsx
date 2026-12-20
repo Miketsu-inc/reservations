@@ -84,7 +84,6 @@ function SidePanelLayout() {
       href: "/dashboard",
       label: "Dashboard",
       icon: <Icon icon={DashboardSquare01Icon} styles="size-5" />,
-      // staff work from the calendar, the dashboard is for owners and admins
       isHidden: !can.do(ACTIONS.VIEW_DASHBOARD),
     },
     {

@@ -13,7 +13,6 @@ export const Route = createFileRoute(
       authContext?.employeeId
     );
 
-    // staff land on the calendar instead of a dashboard
     if (!can.do(ACTIONS.VIEW_DASHBOARD)) {
       throw redirect({ to: "/calendar", replace: true });
     }

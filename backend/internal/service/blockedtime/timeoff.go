@@ -16,11 +16,9 @@ type TimeOff struct {
 	FirstName  *string
 	LastName   *string
 	Reason     string
-	// local date
-	Day time.Time
+	Day        time.Time
 }
 
-// GetUpcomingTimeOff lists active members' all-day blocked times for the next month.
 func (s *Service) GetUpcomingTimeOff(ctx context.Context) ([]TimeOff, error) {
 	actor := actor.MustGetFromContext(ctx)
 	tz := actor.Timezone
@@ -42,7 +40,6 @@ func (s *Service) GetUpcomingTimeOff(ctx context.Context) ([]TimeOff, error) {
 	return toTimeOff(daysOff, employees, tz), nil
 }
 
-// toTimeOff names each day off, leaving out members who are no longer active
 func toTimeOff(daysOff []domain.DayOff, employees []domain.Employee, tz *time.Location) []TimeOff {
 	active := make(map[int]domain.Employee, len(employees))
 	for _, employee := range employees {

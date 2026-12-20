@@ -45,7 +45,6 @@ function invalidateList(client, merchantId) {
   });
 }
 
-// replies change the list and the stats' unreplied count
 function invalidateReviews(client, merchantId) {
   void client.invalidateQueries({ queryKey: reviewQueries.all(merchantId) });
 }

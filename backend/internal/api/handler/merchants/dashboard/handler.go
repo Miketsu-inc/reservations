@@ -14,8 +14,6 @@ import (
 	"github.com/miketsu-inc/reservations/backend/pkg/validate"
 )
 
-// The dashboard has no logic of its own, it gathers what other services
-// already know
 type Handler struct {
 	bookingServ     *bookingServ.Service
 	blockedTimeServ *blockedtimeServ.Service

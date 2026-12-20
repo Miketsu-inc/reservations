@@ -17,7 +17,6 @@ import {
 
 const LATEST_LIMIT = 6;
 
-// "Today" reads oddly mid-sentence, the other forms already fit
 const relativeDay = (date) =>
   formatRelativeDate(date).replace(/^(Today|Yesterday)$/, (word) =>
     word.toLowerCase()

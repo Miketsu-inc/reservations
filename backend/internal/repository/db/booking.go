@@ -1445,8 +1445,7 @@ func (r *bookingRepository) GetBookingSeriesPhases(ctx context.Context, seriesId
 	return bookingSeriesPhases, nil
 }
 
-// A booking counts as cancelled or a no-show when the booking itself is, or
-// when its participants are, which covers customers cancelling their spot
+// a booking whose participants all cancelled or no-showed counts as cancelled or a no-show
 func (r *bookingRepository) GetBookingsForStatistics(ctx context.Context, merchantId uuid.UUID, from, to time.Time) ([]domain.BookingForStatistics, error) {
 	query := `
 	select b.employee_id, b.from_date, b.to_date, b.total_price::float8 as total_price, b.currency_code,

@@ -104,8 +104,7 @@ type TimeRange struct {
 	To   time.Time
 }
 
-// OpenRanges is the business hours of a local day as absolute times, a slot
-// ending at 00:00 runs until midnight
+// a slot ending at 00:00 runs until midnight
 func (bh BusinessHours) OpenRanges(date time.Time) []TimeRange {
 	slots := bh[int(date.Weekday())]
 	ranges := make([]TimeRange, 0, len(slots))
@@ -122,7 +121,6 @@ func (bh BusinessHours) OpenRanges(date time.Time) []TimeRange {
 	return ranges
 }
 
-// OpenMinutes is how long the business is open on a local day
 func (bh BusinessHours) OpenMinutes(date time.Time) int {
 	minutes := 0
 	for _, open := range bh.OpenRanges(date) {
