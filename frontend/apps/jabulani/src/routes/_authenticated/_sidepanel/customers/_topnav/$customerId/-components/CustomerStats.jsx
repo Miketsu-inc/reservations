@@ -114,7 +114,6 @@ function formatCompletedValues(values) {
   return values.map(({ formatted_value }) => formatted_value).join(" + ");
 }
 
-// an empty ring the size of the chart, so nothing moves when it loads
 function DonutPlaceholder() {
   return (
     <div className="size-full p-3">

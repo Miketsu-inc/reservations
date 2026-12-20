@@ -7,6 +7,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/miketsu-inc/reservations/backend/internal/types"
 	"github.com/miketsu-inc/reservations/backend/pkg/db"
+	"github.com/miketsu-inc/reservations/backend/pkg/timeutil"
 )
 
 type MerchantRepository interface {
@@ -98,6 +99,18 @@ func (ts TimeSlot) FormatEnd() string {
 }
 
 type BusinessHours map[int][]TimeSlot
+
+func (bh BusinessHours) OpenRanges(date time.Time) []timeutil.TimeRange {
+	year, month, day := date.Date()
+	slots := bh[int(date.Weekday())]
+
+	ranges := make([]timeutil.TimeRange, len(slots))
+	for i, slot := range slots {
+		ranges[i].From, ranges[i].To = slot.On(year, month, day, date.Location())
+	}
+
+	return ranges
+}
 
 type BusinessHoursStatus struct {
 	IsOpen        bool

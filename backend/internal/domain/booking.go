@@ -545,13 +545,12 @@ type BookingListItem struct {
 }
 
 type BookingForStatistics struct {
-	EmployeeId   *int      `db:"employee_id"`
-	FromDate     time.Time `db:"from_date"`
-	ToDate       time.Time `db:"to_date"`
-	TotalPrice   float64   `db:"total_price"`
-	CurrencyCode string    `db:"currency_code"`
-	// an appointment counts once, a group booking once per participant
-	Bookings      int `db:"bookings"`
-	Cancellations int `db:"cancellations"`
-	NoShows       int `db:"no_shows"`
+	EmployeeId    *int      `db:"employee_id"`
+	FromDate      time.Time `db:"from_date"`
+	ToDate        time.Time `db:"to_date"`
+	TotalPrice    float64   `db:"total_price"`
+	CurrencyCode  string    `db:"currency_code"`
+	Bookings      int       `db:"bookings"`
+	Cancellations int       `db:"cancellations"`
+	NoShows       int       `db:"no_shows"`
 }

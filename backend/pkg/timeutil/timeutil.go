@@ -57,3 +57,29 @@ func DaysBetween(from, to time.Time) int {
 	}
 	return int(hours/24 + 0.5)
 }
+
+type TimeRange struct {
+	From time.Time
+	To   time.Time
+}
+
+func (r TimeRange) Minutes() int {
+	if !r.To.After(r.From) {
+		return 0
+	}
+
+	return int(r.To.Sub(r.From).Minutes())
+}
+
+// an empty range when they do not overlap
+func (r TimeRange) Overlap(other TimeRange) TimeRange {
+	from, to := r.From, r.To
+	if other.From.After(from) {
+		from = other.From
+	}
+	if other.To.Before(to) {
+		to = other.To
+	}
+
+	return TimeRange{From: from, To: to}
+}
