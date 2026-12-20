@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/bojanz/currency"
@@ -119,6 +120,16 @@ func (f FormattedPrice) MarshalJSON() ([]byte, error) {
 
 func (p Price) ToFormatted() FormattedPrice {
 	return FormattedPrice{Amount: p.Amount}
+}
+
+// for amounts that were summed up as floats, like statistics
+func NewFormattedPrice(value float64, currencyCode string) (FormattedPrice, error) {
+	amount, err := currency.NewAmount(strconv.FormatFloat(value, 'f', -1, 64), currencyCode)
+	if err != nil {
+		return FormattedPrice{}, err
+	}
+
+	return FormattedPrice{Amount: amount}, nil
 }
 
 func FormatPrice(price *Price) *FormattedPrice {

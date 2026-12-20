@@ -1,13 +1,24 @@
 package dashboard
 
 import (
+	"fmt"
 	"time"
 
 	blockedtimeServ "github.com/miketsu-inc/reservations/backend/internal/service/blockedtime"
 	bookingServ "github.com/miketsu-inc/reservations/backend/internal/service/booking"
+	"github.com/miketsu-inc/reservations/backend/pkg/currencyx"
 )
 
-func mapToTotalsResp(in bookingServ.StatisticsTotals, showRevenue bool) totalsResp {
+func formatRevenue(value float64, currencyCode string) (*currencyx.FormattedPrice, error) {
+	formatted, err := currencyx.NewFormattedPrice(value, currencyCode)
+	if err != nil {
+		return nil, fmt.Errorf("format revenue: %w", err)
+	}
+
+	return &formatted, nil
+}
+
+func mapToTotalsResp(in bookingServ.StatisticsTotals, showRevenue bool, currencyCode string) (totalsResp, error) {
 	resp := totalsResp{
 		Bookings:        in.Bookings,
 		Cancellations:   in.Cancellations,
@@ -16,20 +27,47 @@ func mapToTotalsResp(in bookingServ.StatisticsTotals, showRevenue bool) totalsRe
 		BookedMinutes:   in.BookedMinutes,
 		CapacityMinutes: in.CapacityMinutes,
 	}
+
 	if showRevenue {
+		formatted, err := formatRevenue(in.Revenue, currencyCode)
+		if err != nil {
+			return totalsResp{}, err
+		}
+
 		revenue := in.Revenue
 		resp.Revenue = &revenue
+		resp.FormattedRevenue = formatted
 	}
-	return resp
+
+	return resp, nil
 }
 
-func mapToOverviewResp(in bookingServ.Statistics) overviewResp {
+func mapToOverviewResp(in bookingServ.Statistics) (overviewResp, error) {
+	mapTotals := func(totals bookingServ.StatisticsTotals) (totalsResp, error) {
+		return mapToTotalsResp(totals, in.ShowRevenue, in.CurrencyCode)
+	}
+
+	current, err := mapTotals(in.Current)
+	if err != nil {
+		return overviewResp{}, err
+	}
+
+	previous, err := mapTotals(in.Previous)
+	if err != nil {
+		return overviewResp{}, err
+	}
+
 	days := make([]dayResp, len(in.Days))
 	for i, day := range in.Days {
+		totals, err := mapTotals(day.StatisticsTotals)
+		if err != nil {
+			return overviewResp{}, err
+		}
+
 		days[i] = dayResp{
 			Date:       day.Date.Format(time.DateOnly),
 			Open:       day.Open,
-			totalsResp: mapToTotalsResp(day.StatisticsTotals, in.ShowRevenue),
+			totalsResp: totals,
 		}
 	}
 
@@ -46,9 +84,12 @@ func mapToOverviewResp(in bookingServ.Statistics) overviewResp {
 			BookedMinutes:   member.BookedMinutes,
 			CapacityMinutes: member.CapacityMinutes,
 		}
+
 		if in.ShowRevenue {
-			revenue := member.Revenue
-			team[i].Revenue = &revenue
+			team[i].FormattedRevenue, err = formatRevenue(member.Revenue, in.CurrencyCode)
+			if err != nil {
+				return overviewResp{}, err
+			}
 		}
 	}
 
@@ -57,11 +98,11 @@ func mapToOverviewResp(in bookingServ.Statistics) overviewResp {
 		PeriodEnd:    in.PeriodEnd.Format(time.DateOnly),
 		CurrencyCode: in.CurrencyCode,
 		ShowRevenue:  in.ShowRevenue,
-		Current:      mapToTotalsResp(in.Current, in.ShowRevenue),
-		Previous:     mapToTotalsResp(in.Previous, in.ShowRevenue),
+		Current:      current,
+		Previous:     previous,
 		Days:         days,
 		Team:         team,
-	}
+	}, nil
 }
 
 func mapToTimeOffResp(entries []blockedtimeServ.TimeOff) []timeOffResp {

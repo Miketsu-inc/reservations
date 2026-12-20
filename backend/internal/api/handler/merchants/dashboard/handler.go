@@ -9,6 +9,7 @@ import (
 	blockedtimeServ "github.com/miketsu-inc/reservations/backend/internal/service/blockedtime"
 	bookingServ "github.com/miketsu-inc/reservations/backend/internal/service/booking"
 	"github.com/miketsu-inc/reservations/backend/internal/types"
+	"github.com/miketsu-inc/reservations/backend/pkg/currencyx"
 	"github.com/miketsu-inc/reservations/backend/pkg/httputil"
 	"github.com/miketsu-inc/reservations/backend/pkg/validate"
 )
@@ -35,13 +36,14 @@ func (h *Handler) Routes() *httputil.Router {
 }
 
 type totalsResp struct {
-	Bookings        int      `json:"bookings"`
-	Cancellations   int      `json:"cancellations"`
-	NoShows         int      `json:"no_shows"`
-	NewCustomers    int      `json:"new_customers"`
-	Revenue         *float64 `json:"revenue,omitempty"`
-	BookedMinutes   int      `json:"booked_minutes"`
-	CapacityMinutes int      `json:"capacity_minutes"`
+	Bookings         int                       `json:"bookings"`
+	Cancellations    int                       `json:"cancellations"`
+	NoShows          int                       `json:"no_shows"`
+	NewCustomers     int                       `json:"new_customers"`
+	Revenue          *float64                  `json:"revenue,omitempty"`
+	FormattedRevenue *currencyx.FormattedPrice `json:"formatted_revenue,omitempty"`
+	BookedMinutes    int                       `json:"booked_minutes"`
+	CapacityMinutes  int                       `json:"capacity_minutes"`
 }
 
 type dayResp struct {
@@ -51,16 +53,16 @@ type dayResp struct {
 }
 
 type memberResp struct {
-	Id              int                `json:"id"`
-	FirstName       *string            `json:"first_name"`
-	LastName        *string            `json:"last_name"`
-	Role            types.EmployeeRole `json:"role"`
-	AwayToday       bool               `json:"away_today"`
-	Bookings        int                `json:"bookings"`
-	NoShows         int                `json:"no_shows"`
-	Revenue         *float64           `json:"revenue,omitempty"`
-	BookedMinutes   int                `json:"booked_minutes"`
-	CapacityMinutes int                `json:"capacity_minutes"`
+	Id               int                       `json:"id"`
+	FirstName        *string                   `json:"first_name"`
+	LastName         *string                   `json:"last_name"`
+	Role             types.EmployeeRole        `json:"role"`
+	AwayToday        bool                      `json:"away_today"`
+	Bookings         int                       `json:"bookings"`
+	NoShows          int                       `json:"no_shows"`
+	FormattedRevenue *currencyx.FormattedPrice `json:"formatted_revenue,omitempty"`
+	BookedMinutes    int                       `json:"booked_minutes"`
+	CapacityMinutes  int                       `json:"capacity_minutes"`
 }
 
 type overviewResp struct {
@@ -85,7 +87,12 @@ func (h *Handler) GetOverview(w http.ResponseWriter, r *http.Request) error {
 		return bookingServ.ErrStatus.Resolve(err, "GetStatistics")
 	}
 
-	httputil.Success(w, http.StatusOK, mapToOverviewResp(stats))
+	resp, err := mapToOverviewResp(stats)
+	if err != nil {
+		return err
+	}
+
+	httputil.Success(w, http.StatusOK, resp)
 
 	return nil
 }
