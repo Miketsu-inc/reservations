@@ -55,8 +55,8 @@ type dayResp struct {
 
 type memberResp struct {
 	Id              int                `json:"id"`
-	FirstName       string             `json:"first_name"`
-	LastName        string             `json:"last_name"`
+	FirstName       *string            `json:"first_name"`
+	LastName        *string            `json:"last_name"`
 	Role            types.EmployeeRole `json:"role"`
 	AwayToday       bool               `json:"away_today"`
 	Bookings        int                `json:"bookings"`
@@ -94,11 +94,11 @@ func (h *Handler) GetOverview(w http.ResponseWriter, r *http.Request) error {
 }
 
 type timeOffResp struct {
-	EmployeeId int    `json:"employee_id"`
-	FirstName  string `json:"first_name"`
-	LastName   string `json:"last_name"`
-	Reason     string `json:"reason"`
-	Day        string `json:"day"`
+	EmployeeId int     `json:"employee_id"`
+	FirstName  *string `json:"first_name"`
+	LastName   *string `json:"last_name"`
+	Reason     string  `json:"reason"`
+	Day        string  `json:"day"`
 }
 
 func (h *Handler) GetTimeOff(w http.ResponseWriter, r *http.Request) error {

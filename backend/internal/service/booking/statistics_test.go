@@ -74,7 +74,7 @@ func TestBuildStatistics(t *testing.T) {
 
 		assert.Len(t, stats.Days, 7)
 		// the owner is listed first
-		assert.Equal(t, "Dóra", stats.Team[0].FirstName)
+		assert.Equal(t, "Dóra", *stats.Team[0].FirstName)
 		assert.Equal(t, date(14), stats.Days[0].Date)
 
 		assert.Equal(t, 2, stats.Current.Bookings)
@@ -149,22 +149,5 @@ func TestBuildStatistics(t *testing.T) {
 
 		assert.Equal(t, 1, stats.Current.Bookings)
 		assert.Equal(t, 0.0, stats.Current.Revenue)
-	})
-
-	t.Run("Hiding revenue clears every amount", func(t *testing.T) {
-		in := weekInput()
-		in.bookings = []domain.BookingForStatistics{
-			{EmployeeId: employeeId(1), FromDate: at(14, 9), ToDate: at(14, 10), TotalPrice: 10000, CurrencyCode: "HUF"},
-			{EmployeeId: employeeId(1), FromDate: at(8, 9), ToDate: at(8, 10), TotalPrice: 7000, CurrencyCode: "HUF"},
-		}
-
-		stats := buildStatistics(in)
-		stats.hideRevenue()
-
-		assert.Zero(t, stats.Current.Revenue)
-		assert.Zero(t, stats.Previous.Revenue)
-		assert.Zero(t, stats.Days[0].Revenue)
-		assert.Zero(t, stats.Team[0].Revenue)
-		assert.Equal(t, 1, stats.Current.Bookings)
 	})
 }

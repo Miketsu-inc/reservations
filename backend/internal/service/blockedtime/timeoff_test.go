@@ -29,7 +29,7 @@ func TestToTimeOff(t *testing.T) {
 
 		assert.Len(t, entries, 3)
 		assert.Equal(t, time.Date(2026, time.December, 18, 0, 0, 0, 0, budapest), entries[0].Day)
-		assert.Equal(t, "Anna", entries[0].FirstName)
+		assert.Equal(t, "Anna", *entries[0].FirstName)
 		assert.Equal(t, "Training", entries[2].Reason)
 	})
 

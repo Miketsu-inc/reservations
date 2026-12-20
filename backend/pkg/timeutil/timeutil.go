@@ -46,6 +46,12 @@ func StartOfDay(t time.Time, tz *time.Location) time.Time {
 	return time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, tz)
 }
 
+// DateIn is the local midnight in tz of a plain date, like an all-day blocked
+// day stored without a time zone
+func DateIn(date time.Time, tz *time.Location) time.Time {
+	return time.Date(date.Year(), date.Month(), date.Day(), 0, 0, 0, 0, tz)
+}
+
 // DaysBetween counts whole days between two local midnights, rounded so DST
 // shifts don't matter
 func DaysBetween(from, to time.Time) int {

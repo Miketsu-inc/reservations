@@ -13,8 +13,8 @@ const timeOffWindowDays = 30
 
 type TimeOff struct {
 	EmployeeId int
-	FirstName  string
-	LastName   string
+	FirstName  *string
+	LastName   *string
 	Reason     string
 	// local date
 	Day time.Time
@@ -58,20 +58,12 @@ func toTimeOff(daysOff []domain.DayOff, employees []domain.Employee, tz *time.Lo
 
 		entries = append(entries, TimeOff{
 			EmployeeId: off.EmployeeId,
-			FirstName:  valueOrEmpty(employee.FirstName),
-			LastName:   valueOrEmpty(employee.LastName),
+			FirstName:  employee.FirstName,
+			LastName:   employee.LastName,
 			Reason:     off.Reason,
-			// all-day blocks are stored as plain dates
-			Day: time.Date(off.Day.Year(), off.Day.Month(), off.Day.Day(), 0, 0, 0, 0, tz),
+			Day:        timeutil.DateIn(off.Day, tz),
 		})
 	}
 
 	return entries
-}
-
-func valueOrEmpty(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }
