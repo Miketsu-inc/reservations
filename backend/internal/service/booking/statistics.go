@@ -133,7 +133,7 @@ type statisticsInput struct {
 type statisticsBuilder struct {
 	in           statisticsInput
 	days         []StatisticsDay
-	openHours    [][]timeutil.TimeRange
+	openHours    [][]timeRange
 	firstCurrent int
 	team         []MemberStatistics
 	memberIndex  map[int]int
@@ -153,14 +153,14 @@ func newStatisticsBuilder(in statisticsInput) *statisticsBuilder {
 	b := &statisticsBuilder{
 		in:           in,
 		days:         make([]StatisticsDay, dayCount),
-		openHours:    make([][]timeutil.TimeRange, dayCount),
+		openHours:    make([][]timeRange, dayCount),
 		firstCurrent: timeutil.DaysBetween(in.prevStart, in.start),
 		memberIndex:  make(map[int]int, len(in.employees)),
 	}
 
 	for i := range b.days {
 		date := in.prevStart.AddDate(0, 0, i)
-		b.openHours[i] = in.businessHours.OpenRanges(date)
+		b.openHours[i] = openHours(in.businessHours, date)
 		b.days[i] = StatisticsDay{Date: date, Open: len(b.openHours[i]) > 0}
 	}
 
@@ -281,7 +281,7 @@ func (b *statisticsBuilder) workingMinutes(blocked []domain.BlockedTimes) ([]int
 
 	for i, open := range b.openHours {
 		for _, slot := range open {
-			minutes[i] += slot.Minutes()
+			minutes[i] += slot.minutes()
 		}
 	}
 
@@ -301,12 +301,12 @@ func (b *statisticsBuilder) workingMinutes(blocked []domain.BlockedTimes) ([]int
 		}
 
 		// a block can span several days
-		block := timeutil.TimeRange{From: *bt.FromDate, To: *bt.ToDate}
-		first := max(b.dayIndex(block.From), 0)
-		last := min(b.dayIndex(block.To), len(b.days)-1)
+		block := timeRange{from: *bt.FromDate, to: *bt.ToDate}
+		first := max(b.dayIndex(block.from), 0)
+		last := min(b.dayIndex(block.to), len(b.days)-1)
 		for i := first; i <= last; i++ {
 			for _, slot := range b.openHours[i] {
-				minutes[i] -= slot.Overlap(block).Minutes()
+				minutes[i] -= slot.overlap(block).minutes()
 			}
 		}
 	}
@@ -350,4 +350,40 @@ func (t *StatisticsTotals) add(other StatisticsTotals) {
 	t.Revenue += other.Revenue
 	t.BookedMinutes += other.BookedMinutes
 	t.CapacityMinutes += other.CapacityMinutes
+}
+
+type timeRange struct {
+	from, to time.Time
+}
+
+func openHours(businessHours domain.BusinessHours, date time.Time) []timeRange {
+	year, month, day := date.Date()
+	slots := businessHours[int(date.Weekday())]
+
+	ranges := make([]timeRange, len(slots))
+	for i, slot := range slots {
+		ranges[i].from, ranges[i].to = slot.On(year, month, day, date.Location())
+	}
+
+	return ranges
+}
+
+func (r timeRange) minutes() int {
+	if !r.to.After(r.from) {
+		return 0
+	}
+
+	return int(r.to.Sub(r.from).Minutes())
+}
+
+func (r timeRange) overlap(other timeRange) timeRange {
+	from, to := r.from, r.to
+	if other.from.After(from) {
+		from = other.from
+	}
+	if other.to.Before(to) {
+		to = other.to
+	}
+
+	return timeRange{from: from, to: to}
 }
