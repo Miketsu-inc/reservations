@@ -282,8 +282,16 @@ func (r *customerRepository) GetFirstVisits(ctx context.Context, merchantId uuid
 	join "Booking" b on b.id = bp.booking_id
 	where bp.merchant_id = $1 and bp.customer_id is not null
 		and b.status <> 'cancelled' and bp.status <> 'cancelled'
+		and b.from_date >= $2 and b.from_date < $3
+		and not exists (
+			select 1
+			from "BookingParticipant" earlier_bp
+			join "Booking" earlier on earlier.id = earlier_bp.booking_id
+			where earlier_bp.merchant_id = bp.merchant_id and earlier_bp.customer_id = bp.customer_id
+				and earlier.status <> 'cancelled' and earlier_bp.status <> 'cancelled'
+				and earlier.from_date < $2
+		)
 	group by bp.customer_id
-	having min(b.from_date) >= $2 and min(b.from_date) < $3
 	`
 
 	rows, _ := r.db.Query(ctx, query, merchantId, from, to)
