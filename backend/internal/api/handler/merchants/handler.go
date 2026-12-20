@@ -83,26 +83,6 @@ func (h *Handler) UpdateName(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-type customerResp struct {
-	Id        uuid.UUID `json:"id"`
-	FirstName *string   `json:"first_name"`
-	LastName  *string   `json:"last_name"`
-	AvatarUrl *string   `json:"avatar_url"`
-}
-
-type employeeResp struct {
-	Id        int     `json:"id"`
-	FirstName *string `json:"first_name"`
-	LastName  *string `json:"last_name"`
-	AvatarUrl *string `json:"avatar_url"`
-}
-
-type revenueStatResp struct {
-	Value          currencyx.Price          `json:"value"`
-	FormattedValue currencyx.FormattedPrice `json:"formatted_value"`
-	Day            string                   `json:"day"`
-}
-
 type checkUrlReq struct {
 	Name string `json:"merchant_name" validate:"required,max=100"`
 }

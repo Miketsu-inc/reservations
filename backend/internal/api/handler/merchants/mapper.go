@@ -5,7 +5,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/miketsu-inc/reservations/backend/internal/api/middleware/actor"
 	"github.com/miketsu-inc/reservations/backend/internal/domain"
 	mediaServ "github.com/miketsu-inc/reservations/backend/internal/service/media"
@@ -25,19 +24,6 @@ func mapToMeResp(in actor.EmployeeContext) meResp {
 func mapToUpdateNameInput(in updateNameReq) merchantServ.UpdateNameInput {
 	return merchantServ.UpdateNameInput{
 		Name: in.Name,
-	}
-}
-
-func mapToEmployeeResp(id *int, firstName, lastName *string, avatarImageId *uuid.UUID) *employeeResp {
-	if id == nil {
-		return nil
-	}
-
-	return &employeeResp{
-		Id:        *id,
-		FirstName: firstName,
-		LastName:  lastName,
-		AvatarUrl: mediaServ.NewURL(avatarImageId, mediaServ.VariantSmall),
 	}
 }
 
