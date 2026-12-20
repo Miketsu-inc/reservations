@@ -221,10 +221,8 @@ func (b *statisticsBuilder) countBookings() {
 		day.Bookings += booking.Bookings
 		day.NoShows += booking.NoShows
 
-		// the total price already leaves out cancelled and no-show participants,
-		// only a booking where everyone no-showed needs to be skipped
 		revenue := 0.0
-		if booking.Bookings > booking.NoShows && booking.CurrencyCode == b.in.currencyCode {
+		if booking.CurrencyCode == b.in.currencyCode {
 			revenue = booking.TotalPrice
 			day.Revenue += revenue
 		}

@@ -45,6 +45,16 @@ func Format(amount currency.Amount) (string, error) {
 	return formatter.Format(amount), nil
 }
 
+// for amounts that were summed up as floats, like statistics
+func NewFormattedPrice(value float64, currencyCode string) (FormattedPrice, error) {
+	amount, err := currency.NewAmount(strconv.FormatFloat(value, 'f', -1, 64), currencyCode)
+	if err != nil {
+		return FormattedPrice{}, err
+	}
+
+	return Price{Amount: amount}.ToFormatted(), nil
+}
+
 type Currency struct {
 	Code string
 	// smallest price increment, like "0.01"
@@ -120,16 +130,6 @@ func (f FormattedPrice) MarshalJSON() ([]byte, error) {
 
 func (p Price) ToFormatted() FormattedPrice {
 	return FormattedPrice{Amount: p.Amount}
-}
-
-// for amounts that were summed up as floats, like statistics
-func NewFormattedPrice(value float64, currencyCode string) (FormattedPrice, error) {
-	amount, err := currency.NewAmount(strconv.FormatFloat(value, 'f', -1, 64), currencyCode)
-	if err != nil {
-		return FormattedPrice{}, err
-	}
-
-	return FormattedPrice{Amount: amount}, nil
 }
 
 func FormatPrice(price *Price) *FormattedPrice {
