@@ -15,12 +15,13 @@ import {
 
 const ROLE_LABELS = { owner: "Owner", admin: "Admin", staff: "Staff" };
 
-const TEAM_COLUMNS = {
-  base: `grid grid-cols-[minmax(0,1fr)_9rem] items-center gap-x-6
-    md:grid-cols-[minmax(0,1.1fr)_4.5rem_4.5rem_minmax(0,1.6fr)]`,
-  revenue: `grid grid-cols-[minmax(0,1fr)_9rem] items-center gap-x-6
-    md:grid-cols-[minmax(0,1.1fr)_4.5rem_4.5rem_7rem_minmax(0,1.6fr)]`,
-};
+// the header, rows and placeholder rows share one grid so the columns line up
+const teamColumns = (showRevenue) =>
+  `grid grid-cols-[minmax(0,1fr)_9rem] items-center gap-x-6 ${
+    showRevenue
+      ? "md:grid-cols-[minmax(0,1.1fr)_4.5rem_4.5rem_7rem_minmax(0,1.6fr)]"
+      : "md:grid-cols-[minmax(0,1.1fr)_4.5rem_4.5rem_minmax(0,1.6fr)]"
+  }`;
 
 const hours = (minutes) => Math.round(minutes / 60);
 
@@ -65,7 +66,7 @@ export default function TeamCard({ overview, showRevenue, money, styles }) {
   }
 
   const team = overview.data.team;
-  const columns = showRevenue ? TEAM_COLUMNS.revenue : TEAM_COLUMNS.base;
+  const columns = teamColumns(showRevenue);
 
   return (
     <Card styles={`max-h-[32rem] 2xl:max-h-none ${styles}`}>

@@ -11,12 +11,6 @@ import { moneyFormatter } from "./ui";
 
 export const DEFAULT_PERIOD = 7;
 
-const GRID = `grid grid-cols-1 gap-4 md:grid-flow-row-dense md:grid-cols-2
-  2xl:min-h-0 2xl:flex-1 2xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]
-  2xl:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]`;
-const WIDE = "md:col-span-2 2xl:col-span-1";
-const SMALL = "min-h-80 max-h-[26rem] 2xl:min-h-0 2xl:max-h-none";
-
 function greeting(firstName) {
   const hour = new Date().getHours();
   const part = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
@@ -51,25 +45,35 @@ export default function OverviewDashboard() {
         </ToggleGroup>
       </header>
 
-      <div className={GRID}>
+      <div
+        className="grid grid-cols-1 gap-4 md:grid-flow-row-dense md:grid-cols-2
+          2xl:min-h-0 2xl:flex-1 2xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]
+          2xl:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]"
+      >
         <MetricsCard
           overview={overview}
           period={period}
           showRevenue={showRevenue}
           money={money}
-          styles={WIDE}
+          styles="md:col-span-2 2xl:col-span-1"
         />
 
-        <ReviewsCard merchantId={merchantId} styles={SMALL} />
+        <ReviewsCard
+          merchantId={merchantId}
+          styles="min-h-80 max-h-[26rem] 2xl:min-h-0 2xl:max-h-none"
+        />
 
         <TeamCard
           overview={overview}
           showRevenue={showRevenue}
           money={money}
-          styles={WIDE}
+          styles="md:col-span-2 2xl:col-span-1"
         />
 
-        <TimeOffCard merchantId={merchantId} styles={SMALL} />
+        <TimeOffCard
+          merchantId={merchantId}
+          styles="min-h-80 max-h-[26rem] 2xl:min-h-0 2xl:max-h-none"
+        />
       </div>
     </div>
   );

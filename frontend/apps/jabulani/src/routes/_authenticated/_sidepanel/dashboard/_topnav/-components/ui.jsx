@@ -1,5 +1,5 @@
 import { TradeUpIcon } from "@hugeicons/core-free-icons";
-import { Avatar, Icon, ServerError } from "@reservations/components";
+import { Avatar, Button, Icon, ServerError } from "@reservations/components";
 import { toAvatar } from "@reservations/lib";
 import { Link } from "@tanstack/react-router";
 
@@ -91,11 +91,6 @@ export function StripHeader({ styles = "", children }) {
   );
 }
 
-export const SECONDARY_LINK = `bg-bg-input text-fg border-border-strong
-  shadow-card hover:bg-hover focus-visible:outline-primary inline-flex
-  items-center rounded-lg border px-3 py-1.5 text-sm font-medium
-  focus-visible:outline-2 focus-visible:outline-offset-2`;
-
 export function EmptyState({ icon, title, text, action, preview }) {
   return (
     <div
@@ -127,12 +122,12 @@ export function EmptyState({ icon, title, text, action, preview }) {
         {text}
       </p>
       {action && (
-        <Link
-          to={action.to}
-          search={action.search}
-          className={`${SECONDARY_LINK} relative mt-4`}
-        >
-          {action.label}
+        <Link to={action.to} search={action.search} className="relative mt-4">
+          <Button
+            variant="secondary"
+            styles="px-3 py-1.5 text-sm font-medium"
+            buttonText={action.label}
+          />
         </Link>
       )}
     </div>
