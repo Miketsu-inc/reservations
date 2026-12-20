@@ -1,4 +1,5 @@
-import { StarIcon } from "@hugeicons/core-free-icons";
+import { ArrowTurnBackwardIcon, StarIcon } from "@hugeicons/core-free-icons";
+import { Icon } from "@reservations/components";
 import { reviewQueries } from "@reservations/jabulani/api/reviews";
 import { formatRelativeDate } from "@reservations/lib";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -13,6 +14,7 @@ import {
   GhostLine,
   HeaderLink,
   LoadingRows,
+  Star,
   Stars,
 } from "./ui";
 
@@ -30,14 +32,11 @@ function GhostReviewRows() {
   return GHOST_ROWS.map((row) => (
     <div
       key={row}
-      className="border-border-subtle space-y-2 border-b px-5 py-4"
+      className="border-border-subtle space-y-2 border-b px-5 py-3"
     >
-      <div className="flex items-center justify-between">
-        <GhostLine width={`${5 + (row % 3)}rem`} />
-        <Stars rating={0} size="size-3" />
-      </div>
       <GhostLine width="90%" />
       <GhostLine width={`${50 + ((row * 11) % 30)}%`} />
+      <GhostLine width={`${5 + (row % 3)}rem`} styles="mt-3" />
     </div>
   ));
 }
@@ -135,17 +134,10 @@ function ReviewsBody({ stats, reviews }) {
         <Link
           to="/customers/reviews"
           search={{ reply: "unreplied" }}
-          className="bg-bg border-border-subtle hover:bg-hover flex shrink-0
-            items-center justify-between gap-3 border-b px-5 py-2.5 text-sm
-            transition-colors"
+          className="bg-bg-sunken border-border-subtle text-fg-muted
+            hover:text-fg shrink-0 border-b px-5 py-2 text-xs transition-colors"
         >
-          <span className="flex items-center gap-2">
-            <span className="bg-warning size-2 rounded-full" />
-            {stats.unreplied}{" "}
-            {stats.unreplied === 1 ? "review is" : "reviews are"} waiting for a
-            reply
-          </span>
-          <span className="text-fg-primary text-xs font-medium">Reply</span>
+          Waiting for a reply · {stats.unreplied}
         </Link>
       )}
 
@@ -153,35 +145,37 @@ function ReviewsBody({ stats, reviews }) {
         className="divide-border-subtle min-h-0 flex-1 divide-y overflow-y-auto"
       >
         {reviews.map((review) => (
-          <li key={review.id} className="px-5 py-3">
-            <div className="flex items-center justify-between gap-3">
-              <p className="flex min-w-0 items-center gap-2">
-                <span className="truncate text-sm font-medium">
-                  {fullName(review.customer) || "Customer"}
+          <li key={review.id} className="flex gap-3 px-5 py-3">
+            <div className="min-w-0 flex-1">
+              {review.comment && (
+                <p className="mb-1.5 line-clamp-2 text-sm">
+                  “{review.comment}”
+                </p>
+              )}
+              <div
+                className="text-fg-muted flex items-center justify-between gap-3
+                  text-xs"
+              >
+                <span className="truncate">
+                  {fullName(review.customer) || "Customer"} ·{" "}
+                  {relativeDay(review.created_at)}
                 </span>
-                {!review.reply && (
-                  <span
-                    className="bg-warning-subtle text-fg-warning shrink-0
-                      rounded px-1.5 py-0.5 text-[11px] font-medium"
-                  >
-                    Needs reply
+                {review.reply && (
+                  <span className="flex shrink-0 items-center gap-1">
+                    <Icon icon={ArrowTurnBackwardIcon} styles="size-3.5" />
+                    Replied
                   </span>
                 )}
-              </p>
-              <Stars rating={review.rating} size="size-3" />
+              </div>
             </div>
-            {review.comment && (
-              <p className="text-fg-muted mt-1 line-clamp-2 text-sm">
-                {review.comment}
-              </p>
-            )}
-            <p className="text-fg-muted mt-1.5 truncate text-xs">
-              {review.service_name}
-              {review.employee?.first_name
-                ? ` with ${review.employee.first_name}`
-                : ""}
-              , {relativeDay(review.created_at)}
-            </p>
+            <span
+              className="text-fg-muted flex h-5 shrink-0 items-center gap-1
+                text-xs font-semibold tabular-nums"
+              aria-label={`${review.rating} out of 5`}
+            >
+              <Star size="size-3" />
+              {review.rating}
+            </span>
           </li>
         ))}
       </ul>

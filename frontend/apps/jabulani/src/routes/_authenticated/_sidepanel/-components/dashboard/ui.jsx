@@ -204,22 +204,26 @@ export function LoadingRows() {
   );
 }
 
+export function Star({ filled = true, size = "size-3.5" }) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      className={`${size} ${filled ? "fill-warning" : "fill-bg-inactive"}`}
+      aria-hidden="true"
+    >
+      <path
+        d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L10 14.8l-5.2 2.8 1-5.8L1.5
+          7.7l5.9-.8z"
+      />
+    </svg>
+  );
+}
+
 export function Stars({ rating, size = "size-3.5" }) {
   return (
     <span className="flex gap-px" aria-label={`${rating} out of 5`}>
       {[1, 2, 3, 4, 5].map((n) => (
-        <svg
-          key={n}
-          viewBox="0 0 20 20"
-          className={`${size}
-          ${n <= Math.round(rating) ? "fill-warning" : "fill-bg-inactive"}`}
-          aria-hidden="true"
-        >
-          <path
-            d="M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L10 14.8l-5.2 2.8 1-5.8L1.5
-              7.7l5.9-.8z"
-          />
-        </svg>
+        <Star key={n} filled={n <= Math.round(rating)} size={size} />
       ))}
     </span>
   );
