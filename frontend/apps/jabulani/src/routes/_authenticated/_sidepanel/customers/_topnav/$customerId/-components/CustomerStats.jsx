@@ -46,7 +46,7 @@ function CustomerStatsContent({ stats }) {
   return (
     <div className="flex flex-col gap-6 md:flex-row md:items-center">
       <div className="h-40 w-40 shrink-0 self-center md:self-auto">
-        <Suspense fallback={null}>
+        <Suspense fallback={<DonutPlaceholder />}>
           <BookingDonutChart statuses={statuses} />
         </Suspense>
       </div>
@@ -112,4 +112,16 @@ function formatCompletedValues(values) {
   if (!values?.length) return "—";
 
   return values.map(({ formatted_value }) => formatted_value).join(" + ");
+}
+
+// an empty ring the size of the chart, so nothing moves when it loads
+function DonutPlaceholder() {
+  return (
+    <div className="size-full p-3">
+      <div
+        className="border-bg-sunken size-full animate-pulse rounded-full
+          border-16"
+      />
+    </div>
+  );
 }
