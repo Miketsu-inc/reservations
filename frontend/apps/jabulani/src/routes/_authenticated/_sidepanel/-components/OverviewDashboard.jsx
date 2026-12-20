@@ -1,7 +1,6 @@
 import { Toggle, ToggleGroup } from "@reservations/components";
 import { dashboardQueries } from "@reservations/jabulani/api/dashboard";
 import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
-import { authQueries } from "@reservations/lib";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { BarChart, MetricTabs, metricsFor } from "./dashboard/MetricsCard";
@@ -36,8 +35,7 @@ function greeting(firstName) {
 }
 
 export default function OverviewDashboard() {
-  const { merchantId, can } = useAuth();
-  const { data: user } = useQuery(authQueries.me());
+  const { merchantId, can, firstName } = useAuth();
   const [period, setPeriod] = useState(DEFAULT_PERIOD);
   const overview = useQuery(dashboardQueries.overview(merchantId, period));
 
@@ -54,7 +52,7 @@ export default function OverviewDashboard() {
     <div className="flex w-full flex-col gap-4 p-4 2xl:min-h-[680px] 2xl:flex-1">
       <header className="flex items-center justify-between gap-4">
         <h1 className="truncate text-2xl font-semibold tracking-tight">
-          {greeting(user?.first_name)}
+          {greeting(firstName)}
         </h1>
         <ToggleGroup
           styles="text-sm"
