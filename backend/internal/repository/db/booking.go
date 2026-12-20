@@ -246,7 +246,9 @@ func (r *bookingRepository) DeleteBookingParticipantsBatch(ctx context.Context, 
 func (r *bookingRepository) UpdateBookingStatus(ctx context.Context, merchantId uuid.UUID, bookingId int, status types.BookingStatus) error {
 	query := `
 	update "Booking"
-	set status = $3, updated_at = now()
+	set status = $3,
+		total_price = case when $3 = 'no-show' then 0 else total_price end,
+		updated_at = now()
 	where id = $1 and merchant_id = $2
 	`
 
@@ -267,6 +269,7 @@ func (r *bookingRepository) UpdateBookingCoreBatch(ctx context.Context, merchant
 	    service_id = $2,
 	    booking_type = $3,
 	    status = $4,
+		total_price = case when $4 = 'no-show' then 0 else b.total_price end,
 		merchant_note = $8,
 		employee_id = $9,
 		updated_at = now()
@@ -435,15 +438,23 @@ func (r *bookingRepository) UpdateBookingParticipants(ctx context.Context, merch
 
 func (r *bookingRepository) UpdateParticipantStatus(ctx context.Context, bookingId int, participantId int, status types.BookingStatus) error {
 	query := `
-	update "BookingParticipant"
-	set status = $3,
-		cancelled_at = case
-			when $3 = 'cancelled'
-			then coalesce(cancelled_at, now())
-			else cancelled_at
-		end,
-		updated_at = now()
-	where booking_id = $1 and id = $2
+	with updated as (
+		update "BookingParticipant"
+		set status = $3,
+			cancelled_at = case
+				when $3 = 'cancelled'
+				then coalesce(cancelled_at, now())
+				else cancelled_at
+			end,
+			updated_at = now()
+		where booking_id = $1 and id = $2 and status not in ('cancelled', 'completed', 'no-show')
+		returning booking_id
+	)
+	update "Booking" b
+	set total_price = greatest(b.total_price - b.price_per_person, 0), updated_at = now()
+	from updated u
+	where b.id = u.booking_id and $3 in ('cancelled', 'no-show') and b.booking_type in ('class', 'event')
+		and b.status not in ('cancelled', 'completed', 'no-show')
 	`
 
 	_, err := r.db.Exec(ctx, query, bookingId, participantId, status)
