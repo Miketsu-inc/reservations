@@ -1095,6 +1095,7 @@ func (s *Service) UpdateByMerchant(ctx context.Context, bookingId int, input Upd
 	isGroupBooking := booking.IsGroupBooking()
 
 	var participantCount int
+	var billableCount int
 	var seriesParticipantCount int
 	var participantChanges participantChanges
 	var seriesParticipantChanges seriesParticipantChanges
@@ -1114,6 +1115,20 @@ func (s *Service) UpdateByMerchant(ctx context.Context, bookingId int, input Upd
 		}
 
 		participantCount = len(participantChanges.ToInsert) + len(participantChanges.ToKeep)
+		billableCount = participantCount
+
+		for _, p := range participants {
+			if p.CustomerId == nil || !slices.Contains(participantChanges.ToKeep, *p.CustomerId) {
+				continue
+			}
+
+			if p.IsCancelled() {
+				participantCount--
+				billableCount--
+			} else if p.IsNoShow() {
+				billableCount--
+			}
+		}
 
 		if input.UpdateAllFuture && booking.IsRecurring {
 			seriesParticipants, err = s.bookingRepo.GetBookingSeriesParticipants(ctx, *booking.BookingSeriesId)
@@ -1138,6 +1153,7 @@ func (s *Service) UpdateByMerchant(ctx context.Context, bookingId int, input Upd
 			participantCount = 1
 			seriesParticipantCount = 1
 		}
+		billableCount = participantCount
 	}
 
 	participantsChanged := len(participantChanges.ToInsert) != 0 || len(participantChanges.ToDelete) != 0
@@ -1170,13 +1186,6 @@ func (s *Service) UpdateByMerchant(ctx context.Context, bookingId int, input Upd
 				return fmt.Errorf("failed to calculate total price: %s", err.Error())
 			}
 		} else {
-			billableCount := participantCount
-			for _, p := range participants {
-				if p.CustomerId != nil && (p.IsCancelled() || p.IsNoShow()) && slices.Contains(participantChanges.ToKeep, *p.CustomerId) {
-					billableCount--
-				}
-			}
-
 			totalPrice, err = pricePerPerson.Mul(strconv.Itoa(billableCount))
 			if err != nil {
 				return fmt.Errorf("failed to calculate total price: %s", err.Error())
