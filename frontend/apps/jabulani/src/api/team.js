@@ -1,7 +1,7 @@
 import { api, authQueries, uploadImage } from "@reservations/lib";
 import { invalidateShownBookings } from "@reservations/jabulani/api/calendar";
 import { invalidateCustomerBookingLists } from "@reservations/jabulani/api/customers";
-import { invalidateDashboardBookings } from "@reservations/jabulani/api/dashboard";
+import { invalidateDashboard } from "@reservations/jabulani/api/dashboard";
 import { reviewQueries } from "@reservations/jabulani/api/reviews";
 import { serviceQueries } from "@reservations/jabulani/api/services";
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
@@ -76,7 +76,7 @@ function invalidateAssignments(client, merchantId) {
 }
 
 function invalidateBookingsMember(client, merchantId) {
-  invalidateDashboardBookings(client, merchantId);
+  invalidateDashboard(client, merchantId);
   invalidateCustomerBookingLists(client, merchantId);
 }
 
@@ -86,7 +86,7 @@ function invalidateMe(client) {
 
 function invalidateAvatar(client, merchantId, employeeId, isCurrentUser) {
   invalidateEmployee(client, merchantId, employeeId);
-  invalidateDashboardBookings(client, merchantId);
+  invalidateDashboard(client, merchantId);
   if (isCurrentUser) return invalidateMe(client);
 }
 

@@ -6,6 +6,8 @@ export const ACTIONS = {
   MANAGE_TEAM: "team:manage",
   MANAGE_CUSTOMERS: "customers:manage",
   MANAGE_SERVICES: "services:manage",
+  VIEW_DASHBOARD: "dashboard:view",
+  VIEW_REVENUE: "revenue:view",
 };
 
 export const RESOURCES = {

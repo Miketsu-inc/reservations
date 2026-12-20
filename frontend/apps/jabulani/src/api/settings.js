@@ -1,5 +1,6 @@
 import { calendarQueries } from "@reservations/jabulani/api/calendar";
 import { customerQueries } from "@reservations/jabulani/api/customers";
+import { invalidateDashboard } from "@reservations/jabulani/api/dashboard";
 import { serviceQueries } from "@reservations/jabulani/api/services";
 import { api, authQueries, uploadImage } from "@reservations/lib";
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
@@ -106,6 +107,7 @@ function invalidateCalendarEvents(client, merchantId) {
   void client.invalidateQueries({
     queryKey: [...calendarQueries.all(merchantId), "events"],
   });
+  invalidateDashboard(client, merchantId);
 }
 
 // The settings endpoints return no data, so the saved values are put in the
@@ -167,6 +169,7 @@ export const settingsMutations = {
           queryKey:
             settingsQueries.normalizedBusinessHours(merchantId).queryKey,
         });
+        invalidateDashboard(client, merchantId);
       },
     }),
 

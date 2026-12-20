@@ -39,3 +39,21 @@ func NewDateRangeFromInclusiveEnd(start, end time.Time, tz *time.Location) DateR
 
 	return NewDateRange(localStart, localEnd, tz)
 }
+
+func StartOfDay(t time.Time, tz *time.Location) time.Time {
+	local := t.In(tz)
+	return time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, tz)
+}
+
+func DateIn(date time.Time, tz *time.Location) time.Time {
+	return time.Date(date.Year(), date.Month(), date.Day(), 0, 0, 0, 0, tz)
+}
+
+// rounded so DST shifts don't matter
+func DaysBetween(from, to time.Time) int {
+	hours := to.Sub(from).Hours()
+	if hours < 0 {
+		return -int(-hours/24 + 0.5)
+	}
+	return int(hours/24 + 0.5)
+}

@@ -204,8 +204,10 @@ func (r *reviewRepository) GetReviewStats(ctx context.Context, merchantId uuid.U
 		count(*) filter (where r.rating = 4)::int as count_4_star,
 		count(*) filter (where r.rating = 3)::int as count_3_star,
 		count(*) filter (where r.rating = 2)::int as count_2_star,
-		count(*) filter (where r.rating = 1)::int as count_1_star
+		count(*) filter (where r.rating = 1)::int as count_1_star,
+		count(*) filter (where rr.review_id is null)::int as unreplied
 	from "Review" r
+	left join "ReviewReply" rr on rr.review_id = r.id
 	where r.merchant_id = $1 and r.status <> 'removed'
 	  and ($2::bigint is null or r.location_id = $2)
 	  and ($3::bigint is null or r.employee_id = $3)

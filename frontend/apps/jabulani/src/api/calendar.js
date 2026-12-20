@@ -2,10 +2,7 @@ import {
   customerQueries,
   invalidateCustomerBookings,
 } from "@reservations/jabulani/api/customers";
-import {
-  invalidateDashboard,
-  invalidateDashboardBookings,
-} from "@reservations/jabulani/api/dashboard";
+import { invalidateDashboard } from "@reservations/jabulani/api/dashboard";
 import { api } from "@reservations/lib";
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
 
@@ -47,6 +44,11 @@ function invalidateEvents(client, merchantId) {
   });
 }
 
+function invalidateBlockedTimes(client, merchantId) {
+  invalidateEvents(client, merchantId);
+  invalidateDashboard(client, merchantId);
+}
+
 function invalidateBooking(client, merchantId, bookingId) {
   void client.invalidateQueries({
     queryKey: calendarQueries.booking(merchantId, bookingId).queryKey,
@@ -58,7 +60,7 @@ export function invalidateShownBookings(client, merchantId) {
   void client.invalidateQueries({
     queryKey: [...calendarQueries.all(merchantId), "booking"],
   });
-  invalidateDashboardBookings(client, merchantId);
+  invalidateDashboard(client, merchantId);
 }
 
 function invalidateBookingTotals(client, merchantId, customerIds) {
@@ -144,7 +146,7 @@ export const calendarMutations = {
               ...blockedTime,
             }),
       onSuccess: (_data, _variables, _result, { client }) =>
-        invalidateEvents(client, merchantId),
+        invalidateBlockedTimes(client, merchantId),
     }),
 
   deleteBlockedTime: (merchantId) =>
@@ -152,6 +154,6 @@ export const calendarMutations = {
       mutationFn: (blockedTimeId) =>
         api.delete(`/merchants/${merchantId}/blocked-times/${blockedTimeId}`),
       onSuccess: (_data, _blockedTimeId, _result, { client }) =>
-        invalidateEvents(client, merchantId),
+        invalidateBlockedTimes(client, merchantId),
     }),
 };

@@ -1780,26 +1780,3 @@ func (s *Service) UpdateParticipantStatus(ctx context.Context, bookingId int, pa
 		return nil
 	})
 }
-
-func (s *Service) GetDashboardBookings(ctx context.Context, view string) ([]domain.PublicBookingDetails, error) {
-	actor := actor.MustGetFromContext(ctx)
-	afterDate := time.Now().UTC()
-	employeeFilter := permission.For(actor).ViewFilter(permission.Bookings)
-
-	var bookings []domain.PublicBookingDetails
-	var err error
-
-	switch view {
-	case "latest":
-		bookings, err = s.bookingRepo.GetLatestBookings(ctx, actor.MerchantId, employeeFilter, afterDate, 3)
-	case "upcoming":
-		bookings, err = s.bookingRepo.GetUpcomingBookings(ctx, actor.MerchantId, employeeFilter, afterDate, 1)
-	default:
-		return []domain.PublicBookingDetails{}, validate.NewError("invalid booking view")
-	}
-	if err != nil {
-		return []domain.PublicBookingDetails{}, err
-	}
-
-	return bookings, nil
-}

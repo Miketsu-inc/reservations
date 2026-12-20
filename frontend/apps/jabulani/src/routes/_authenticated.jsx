@@ -20,6 +20,8 @@ export const Route = createFileRoute("/_authenticated")({
 
       if (membership) {
         authContext = {
+          firstName: me.first_name,
+          lastName: me.last_name,
           merchantId: membership?.merchant_id,
           merchantName: membership?.merchant_name,
           merchantUrlName: membership?.merchant_url_name,

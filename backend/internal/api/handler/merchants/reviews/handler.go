@@ -39,6 +39,7 @@ type reviewStatsResp struct {
 	Count3Star    int     `json:"count_3_star"`
 	Count2Star    int     `json:"count_2_star"`
 	Count1Star    int     `json:"count_1_star"`
+	Unreplied     int     `json:"unreplied"`
 }
 
 func (h *Handler) GetStats(w http.ResponseWriter, r *http.Request) error {

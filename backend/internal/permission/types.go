@@ -26,6 +26,8 @@ var (
 	ManageTeam      = Action{"team:manage"}
 	ManageCustomers = Action{"customers:manage"}
 	ManageServices  = Action{"services:manage"}
+	ViewDashboard   = Action{"dashboard:view"}
+	ViewRevenue     = Action{"revenue:view"}
 )
 
 // Records that belong to employees, access depends on whose they are

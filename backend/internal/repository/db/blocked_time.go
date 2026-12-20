@@ -394,3 +394,23 @@ func (r *blockedTimeRepository) IsMerchantBlockedTimeType(ctx context.Context, m
 
 	return exists, nil
 }
+
+func (r *blockedTimeRepository) GetDaysOff(ctx context.Context, merchantId uuid.UUID, startDay, endDay time.Time) ([]domain.DayOff, error) {
+	query := `
+	select ebt.employee_id, bt.blocked_day, coalesce(btt.name, bt.name) as reason
+	from "BlockedTime" bt
+	join "EmployeeBlockedTime" ebt on ebt.blocked_time_id = bt.id
+	left join "BlockedTimeType" btt on btt.id = bt.blocked_time_type_id
+	where bt.merchant_id = $1 and bt.is_all_day
+		and bt.blocked_day >= $2::date and bt.blocked_day < $3::date
+	order by bt.blocked_day, ebt.employee_id
+	`
+
+	rows, _ := r.db.Query(ctx, query, merchantId, startDay, endDay)
+	daysOff, err := pgx.CollectRows(rows, pgx.RowToStructByName[domain.DayOff])
+	if err != nil {
+		return nil, fmt.Errorf("GetDaysOff: %w", err)
+	}
+
+	return daysOff, nil
+}

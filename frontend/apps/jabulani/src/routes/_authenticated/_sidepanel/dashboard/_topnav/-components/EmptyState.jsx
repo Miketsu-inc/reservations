@@ -1,0 +1,45 @@
+import { Button, Icon } from "@reservations/components";
+import { Link } from "@tanstack/react-router";
+
+export default function EmptyState({ icon, title, text, action, preview }) {
+  return (
+    <div
+      className="relative flex flex-1 flex-col items-center justify-center
+        overflow-hidden px-6 py-10 text-center"
+    >
+      {preview && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0
+            mask-[linear-gradient(to_bottom,black,transparent_90%)]"
+        >
+          {preview}
+        </div>
+      )}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0
+          bg-[radial-gradient(closest-side,var(--color-bg-raised)_60%,transparent)]"
+      />
+      <span
+        className="bg-bg-raised border-border shadow-card relative mb-5 flex
+          size-12 items-center justify-center rounded-xl border"
+      >
+        <Icon icon={icon} styles="text-fg-primary size-5" />
+      </span>
+      <p className="relative text-sm font-medium">{title}</p>
+      <p className="text-fg-muted relative mt-1 max-w-72 text-sm text-balance">
+        {text}
+      </p>
+      {action && (
+        <Link to={action.to} search={action.search} className="relative mt-4">
+          <Button
+            variant="secondary"
+            styles="px-3 py-1.5 text-sm font-medium"
+            buttonText={action.label}
+          />
+        </Link>
+      )}
+    </div>
+  );
+}

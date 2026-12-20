@@ -46,8 +46,6 @@ type BookingRepository interface {
 	DeleteParticipantByCustomer(ctx context.Context, customerId uuid.UUID, merchantId uuid.UUID) error
 
 	GetBooking(ctx context.Context, bookingId int) (Booking, error)
-	GetLatestBookings(ctx context.Context, merchantId uuid.UUID, employeeId *int, afterDate time.Time, rowLimit int) ([]PublicBookingDetails, error)
-	GetUpcomingBookings(ctx context.Context, merchantId uuid.UUID, employeeId *int, afterDate time.Time, rowLimit int) ([]PublicBookingDetails, error)
 	GetBookingsForCalendar(ctx context.Context, merchantId uuid.UUID, employeeId *int, startTime, endTime time.Time) ([]BookingForCalendar, error)
 	GetBookingForCalendar(ctx context.Context, merchantId uuid.UUID, employeeId *int, bookingId int) (BookingForCalendar, error)
 	GetBookingForExternalCalendar(ctx context.Context, bookingId int) (BookingForExternalCalendar, error)
@@ -63,6 +61,8 @@ type BookingRepository interface {
 	GetBookingCancelDeadline(ctx context.Context, bookingId int) (int, error)
 	GetBookingsForCustomer(ctx context.Context, merchantId, customerId uuid.UUID, employeeId *int, statuses []types.BookingStatus, limit int, cursorStart time.Time, cursorId int) ([]BookingListItem, error)
 	GetBookingsForEmployee(ctx context.Context, merchantId uuid.UUID, employeeId int, statuses []types.BookingStatus, limit int, cursorStart time.Time, cursorId int) ([]BookingListItem, error)
+
+	GetBookingsForStatistics(ctx context.Context, merchantId uuid.UUID, from, to time.Time) ([]BookingForStatistics, error)
 
 	GetReservedTimesByEmployees(ctx context.Context, merchantId uuid.UUID, locationId int, employeeIds []int, startDate time.Time, endDate time.Time) (map[int][]BookingSlot, error)
 	GetAvailableGroupBookings(ctx context.Context, merchantId uuid.UUID, serviceId int, locationId int, employeeIds []int, startDate time.Time, endDate time.Time) ([]AvailableGroupBooking, error)
@@ -542,4 +542,15 @@ type BookingListItem struct {
 	EmployeeFirstName     *string              `db:"employee_first_name"`
 	EmployeeLastName      *string              `db:"employee_last_name"`
 	EmployeeAvatarImageId *uuid.UUID           `db:"employee_avatar_image_id"`
+}
+
+type BookingForStatistics struct {
+	EmployeeId    *int      `db:"employee_id"`
+	FromDate      time.Time `db:"from_date"`
+	ToDate        time.Time `db:"to_date"`
+	TotalPrice    float64   `db:"total_price"`
+	CurrencyCode  string    `db:"currency_code"`
+	Bookings      int       `db:"bookings"`
+	Cancellations int       `db:"cancellations"`
+	NoShows       int       `db:"no_shows"`
 }

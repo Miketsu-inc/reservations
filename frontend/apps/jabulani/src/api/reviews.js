@@ -38,11 +38,15 @@ export const reviewQueries = {
     }),
 };
 
-// the stats count reported reviews too, and don't count replies
+// the stats count reported reviews too, so reporting leaves them alone
 function invalidateList(client, merchantId) {
   void client.invalidateQueries({
     queryKey: [...reviewQueries.all(merchantId), "list"],
   });
+}
+
+function invalidateReviews(client, merchantId) {
+  void client.invalidateQueries({ queryKey: reviewQueries.all(merchantId) });
 }
 
 export const reviewMutations = {
@@ -53,7 +57,7 @@ export const reviewMutations = {
           comment,
         }),
       onSuccess: (_data, _variables, _result, { client }) =>
-        invalidateList(client, merchantId),
+        invalidateReviews(client, merchantId),
     }),
 
   deleteReply: (merchantId) =>
@@ -61,7 +65,7 @@ export const reviewMutations = {
       mutationFn: (reviewId) =>
         api.delete(`/merchants/${merchantId}/reviews/${reviewId}/reply`),
       onSuccess: (_data, _reviewId, _result, { client }) =>
-        invalidateList(client, merchantId),
+        invalidateReviews(client, merchantId),
     }),
 
   report: (merchantId) =>

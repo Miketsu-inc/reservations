@@ -15,6 +15,7 @@ func mapToReviewStatsResp(stats domain.ReviewStats) reviewStatsResp {
 		Count3Star:    stats.Count3Star,
 		Count2Star:    stats.Count2Star,
 		Count1Star:    stats.Count1Star,
+		Unreplied:     stats.Unreplied,
 	}
 }
 

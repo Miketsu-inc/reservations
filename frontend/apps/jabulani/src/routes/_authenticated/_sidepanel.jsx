@@ -18,7 +18,6 @@ import {
 import {
   Avatar,
   Icon,
-  Loading,
   Popover,
   PopoverClose,
   PopoverContent,
@@ -31,23 +30,18 @@ import {
 import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
 import {
   authMutations,
-  authQueries,
   TANGO_URL,
   toAvatar,
   useTheme,
   useToast,
   useWindowSize,
 } from "@reservations/lib";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { useCallback, useState } from "react";
 
 export const Route = createFileRoute("/_authenticated/_sidepanel")({
   component: SidePanelLayout,
-  loader: async ({ context: { queryClient } }) => {
-    await queryClient.query({ ...authQueries.me(), staleTime: "static" });
-  },
-  pendingComponent: Loading,
   errorComponent: ({ error }) => {
     return <ServerError error={error.message} />;
   },
@@ -61,8 +55,8 @@ function SidePanelLayout() {
     localStorage.getItem("sidepanel_collapsed") === "true"
   );
 
-  const { data: user, isLoading } = useQuery(authQueries.me());
-  const { role, merchantUrlName, employeeAvatarUrl, can } = useAuth();
+  const { firstName, lastName, role, merchantUrlName, employeeAvatarUrl, can } =
+    useAuth();
 
   const isOpen = isWindowSmall ? isOpenend : true;
 
@@ -90,6 +84,7 @@ function SidePanelLayout() {
       href: "/dashboard",
       label: "Dashboard",
       icon: <Icon icon={DashboardSquare01Icon} styles="size-5" />,
+      isHidden: !can.do(ACTIONS.VIEW_DASHBOARD),
     },
     {
       href: "/calendar",
@@ -143,11 +138,10 @@ function SidePanelLayout() {
     );
   }
 
-  if (isLoading) {
-    return <Loading />;
-  }
-
-  const { initials, name } = toAvatar(user);
+  const { initials, name } = toAvatar({
+    first_name: firstName,
+    last_name: lastName,
+  });
 
   return (
     <div className="bg-canvas flex h-dvh flex-col overflow-hidden">

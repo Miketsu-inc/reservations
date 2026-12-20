@@ -21,6 +21,7 @@ import (
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/blockedtimetypes"
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/bookings"
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/customers"
+	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/dashboard"
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/locations"
 	merchantReviews "github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/reviews"
 	"github.com/miketsu-inc/reservations/backend/internal/api/handler/merchants/servicecategories"
@@ -148,6 +149,7 @@ func New(ctx context.Context, cfg *config.Config) (*App, error) {
 		BlockedTimes:      blockedtimes.NewHandler(blockedTimeService),
 		BlockedTimeTypes:  blockedtimetypes.NewHandler(blockedTimeService, middlewareManager),
 		Customers:         customers.NewHandler(customerService, middlewareManager),
+		Dashboard:         dashboard.NewHandler(bookingService, blockedTimeService, middlewareManager),
 		Integrations:      integrations.NewHandler(externalCalendarService),
 		Invitations:       invitations.NewHandler(teamService, middlewareManager),
 		Media:             mediaHandler.NewHandler(mediaService, middlewareManager),
