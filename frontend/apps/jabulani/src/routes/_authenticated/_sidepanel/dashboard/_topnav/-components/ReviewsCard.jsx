@@ -1,19 +1,12 @@
 import { ArrowTurnBackwardIcon, StarIcon } from "@hugeicons/core-free-icons";
-import { Icon, StarRating } from "@reservations/components";
+import { Card, Icon, StarRating } from "@reservations/components";
 import { reviewQueries } from "@reservations/jabulani/api/reviews";
 import { formatRelativeDate, toAvatar } from "@reservations/lib";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import {
-  Card,
-  CardError,
-  CardHeader,
-  EmptyState,
-  GHOST_ROWS,
-  GhostLine,
-  HeaderLink,
-  LoadingRows,
-} from "./ui";
+import { CardError, CardHeader, HeaderLink } from "./CardParts";
+import EmptyState from "./EmptyState";
+import { GHOST_ROWS, GhostLine, LoadingRows } from "./Placeholders";
 
 const LATEST_LIMIT = 6;
 
@@ -44,7 +37,7 @@ export default function ReviewsCard({ merchantId, styles }) {
   );
 
   return (
-    <Card styles={styles}>
+    <Card styles={`flex min-h-0 flex-col overflow-hidden p-0! ${styles}`}>
       <CardHeader
         title="Reviews"
         action={

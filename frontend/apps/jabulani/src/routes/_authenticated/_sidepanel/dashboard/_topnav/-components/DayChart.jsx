@@ -11,7 +11,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { EmptyState, formatDate } from "./ui";
+import EmptyState from "./EmptyState";
 
 const NICE_STEPS = [1, 2, 2.5, 5, 10];
 
@@ -38,13 +38,13 @@ const X_AXIS_HEIGHT = 24;
 
 const formatTick = (tick, metric) => (tick === 0 ? "" : metric.tick(tick));
 
-function ChartTooltip({ active, payload, metric, money }) {
+function ChartTooltip({ active, payload, metric }) {
   const day = payload?.[0]?.payload;
   if (!active || !day) {
     return null;
   }
 
-  const value = (metric.describe ?? metric.format)(day.value, money);
+  const value = (metric.describe ?? metric.format)(day.value, day.totals);
 
   return (
     <div
@@ -52,7 +52,7 @@ function ChartTooltip({ active, payload, metric, money }) {
         px-3 py-2 text-xs whitespace-nowrap"
     >
       <p className="text-fg-muted">
-        {formatDate(day.date, {
+        {day.date.toLocaleDateString([], {
           weekday: "short",
           day: "numeric",
           month: "short",
@@ -116,20 +116,21 @@ function DayBar(props) {
   );
 }
 
-export default function DayChart({ days: apiDays, metric, money, period }) {
+export default function DayChart({ days: apiDays, metric, period }) {
   const labelEvery = apiDays.length > 10 ? 7 : 1;
   const days = apiDays.map((day) => {
     const date = dateStringToLocalDate(day.date);
     return {
       date,
-      label: formatDate(
-        date,
+      label: date.toLocaleDateString(
+        [],
         labelEvery === 1
           ? { weekday: "short" }
           : { day: "numeric", month: "short" }
       ),
       open: day.open,
       value: metric.value(day),
+      totals: day,
     };
   });
   const values = days.map((day) => day.value);
@@ -184,7 +185,7 @@ export default function DayChart({ days: apiDays, metric, money, period }) {
             <Tooltip
               cursor={false}
               isAnimationActive={false}
-              content={<ChartTooltip metric={metric} money={money} />}
+              content={<ChartTooltip metric={metric} />}
             />
           )}
           <Bar

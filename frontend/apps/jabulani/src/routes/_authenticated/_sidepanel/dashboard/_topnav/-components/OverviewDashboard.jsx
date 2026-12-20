@@ -2,12 +2,11 @@ import { Toggle, ToggleGroup } from "@reservations/components";
 import { dashboardQueries } from "@reservations/jabulani/api/dashboard";
 import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import MetricsCard from "./MetricsCard";
 import ReviewsCard from "./ReviewsCard";
 import TeamCard from "./TeamCard";
 import TimeOffCard from "./TimeOffCard";
-import { moneyFormatter } from "./ui";
 
 export const DEFAULT_PERIOD = 7;
 
@@ -24,9 +23,6 @@ export default function OverviewDashboard() {
 
   const showRevenue =
     overview.data?.show_revenue ?? can.do(ACTIONS.VIEW_REVENUE);
-
-  const currency = overview.data?.currency_code;
-  const money = useMemo(() => moneyFormatter(currency ?? "HUF"), [currency]);
 
   return (
     <div className="flex w-full flex-col gap-4 p-4 2xl:min-h-[680px] 2xl:flex-1">
@@ -54,7 +50,6 @@ export default function OverviewDashboard() {
           overview={overview}
           period={period}
           showRevenue={showRevenue}
-          money={money}
           styles="md:col-span-2 2xl:col-span-1"
         />
 
@@ -66,7 +61,6 @@ export default function OverviewDashboard() {
         <TeamCard
           overview={overview}
           showRevenue={showRevenue}
-          money={money}
           styles="md:col-span-2 2xl:col-span-1"
         />
 

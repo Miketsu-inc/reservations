@@ -17,11 +17,13 @@ export const Route = createFileRoute(
       authContext: { merchantId },
     },
   }) => {
-    const prefetch = (query) => void queryClient.query(query).catch(() => {});
-
-    prefetch(dashboardQueries.overview(merchantId, DEFAULT_PERIOD));
-    prefetch(dashboardQueries.timeOff(merchantId));
-    prefetch(reviewQueries.stats(merchantId));
+    void queryClient
+      .query(dashboardQueries.overview(merchantId, DEFAULT_PERIOD))
+      .catch(() => {});
+    void queryClient
+      .query(dashboardQueries.timeOff(merchantId))
+      .catch(() => {});
+    void queryClient.query(reviewQueries.stats(merchantId)).catch(() => {});
     void queryClient
       .infiniteQuery(reviewQueries.list(merchantId, reviewsListFilters))
       .catch(() => {});

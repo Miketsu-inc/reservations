@@ -1,5 +1,8 @@
+import { TradeUpIcon } from "@hugeicons/core-free-icons";
+import { Card, Icon } from "@reservations/components";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Card, CardError, Change, compactMoney, LoadingRows } from "./ui";
+import { CardError } from "./CardParts";
+import { LoadingRows } from "./Placeholders";
 
 const DayChart = lazy(() => import("./DayChart"));
 
@@ -7,6 +10,8 @@ const hoursBooked = (totals) =>
   totals.capacity_minutes > 0
     ? (totals.booked_minutes / totals.capacity_minutes) * 100
     : 0;
+
+const compactNumber = new Intl.NumberFormat([], { notation: "compact" });
 
 const count = (value) => `${value}`;
 const percent = (value) => `${Math.round(value)}%`;
@@ -22,8 +27,8 @@ const METRICS = [
     change: "percent",
     empty: "No revenue",
     value: (totals) => totals.revenue ?? 0,
-    format: (value, money) => money(value),
-    tick: compactMoney,
+    format: (_, totals) => totals.formatted_revenue,
+    tick: (value) => compactNumber.format(value),
   },
   {
     key: "bookings",
@@ -83,13 +88,7 @@ const METRICS = [
   },
 ];
 
-export default function MetricsCard({
-  overview,
-  period,
-  showRevenue,
-  money,
-  styles,
-}) {
+export default function MetricsCard({ overview, period, showRevenue, styles }) {
   const metrics = showRevenue
     ? METRICS
     : METRICS.filter((metric) => !metric.money);
@@ -97,7 +96,7 @@ export default function MetricsCard({
   const metric = metrics.find((m) => m.key === metricKey) ?? metrics[0];
 
   return (
-    <Card styles={styles}>
+    <Card styles={`flex min-h-0 flex-col overflow-hidden p-0! ${styles}`}>
       {overview.isError ? (
         <CardError error={overview.error} />
       ) : overview.isLoading ? (
@@ -110,7 +109,6 @@ export default function MetricsCard({
             metrics={metrics}
             current={overview.data.current}
             previous={overview.data.previous}
-            money={money}
             selected={metric.key}
             onSelect={setMetricKey}
           />
@@ -119,7 +117,6 @@ export default function MetricsCard({
               <DayChart
                 days={overview.data.days}
                 metric={metric}
-                money={money}
                 period={period}
               />
             </Suspense>
@@ -149,7 +146,8 @@ function changeOf(metric, current, previous) {
     const change = Math.round((diff / before) * 100);
     label = change && signed(change, `${Math.abs(change)}%`);
   } else if (metric.money) {
-    label = Math.round(diff) && signed(diff, compactMoney(Math.abs(diff)));
+    label =
+      Math.round(diff) && signed(diff, compactNumber.format(Math.abs(diff)));
   } else {
     label = diff && signed(diff, `${Math.abs(diff)}`);
   }
@@ -160,7 +158,7 @@ function changeOf(metric, current, previous) {
   return { trend: diff > 0 ? "up" : "down", label };
 }
 
-function MetricTabs({ metrics, current, previous, money, selected, onSelect }) {
+function MetricTabs({ metrics, current, previous, selected, onSelect }) {
   const listRef = useRef(null);
   const [hasMore, setHasMore] = useState(false);
 
@@ -218,7 +216,7 @@ function MetricTabs({ metrics, current, previous, money, selected, onSelect }) {
                 className="text-2xl font-semibold tracking-tight
                   whitespace-nowrap tabular-nums"
               >
-                {metric.format(value, money)}
+                {metric.format(value, current)}
               </span>
               <Change
                 change={changeOf(metric, current, previous)}
@@ -232,5 +230,30 @@ function MetricTabs({ metrics, current, previous, money, selected, onSelect }) {
         );
       })}
     </div>
+  );
+}
+
+function Change({ change, good }) {
+  if (!change) {
+    return null;
+  }
+  if (!change.trend) {
+    return (
+      <span className="text-fg-muted text-xs whitespace-nowrap">No change</span>
+    );
+  }
+  const positive = change.trend === good;
+  return (
+    <span
+      className={`inline-flex items-center gap-1 text-xs font-medium
+        whitespace-nowrap tabular-nums
+        ${positive ? "text-fg-success" : "text-fg-danger"}`}
+    >
+      <Icon
+        icon={TradeUpIcon}
+        styles={`size-4 ${change.trend === "down" ? "rotate-x-180" : ""}`}
+      />
+      {change.label}
+    </span>
   );
 }

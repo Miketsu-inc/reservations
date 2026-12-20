@@ -1,17 +1,10 @@
 import { UserAdd01Icon } from "@hugeicons/core-free-icons";
+import { Card } from "@reservations/components";
 import { toAvatar } from "@reservations/lib";
-import {
-  Card,
-  CardError,
-  CardHeader,
-  EmptyState,
-  GHOST_ROWS,
-  GhostLine,
-  HeaderLink,
-  LoadingRows,
-  MemberAvatar,
-  StripHeader,
-} from "./ui";
+import { CardError, CardHeader, HeaderLink, StripHeader } from "./CardParts";
+import EmptyState from "./EmptyState";
+import MemberAvatar from "./MemberAvatar";
+import { GHOST_ROWS, GhostLine, LoadingRows } from "./Placeholders";
 
 const ROLE_LABELS = { owner: "Owner", admin: "Admin", staff: "Staff" };
 
@@ -51,10 +44,13 @@ function GhostMemberRows({ columns, showRevenue }) {
   ));
 }
 
-export default function TeamCard({ overview, showRevenue, money, styles }) {
+export default function TeamCard({ overview, showRevenue, styles }) {
   if (!overview.data) {
     return (
-      <Card styles={`h-80 2xl:h-auto ${styles}`}>
+      <Card
+        styles={`flex min-h-0 flex-col overflow-hidden p-0! h-80 2xl:h-auto
+          ${styles}`}
+      >
         <CardHeader title="Team" />
         {overview.isError ? (
           <CardError error={overview.error} />
@@ -69,7 +65,10 @@ export default function TeamCard({ overview, showRevenue, money, styles }) {
   const columns = teamColumns(showRevenue);
 
   return (
-    <Card styles={`max-h-[32rem] 2xl:max-h-none ${styles}`}>
+    <Card
+      styles={`flex min-h-0 flex-col overflow-hidden p-0! max-h-[32rem]
+        2xl:max-h-none ${styles}`}
+    >
       <CardHeader
         title="Team"
         action={<HeaderLink to="/team">Manage team</HeaderLink>}
@@ -117,7 +116,7 @@ export default function TeamCard({ overview, showRevenue, money, styles }) {
                 </span>
                 {showRevenue && (
                   <span className="hidden text-right tabular-nums md:block">
-                    {money(member.revenue ?? 0)}
+                    {member.formatted_revenue}
                   </span>
                 )}
                 <div

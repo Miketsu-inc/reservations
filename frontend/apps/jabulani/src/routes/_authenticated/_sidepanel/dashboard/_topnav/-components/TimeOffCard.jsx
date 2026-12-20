@@ -1,19 +1,18 @@
 import { BeachIcon } from "@hugeicons/core-free-icons";
+import { Card } from "@reservations/components";
 import { dashboardQueries } from "@reservations/jabulani/api/dashboard";
 import { dateStringToLocalDate, toAvatar } from "@reservations/lib";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Card,
-  CardError,
-  CardHeader,
-  EmptyState,
-  GhostListRows,
-  LoadingRows,
-  MemberAvatar,
-  shortDate,
-  startOfToday,
-  StripHeader,
-} from "./ui";
+import { CardError, CardHeader, StripHeader } from "./CardParts";
+import EmptyState from "./EmptyState";
+import MemberAvatar from "./MemberAvatar";
+import { GhostListRows, LoadingRows } from "./Placeholders";
+
+function startOfToday() {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return today;
+}
 
 export default function TimeOffCard({ merchantId, styles }) {
   const { data, isLoading, isError, error } = useQuery(
@@ -21,7 +20,7 @@ export default function TimeOffCard({ merchantId, styles }) {
   );
 
   return (
-    <Card styles={styles}>
+    <Card styles={`flex min-h-0 flex-col overflow-hidden p-0! ${styles}`}>
       <CardHeader title="Time off" />
       {isError ? (
         <CardError error={error} />
@@ -77,7 +76,10 @@ function TimeOffList({ entries: apiEntries }) {
                   </div>
                   {!away && (
                     <p className="shrink-0 text-sm tabular-nums">
-                      {shortDate(entry.day)}
+                      {entry.day.toLocaleDateString([], {
+                        day: "numeric",
+                        month: "short",
+                      })}
                     </p>
                   )}
                 </li>
