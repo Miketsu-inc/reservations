@@ -64,8 +64,6 @@ type BookingRepository interface {
 
 	// Bookings starting in [from, to), cancelled ones included
 	GetBookingsForStatistics(ctx context.Context, merchantId uuid.UUID, from, to time.Time) ([]BookingForStatistics, error)
-	// When each customer whose first visit falls in [from, to) first came
-	GetFirstVisits(ctx context.Context, merchantId uuid.UUID, from, to time.Time) ([]time.Time, error)
 
 	GetReservedTimesByEmployees(ctx context.Context, merchantId uuid.UUID, locationId int, employeeIds []int, startDate time.Time, endDate time.Time) (map[int][]BookingSlot, error)
 	GetAvailableGroupBookings(ctx context.Context, merchantId uuid.UUID, serviceId int, locationId int, employeeIds []int, startDate time.Time, endDate time.Time) ([]AvailableGroupBooking, error)

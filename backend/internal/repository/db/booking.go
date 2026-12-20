@@ -1470,23 +1470,3 @@ func (r *bookingRepository) GetBookingsForStatistics(ctx context.Context, mercha
 
 	return bookings, nil
 }
-
-func (r *bookingRepository) GetFirstVisits(ctx context.Context, merchantId uuid.UUID, from, to time.Time) ([]time.Time, error) {
-	query := `
-	select min(b.from_date) as first_visit
-	from "BookingParticipant" bp
-	join "Booking" b on b.id = bp.booking_id
-	where bp.merchant_id = $1 and bp.customer_id is not null
-		and b.status <> 'cancelled' and bp.status <> 'cancelled'
-	group by bp.customer_id
-	having min(b.from_date) >= $2 and min(b.from_date) < $3
-	`
-
-	rows, _ := r.db.Query(ctx, query, merchantId, from, to)
-	visits, err := pgx.CollectRows(rows, pgx.RowTo[time.Time])
-	if err != nil {
-		return nil, fmt.Errorf("GetFirstVisits: %w", err)
-	}
-
-	return visits, nil
-}

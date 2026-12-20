@@ -31,8 +31,8 @@ type StatisticsDay struct {
 
 type MemberStatistics struct {
 	Id              int
-	FirstName       string
-	LastName        string
+	FirstName       *string
+	LastName        *string
 	Role            types.EmployeeRole
 	AwayToday       bool
 	Bookings        int
@@ -85,7 +85,7 @@ func (s *Service) GetStatistics(ctx context.Context, period int) (Statistics, er
 		return Statistics{}, err
 	}
 
-	firstVisits, err := s.bookingRepo.GetFirstVisits(ctx, actor.MerchantId, prevStart.UTC(), end.UTC())
+	firstVisits, err := s.customerRepo.GetFirstVisits(ctx, actor.MerchantId, prevStart.UTC(), end.UTC())
 	if err != nil {
 		return Statistics{}, err
 	}
@@ -116,24 +116,10 @@ func (s *Service) GetStatistics(ctx context.Context, period int) (Statistics, er
 		blockedTimes:  blockedTimes,
 	})
 
-	// revenue is the owner's business, everyone else gets the numbers without it
+	// revenue is the owner's business, the handler leaves it out for everyone else
 	stats.ShowRevenue = permission.For(actor).Do(permission.ViewRevenue)
-	if !stats.ShowRevenue {
-		stats.hideRevenue()
-	}
 
 	return stats, nil
-}
-
-func (s *Statistics) hideRevenue() {
-	s.Current.Revenue = 0
-	s.Previous.Revenue = 0
-	for i := range s.Days {
-		s.Days[i].Revenue = 0
-	}
-	for i := range s.Team {
-		s.Team[i].Revenue = 0
-	}
 }
 
 type statisticsInput struct {
@@ -153,13 +139,6 @@ var roleOrder = map[types.EmployeeRole]int{
 	types.EmployeeRoleOwner: 0,
 	types.EmployeeRoleAdmin: 1,
 	types.EmployeeRoleStaff: 2,
-}
-
-func valueOrEmpty(s *string) string {
-	if s == nil {
-		return ""
-	}
-	return *s
 }
 
 func buildStatistics(in statisticsInput) Statistics {
@@ -183,8 +162,8 @@ func buildStatistics(in statisticsInput) Statistics {
 	for i, employee := range employees {
 		team[i] = MemberStatistics{
 			Id:        employee.Id,
-			FirstName: valueOrEmpty(employee.FirstName),
-			LastName:  valueOrEmpty(employee.LastName),
+			FirstName: employee.FirstName,
+			LastName:  employee.LastName,
 			Role:      employee.Role,
 		}
 		memberIndex[employee.Id] = i
@@ -258,9 +237,7 @@ func buildStatistics(in statisticsInput) Statistics {
 			if !b.IsAllDay || b.BlockedDay == nil {
 				continue
 			}
-			// all-day blocks are stored as plain dates
-			day := time.Date(b.BlockedDay.Year(), b.BlockedDay.Month(), b.BlockedDay.Day(), 0, 0, 0, 0, in.tz)
-			if i, ok := dayOf(day); ok {
+			if i, ok := dayOf(timeutil.DateIn(*b.BlockedDay, in.tz)); ok {
 				allDayOff[i] = true
 			}
 		}
