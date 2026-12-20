@@ -3,17 +3,11 @@ import { dashboardQueries } from "@reservations/jabulani/api/dashboard";
 import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { BarChart, MetricTabs, metricsFor } from "./dashboard/MetricsCard";
-import ReviewsCard from "./dashboard/ReviewsCard";
-import TeamCard from "./dashboard/TeamCard";
-import TimeOffCard from "./dashboard/TimeOffCard";
-import {
-  Card,
-  CardError,
-  CardHeader,
-  LoadingRows,
-  moneyFormatter,
-} from "./dashboard/ui";
+import { BarChart, MetricTabs, metricsFor } from "./MetricsCard";
+import ReviewsCard from "./ReviewsCard";
+import TeamCard from "./TeamCard";
+import TimeOffCard from "./TimeOffCard";
+import { Card, CardError, CardHeader, LoadingRows, moneyFormatter } from "./ui";
 
 export const DEFAULT_PERIOD = 7;
 

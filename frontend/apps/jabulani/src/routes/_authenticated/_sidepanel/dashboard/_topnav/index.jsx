@@ -2,10 +2,10 @@ import { ServerError } from "@reservations/components";
 import { dashboardQueries } from "@reservations/jabulani/api/dashboard";
 import { reviewQueries } from "@reservations/jabulani/api/reviews";
 import { createFileRoute } from "@tanstack/react-router";
-import { reviewsListFilters } from "../../-components/dashboard/ReviewsCard";
+import { reviewsListFilters } from "./-components/ReviewsCard";
 import OverviewDashboard, {
   DEFAULT_PERIOD,
-} from "../../-components/OverviewDashboard";
+} from "./-components/OverviewDashboard";
 
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/dashboard/_topnav/"
