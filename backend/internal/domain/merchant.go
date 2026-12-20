@@ -99,36 +99,6 @@ func (ts TimeSlot) FormatEnd() string {
 
 type BusinessHours map[int][]TimeSlot
 
-type TimeRange struct {
-	From time.Time
-	To   time.Time
-}
-
-// a slot ending at 00:00 runs until midnight
-func (bh BusinessHours) OpenRanges(date time.Time) []TimeRange {
-	slots := bh[int(date.Weekday())]
-	ranges := make([]TimeRange, 0, len(slots))
-
-	for _, slot := range slots {
-		from := time.Date(date.Year(), date.Month(), date.Day(), slot.StartTime.Hour(), slot.StartTime.Minute(), 0, 0, date.Location())
-		to := time.Date(date.Year(), date.Month(), date.Day(), slot.EndTime.Hour(), slot.EndTime.Minute(), 0, 0, date.Location())
-		if !to.After(from) {
-			to = time.Date(date.Year(), date.Month(), date.Day()+1, 0, 0, 0, 0, date.Location())
-		}
-		ranges = append(ranges, TimeRange{From: from, To: to})
-	}
-
-	return ranges
-}
-
-func (bh BusinessHours) OpenMinutes(date time.Time) int {
-	minutes := 0
-	for _, open := range bh.OpenRanges(date) {
-		minutes += int(open.To.Sub(open.From).Minutes())
-	}
-	return minutes
-}
-
 type BusinessHoursStatus struct {
 	IsOpen        bool
 	CloseTime     *string

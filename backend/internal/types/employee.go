@@ -21,6 +21,18 @@ var (
 	EmployeeRoleOwner = EmployeeRole{"owner"}
 )
 
+// Rank orders the roles from owner to staff
+func (r EmployeeRole) Rank() int {
+	switch r {
+	case EmployeeRoleOwner:
+		return 0
+	case EmployeeRoleAdmin:
+		return 1
+	default:
+		return 2
+	}
+}
+
 func NewEmployeeRole(roleStr string) (EmployeeRole, error) {
 	switch strings.ToLower(roleStr) {
 	case "staff":

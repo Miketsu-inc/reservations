@@ -1,6 +1,7 @@
 package booking
 
 import (
+	"cmp"
 	"context"
 	"slices"
 	"time"
@@ -128,51 +129,89 @@ type statisticsInput struct {
 	blockedTimes                 map[int][]domain.BlockedTimes
 }
 
-var roleOrder = map[types.EmployeeRole]int{
-	types.EmployeeRoleOwner: 0,
-	types.EmployeeRoleAdmin: 1,
-	types.EmployeeRoleStaff: 2,
+// the previous period and the current one share one list of days, oldest first
+type statisticsBuilder struct {
+	in           statisticsInput
+	days         []StatisticsDay
+	openHours    [][]timeRange
+	firstCurrent int
+	team         []MemberStatistics
+	memberIndex  map[int]int
 }
 
 func buildStatistics(in statisticsInput) Statistics {
-	dayCount := timeutil.DaysBetween(in.prevStart, in.end)
-	periodDays := timeutil.DaysBetween(in.start, in.end)
+	b := newStatisticsBuilder(in)
+	b.countBookings()
+	b.countNewCustomers()
+	b.addWorkingHours()
 
-	days := make([]StatisticsDay, dayCount)
-	for i := range days {
+	return b.result()
+}
+
+func newStatisticsBuilder(in statisticsInput) *statisticsBuilder {
+	dayCount := timeutil.DaysBetween(in.prevStart, in.end)
+	b := &statisticsBuilder{
+		in:           in,
+		days:         make([]StatisticsDay, dayCount),
+		openHours:    make([][]timeRange, dayCount),
+		firstCurrent: timeutil.DaysBetween(in.prevStart, in.start),
+		memberIndex:  make(map[int]int, len(in.employees)),
+	}
+
+	for i := range b.days {
 		date := in.prevStart.AddDate(0, 0, i)
-		days[i] = StatisticsDay{Date: date, Open: in.businessHours.OpenMinutes(date) > 0}
+		b.openHours[i] = openHours(in.businessHours, date)
+		b.days[i] = StatisticsDay{Date: date, Open: len(b.openHours[i]) > 0}
 	}
 
 	employees := slices.Clone(in.employees)
 	slices.SortStableFunc(employees, func(a, b domain.Employee) int {
-		return roleOrder[a.Role] - roleOrder[b.Role]
+		return cmp.Compare(a.Role.Rank(), b.Role.Rank())
 	})
 
-	team := make([]MemberStatistics, len(employees))
-	memberIndex := make(map[int]int, len(employees))
+	b.team = make([]MemberStatistics, len(employees))
 	for i, employee := range employees {
-		team[i] = MemberStatistics{
+		b.team[i] = MemberStatistics{
 			Id:        employee.Id,
 			FirstName: employee.FirstName,
 			LastName:  employee.LastName,
 			Role:      employee.Role,
 		}
-		memberIndex[employee.Id] = i
+		b.memberIndex[employee.Id] = i
 	}
 
-	dayOf := func(t time.Time) (int, bool) {
-		i := timeutil.DaysBetween(in.prevStart, timeutil.StartOfDay(t, in.tz))
-		return i, i >= 0 && i < dayCount
-	}
-	inCurrent := func(i int) bool { return i >= dayCount-periodDays }
+	return b
+}
 
-	for _, booking := range in.bookings {
-		i, ok := dayOf(booking.FromDate)
-		if !ok {
+// the index can fall outside the days, check it with hasDay
+func (b *statisticsBuilder) dayIndex(t time.Time) int {
+	return timeutil.DaysBetween(b.in.prevStart, timeutil.StartOfDay(t, b.in.tz))
+}
+
+func (b *statisticsBuilder) hasDay(i int) bool {
+	return i >= 0 && i < len(b.days)
+}
+
+func (b *statisticsBuilder) member(employeeId *int) *MemberStatistics {
+	if employeeId == nil {
+		return nil
+	}
+
+	i, ok := b.memberIndex[*employeeId]
+	if !ok {
+		return nil
+	}
+
+	return &b.team[i]
+}
+
+func (b *statisticsBuilder) countBookings() {
+	for _, booking := range b.in.bookings {
+		i := b.dayIndex(booking.FromDate)
+		if !b.hasDay(i) {
 			continue
 		}
-		day := &days[i]
+		day := &b.days[i]
 
 		if booking.Cancelled {
 			day.Cancellations++
@@ -185,16 +224,13 @@ func buildStatistics(in statisticsInput) Statistics {
 		}
 
 		revenue := 0.0
-		if !booking.NoShow && booking.CurrencyCode == in.currencyCode {
+		if !booking.NoShow && booking.CurrencyCode == b.in.currencyCode {
 			revenue = booking.TotalPrice
 			day.Revenue += revenue
 		}
 
-		if booking.EmployeeId == nil {
-			continue
-		}
-		m, ok := memberIndex[*booking.EmployeeId]
-		if !ok {
+		member := b.member(booking.EmployeeId)
+		if member == nil {
 			continue
 		}
 
@@ -202,8 +238,7 @@ func buildStatistics(in statisticsInput) Statistics {
 		minutes := int(booking.ToDate.Sub(booking.FromDate).Minutes())
 		day.BookedMinutes += minutes
 
-		if inCurrent(i) {
-			member := &team[m]
+		if i >= b.firstCurrent {
 			member.Bookings++
 			member.BookedMinutes += minutes
 			member.Revenue += revenue
@@ -212,62 +247,99 @@ func buildStatistics(in statisticsInput) Statistics {
 			}
 		}
 	}
+}
 
-	for _, visit := range in.firstVisits {
-		if i, ok := dayOf(visit); ok {
-			days[i].NewCustomers++
+func (b *statisticsBuilder) countNewCustomers() {
+	for _, visit := range b.in.firstVisits {
+		if i := b.dayIndex(visit); b.hasDay(i) {
+			b.days[i].NewCustomers++
 		}
 	}
+}
 
-	todayIndex, _ := dayOf(in.today)
-	for m := range team {
-		member := &team[m]
-		blocked := in.blockedTimes[member.Id]
+func (b *statisticsBuilder) addWorkingHours() {
+	today := b.dayIndex(b.in.today)
 
-		allDayOff := map[int]bool{}
-		for _, b := range blocked {
-			if !b.IsAllDay || b.BlockedDay == nil {
-				continue
-			}
-			if i, ok := dayOf(timeutil.DateIn(*b.BlockedDay, in.tz)); ok {
-				allDayOff[i] = true
-			}
-		}
+	for m := range b.team {
+		member := &b.team[m]
+		minutes, dayOff := b.workingMinutes(b.in.blockedTimes[member.Id])
 
-		member.AwayToday = allDayOff[todayIndex] && days[todayIndex].Open
+		member.AwayToday = dayOff[today] && b.days[today].Open
 
-		for i := range days {
-			if allDayOff[i] {
-				continue
-			}
-
-			capacity := in.businessHours.OpenMinutes(days[i].Date) - blockedMinutes(in.businessHours, blocked, days[i].Date)
-			capacity = max(capacity, 0)
-
-			days[i].CapacityMinutes += capacity
-			if inCurrent(i) {
-				member.CapacityMinutes += capacity
+		for i, worked := range minutes {
+			b.days[i].CapacityMinutes += worked
+			if i >= b.firstCurrent {
+				member.CapacityMinutes += worked
 			}
 		}
 	}
+}
 
+// working minutes per day are the open hours minus the member's time off
+func (b *statisticsBuilder) workingMinutes(blocked []domain.BlockedTimes) ([]int, []bool) {
+	minutes := make([]int, len(b.days))
+	dayOff := make([]bool, len(b.days))
+
+	for i, open := range b.openHours {
+		for _, slot := range open {
+			minutes[i] += slot.minutes()
+		}
+	}
+
+	for _, bt := range blocked {
+		if bt.IsAllDay {
+			if bt.BlockedDay == nil {
+				continue
+			}
+			if i := b.dayIndex(timeutil.DateIn(*bt.BlockedDay, b.in.tz)); b.hasDay(i) {
+				dayOff[i] = true
+			}
+			continue
+		}
+
+		if bt.FromDate == nil || bt.ToDate == nil {
+			continue
+		}
+
+		// a block can span several days
+		block := timeRange{from: *bt.FromDate, to: *bt.ToDate}
+		first := max(b.dayIndex(block.from), 0)
+		last := min(b.dayIndex(block.to), len(b.days)-1)
+		for i := first; i <= last; i++ {
+			for _, slot := range b.openHours[i] {
+				minutes[i] -= slot.overlap(block).minutes()
+			}
+		}
+	}
+
+	for i := range minutes {
+		if dayOff[i] {
+			minutes[i] = 0
+		}
+		minutes[i] = max(minutes[i], 0)
+	}
+
+	return minutes, dayOff
+}
+
+func (b *statisticsBuilder) result() Statistics {
 	var previous, current StatisticsTotals
-	for i, day := range days {
-		totals := &previous
-		if inCurrent(i) {
-			totals = &current
+	for i, day := range b.days {
+		if i < b.firstCurrent {
+			previous.add(day.StatisticsTotals)
+		} else {
+			current.add(day.StatisticsTotals)
 		}
-		totals.add(day.StatisticsTotals)
 	}
 
 	return Statistics{
-		PeriodStart:  in.start,
-		PeriodEnd:    in.today,
-		CurrencyCode: in.currencyCode,
+		PeriodStart:  b.in.start,
+		PeriodEnd:    b.in.today,
+		CurrencyCode: b.in.currencyCode,
 		Current:      current,
 		Previous:     previous,
-		Days:         days[dayCount-periodDays:],
-		Team:         team,
+		Days:         b.days[b.firstCurrent:],
+		Team:         b.team,
 	}
 }
 
@@ -281,37 +353,38 @@ func (t *StatisticsTotals) add(other StatisticsTotals) {
 	t.CapacityMinutes += other.CapacityMinutes
 }
 
-func blockedMinutes(businessHours domain.BusinessHours, blocked []domain.BlockedTimes, date time.Time) int {
-	minutes := 0
-	open := businessHours.OpenRanges(date)
-
-	for _, b := range blocked {
-		if b.IsAllDay || b.FromDate == nil || b.ToDate == nil {
-			continue
-		}
-
-		for _, slot := range open {
-			from := maxTime(slot.From, *b.FromDate)
-			to := minTime(slot.To, *b.ToDate)
-			if to.After(from) {
-				minutes += int(to.Sub(from).Minutes())
-			}
-		}
-	}
-
-	return minutes
+type timeRange struct {
+	from, to time.Time
 }
 
-func maxTime(a, b time.Time) time.Time {
-	if a.After(b) {
-		return a
+func openHours(businessHours domain.BusinessHours, date time.Time) []timeRange {
+	year, month, day := date.Date()
+	slots := businessHours[int(date.Weekday())]
+
+	ranges := make([]timeRange, len(slots))
+	for i, slot := range slots {
+		ranges[i].from, ranges[i].to = slot.On(year, month, day, date.Location())
 	}
-	return b
+
+	return ranges
 }
 
-func minTime(a, b time.Time) time.Time {
-	if a.Before(b) {
-		return a
+func (r timeRange) minutes() int {
+	if !r.to.After(r.from) {
+		return 0
 	}
-	return b
+
+	return int(r.to.Sub(r.from).Minutes())
+}
+
+func (r timeRange) overlap(other timeRange) timeRange {
+	from, to := r.from, r.to
+	if other.from.After(from) {
+		from = other.from
+	}
+	if other.to.Before(to) {
+		to = other.to
+	}
+
+	return timeRange{from: from, to: to}
 }
