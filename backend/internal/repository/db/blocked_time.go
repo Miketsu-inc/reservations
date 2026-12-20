@@ -402,7 +402,7 @@ func (r *blockedTimeRepository) GetDaysOff(ctx context.Context, merchantId uuid.
 	join "EmployeeBlockedTime" ebt on ebt.blocked_time_id = bt.id
 	left join "BlockedTimeType" btt on btt.id = bt.blocked_time_type_id
 	where bt.merchant_id = $1 and bt.is_all_day
-		and bt.blocked_day between $2::date and $3::date
+		and bt.blocked_day >= $2::date and bt.blocked_day < $3::date
 	order by bt.blocked_day, ebt.employee_id
 	`
 

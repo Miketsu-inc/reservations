@@ -24,14 +24,14 @@ func (s *Service) GetUpcomingTimeOff(ctx context.Context) ([]TimeOff, error) {
 	tz := actor.Timezone
 
 	today := timeutil.StartOfDay(time.Now(), tz)
-	last := today.AddDate(0, 0, timeOffWindowDays-1)
+	end := today.AddDate(0, 0, timeOffWindowDays)
 
 	employees, err := s.teamRepo.GetActiveEmployees(ctx, actor.MerchantId)
 	if err != nil {
 		return nil, err
 	}
 
-	dates := timeutil.NewDateRange(today, last, tz)
+	dates := timeutil.NewDateRange(today, end, tz)
 	daysOff, err := s.blockedTimeRepo.GetDaysOff(ctx, actor.MerchantId, dates.StartDay, dates.EndDay)
 	if err != nil {
 		return nil, err
