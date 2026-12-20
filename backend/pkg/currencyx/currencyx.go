@@ -52,7 +52,7 @@ func NewFormattedPrice(value float64, currencyCode string) (FormattedPrice, erro
 		return FormattedPrice{}, err
 	}
 
-	return Price{Amount: amount}.ToFormatted(), nil
+	return FormattedPrice{Amount: amount}, nil
 }
 
 type Currency struct {
