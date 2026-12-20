@@ -63,10 +63,10 @@ func TestBuildStatistics(t *testing.T) {
 	t.Run("Splits the periods and counts each kind of booking", func(t *testing.T) {
 		in := weekInput()
 		in.bookings = []domain.BookingForStatistics{
-			{EmployeeId: employeeId(1), FromDate: at(14, 9), ToDate: at(14, 10), TotalPrice: 10000, CurrencyCode: "HUF"},
-			{EmployeeId: employeeId(2), FromDate: at(15, 9), ToDate: at(15, 11), TotalPrice: 20000, CurrencyCode: "HUF", NoShow: true},
-			{EmployeeId: employeeId(2), FromDate: at(15, 12), ToDate: at(15, 13), TotalPrice: 5000, CurrencyCode: "HUF", Cancelled: true},
-			{EmployeeId: employeeId(1), FromDate: at(8, 9), ToDate: at(8, 10), TotalPrice: 7000, CurrencyCode: "HUF"},
+			{EmployeeId: employeeId(1), FromDate: at(14, 9), ToDate: at(14, 10), TotalPrice: 10000, CurrencyCode: "HUF", Bookings: 1},
+			{EmployeeId: employeeId(2), FromDate: at(15, 9), ToDate: at(15, 11), TotalPrice: 20000, CurrencyCode: "HUF", Bookings: 1, NoShows: 1},
+			{EmployeeId: employeeId(2), FromDate: at(15, 12), ToDate: at(15, 13), TotalPrice: 5000, CurrencyCode: "HUF", Cancellations: 1},
+			{EmployeeId: employeeId(1), FromDate: at(8, 9), ToDate: at(8, 10), TotalPrice: 7000, CurrencyCode: "HUF", Bookings: 1},
 		}
 		in.firstVisits = []time.Time{at(14, 9), at(8, 9), at(9, 9)}
 
@@ -142,12 +142,33 @@ func TestBuildStatistics(t *testing.T) {
 	t.Run("Other currencies stay out of revenue", func(t *testing.T) {
 		in := weekInput()
 		in.bookings = []domain.BookingForStatistics{
-			{EmployeeId: employeeId(1), FromDate: at(14, 9), ToDate: at(14, 10), TotalPrice: 40, CurrencyCode: "EUR"},
+			{EmployeeId: employeeId(1), FromDate: at(14, 9), ToDate: at(14, 10), TotalPrice: 40, CurrencyCode: "EUR", Bookings: 1},
 		}
 
 		stats := buildStatistics(in)
 
 		assert.Equal(t, 1, stats.Current.Bookings)
 		assert.Equal(t, 0.0, stats.Current.Revenue)
+	})
+
+	t.Run("Group bookings count each participant", func(t *testing.T) {
+		in := weekInput()
+		in.bookings = []domain.BookingForStatistics{
+			// five joined, one cancelled and one did not show up
+			{EmployeeId: employeeId(1), FromDate: at(14, 9), ToDate: at(14, 10), TotalPrice: 12000, CurrencyCode: "HUF", Bookings: 4, Cancellations: 1, NoShows: 1},
+			// the whole class was cancelled
+			{EmployeeId: employeeId(1), FromDate: at(15, 9), ToDate: at(15, 10), TotalPrice: 0, CurrencyCode: "HUF", Cancellations: 3},
+		}
+
+		stats := buildStatistics(in)
+
+		assert.Equal(t, 4, stats.Current.Bookings)
+		assert.Equal(t, 1, stats.Current.NoShows)
+		assert.Equal(t, 4, stats.Current.Cancellations)
+		assert.Equal(t, 12000.0, stats.Current.Revenue)
+		// the class takes Dóra's hour once and the cancelled one not at all
+		assert.Equal(t, 60, stats.Current.BookedMinutes)
+		assert.Equal(t, 4, stats.Team[0].Bookings)
+		assert.Equal(t, 60, stats.Team[0].BookedMinutes)
 	})
 }

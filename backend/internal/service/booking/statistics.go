@@ -213,18 +213,18 @@ func (b *statisticsBuilder) countBookings() {
 		}
 		day := &b.days[i]
 
-		if booking.Cancelled {
-			day.Cancellations++
+		day.Cancellations += booking.Cancellations
+		if booking.Bookings == 0 {
 			continue
 		}
 
-		day.Bookings++
-		if booking.NoShow {
-			day.NoShows++
-		}
+		day.Bookings += booking.Bookings
+		day.NoShows += booking.NoShows
 
+		// the total price already leaves out cancelled and no-show participants,
+		// only a booking where everyone no-showed needs to be skipped
 		revenue := 0.0
-		if !booking.NoShow && booking.CurrencyCode == b.in.currencyCode {
+		if booking.Bookings > booking.NoShows && booking.CurrencyCode == b.in.currencyCode {
 			revenue = booking.TotalPrice
 			day.Revenue += revenue
 		}
@@ -234,17 +234,16 @@ func (b *statisticsBuilder) countBookings() {
 			continue
 		}
 
-		// a no-show still held the slot, so it counts as booked time
+		// a no-show still held the slot, and a group booking takes the
+		// employee's time once however many joined
 		minutes := int(booking.ToDate.Sub(booking.FromDate).Minutes())
 		day.BookedMinutes += minutes
 
 		if i >= b.firstCurrent {
-			member.Bookings++
+			member.Bookings += booking.Bookings
+			member.NoShows += booking.NoShows
 			member.BookedMinutes += minutes
 			member.Revenue += revenue
-			if booking.NoShow {
-				member.NoShows++
-			}
 		}
 	}
 }

@@ -1445,17 +1445,32 @@ func (r *bookingRepository) GetBookingSeriesPhases(ctx context.Context, seriesId
 	return bookingSeriesPhases, nil
 }
 
-// appointments go by the booking status, a group booking whose participants
-// all cancelled or no-showed counts as cancelled or a no-show
+// appointments go by the booking status, group bookings by their participants
+// unless the whole booking was cancelled
 func (r *bookingRepository) GetBookingsForStatistics(ctx context.Context, merchantId uuid.UUID, from, to time.Time) ([]domain.BookingForStatistics, error) {
 	query := `
 	select b.employee_id, b.from_date, b.to_date, b.total_price::float8 as total_price, b.currency_code,
-		(b.status = 'cancelled' or coalesce(p.all_cancelled, false)) as cancelled,
-		(b.status = 'no-show' or coalesce(p.all_no_show, false)) as no_show
+		case
+			when b.status = 'cancelled' then 0
+			when b.booking_type = 'appointment' then 1
+			else p.booked
+		end as bookings,
+		case
+			when b.booking_type = 'appointment' then (b.status = 'cancelled')::int
+			when b.status = 'cancelled' then p.total
+			else p.cancelled
+		end as cancellations,
+		case
+			when b.booking_type = 'appointment' then (b.status = 'no-show')::int
+			when b.status = 'cancelled' then 0
+			else p.no_shows
+		end as no_shows
 	from "Booking" b
 	left join lateral (
-		select bool_and(bp.status = 'cancelled') as all_cancelled,
-			bool_and(bp.status = 'no-show') as all_no_show
+		select count(*)::int as total,
+			count(*) filter (where bp.status <> 'cancelled')::int as booked,
+			count(*) filter (where bp.status = 'cancelled')::int as cancelled,
+			count(*) filter (where bp.status = 'no-show')::int as no_shows
 		from "BookingParticipant" bp
 		where bp.booking_id = b.id and b.booking_type <> 'appointment'
 	) p on true

@@ -550,6 +550,8 @@ type BookingForStatistics struct {
 	ToDate       time.Time `db:"to_date"`
 	TotalPrice   float64   `db:"total_price"`
 	CurrencyCode string    `db:"currency_code"`
-	Cancelled    bool      `db:"cancelled"`
-	NoShow       bool      `db:"no_show"`
+	// an appointment counts once, a group booking once per participant
+	Bookings      int `db:"bookings"`
+	Cancellations int `db:"cancellations"`
+	NoShows       int `db:"no_shows"`
 }
