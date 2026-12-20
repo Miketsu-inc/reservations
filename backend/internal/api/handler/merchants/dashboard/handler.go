@@ -98,9 +98,7 @@ type timeOffResp struct {
 	FirstName  string `json:"first_name"`
 	LastName   string `json:"last_name"`
 	Reason     string `json:"reason"`
-	Start      string `json:"start"`
-	End        string `json:"end"`
-	Days       int    `json:"days"`
+	Day        string `json:"day"`
 }
 
 func (h *Handler) GetTimeOff(w http.ResponseWriter, r *http.Request) error {
@@ -116,9 +114,7 @@ func (h *Handler) GetTimeOff(w http.ResponseWriter, r *http.Request) error {
 			FirstName:  entry.FirstName,
 			LastName:   entry.LastName,
 			Reason:     entry.Reason,
-			Start:      entry.Start.Format(time.DateOnly),
-			End:        entry.End.Format(time.DateOnly),
-			Days:       entry.Days,
+			Day:        entry.Day.Format(time.DateOnly),
 		}
 	}
 
