@@ -6,9 +6,7 @@ const sizes = {
   large: { track: "h-7 w-12", on: "right-1 left-6", off: "right-6 left-1" },
 };
 
-// The leading edge moves first and the trailing edge catches up, so the thumb
-// stretches towards its new position and then pulls back into a circle.
-const thumbTransitions = {
+const ballTransitions = {
   on: "[transition:right_150ms_ease-out,left_200ms_ease-in-out_75ms]",
   off: "[transition:left_150ms_ease-out,right_200ms_ease-in-out_75ms]",
 };
@@ -48,7 +46,7 @@ export default function Switch({
       {...props}
     >
       <div
-        className={`${sizes[size][state]} ${thumbTransitions[state]}
+        className={`${sizes[size][state]} ${ballTransitions[state]}
           pointer-events-none absolute inset-y-1 rounded-full bg-white shadow-sm
           outline-none motion-reduce:transition-none`}
       ></div>
