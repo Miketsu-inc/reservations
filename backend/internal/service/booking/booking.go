@@ -480,16 +480,6 @@ func (s *Service) CancelByCustomer(ctx context.Context, bookingId int) error {
 		}
 
 		if booking.IsGroupBooking() {
-			newTotalPrice, err := booking.TotalPrice.Sub(booking.PricePerPerson.Amount)
-			if err != nil {
-				return fmt.Errorf("failed to calculate total price: %w", err)
-			}
-
-			err = s.bookingRepo.WithTx(tx).UpdateBookingTotalPriceBatch(ctx, []int{booking.Id}, []currencyx.Price{{Amount: newTotalPrice}})
-			if err != nil {
-				return err
-			}
-
 			updated, err := s.bookingRepo.WithTx(tx).UpdateParticipantCountBatch(ctx, []int{booking.Id}, []int{-1})
 			if err != nil {
 				return err
@@ -1105,6 +1095,7 @@ func (s *Service) UpdateByMerchant(ctx context.Context, bookingId int, input Upd
 	isGroupBooking := booking.IsGroupBooking()
 
 	var participantCount int
+	var billableCount int
 	var seriesParticipantCount int
 	var participantChanges participantChanges
 	var seriesParticipantChanges seriesParticipantChanges
@@ -1124,6 +1115,20 @@ func (s *Service) UpdateByMerchant(ctx context.Context, bookingId int, input Upd
 		}
 
 		participantCount = len(participantChanges.ToInsert) + len(participantChanges.ToKeep)
+		billableCount = participantCount
+
+		for _, p := range participants {
+			if p.CustomerId == nil || !slices.Contains(participantChanges.ToKeep, *p.CustomerId) {
+				continue
+			}
+
+			if p.IsCancelled() {
+				participantCount--
+				billableCount--
+			} else if p.IsNoShow() {
+				billableCount--
+			}
+		}
 
 		if input.UpdateAllFuture && booking.IsRecurring {
 			seriesParticipants, err = s.bookingRepo.GetBookingSeriesParticipants(ctx, *booking.BookingSeriesId)
@@ -1148,6 +1153,7 @@ func (s *Service) UpdateByMerchant(ctx context.Context, bookingId int, input Upd
 			participantCount = 1
 			seriesParticipantCount = 1
 		}
+		billableCount = participantCount
 	}
 
 	participantsChanged := len(participantChanges.ToInsert) != 0 || len(participantChanges.ToDelete) != 0
@@ -1180,9 +1186,7 @@ func (s *Service) UpdateByMerchant(ctx context.Context, bookingId int, input Upd
 				return fmt.Errorf("failed to calculate total price: %s", err.Error())
 			}
 		} else {
-			countStr := strconv.Itoa(participantCount)
-
-			totalPrice, err = pricePerPerson.Mul(countStr)
+			totalPrice, err = pricePerPerson.Mul(strconv.Itoa(billableCount))
 			if err != nil {
 				return fmt.Errorf("failed to calculate total price: %s", err.Error())
 			}
@@ -1377,14 +1381,6 @@ func (s *Service) UpdateByMerchant(ctx context.Context, bookingId int, input Upd
 			}
 		}
 
-		if timeStampChanged || statusChanged || merchantNoteChanged || employeeChanged {
-			err = s.bookingRepo.WithTx(tx).UpdateBookingCoreBatch(ctx, actor.MerchantId, []int{booking.Id}, booking.ServiceId,
-				&input.EmployeeId, []time.Time{fromDate}, []time.Time{toDate}, booking.BookingType, bookingStatus, merchantNote)
-			if err != nil {
-				return err
-			}
-		}
-
 		if priceChanged || participantsChanged {
 			err = s.bookingRepo.WithTx(tx).UpdateBookingDetailsBatch(ctx, actor.MerchantId, []int{booking.Id}, []domain.BookingDetails{{
 				PricePerPerson:      pricePerPerson,
@@ -1393,6 +1389,14 @@ func (s *Service) UpdateByMerchant(ctx context.Context, bookingId int, input Upd
 				MaxParticipants:     booking.MaxParticipants,
 				CurrentParticipants: participantCount,
 			}})
+			if err != nil {
+				return err
+			}
+		}
+
+		if timeStampChanged || statusChanged || merchantNoteChanged || employeeChanged {
+			err = s.bookingRepo.WithTx(tx).UpdateBookingCoreBatch(ctx, actor.MerchantId, []int{booking.Id}, booking.ServiceId,
+				&input.EmployeeId, []time.Time{fromDate}, []time.Time{toDate}, booking.BookingType, bookingStatus, merchantNote)
 			if err != nil {
 				return err
 			}
@@ -1755,25 +1759,14 @@ func (s *Service) UpdateParticipantStatus(ctx context.Context, bookingId int, pa
 			return err
 		}
 
-		if input.Status == types.BookingStatusCancelled || input.Status == types.BookingStatusNoShow {
-			newTotalPrice, err := booking.TotalPrice.Sub(booking.PricePerPerson.Amount)
+		if input.Status == types.BookingStatusCancelled {
+			updated, err := s.bookingRepo.WithTx(tx).UpdateParticipantCountBatch(ctx, []int{booking.Id}, []int{-1})
 			if err != nil {
-				return fmt.Errorf("failed to calculate total price: %w", err)
-			}
-
-			if err = s.bookingRepo.WithTx(tx).UpdateBookingTotalPriceBatch(ctx, []int{booking.Id}, []currencyx.Price{{Amount: newTotalPrice}}); err != nil {
 				return err
 			}
 
-			if input.Status == types.BookingStatusCancelled {
-				updated, err := s.bookingRepo.WithTx(tx).UpdateParticipantCountBatch(ctx, []int{booking.Id}, []int{-1})
-				if err != nil {
-					return err
-				}
-
-				if len(updated) != 1 {
-					return fmt.Errorf("participant count could not be updated")
-				}
+			if len(updated) != 1 {
+				return fmt.Errorf("participant count could not be updated")
 			}
 		}
 
