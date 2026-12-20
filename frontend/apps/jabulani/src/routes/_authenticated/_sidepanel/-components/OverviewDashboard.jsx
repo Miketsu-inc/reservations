@@ -1,6 +1,7 @@
 import { Toggle, ToggleGroup } from "@reservations/components";
 import { dashboardQueries } from "@reservations/jabulani/api/dashboard";
 import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
+import { authQueries } from "@reservations/lib";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { BarChart, MetricTabs, metricsFor } from "./dashboard/MetricsCard";
@@ -28,8 +29,15 @@ const WIDE = "md:col-span-2 2xl:col-span-1";
 const SMALL = "min-h-80 max-h-[26rem] 2xl:min-h-0 2xl:max-h-none";
 
 // owners and admins share this page, the API leaves revenue out for admins
+function greeting(firstName) {
+  const hour = new Date().getHours();
+  const part = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
+  return firstName ? `Good ${part}, ${firstName}` : `Good ${part}`;
+}
+
 export default function OverviewDashboard() {
   const { merchantId, can } = useAuth();
+  const { data: user } = useQuery(authQueries.me());
   const [period, setPeriod] = useState(DEFAULT_PERIOD);
   const overview = useQuery(dashboardQueries.overview(merchantId, period));
 
@@ -45,7 +53,9 @@ export default function OverviewDashboard() {
   return (
     <div className="flex w-full flex-col gap-4 p-4 2xl:min-h-[680px] 2xl:flex-1">
       <header className="flex items-center justify-between gap-4">
-        <h1 className="text-lg font-semibold tracking-tight">Overview</h1>
+        <h1 className="truncate text-2xl font-semibold tracking-tight">
+          {greeting(user?.first_name)}
+        </h1>
         <ToggleGroup
           styles="text-sm"
           variant="segmented"
