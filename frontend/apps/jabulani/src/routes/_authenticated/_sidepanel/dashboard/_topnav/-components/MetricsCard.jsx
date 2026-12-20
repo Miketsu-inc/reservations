@@ -7,6 +7,7 @@ import {
   Rectangle,
   ResponsiveContainer,
   Tooltip,
+  useIsTooltipActive,
   XAxis,
   YAxis,
 } from "recharts";
@@ -316,7 +317,7 @@ function EmptyChart({ days, metric, period }) {
       >
         {days.map((day, i) => (
           <div
-            key={day.key}
+            key={day.label}
             className="flex h-full flex-1 items-end justify-center"
           >
             {day.open && (
@@ -342,14 +343,34 @@ function EmptyChart({ days, metric, period }) {
   );
 }
 
+// the other bars fade while one is hovered
+function DayBar(props) {
+  const hovering = useIsTooltipActive();
+  return (
+    <Rectangle
+      {...props}
+      fill="var(--primary)"
+      fillOpacity={hovering ? 0.5 : 1}
+    />
+  );
+}
+
 function BarChart({ days: apiDays, metric, money, period }) {
-  const [hovered, setHovered] = useState(null);
-  const days = apiDays.map((day) => ({
-    key: day.date,
-    date: dateStringToLocalDate(day.date),
-    open: day.open,
-    value: metric.value(day),
-  }));
+  const labelEvery = apiDays.length > 10 ? 7 : 1;
+  const days = apiDays.map((day) => {
+    const date = dateStringToLocalDate(day.date);
+    return {
+      date,
+      label: formatDate(
+        date,
+        labelEvery === 1
+          ? { weekday: "short" }
+          : { day: "numeric", month: "short" }
+      ),
+      open: day.open,
+      value: metric.value(day),
+    };
+  });
   const values = days.map((day) => day.value);
   const { step, lines } = chartScale(Math.max(...values), metric);
   const isEmpty = values.every((value) => value === 0);
@@ -357,17 +378,9 @@ function BarChart({ days: apiDays, metric, money, period }) {
     ? [0]
     : Array.from({ length: lines + 1 }, (_, i) => i * step);
 
-  const labelEvery = days.length > 10 ? 7 : 1;
   const dayTicks = days
     .filter((_, i) => (days.length - 1 - i) % labelEvery === 0)
-    .map((day) => day.key);
-  const dayLabel = (key) =>
-    formatDate(
-      dateStringToLocalDate(key),
-      labelEvery === 1
-        ? { weekday: "short" }
-        : { day: "numeric", month: "short" }
-    );
+    .map((day) => day.label);
 
   return (
     <figure className="relative flex min-h-0 flex-1 flex-col">
@@ -382,21 +395,12 @@ function BarChart({ days: apiDays, metric, money, period }) {
           data={days}
           margin={{ top: 0, right: 0, bottom: 0, left: 0 }}
           barCategoryGap={4}
-          onMouseMove={(state) =>
-            setHovered(
-              state?.activeTooltipIndex != null
-                ? Number(state.activeTooltipIndex)
-                : null
-            )
-          }
-          onMouseLeave={() => setHovered(null)}
         >
           <CartesianGrid vertical={false} stroke="var(--border-subtle)" />
           <XAxis
-            dataKey="key"
+            dataKey="label"
             ticks={dayTicks}
             interval={0}
-            tickFormatter={dayLabel}
             tickLine={false}
             axisLine={{ stroke: "var(--border)" }}
             tick={{ fill: "var(--fg-muted)", fontSize: 12 }}
@@ -428,19 +432,8 @@ function BarChart({ days: apiDays, metric, money, period }) {
             radius={[4, 4, 0, 0]}
             minPointSize={(value) => (value > 0 ? 2 : 0)}
             animationDuration={300}
-            shape={(props) => (
-              <Rectangle
-                {...props}
-                fill={
-                  hovered === props.index
-                    ? "var(--primary-hover)"
-                    : "var(--primary)"
-                }
-                fillOpacity={
-                  hovered !== null && hovered !== props.index ? 0.5 : 1
-                }
-              />
-            )}
+            shape={DayBar}
+            activeBar={<Rectangle fill="var(--primary-hover)" />}
           />
         </RechartsBarChart>
       </ResponsiveContainer>
