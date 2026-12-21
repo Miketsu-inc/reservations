@@ -1,11 +1,10 @@
-import { Button, Icon } from "@reservations/components";
-import { Link } from "@tanstack/react-router";
+import { Icon } from "@reservations/components";
 
 // a size container, so the content tightens to the space the card has left
 // instead of overflowing it; the parent has to give it a height
-export default function EmptyState({ icon, title, text, action, preview }) {
+export default function EmptyState({ icon, title, text, preview }) {
   return (
-    <div className="[container-type:size] relative flex flex-1 overflow-hidden">
+    <div className="@container-size relative flex flex-1 overflow-hidden">
       {preview && (
         <div
           aria-hidden="true"
@@ -39,19 +38,6 @@ export default function EmptyState({ icon, title, text, action, preview }) {
           >
             {text}
           </p>
-        )}
-        {action && (
-          <Link
-            to={action.to}
-            search={action.search}
-            className="mt-4 [@container(height<16rem)]:mt-3"
-          >
-            <Button
-              variant="secondary"
-              styles="px-3 py-1.5 text-sm font-medium"
-              buttonText={action.label}
-            />
-          </Link>
         )}
       </div>
     </div>

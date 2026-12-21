@@ -86,7 +86,7 @@ export default function TeamCard({ overview, showRevenue, styles }) {
 
   return (
     <Card
-      styles={`flex min-h-0 flex-col overflow-hidden p-0! max-h-[32rem]
+      styles={`flex min-h-0 flex-col overflow-hidden p-0! max-h-128
         2xl:max-h-none ${styles}`}
     >
       <CardHeader title="Team" />
@@ -162,7 +162,6 @@ export default function TeamCard({ overview, showRevenue, styles }) {
               icon={UserAdd01Icon}
               title="Invite your team"
               text="Compare bookings and hours across everyone."
-              action={{ to: "/team/invitations", label: "Invite members" }}
             />
           </div>
         )}

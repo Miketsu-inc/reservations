@@ -39,15 +39,15 @@ export default function OverviewDashboard() {
   }
 
   return (
-    <div className="flex w-full flex-col gap-4 p-4 2xl:min-h-[680px] 2xl:flex-1">
+    <div className="flex w-full flex-col gap-4 p-4 2xl:min-h-170 2xl:flex-1">
       <header
         className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3"
       >
-        <h1 className="min-w-0 text-xl font-semibold tracking-tight sm:text-2xl">
+        <h1 className="min-w-0 text-lg font-semibold tracking-tight sm:text-2xl">
           {greeting(firstName)}
         </h1>
         <ToggleGroup
-          styles="text-sm"
+          styles="sm:text-sm text-xs"
           variant="segmented"
           value={period}
           onValueChange={changePeriod}
@@ -80,14 +80,14 @@ export default function OverviewDashboard() {
 
         <TimeOffCard
           merchantId={merchantId}
-          styles="min-h-80 max-h-[26rem] 2xl:min-h-0 2xl:max-h-none
-            2xl:col-start-2 2xl:row-start-2"
+          styles="min-h-80 max-h-104 2xl:min-h-0 2xl:max-h-none 2xl:col-start-2
+            2xl:row-start-2"
         />
 
         <ReviewsCard
           merchantId={merchantId}
-          styles="min-h-80 max-h-[26rem] 2xl:min-h-0 2xl:max-h-none
-            2xl:col-start-2 2xl:row-start-1"
+          styles="min-h-80 max-h-104 2xl:min-h-0 2xl:max-h-none 2xl:col-start-2
+            2xl:row-start-1"
         />
       </div>
     </div>

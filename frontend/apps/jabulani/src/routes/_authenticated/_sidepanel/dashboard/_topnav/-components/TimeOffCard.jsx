@@ -56,7 +56,6 @@ export default function TimeOffCard({ merchantId, styles }) {
           icon={BeachIcon}
           title="No time off planned"
           text="Full days blocked in the next month."
-          action={{ to: "/calendar", label: "Open calendar" }}
         />
       ) : (
         <TimeOffList entries={data} />

@@ -161,7 +161,7 @@ function GhostTabs({ metrics }) {
 function GhostChart({ period }) {
   return (
     <div
-      className="border-border-subtle mr-12 mb-6 flex min-h-0 flex-1 items-end
+      className="border-border-subtle mr-8 mb-6 flex min-h-0 flex-1 items-end
         gap-1 border-b"
     >
       {Array.from({ length: period }, (_, i) => (
@@ -231,7 +231,7 @@ function MetricTabs({ metrics, current, previous, selected, onSelect }) {
       role="tablist"
       aria-label="Metric"
       onScroll={updateFade}
-      className={`border-border-subtle flex shrink-0 [scrollbar-width:none]
+      className={`border-border-subtle flex shrink-0 scrollbar-none
         overflow-x-auto border-b ${
           hasMore
             ? "mask-[linear-gradient(to_right,black_calc(100%-4rem),transparent)]"
@@ -249,8 +249,9 @@ function MetricTabs({ metrics, current, previous, selected, onSelect }) {
             aria-selected={active}
             onClick={() => onSelect(metric.key)}
             className={`focus-visible:ring-primary-focus relative flex-1 px-5
-            py-4 text-left transition-colors focus-visible:ring-2
-            focus-visible:outline-none focus-visible:ring-inset
+            py-4 text-left transition-colors hover:cursor-pointer
+            focus-visible:ring-2 focus-visible:outline-none
+            focus-visible:ring-inset
             ${metric.money ? "min-w-52 flex-[1.4]" : "min-w-36"}
             ${active ? "" : "hover:bg-hover"}`}
           >
