@@ -1,7 +1,7 @@
 import { UserAdd01Icon } from "@hugeicons/core-free-icons";
 import { Card } from "@reservations/components";
 import { toAvatar } from "@reservations/lib";
-import { CardError, CardHeader, HeaderLink, StripHeader } from "./CardParts";
+import { CardError, CardHeader, StripHeader } from "./CardParts";
 import EmptyState from "./EmptyState";
 import MemberAvatar from "./MemberAvatar";
 import { GHOST_ROWS, GhostLine, Loading } from "./Placeholders";
@@ -26,13 +26,7 @@ function GhostMemberRows({ columns, showRevenue, loading }) {
         ${loading ? "py-2.5" : "py-3.5"}`}
     >
       <div className="flex items-center gap-3">
-        <span
-          className={`size-8 shrink-0 rounded-full ${
-            loading
-              ? "bg-bg-sunken"
-              : "border-border-strong border border-dashed"
-            }`}
-        />
+        <span className="bg-bg-sunken size-8 shrink-0 rounded-full" />
         <div className="space-y-1.5">
           <GhostLine width={`${6 + (row % 3)}rem`} />
           <GhostLine width="3rem" />
@@ -95,10 +89,7 @@ export default function TeamCard({ overview, showRevenue, styles }) {
       styles={`flex min-h-0 flex-col overflow-hidden p-0! max-h-[32rem]
         2xl:max-h-none ${styles}`}
     >
-      <CardHeader
-        title="Team"
-        action={<HeaderLink to="/team">Manage team</HeaderLink>}
-      />
+      <CardHeader title="Team" />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         <TeamColumnsHeader columns={columns} showRevenue={showRevenue} />
         <ul className="divide-border-subtle divide-y">
@@ -160,7 +151,12 @@ export default function TeamCard({ overview, showRevenue, styles }) {
           })}
         </ul>
         {team.length <= 1 && (
-          <div className="border-border-subtle flex flex-1 border-t">
+          // a size container lets the empty state shrink to the space left
+          // in the fixed height grid instead of overflowing it
+          <div
+            className="border-border-subtle flex flex-1 border-t
+              2xl:[container-type:size]"
+          >
             <EmptyState
               preview={
                 <GhostMemberRows columns={columns} showRevenue={showRevenue} />

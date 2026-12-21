@@ -5,7 +5,8 @@ export default function EmptyState({ icon, title, text, action, preview }) {
   return (
     <div
       className="short:py-4 relative flex flex-1 flex-col items-center
-        justify-center overflow-hidden px-6 py-8 text-center"
+        justify-center overflow-hidden px-6 py-8 text-center
+        [@container(height<16rem)]:py-4"
     >
       {preview && (
         <div
@@ -22,20 +23,26 @@ export default function EmptyState({ icon, title, text, action, preview }) {
           bg-[radial-gradient(closest-side,var(--color-bg-raised)_60%,transparent)]"
       />
       <span
-        className="bg-bg-raised border-border shadow-card short:mb-3
-          short:size-10 relative mb-4 flex size-12 shrink-0 items-center
-          justify-center rounded-xl border"
+        className="bg-bg-raised border-border shadow-card relative mb-5 flex
+          size-12 shrink-0 items-center justify-center rounded-xl border"
       >
         <Icon icon={icon} styles="text-fg-primary size-5" />
       </span>
       <p className="relative text-sm font-medium">{title}</p>
       {text && (
-        <p className="text-fg-muted relative mt-1 max-w-72 text-sm text-balance">
+        <p
+          className="text-fg-muted relative mt-1 max-w-72 text-sm text-balance
+            [@container(height<11rem)]:hidden"
+        >
           {text}
         </p>
       )}
       {action && (
-        <Link to={action.to} search={action.search} className="relative mt-4">
+        <Link
+          to={action.to}
+          search={action.search}
+          className="relative mt-4 [@container(height<16rem)]:mt-3"
+        >
           <Button
             variant="secondary"
             styles="px-3 py-1.5 text-sm font-medium"
