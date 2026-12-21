@@ -4,7 +4,7 @@ import { reviewQueries } from "@reservations/jabulani/api/reviews";
 import { formatRelativeDate, toAvatar } from "@reservations/lib";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { CardError, CardHeader, HeaderLink } from "./CardParts";
+import { CardError, CardHeader } from "./CardParts";
 import EmptyState from "./EmptyState";
 import { GHOST_ROWS, GhostLine, Loading } from "./Placeholders";
 
@@ -33,8 +33,8 @@ function GhostReviewRows() {
 function GhostSummary() {
   return (
     <div
-      className="border-border-subtle short:py-3 flex shrink-0 items-center
-        gap-6 border-b px-5 py-4"
+      className="border-border-subtle flex shrink-0 items-center gap-6 border-b
+        px-5 py-4"
     >
       <div className="w-16 shrink-0">
         <span className="bg-bg-sunken block h-7.5 w-12 rounded-md" />
@@ -62,14 +62,7 @@ export default function ReviewsCard({ merchantId, styles }) {
 
   return (
     <Card styles={`flex min-h-0 flex-col overflow-hidden p-0! ${styles}`}>
-      <CardHeader
-        title="Reviews"
-        action={
-          stats.data?.total_reviews > 0 && (
-            <HeaderLink to="/customers/reviews">View all</HeaderLink>
-          )
-        }
-      />
+      <CardHeader title="Reviews" />
       {stats.isError || latest.isError ? (
         <CardError error={stats.error ?? latest.error} />
       ) : stats.isLoading || latest.isLoading ? (
@@ -107,8 +100,8 @@ function ReviewsBody({ stats, reviews }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div
-        className="border-border-subtle short:py-3 flex shrink-0 items-center
-          gap-6 border-b px-5 py-4"
+        className="border-border-subtle flex shrink-0 items-center gap-6
+          border-b px-5 py-4"
       >
         <div className="shrink-0">
           <p

@@ -1,7 +1,6 @@
 @import "tailwindcss";
 
 @variant dark (&:where(.dark, .dark *));
-@custom-variant short (@media (height < 50rem));
 
 @theme inline {
   /* backgrounds */

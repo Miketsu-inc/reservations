@@ -151,11 +151,9 @@ export default function TeamCard({ overview, showRevenue, styles }) {
           })}
         </ul>
         {team.length <= 1 && (
-          // a size container lets the empty state shrink to the space left
-          // in the fixed height grid instead of overflowing it
           <div
-            className="border-border-subtle flex flex-1 border-t
-              2xl:[container-type:size]"
+            className="border-border-subtle flex min-h-60 flex-1 border-t
+              2xl:min-h-0"
           >
             <EmptyState
               preview={

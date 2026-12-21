@@ -39,10 +39,7 @@ export default function OverviewDashboard() {
   }
 
   return (
-    <div
-      className="short:gap-3 flex w-full flex-col gap-4 p-4 2xl:min-h-[680px]
-        2xl:flex-1"
-    >
+    <div className="flex w-full flex-col gap-4 p-4 2xl:min-h-[680px] 2xl:flex-1">
       <header
         className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3"
       >
@@ -64,8 +61,8 @@ export default function OverviewDashboard() {
       </header>
 
       <div
-        className="short:gap-3 grid grid-cols-1 gap-4 md:grid-cols-2 2xl:min-h-0
-          2xl:flex-1 2xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]
+        className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:min-h-0 2xl:flex-1
+          2xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]
           2xl:grid-rows-[minmax(0,1fr)_minmax(0,1fr)]"
       >
         <MetricsCard

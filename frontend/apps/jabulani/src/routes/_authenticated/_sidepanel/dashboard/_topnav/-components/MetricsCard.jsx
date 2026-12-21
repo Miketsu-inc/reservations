@@ -142,7 +142,7 @@ function GhostTabs({ metrics }) {
       {metrics.map((metric) => (
         <div
           key={metric.key}
-          className={`short:py-3 flex-1 px-5 py-4
+          className={`flex-1 px-5 py-4
           ${metric.money ? "min-w-52 flex-[1.4]" : "min-w-36"}`}
         >
           <span className="flex h-5 items-center">
@@ -248,8 +248,8 @@ function MetricTabs({ metrics, current, previous, selected, onSelect }) {
             role="tab"
             aria-selected={active}
             onClick={() => onSelect(metric.key)}
-            className={`focus-visible:ring-primary-focus short:py-3 relative
-            flex-1 px-5 py-4 text-left transition-colors focus-visible:ring-2
+            className={`focus-visible:ring-primary-focus relative flex-1 px-5
+            py-4 text-left transition-colors focus-visible:ring-2
             focus-visible:outline-none focus-visible:ring-inset
             ${metric.money ? "min-w-52 flex-[1.4]" : "min-w-36"}
             ${active ? "" : "hover:bg-hover"}`}

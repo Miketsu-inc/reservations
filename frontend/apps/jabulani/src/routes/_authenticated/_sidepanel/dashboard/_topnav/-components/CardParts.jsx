@@ -1,28 +1,10 @@
 import { ServerError } from "@reservations/components";
-import { Link } from "@tanstack/react-router";
 
-export function CardHeader({ title, action }) {
+export function CardHeader({ title }) {
   return (
-    <div
-      className="border-border-subtle short:py-2.5 flex shrink-0 items-center
-        justify-between gap-4 border-b px-5 py-3.5"
-    >
+    <div className="border-border-subtle shrink-0 border-b px-5 py-3.5">
       <h2 className="text-sm font-medium">{title}</h2>
-      {action}
     </div>
-  );
-}
-
-export function HeaderLink({ to, search, children }) {
-  return (
-    <Link
-      to={to}
-      search={search}
-      className="text-fg-muted hover:text-fg text-xs font-medium
-        whitespace-nowrap transition-colors"
-    >
-      {children}
-    </Link>
   );
 }
 
