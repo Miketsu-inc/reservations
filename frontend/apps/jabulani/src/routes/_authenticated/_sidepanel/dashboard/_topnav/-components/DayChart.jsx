@@ -33,8 +33,8 @@ function chartScale(max, metric) {
 
 const GHOST_WEEK = [0.6, 0.55, 0.7, 0.75, 0.85, 1, 0.95];
 
-const Y_AXIS_WIDTH = 48;
 const X_AXIS_HEIGHT = 24;
+const LABEL_HALF_WIDTH = 20;
 
 const formatTick = (tick, metric) => (tick === 0 ? "" : metric.tick(tick));
 
@@ -68,13 +68,13 @@ function ChartTooltip({ active, payload, metric }) {
 function EmptyChart({ days, metric, period }) {
   return (
     <div
-      className="absolute inset-0 z-1"
-      style={{ right: Y_AXIS_WIDTH, bottom: X_AXIS_HEIGHT }}
+      className="absolute inset-x-0 top-0 z-1"
+      style={{ bottom: X_AXIS_HEIGHT }}
     >
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 flex items-end gap-1
-          mask-[linear-gradient(to_top,black,transparent_85%)]"
+          mask-[linear-gradient(to_top,black,transparent_85%)] opacity-50"
       >
         {days.map((day, i) => (
           <div
@@ -96,11 +96,36 @@ function EmptyChart({ days, metric, period }) {
         <EmptyState
           icon={ChartHistogramIcon}
           title={`${metric.empty} in the last ${period} days`}
-          text="The chart fills in day by day as customers book."
-          action={{ to: "/calendar", label: "Open calendar" }}
+          text="Fills in as customers book."
         />
       </div>
     </div>
+  );
+}
+
+// centered labels on the outer bars would be cut off on narrow charts
+function DayTick({ x, y, width, payload }) {
+  let anchor = "middle";
+  let labelX = x;
+  if (x < LABEL_HALF_WIDTH) {
+    anchor = "start";
+    labelX = 0;
+  } else if (x > width - LABEL_HALF_WIDTH) {
+    anchor = "end";
+    labelX = width;
+  }
+
+  return (
+    <text
+      x={labelX}
+      y={y}
+      dy="0.71em"
+      textAnchor={anchor}
+      fill="var(--fg-muted)"
+      fontSize={12}
+    >
+      {payload.value}
+    </text>
   );
 }
 
@@ -165,12 +190,13 @@ export default function DayChart({ days: apiDays, metric, period }) {
             interval={0}
             tickLine={false}
             axisLine={{ stroke: "var(--border)" }}
-            tick={{ fill: "var(--fg-muted)", fontSize: 12 }}
+            tick={DayTick}
             height={X_AXIS_HEIGHT}
           />
           <YAxis
             orientation="right"
-            width={Y_AXIS_WIDTH}
+            width="auto"
+            hide={isEmpty}
             // one empty step above the top line keeps every gap the same
             domain={[0, step * (lines + 1)]}
             ticks={ticks}

@@ -4,7 +4,7 @@ import { reviewQueries } from "@reservations/jabulani/api/reviews";
 import { createFileRoute } from "@tanstack/react-router";
 import { reviewsListFilters } from "./-components/ReviewsCard";
 import OverviewDashboard, {
-  DEFAULT_PERIOD,
+  storedPeriod,
 } from "./-components/OverviewDashboard";
 
 export const Route = createFileRoute(
@@ -18,7 +18,7 @@ export const Route = createFileRoute(
     },
   }) => {
     void queryClient
-      .query(dashboardQueries.overview(merchantId, DEFAULT_PERIOD))
+      .query(dashboardQueries.overview(merchantId, storedPeriod()))
       .catch(() => {});
     void queryClient
       .query(dashboardQueries.timeOff(merchantId))

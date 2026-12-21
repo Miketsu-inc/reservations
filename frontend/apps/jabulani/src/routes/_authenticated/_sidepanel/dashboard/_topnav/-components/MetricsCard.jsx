@@ -2,7 +2,7 @@ import { TradeUpIcon } from "@hugeicons/core-free-icons";
 import { Card, Icon } from "@reservations/components";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { CardError } from "./CardParts";
-import { LoadingRows } from "./Placeholders";
+import { GhostLine, Loading } from "./Placeholders";
 
 const DayChart = lazy(() => import("./DayChart"));
 
@@ -100,9 +100,12 @@ export default function MetricsCard({ overview, period, showRevenue, styles }) {
       {overview.isError ? (
         <CardError error={overview.error} />
       ) : overview.isLoading ? (
-        <div className="min-h-72 flex-1">
-          <LoadingRows />
-        </div>
+        <Loading styles="flex flex-col">
+          <GhostTabs metrics={metrics} />
+          <ChartArea>
+            <GhostChart period={period} />
+          </ChartArea>
+        </Loading>
       ) : (
         <>
           <MetricTabs
@@ -112,18 +115,72 @@ export default function MetricsCard({ overview, period, showRevenue, styles }) {
             selected={metric.key}
             onSelect={setMetricKey}
           />
-          <div className="flex min-h-72 flex-1 flex-col px-5 pb-4 2xl:min-h-0">
-            <Suspense fallback={<LoadingRows />}>
+          <ChartArea>
+            <Suspense
+              fallback={
+                <Loading styles="flex flex-col">
+                  <GhostChart period={period} />
+                </Loading>
+              }
+            >
               <DayChart
                 days={overview.data.days}
                 metric={metric}
                 period={period}
               />
             </Suspense>
-          </div>
+          </ChartArea>
         </>
       )}
     </Card>
+  );
+}
+
+function ChartArea({ children }) {
+  return (
+    <div className="flex min-h-72 flex-1 flex-col px-5 pb-4 2xl:min-h-0">
+      {children}
+    </div>
+  );
+}
+
+function GhostTabs({ metrics }) {
+  return (
+    <div className="border-border-subtle flex shrink-0 overflow-hidden border-b">
+      {metrics.map((metric) => (
+        <div
+          key={metric.key}
+          className={`px-5 py-4
+          ${metric.money ? "min-w-52 flex-[1.4]" : "min-w-36 flex-1"}`}
+        >
+          <span className="flex h-5 items-center">
+            <GhostLine width="4.5rem" />
+          </span>
+          <span className="mt-1 flex h-8 items-center">
+            <span className="bg-bg-sunken h-5 w-16 rounded-md" />
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// leaves room for the axes so the bars sit where the real ones will
+function GhostChart({ period }) {
+  return (
+    <div
+      className="border-border-subtle mr-8 mb-6 flex min-h-0 flex-1 items-end
+        gap-1 border-b"
+    >
+      {Array.from({ length: period }, (_, i) => (
+        <div key={i} className="flex h-full flex-1 items-end justify-center">
+          <div
+            className="bg-bg-sunken w-full max-w-10 rounded-t"
+            style={{ height: `${35 + ((i * 37) % 45)}%` }}
+          />
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -182,7 +239,7 @@ function MetricTabs({ metrics, current, previous, selected, onSelect }) {
       role="tablist"
       aria-label="Metric"
       onScroll={updateFade}
-      className={`border-border-subtle flex shrink-0 [scrollbar-width:none]
+      className={`border-border-subtle flex shrink-0 scrollbar-none
         overflow-x-auto border-b ${
           hasMore
             ? "mask-[linear-gradient(to_right,black_calc(100%-4rem),transparent)]"
@@ -199,10 +256,10 @@ function MetricTabs({ metrics, current, previous, selected, onSelect }) {
             role="tab"
             aria-selected={active}
             onClick={() => onSelect(metric.key)}
-            className={`focus-visible:ring-primary-focus relative flex-1 px-5
-            py-4 text-left transition-colors focus-visible:ring-2
+            className={`focus-visible:ring-primary-focus relative cursor-pointer
+            px-5 py-4 text-left transition-colors focus-visible:ring-2
             focus-visible:outline-none focus-visible:ring-inset
-            ${metric.money ? "min-w-52 flex-[1.4]" : "min-w-36"}
+            ${metric.money ? "min-w-52 flex-[1.4]" : "min-w-36 flex-1"}
             ${active ? "" : "hover:bg-hover"}`}
           >
             <span
@@ -234,13 +291,8 @@ function MetricTabs({ metrics, current, previous, selected, onSelect }) {
 }
 
 function Change({ change, good }) {
-  if (!change) {
+  if (!change || !change.trend) {
     return null;
-  }
-  if (!change.trend) {
-    return (
-      <span className="text-fg-muted text-xs whitespace-nowrap">No change</span>
-    );
   }
   const positive = change.trend === good;
   return (

@@ -223,7 +223,7 @@ func (b *statisticsBuilder) countBookings() {
 
 		revenue := 0.0
 		if booking.CurrencyCode == b.in.currencyCode {
-			revenue = booking.TotalPrice
+			revenue = booking.Revenue
 			day.Revenue += revenue
 		}
 

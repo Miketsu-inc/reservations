@@ -4,9 +4,9 @@ import { reviewQueries } from "@reservations/jabulani/api/reviews";
 import { formatRelativeDate, toAvatar } from "@reservations/lib";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { CardError, CardHeader, HeaderLink } from "./CardParts";
+import { CardError, CardHeader } from "./CardParts";
 import EmptyState from "./EmptyState";
-import { GHOST_ROWS, GhostLine, LoadingRows } from "./Placeholders";
+import { GHOST_ROWS, GhostLine, Loading } from "./Placeholders";
 
 const LATEST_LIMIT = 6;
 
@@ -30,6 +30,30 @@ function GhostReviewRows() {
   ));
 }
 
+function GhostSummary() {
+  return (
+    <div
+      className="border-border-subtle flex shrink-0 items-center gap-6 border-b
+        px-5 py-4"
+    >
+      <div className="w-16 shrink-0">
+        <span className="bg-bg-sunken block h-7.5 w-12 rounded-md" />
+        <GhostLine width="4.5rem" styles="mt-3" />
+        <GhostLine width="3.5rem" styles="mt-3" />
+      </div>
+      <ul className="flex-1 space-y-1">
+        {[5, 4, 3, 2, 1].map((star) => (
+          <li key={star} className="flex h-4 items-center gap-2">
+            <GhostLine width="0.5rem" />
+            <span className="bg-bg-sunken h-1.5 flex-1 rounded-full" />
+            <GhostLine width="1.5rem" />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export default function ReviewsCard({ merchantId, styles }) {
   const stats = useQuery(reviewQueries.stats(merchantId));
   const latest = useInfiniteQuery(
@@ -38,24 +62,20 @@ export default function ReviewsCard({ merchantId, styles }) {
 
   return (
     <Card styles={`flex min-h-0 flex-col overflow-hidden p-0! ${styles}`}>
-      <CardHeader
-        title="Reviews"
-        action={
-          stats.data?.total_reviews > 0 && (
-            <HeaderLink to="/customers/reviews">View all</HeaderLink>
-          )
-        }
-      />
+      <CardHeader title="Reviews" />
       {stats.isError || latest.isError ? (
         <CardError error={stats.error ?? latest.error} />
       ) : stats.isLoading || latest.isLoading ? (
-        <LoadingRows />
+        <Loading>
+          <GhostSummary />
+          <GhostReviewRows />
+        </Loading>
       ) : stats.data.total_reviews === 0 ? (
         <EmptyState
           preview={<GhostReviewRows />}
           icon={StarIcon}
           title="No reviews yet"
-          text="Customers can rate their visit after the appointment. Their ratings and comments land here."
+          text="Ratings show up here after visits."
         />
       ) : (
         <ReviewsBody

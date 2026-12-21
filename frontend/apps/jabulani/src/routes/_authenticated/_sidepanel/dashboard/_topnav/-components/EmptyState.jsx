@@ -1,17 +1,15 @@
-import { Button, Icon } from "@reservations/components";
-import { Link } from "@tanstack/react-router";
+import { Icon } from "@reservations/components";
 
-export default function EmptyState({ icon, title, text, action, preview }) {
+// a size container, so the content tightens to the space the card has left
+// instead of overflowing it; the parent has to give it a height
+export default function EmptyState({ icon, title, text, preview }) {
   return (
-    <div
-      className="relative flex flex-1 flex-col items-center justify-center
-        overflow-hidden px-6 py-10 text-center"
-    >
+    <div className="@container-size relative flex flex-1 overflow-hidden">
       {preview && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0
-            mask-[linear-gradient(to_bottom,black,transparent_90%)]"
+            mask-[linear-gradient(to_bottom,black,transparent_90%)] opacity-50"
         >
           {preview}
         </div>
@@ -21,25 +19,27 @@ export default function EmptyState({ icon, title, text, action, preview }) {
         className="pointer-events-none absolute inset-0
           bg-[radial-gradient(closest-side,var(--color-bg-raised)_60%,transparent)]"
       />
-      <span
-        className="bg-bg-raised border-border shadow-card relative mb-5 flex
-          size-12 items-center justify-center rounded-xl border"
+      <div
+        className="relative flex flex-1 flex-col items-center justify-center
+          px-6 py-8 text-center [@container(height<16rem)]:py-4"
       >
-        <Icon icon={icon} styles="text-fg-primary size-5" />
-      </span>
-      <p className="relative text-sm font-medium">{title}</p>
-      <p className="text-fg-muted relative mt-1 max-w-72 text-sm text-balance">
-        {text}
-      </p>
-      {action && (
-        <Link to={action.to} search={action.search} className="relative mt-4">
-          <Button
-            variant="secondary"
-            styles="px-3 py-1.5 text-sm font-medium"
-            buttonText={action.label}
-          />
-        </Link>
-      )}
+        <span
+          className="bg-bg-raised border-border shadow-card mb-5 flex size-12
+            shrink-0 items-center justify-center rounded-xl border
+            [@container(height<16rem)]:mb-3"
+        >
+          <Icon icon={icon} styles="text-fg-primary size-5" />
+        </span>
+        <p className="text-sm font-medium">{title}</p>
+        {text && (
+          <p
+            className="text-fg-muted mt-1 max-w-72 text-sm text-balance
+              [@container(height<11rem)]:hidden"
+          >
+            {text}
+          </p>
+        )}
+      </div>
     </div>
   );
 }
