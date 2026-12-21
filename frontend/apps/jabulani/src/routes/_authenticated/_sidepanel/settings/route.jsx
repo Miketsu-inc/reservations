@@ -19,7 +19,7 @@ function SettingsLayout() {
     <div className="flex h-full min-h-0 min-w-0">
       <aside
         className="bg-bg-sunken border-border hidden w-56 shrink-0
-          overflow-y-auto border-r px-3 py-5 md:block"
+          overflow-y-auto border-r px-3 py-4 md:block"
       >
         <SettingsNav />
       </aside>
@@ -29,7 +29,7 @@ function SettingsLayout() {
       >
         <div className="w-full max-w-5xl">
           {!isIndex && (
-            <div className="-mb-1 pt-5 md:hidden">
+            <div className="-mb-1 pt-4 md:hidden">
               <BackLink to="/settings">Settings</BackLink>
             </div>
           )}
