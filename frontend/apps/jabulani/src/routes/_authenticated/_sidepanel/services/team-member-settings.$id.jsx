@@ -282,7 +282,10 @@ function TeamMemberSettingsForm({ data, merchantId, serviceId }) {
       }
       enableBeforeUnload={hasUnsavedChanges}
     >
-      <div className="mx-auto flex w-full max-w-6xl flex-col px-4 py-6 md:py-8">
+      <div
+        className="mx-auto flex w-full max-w-6xl flex-col px-4 pt-5 pb-6
+          md:pb-8"
+      >
         <div className="mb-5 flex items-center justify-between gap-3">
           <Link
             to={`/services/edit/${serviceId}`}

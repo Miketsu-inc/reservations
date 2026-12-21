@@ -84,7 +84,7 @@ export default function CustomerPage({ customer, onSave }) {
       }}
       enableBeforeUnload={hasUnsavedChanges}
     >
-      <div className="flex justify-center px-4 pt-4">
+      <div className="flex justify-center px-4">
         <Form
           onSubmit={submitHandler}
           className="flex w-full flex-col gap-4 px-3 lg:w-2/3 lg:px-0 2xl:w-1/2"

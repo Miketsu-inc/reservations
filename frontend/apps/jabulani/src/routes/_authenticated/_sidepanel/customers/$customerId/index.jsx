@@ -35,8 +35,8 @@ function CustomerDetailsPage() {
   return (
     <div className="flex justify-center">
       <div
-        className="flex w-full max-w-4xl flex-col gap-10 px-3 py-4 sm:px-5
-          sm:py-6"
+        className="flex w-full max-w-4xl flex-col gap-10 px-3 pb-4 sm:px-5
+          sm:pb-6"
       >
         <CustomerProfile customerId={customerId} />
         <CustomerStats customerId={customerId} />
