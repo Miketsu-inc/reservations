@@ -2,9 +2,5 @@
   "name": "@reservations/lib",
   "version": "0.10.0",
   "type": "module",
-  "main": "./index.js",
-  "sideEffects": [
-    "./autofill/*.css",
-    "./autofill/*.js"
-  ]
+  "main": "./index.js"
 }

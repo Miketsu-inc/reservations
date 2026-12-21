@@ -6,7 +6,7 @@ import {
 import { useState } from "react";
 import ComboBox from "./ComboBox.jsx";
 import { ErrorMessage } from "./Form.jsx";
-import { StyledInputBase } from "./InputBase.jsx";
+import InputBase from "./InputBase.jsx";
 import { useFormField } from "./useFormField.js";
 
 const countryOptions = defaultCountries.map(([name, iso2, dialCode]) => ({
@@ -55,8 +55,7 @@ function StandardInput({
   styles,
   labelText,
   inputData,
-  value,
-  required,
+  required = true,
   children,
   childrenSide = "right",
   validate,
@@ -77,33 +76,30 @@ function StandardInput({
   }
 
   return (
-    <>
-      <LabelWrapper labelText={labelText} required={required} field={field}>
-        <div
-          className={`${childrenSide !== "right" ? "flex-row-reverse" : "flex-row"}
-            flex items-center`}
-        >
-          <StyledInputBase
-            styles={`${styles} ${
-              children &&
-              (childrenSide === "right"
-                ? "border-r-0 rounded-r-none"
-                : "border-l-0 rounded-l-none")
-              }`}
-            id={field.inputId}
-            name={name}
-            onChange={handleChange}
-            required={required === undefined ? true : required}
-            onBlur={() => {}}
-            value={value}
-            aria-invalid={field.error ? true : undefined}
-            aria-describedby={joinIds(field.describedBy, ariaDescribedBy)}
-            {...props}
-          />
-          {children}
-        </div>
-      </LabelWrapper>
-    </>
+    <LabelWrapper labelText={labelText} required={required} field={field}>
+      <div
+        className={`flex items-center
+          ${childrenSide === "right" ? "flex-row" : "flex-row-reverse"}`}
+      >
+        <InputBase
+          styles={`${styles ?? ""} ${
+            !children
+              ? ""
+              : childrenSide === "right"
+                ? "rounded-r-none border-r-0"
+                : "rounded-l-none border-l-0"
+            }`}
+          id={field.inputId}
+          name={name}
+          onChange={handleChange}
+          required={required}
+          aria-invalid={field.error ? true : undefined}
+          aria-describedby={joinIds(field.describedBy, ariaDescribedBy)}
+          {...props}
+        />
+        {children}
+      </div>
+    </LabelWrapper>
   );
 }
 
@@ -113,7 +109,7 @@ function PhoneInput({
   styles,
   labelText,
   value,
-  required,
+  required = true,
   inputData,
   onOpenChange,
   disabled,
@@ -168,7 +164,7 @@ function PhoneInput({
           onOpenChange={onOpenChange}
           disabled={disabled}
         />
-        <StyledInputBase
+        <InputBase
           styles={`${styles ?? ""} rounded-l-none`}
           id={field.inputId}
           name={name}
@@ -186,8 +182,7 @@ function PhoneInput({
               e.currentTarget.select();
             }
           }}
-          required={required === undefined ? true : required}
-          onBlur={() => {}}
+          required={required}
           disabled={disabled}
           aria-invalid={field.error ? true : undefined}
           aria-describedby={joinIds(field.describedBy, ariaDescribedBy)}
@@ -207,7 +202,7 @@ function LabelWrapper({ labelText, required, field, children }) {
           className="text-fg flex items-center gap-1 pb-1.5 text-sm"
         >
           {labelText}
-          {required !== false && (
+          {required && (
             <span
               aria-hidden="true"
               className="text-fg-danger text-base leading-none"

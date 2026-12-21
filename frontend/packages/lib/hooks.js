@@ -8,7 +8,6 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import "./autofill/detect-autofill";
 import { SCREEN_LG } from "./constants";
 import { ACCEPTED_IMAGE_TYPES, validateImageFile } from "./media";
 import { getBreakPoint } from "./utils";
@@ -80,36 +79,6 @@ export function useClickOutside(ref, callback, enabled = true) {
     document.addEventListener("mousedown", clickOutsideHandler);
     return () => document.removeEventListener("mousedown", clickOutsideHandler);
   }, [enabled, ref]);
-}
-
-export function useAutofill(ref, callback) {
-  const callbackRef = useRef(callback);
-
-  useEffect(() => {
-    callbackRef.current = callback;
-  }, [callback]);
-
-  useEffect(() => {
-    const input = ref.current;
-    if (!input) return;
-
-    function onAutofill() {
-      const event = new CustomEvent("autofillEvent", {
-        detail: { isAutofillEvent: true },
-      });
-      Object.defineProperty(event, "target", {
-        writable: false,
-        value: {
-          value: input.value,
-        },
-      });
-
-      callbackRef.current?.(event);
-    }
-
-    input.addEventListener("onautocomplete", onAutofill);
-    return () => input.removeEventListener("onautocomplete", onAutofill);
-  }, [ref]);
 }
 
 export function useToast() {

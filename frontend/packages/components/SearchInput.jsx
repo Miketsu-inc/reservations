@@ -1,6 +1,6 @@
 import { Search01Icon } from "@hugeicons/core-free-icons";
 import Icon from "./Icon.jsx";
-import { StyledInputBase } from "./InputBase.jsx";
+import InputBase from "./InputBase.jsx";
 
 export default function SearchInput({
   searchText,
@@ -18,7 +18,7 @@ export default function SearchInput({
       >
         <Icon icon={Search01Icon} styles="size-4" />
       </div>
-      <StyledInputBase
+      <InputBase
         styles={`ps-9 w-44 md:w-full text-sm ${styles}`}
         name="search"
         type="search"

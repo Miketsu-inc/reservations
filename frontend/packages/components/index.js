@@ -15,7 +15,6 @@ export {
   DrawerContent,
   DrawerTrigger,
 } from "./Drawer.jsx";
-export { default as FloatingLabelInput } from "./FloatingLabelInput.jsx";
 export { ErrorMessage, default as Form } from "./Form.jsx";
 export { useFormField } from "./useFormField.js";
 export { default as Icon } from "./Icon.jsx";
