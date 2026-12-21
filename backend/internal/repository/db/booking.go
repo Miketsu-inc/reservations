@@ -1457,10 +1457,11 @@ func (r *bookingRepository) GetBookingSeriesPhases(ctx context.Context, seriesId
 }
 
 // appointments go by the booking status, group bookings by their participants
-// unless the whole booking was cancelled
+// unless the whole booking was cancelled, revenue only counts completed bookings
 func (r *bookingRepository) GetBookingsForStatistics(ctx context.Context, merchantId uuid.UUID, from, to time.Time) ([]domain.BookingForStatistics, error) {
 	query := `
-	select b.employee_id, b.from_date, b.to_date, b.total_price::float8 as total_price, b.currency_code,
+	select b.employee_id, b.from_date, b.to_date, b.currency_code,
+		case when b.status = 'completed' then b.total_price else 0 end::float8 as revenue,
 		case
 			when b.status = 'cancelled' then 0
 			when b.booking_type = 'appointment' then 1
