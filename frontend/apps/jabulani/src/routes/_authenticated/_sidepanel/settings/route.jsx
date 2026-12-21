@@ -18,7 +18,7 @@ function SettingsLayout() {
   return (
     <div className="flex h-full min-h-0 min-w-0">
       <aside
-        className="bg-bg-sunken border-border hidden w-56 shrink-0
+        className="bg-bg-sunken/50 border-border hidden w-56 shrink-0
           overflow-y-auto border-r px-3 py-4 md:block"
       >
         <SettingsNav />
