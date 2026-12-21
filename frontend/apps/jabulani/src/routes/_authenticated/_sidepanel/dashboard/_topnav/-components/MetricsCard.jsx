@@ -102,9 +102,9 @@ export default function MetricsCard({ overview, period, showRevenue, styles }) {
       ) : overview.isLoading ? (
         <Loading styles="flex flex-col">
           <GhostTabs metrics={metrics} />
-          <div className="flex min-h-72 flex-1 flex-col px-5 pb-4 2xl:min-h-0">
+          <ChartArea>
             <GhostChart period={period} />
-          </div>
+          </ChartArea>
         </Loading>
       ) : (
         <>
@@ -115,7 +115,7 @@ export default function MetricsCard({ overview, period, showRevenue, styles }) {
             selected={metric.key}
             onSelect={setMetricKey}
           />
-          <div className="flex min-h-72 flex-1 flex-col px-5 pb-4 2xl:min-h-0">
+          <ChartArea>
             <Suspense
               fallback={
                 <Loading styles="flex flex-col">
@@ -129,10 +129,18 @@ export default function MetricsCard({ overview, period, showRevenue, styles }) {
                 period={period}
               />
             </Suspense>
-          </div>
+          </ChartArea>
         </>
       )}
     </Card>
+  );
+}
+
+function ChartArea({ children }) {
+  return (
+    <div className="flex min-h-72 flex-1 flex-col px-5 pb-4 2xl:min-h-0">
+      {children}
+    </div>
   );
 }
 
@@ -142,14 +150,14 @@ function GhostTabs({ metrics }) {
       {metrics.map((metric) => (
         <div
           key={metric.key}
-          className={`flex-1 px-5 py-4
-          ${metric.money ? "min-w-52 flex-[1.4]" : "min-w-36"}`}
+          className={`px-5 py-4
+          ${metric.money ? "min-w-52 flex-[1.4]" : "min-w-36 flex-1"}`}
         >
           <span className="flex h-5 items-center">
             <GhostLine width="4.5rem" />
           </span>
           <span className="mt-1 flex h-8 items-center">
-            <span className="bg-bg-sunken block h-5 w-16 rounded-md" />
+            <span className="bg-bg-sunken h-5 w-16 rounded-md" />
           </span>
         </div>
       ))}
@@ -248,11 +256,10 @@ function MetricTabs({ metrics, current, previous, selected, onSelect }) {
             role="tab"
             aria-selected={active}
             onClick={() => onSelect(metric.key)}
-            className={`focus-visible:ring-primary-focus relative flex-1 px-5
-            py-4 text-left transition-colors hover:cursor-pointer
-            focus-visible:ring-2 focus-visible:outline-none
-            focus-visible:ring-inset
-            ${metric.money ? "min-w-52 flex-[1.4]" : "min-w-36"}
+            className={`focus-visible:ring-primary-focus relative cursor-pointer
+            px-5 py-4 text-left transition-colors focus-visible:ring-2
+            focus-visible:outline-none focus-visible:ring-inset
+            ${metric.money ? "min-w-52 flex-[1.4]" : "min-w-36 flex-1"}
             ${active ? "" : "hover:bg-hover"}`}
           >
             <span

@@ -14,12 +14,12 @@ function startOfToday() {
   return today;
 }
 
-function GhostTimeOffRows({ loading }) {
+function GhostTimeOffRows() {
   return GHOST_ROWS.map((row) => (
     <div
       key={row}
-      className={`border-border-subtle flex items-center gap-3 border-b px-5
-        ${loading ? "py-2.5" : "py-3.5"}`}
+      className="border-border-subtle flex items-center gap-3 border-b px-5
+        py-2.5"
     >
       <span className="bg-bg-sunken size-8 shrink-0 rounded-full" />
       <div className="flex-1 space-y-1.5">
@@ -48,7 +48,7 @@ export default function TimeOffCard({ merchantId, styles }) {
               <GhostLine width="4rem" />
             </span>
           </StripHeader>
-          <GhostTimeOffRows loading />
+          <GhostTimeOffRows />
         </Loading>
       ) : data.length === 0 ? (
         <EmptyState

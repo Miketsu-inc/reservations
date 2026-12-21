@@ -18,12 +18,11 @@ const teamColumns = (showRevenue) =>
 
 const hours = (minutes) => Math.round(minutes / 60);
 
-function GhostMemberRows({ columns, showRevenue, loading }) {
+function GhostMemberRows({ columns, showRevenue }) {
   return GHOST_ROWS.map((row) => (
     <div
       key={row}
-      className={`${columns} border-border-subtle border-b px-5
-        ${loading ? "py-2.5" : "py-3.5"}`}
+      className={`${columns} border-border-subtle border-b px-5 py-2.5`}
     >
       <div className="flex items-center gap-3">
         <span className="bg-bg-sunken size-8 shrink-0 rounded-full" />
@@ -71,11 +70,7 @@ export default function TeamCard({ overview, showRevenue, styles }) {
         ) : (
           <Loading>
             <TeamColumnsHeader columns={columns} showRevenue={showRevenue} />
-            <GhostMemberRows
-              columns={columns}
-              showRevenue={showRevenue}
-              loading
-            />
+            <GhostMemberRows columns={columns} showRevenue={showRevenue} />
           </Loading>
         )}
       </Card>

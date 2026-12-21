@@ -47,7 +47,7 @@ export default function OverviewDashboard() {
           {greeting(firstName)}
         </h1>
         <ToggleGroup
-          styles="sm:text-sm text-xs"
+          styles="text-xs sm:text-sm"
           variant="segmented"
           value={period}
           onValueChange={changePeriod}

@@ -67,7 +67,10 @@ function ChartTooltip({ active, payload, metric }) {
 
 function EmptyChart({ days, metric, period }) {
   return (
-    <div className="absolute inset-0 z-1" style={{ bottom: X_AXIS_HEIGHT }}>
+    <div
+      className="absolute inset-x-0 top-0 z-1"
+      style={{ bottom: X_AXIS_HEIGHT }}
+    >
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 flex items-end gap-1
