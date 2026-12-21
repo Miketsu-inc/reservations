@@ -291,13 +291,8 @@ function MetricTabs({ metrics, current, previous, selected, onSelect }) {
 }
 
 function Change({ change, good }) {
-  if (!change) {
+  if (!change || !change.trend) {
     return null;
-  }
-  if (!change.trend) {
-    return (
-      <span className="text-fg-muted text-xs whitespace-nowrap">No change</span>
-    );
   }
   const positive = change.trend === good;
   return (
