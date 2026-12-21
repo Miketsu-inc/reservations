@@ -47,9 +47,7 @@ function reorderArray(items, itemId, direction) {
   return itemIds;
 }
 
-export const Route = createFileRoute(
-  "/_authenticated/_sidepanel/services/"
-)({
+export const Route = createFileRoute("/_authenticated/_sidepanel/services/")({
   component: ServicesPage,
   loader: async ({
     context: {
@@ -162,7 +160,7 @@ function ServicesPage() {
   }
 
   return (
-    <div className="flex justify-center px-4 pt-4">
+    <div className="flex justify-center px-4 pt-5">
       <div className="w-full max-w-4xl">
         <DeleteModal
           itemName={selected.name}

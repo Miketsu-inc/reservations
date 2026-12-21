@@ -132,7 +132,6 @@ export default function EmployeeTable({
         <Table
           rowData={data}
           columnDef={columnDef}
-          itemName="team member"
           onNewItem={oneNewItem}
           onRowClick={onRowClick}
           exportName="team_members"

@@ -1,11 +1,5 @@
-import { PlusSignIcon, User03Icon } from "@hugeicons/core-free-icons";
-import {
-  Button,
-  Icon,
-  Loading,
-  Select,
-  ServerError,
-} from "@reservations/components";
+import { User03Icon } from "@hugeicons/core-free-icons";
+import { Icon, Loading, ServerError } from "@reservations/components";
 import {
   customerMutations,
   customerQueries,
@@ -15,18 +9,14 @@ import {
   createPermissionChecker,
   useAuth,
 } from "@reservations/jabulani/lib";
-import { useToast, useWindowSize } from "@reservations/lib";
+import { useToast } from "@reservations/lib";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import BlacklistModal from "./-components/BlacklistModal";
+import CustomerFilters from "./-components/CustomerFilters";
 import CustomersTable from "./-components/CustomersTable";
 import TransferAppsModal from "./-components/TransferAppsModal";
-
-const STATUS_OPTIONS = [
-  { value: "active", label: "Active" },
-  { value: "blacklisted", label: "Blacklisted" },
-];
 
 export const Route = createFileRoute("/_authenticated/_sidepanel/customers/")({
   component: CustomersPage,
@@ -66,7 +56,6 @@ function CustomersPage() {
   const [serverError, setServerError] = useState();
   const { showToast } = useToast();
   const { merchantId, can } = useAuth();
-  const { windowSize } = useWindowSize();
   const canManage = can.do(ACTIONS.MANAGE_CUSTOMERS);
   const { status } = Route.useSearch();
   const showBlacklisted = status === "blacklisted" && canManage;
@@ -139,18 +128,7 @@ function CustomersPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-2 pb-4">
-        <h1 className="flex-1 text-xl font-semibold">Customers</h1>
-        <Link from={Route.fullPath} to="new">
-          <Button
-            variant="primary"
-            styles="p-2 md:py-2 md:pr-3 md:pl-2.5 text-sm w-fit"
-            buttonText={windowSize !== "sm" ? "New Customer" : ""}
-          >
-            <Icon icon={PlusSignIcon} styles="size-5 md:size-4 md:mr-1.5" />
-          </Button>
-        </Link>
-      </div>
+      <h1 className="shrink-0 pb-4 text-xl font-semibold">Customers</h1>
       <div className="flex min-h-0 flex-1 justify-center">
         <TransferAppsModal
           fromCustomerId={transferCustomerId}
@@ -188,19 +166,16 @@ function CustomersPage() {
                 setTimeout(() => setShowBlacklistModal(true), 0);
               }}
               onRowClick={handleRowClick}
+              onNewItem={() => navigate({ from: Route.fullPath, to: "new" })}
               filters={
                 canManage && (
-                  <Select
-                    styles="md:w-36"
-                    options={STATUS_OPTIONS}
-                    value={showBlacklisted ? "blacklisted" : "active"}
-                    onSelect={(option) =>
+                  <CustomerFilters
+                    status={showBlacklisted ? "blacklisted" : "active"}
+                    onStatusChange={(value) =>
                       navigate({
                         search: {
                           status:
-                            option.value === "blacklisted"
-                              ? "blacklisted"
-                              : undefined,
+                            value === "blacklisted" ? "blacklisted" : undefined,
                         },
                         replace: true,
                       })

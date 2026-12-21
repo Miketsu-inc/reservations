@@ -4,8 +4,7 @@ export default function SettingsPageHeader({ title, description, action }) {
       className={`flex flex-col justify-between gap-4 pt-5 sm:flex-row
         sm:items-start ${
           action
-            ? `md:bg-bg md:sticky md:top-0 md:z-20 md:-mx-2 md:px-2 md:pt-3
-              md:pb-3`
+            ? "md:bg-bg md:sticky md:top-0 md:z-20 md:-mx-2 md:px-2 md:pb-3"
             : ""
         }`}
     >

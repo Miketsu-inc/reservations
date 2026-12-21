@@ -87,7 +87,7 @@ export function SettingsList() {
     <nav aria-label="Settings" className="flex flex-col gap-5">
       {GROUPS.map((group) => (
         <div key={group.label}>
-          <p className="text-fg-muted px-1 pb-1.5 text-xs font-medium">
+          <p className="text-fg-muted px-1 pb-2 text-sm font-medium">
             {group.label}
           </p>
           <ol

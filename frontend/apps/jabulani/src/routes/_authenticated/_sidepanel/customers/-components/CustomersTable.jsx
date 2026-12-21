@@ -201,7 +201,6 @@ export default function CustomersTable({
         <Table
           rowData={customersData}
           columnDef={columnDef}
-          itemName="customer"
           onNewItem={onNewItem}
           exportName="customers_table"
           onRowClick={onRowClick}
@@ -215,7 +214,6 @@ export default function CustomersTable({
           noRowsOverlayComponent={
             noRowsOverlayComponent || DefaultNoRowsOverlay
           }
-          showControls={false}
           filters={filters}
           rowHeight={64}
         />

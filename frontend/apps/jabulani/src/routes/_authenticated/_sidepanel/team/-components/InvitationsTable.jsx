@@ -154,7 +154,6 @@ export default function InvitationsTable({
         <Table
           rowData={data}
           columnDef={columnDef}
-          itemName="invitation"
           onNewItem={onNewItem}
           exportName="invitations"
           rowHeight={64}

@@ -15,7 +15,7 @@ function SettingsIndex() {
   }
 
   return (
-    <div className="pt-4 pb-8">
+    <div className="pt-5 pb-8">
       <h1 className="pb-4 text-xl font-semibold">Settings</h1>
       <SettingsList />
     </div>

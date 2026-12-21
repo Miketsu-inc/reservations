@@ -47,7 +47,6 @@ export default function Table({
   rowData,
   columnDef,
   columnsToAutoSize,
-  itemName,
   onNewItem,
   exportName = "export",
   onRowClick,
@@ -104,7 +103,7 @@ export default function Table({
                 variant="primary"
                 onClick={onNewItem}
                 styles="py-2.5 pr-3 pl-2.5 text-sm w-fit md:py-2"
-                buttonText={`New ${itemName}`}
+                buttonText="New"
               >
                 <Icon icon={PlusSignIcon} styles="size-4 mr-1.5" />
               </Button>

@@ -82,7 +82,7 @@ function RouteComponent() {
 
   return (
     <>
-      <div className="shrink-0 pb-4">
+      <div className="flex shrink-0 flex-col items-start gap-4 pb-4">
         <BackLink to="/team/members">Team</BackLink>
         <h1 className="text-xl font-semibold">Invitations</h1>
       </div>

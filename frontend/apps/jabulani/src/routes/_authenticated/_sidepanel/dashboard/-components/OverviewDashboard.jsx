@@ -39,7 +39,10 @@ export default function OverviewDashboard() {
   }
 
   return (
-    <div className="flex w-full flex-col gap-4 p-4 2xl:min-h-170 2xl:flex-1">
+    <div
+      className="flex w-full flex-col gap-4 px-4 pt-5 pb-4 2xl:min-h-170
+        2xl:flex-1"
+    >
       <header
         className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3"
       >

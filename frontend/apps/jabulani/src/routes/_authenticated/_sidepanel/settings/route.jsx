@@ -29,7 +29,7 @@ function SettingsLayout() {
       >
         <div className="w-full max-w-5xl">
           {!isIndex && (
-            <div className="-mb-2 pt-4 md:hidden">
+            <div className="-mb-1 pt-5 md:hidden">
               <BackLink to="/settings">Settings</BackLink>
             </div>
           )}

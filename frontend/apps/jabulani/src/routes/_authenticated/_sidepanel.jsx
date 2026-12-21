@@ -101,15 +101,15 @@ function SidePanelLayout() {
       icon: <Icon icon={UserGroupIcon} styles="size-5" />,
     },
     {
-      href: "/reviews",
-      label: "Reviews",
-      icon: <Icon icon={StarIcon} styles="size-5" />,
-    },
-    {
       href: "/team",
       label: "Team",
       icon: <Icon icon={CorporateIcon} styles="size-5" />,
       isHidden: !can.do(ACTIONS.MANAGE_TEAM),
+    },
+    {
+      href: "/reviews",
+      label: "Reviews",
+      icon: <Icon icon={StarIcon} styles="size-5" />,
     },
     {
       href: "/settings",

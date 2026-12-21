@@ -32,10 +32,10 @@ export function BackLink({ to, children }) {
   return (
     <Link
       to={to}
-      className="text-fg-primary flex w-fit items-center gap-1 pb-1 text-sm
-        font-medium hover:underline"
+      className="text-fg-muted hover:text-fg -ml-1 flex w-fit items-center gap-1
+        text-base font-medium"
     >
-      <Icon icon={ArrowLeft01Icon} styles="size-4" />
+      <Icon icon={ArrowLeft01Icon} styles="size-5" />
       {children}
     </Link>
   );
