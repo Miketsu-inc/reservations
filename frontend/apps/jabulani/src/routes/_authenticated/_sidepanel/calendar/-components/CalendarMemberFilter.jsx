@@ -119,7 +119,7 @@ export default function CalendarMemberFilter({
     items[next]?.focus();
   }
 
-  if (members.length === 0) return null;
+  if (optionIds.length <= 1) return null;
 
   const triggerText = getTriggerText(
     selectedMembers,
