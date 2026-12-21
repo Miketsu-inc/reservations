@@ -12,6 +12,7 @@ export default function EmployeeTable({
   oneNewItem,
   onEdit,
   onDelete,
+  actions,
 }) {
   const { isWindowSmall } = useWindowSize();
   const { can } = useAuth();
@@ -137,6 +138,7 @@ export default function EmployeeTable({
           exportName="team_members"
           columnsToExport={["name, role, email, phone_number"]}
           rowHeight={64}
+          actions={actions}
         />
       </Suspense>
     </div>

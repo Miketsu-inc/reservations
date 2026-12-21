@@ -1,10 +1,8 @@
 import {
   Calendar02Icon,
-  Chart03Icon,
   CorporateIcon,
   DashboardSquare01Icon,
   LayoutLeftIcon,
-  Link01Icon,
   LinkSquare02Icon,
   Logout05Icon,
   Menu01Icon,
@@ -112,17 +110,6 @@ function SidePanelLayout() {
       label: "Team",
       icon: <Icon icon={CorporateIcon} styles="size-5" />,
       isHidden: !can.do(ACTIONS.MANAGE_TEAM),
-    },
-    {
-      href: "/integrations",
-      label: "Integrations",
-      icon: <Icon icon={Link01Icon} styles="size-5" />,
-    },
-    {
-      href: "#",
-      label: "Statistics",
-      icon: <Icon icon={Chart03Icon} styles="size-5" />,
-      isPro: true,
     },
     {
       href: "/settings",
@@ -292,25 +279,13 @@ function SidePanelLayout() {
                           {item.icon}
                         </span>
                         {(!isCollapsed || isWindowSmall) && (
-                          <>
-                            <span
-                              className={`${!isWindowSmall && isCollapsed ? "w-0 opacity-0" : "w-auto opacity-100"}
-                              ms-3 flex-1 whitespace-nowrap
-                              transition-[opacity,width] duration-300`}
-                            >
-                              {item.label}
-                            </span>
-                            {item.isPro && (
-                              <span
-                                className="bg-primary-subtle text-fg-primary
-                                  ms-3 inline-flex items-center justify-center
-                                  rounded-full px-2 py-0.5 text-[11px]
-                                  font-semibold tracking-wide uppercase"
-                              >
-                                Pro
-                              </span>
-                            )}
-                          </>
+                          <span
+                            className={`${!isWindowSmall && isCollapsed ? "w-0 opacity-0" : "w-auto opacity-100"}
+                            ms-3 flex-1 whitespace-nowrap
+                            transition-[opacity,width] duration-300`}
+                          >
+                            {item.label}
+                          </span>
                         )}
                       </Link>
                     )}

@@ -7,11 +7,11 @@ export function SubPageLink({ to, icon, label, count, highlightCount }) {
     <Link
       to={to}
       className="bg-bg-input text-fg border-border-strong shadow-card
-        hover:bg-hover flex shrink-0 items-center gap-2 rounded-lg border p-2
-        text-sm font-medium md:py-2 md:pr-2.5 md:pl-3"
+        hover:bg-hover flex shrink-0 items-center gap-1.5 rounded-lg border
+        py-2.5 pr-2.5 pl-3 text-sm font-medium md:py-2"
     >
-      <Icon icon={icon} styles="size-5 md:size-4" />
-      <span className="sr-only md:not-sr-only">{label}</span>
+      <Icon icon={icon} styles="size-4 text-fg-muted" />
+      {label}
       {count > 0 && (
         <span
           className={`min-w-5 rounded-full px-1.5 text-center text-xs

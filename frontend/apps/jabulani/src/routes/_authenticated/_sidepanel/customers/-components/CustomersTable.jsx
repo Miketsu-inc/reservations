@@ -23,6 +23,7 @@ export default function CustomersTable({
   onBlackList,
   onRowClick,
   noRowsOverlayComponent,
+  filters,
 }) {
   const { isWindowSmall } = useWindowSize();
   const { can } = useAuth();
@@ -215,6 +216,7 @@ export default function CustomersTable({
             noRowsOverlayComponent || DefaultNoRowsOverlay
           }
           showControls={false}
+          filters={filters}
           rowHeight={64}
         />
       </Suspense>

@@ -53,6 +53,8 @@ export default function Table({
   onRowClick,
   columnsToExport,
   showControls = true,
+  filters,
+  actions,
   ...props
 }) {
   const tableRef = useRef();
@@ -80,6 +82,7 @@ export default function Table({
               onChange={(text) => setSearchText(text)}
             />
           </div>
+          {filters}
           <Button
             variant="secondary"
             styles="shrink-0 p-3 md:py-2 md:pr-3 md:pl-2.5 text-sm w-fit
@@ -93,16 +96,19 @@ export default function Table({
             />
           </Button>
         </div>
-        {showControls && (
-          <div className="flex flex-row justify-between sm:gap-3">
-            <Button
-              variant="primary"
-              onClick={onNewItem}
-              styles="py-2.5 pr-3 pl-2.5 text-sm w-fit md:py-2"
-              buttonText={`New ${itemName}`}
-            >
-              <Icon icon={PlusSignIcon} styles="size-4 mr-1.5" />
-            </Button>
+        {(showControls || actions) && (
+          <div className="flex flex-row justify-between gap-2 sm:gap-3">
+            {actions}
+            {showControls && (
+              <Button
+                variant="primary"
+                onClick={onNewItem}
+                styles="py-2.5 pr-3 pl-2.5 text-sm w-fit md:py-2"
+                buttonText={`New ${itemName}`}
+              >
+                <Icon icon={PlusSignIcon} styles="size-4 mr-1.5" />
+              </Button>
+            )}
           </div>
         )}
       </div>
