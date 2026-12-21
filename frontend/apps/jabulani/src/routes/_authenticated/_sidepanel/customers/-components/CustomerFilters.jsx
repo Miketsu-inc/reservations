@@ -12,9 +12,9 @@ const STATUS_OPTIONS = [
   { value: "blacklisted", label: "Blacklisted" },
 ];
 
-export default function CustomerFilters({ status, onStatusChange }) {
+export default function CustomerFilters({ status, counts, onStatusChange }) {
   const { windowSize } = useWindowSize();
-  const activeCount = status === "active" ? 0 : 1;
+  const filterCount = status === "active" ? 0 : 1;
 
   return (
     <Popover>
@@ -29,12 +29,12 @@ export default function CustomerFilters({ status, onStatusChange }) {
         >
           <Icon icon={FilterHorizontalIcon} styles="size-4 text-fg-muted" />
           {windowSize !== "sm" && "Filter"}
-          {activeCount > 0 && (
+          {filterCount > 0 && (
             <span
               className="bg-primary text-fg-on-primary min-w-5 rounded-full
                 px-1.5 text-center text-xs font-semibold tabular-nums"
             >
-              {activeCount}
+              {filterCount}
             </span>
           )}
         </button>
@@ -42,7 +42,7 @@ export default function CustomerFilters({ status, onStatusChange }) {
       <PopoverContent align="start" styles="w-56!">
         <div className="flex items-center justify-between px-2 pt-1 pb-2">
           <p className="text-fg-muted text-xs font-medium">Status</p>
-          {activeCount > 0 && (
+          {filterCount > 0 && (
             <button
               type="button"
               onClick={() => onStatusChange("active")}
@@ -64,13 +64,15 @@ export default function CustomerFilters({ status, onStatusChange }) {
                   cursor-pointer items-center justify-between rounded-md py-1.5
                   pr-1 pl-2 text-left outline-hidden"
               >
-                {option.label}
-                {status === option.value && (
-                  <Icon
-                    icon={Tick02Icon}
-                    styles="size-5 text-fg-primary shrink-0"
-                  />
-                )}
+                <span className="flex-1">{option.label}</span>
+                <span className="text-fg-muted pr-1 text-xs tabular-nums">
+                  {counts[option.value]}
+                </span>
+                <span className="size-5 shrink-0">
+                  {status === option.value && (
+                    <Icon icon={Tick02Icon} styles="size-5 text-fg-primary" />
+                  )}
+                </span>
               </button>
             </li>
           ))}

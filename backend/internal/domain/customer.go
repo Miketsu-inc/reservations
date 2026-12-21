@@ -18,7 +18,7 @@ type CustomerRepository interface {
 	CopyUserNameToCustomer(ctx context.Context, userId uuid.UUID) error
 	DeleteCustomer(ctx context.Context, customerId uuid.UUID, merchantId uuid.UUID) error
 
-	GetCustomers(ctx context.Context, merchantId uuid.UUID, isBlacklisted bool) ([]PublicCustomer, error)
+	GetCustomers(ctx context.Context, merchantId uuid.UUID, includeBlacklisted bool) ([]PublicCustomer, error)
 	GetCustomerInfo(ctx context.Context, merchantId uuid.UUID, customerId uuid.UUID) (CustomerInfo, error)
 	GetCustomerStats(ctx context.Context, merchantId uuid.UUID, customerId uuid.UUID, employeeId *int) (CustomerStatistics, error)
 	GetCustomersForCalendar(ctx context.Context, merchantId uuid.UUID) ([]CustomerForCalendar, error)

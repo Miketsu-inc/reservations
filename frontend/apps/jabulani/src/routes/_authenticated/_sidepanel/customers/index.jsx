@@ -4,11 +4,7 @@ import {
   customerMutations,
   customerQueries,
 } from "@reservations/jabulani/api/customers";
-import {
-  ACTIONS,
-  createPermissionChecker,
-  useAuth,
-} from "@reservations/jabulani/lib";
+import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
@@ -23,22 +19,9 @@ export const Route = createFileRoute("/_authenticated/_sidepanel/customers/")({
   validateSearch: (search) => ({
     status: search.status === "blacklisted" ? "blacklisted" : undefined,
   }),
-  loaderDeps: ({ search: { status } }) => ({ status }),
-  loader: async ({
-    deps: { status },
-    context: { queryClient, authContext },
-  }) => {
-    const can = createPermissionChecker(
-      authContext.permissions,
-      authContext.employeeId
-    );
-    const showBlacklisted =
-      status === "blacklisted" && can.do(ACTIONS.MANAGE_CUSTOMERS);
-
+  loader: async ({ context: { queryClient, authContext } }) => {
     await queryClient.query({
-      ...(showBlacklisted
-        ? customerQueries.blacklist(authContext.merchantId)
-        : customerQueries.list(authContext.merchantId)),
+      ...customerQueries.list(authContext.merchantId),
       staleTime: "static",
     });
   },
@@ -61,9 +44,12 @@ function CustomersPage() {
   const showBlacklisted = status === "blacklisted" && canManage;
 
   const { data, isLoading, isError, error } = useQuery(
-    showBlacklisted
-      ? customerQueries.blacklist(merchantId)
-      : customerQueries.list(merchantId)
+    customerQueries.list(merchantId)
+  );
+  const blacklistedCount =
+    data?.filter((customer) => customer.is_blacklisted).length ?? 0;
+  const shownCustomers = data?.filter(
+    (customer) => customer.is_blacklisted === showBlacklisted
   );
   const deleteCustomer = useMutation(customerMutations.delete(merchantId));
   const blacklist = useMutation(customerMutations.blacklist(merchantId));
@@ -149,7 +135,7 @@ function CustomersPage() {
           <ServerError error={serverError} />
           <div className="flex min-h-0 w-full flex-1">
             <CustomersTable
-              customersData={data}
+              customersData={shownCustomers}
               onTransfer={(customerId) => {
                 setTransferCustomerId(customerId);
                 setTimeout(() => setShowTransferModal(true), 0);
@@ -171,6 +157,10 @@ function CustomersPage() {
                 canManage && (
                   <CustomerFilters
                     status={showBlacklisted ? "blacklisted" : "active"}
+                    counts={{
+                      active: data.length - blacklistedCount,
+                      blacklisted: blacklistedCount,
+                    }}
                     onStatusChange={(value) =>
                       navigate({
                         search: {

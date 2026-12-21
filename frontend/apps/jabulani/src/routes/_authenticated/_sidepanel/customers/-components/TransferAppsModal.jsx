@@ -47,9 +47,12 @@ export default function TransferAppsModal({ fromCustomerId, isOpen, onClose }) {
     (customer) => customer.id === fromCustomerId
   );
 
-  // Dummy customers cannot receive transferred bookings.
+  // Dummy and blacklisted customers cannot receive transferred bookings.
   const filteredCustomers = customers.filter(
-    (customer) => customer.id !== fromCustomerId && !customer.is_dummy
+    (customer) =>
+      customer.id !== fromCustomerId &&
+      !customer.is_dummy &&
+      !customer.is_blacklisted
   );
 
   const options = filteredCustomers.map((customer) => ({

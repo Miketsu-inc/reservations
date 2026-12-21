@@ -106,7 +106,7 @@ func (r *customerRepository) DeleteCustomer(ctx context.Context, customerId uuid
 	return nil
 }
 
-func (r *customerRepository) GetCustomers(ctx context.Context, merchantId uuid.UUID, isBlacklisted bool) ([]domain.PublicCustomer, error) {
+func (r *customerRepository) GetCustomers(ctx context.Context, merchantId uuid.UUID, includeBlacklisted bool) ([]domain.PublicCustomer, error) {
 	query := `
 	select c.id,
 		   coalesce(c.first_name, u.first_name) as first_name, coalesce(c.last_name, u.last_name) as last_name,
@@ -118,11 +118,11 @@ func (r *customerRepository) GetCustomers(ctx context.Context, merchantId uuid.U
 	left join "BookingParticipant" bp on c.id = bp.customer_id
 	left join "Booking" b on bp.booking_id = b.id and b.merchant_id = $1
 		and b.cancelled_by_merchant_at is null
-	where c.merchant_id = $1 and c.is_blacklisted = $2
+	where c.merchant_id = $1 and ($2 or not c.is_blacklisted)
 	group by c.id, u.first_name, u.last_name, u.email, u.phone_number, u.avatar_image_id
 	`
 
-	rows, _ := r.db.Query(ctx, query, merchantId, isBlacklisted)
+	rows, _ := r.db.Query(ctx, query, merchantId, includeBlacklisted)
 	customers, err := pgx.CollectRows(rows, pgx.RowToStructByName[domain.PublicCustomer])
 	if err != nil {
 		return []domain.PublicCustomer{}, fmt.Errorf("GetCustomers: %w", err)

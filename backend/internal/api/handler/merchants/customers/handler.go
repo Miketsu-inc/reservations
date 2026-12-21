@@ -41,7 +41,6 @@ func (h *Handler) Routes() *httputil.Router {
 		r.Delete("/{id}/blacklist", h.UnBlacklist)
 
 		r.Put("/transfer", h.TransferBookings)
-		r.Get("/blacklist", h.GetAllBlacklisted)
 	})
 
 	return r
@@ -283,17 +282,6 @@ func (h *Handler) TransferBookings(w http.ResponseWriter, r *http.Request) error
 	if err != nil {
 		return customerServ.ErrStatus.Resolve(err, "TransferBookings")
 	}
-
-	return nil
-}
-
-func (h *Handler) GetAllBlacklisted(w http.ResponseWriter, r *http.Request) error {
-	blacklistedCustomers, err := h.service.GetAllBlacklisted(r.Context())
-	if err != nil {
-		return customerServ.ErrStatus.Resolve(err, "GetAllBlacklisted")
-	}
-
-	httputil.Success(w, http.StatusOK, mapToGetAllResp(blacklistedCustomers))
 
 	return nil
 }

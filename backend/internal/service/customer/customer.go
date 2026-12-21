@@ -204,7 +204,10 @@ func (s *Service) UnBlacklist(ctx context.Context, customerId uuid.UUID) error {
 func (s *Service) GetAll(ctx context.Context) ([]domain.PublicCustomer, error) {
 	actor := actor.MustGetFromContext(ctx)
 
-	customers, err := s.customerRepo.GetCustomers(ctx, actor.MerchantId, false)
+	// only those who can blacklist customers get to see the blacklisted ones
+	includeBlacklisted := permission.For(actor).Do(permission.ManageCustomers)
+
+	customers, err := s.customerRepo.GetCustomers(ctx, actor.MerchantId, includeBlacklisted)
 	if err != nil {
 		return []domain.PublicCustomer{}, err
 	}
@@ -241,17 +244,6 @@ func (s *Service) TransferBookings(ctx context.Context, input TransferBookingsIn
 
 		return nil
 	})
-}
-
-func (s *Service) GetAllBlacklisted(ctx context.Context) ([]domain.PublicCustomer, error) {
-	actor := actor.MustGetFromContext(ctx)
-
-	blacklistedCustomers, err := s.customerRepo.GetCustomers(ctx, actor.MerchantId, true)
-	if err != nil {
-		return []domain.PublicCustomer{}, err
-	}
-
-	return blacklistedCustomers, nil
 }
 
 func (s *Service) GetCustomersForCalendar(ctx context.Context) ([]domain.CustomerForCalendar, error) {
