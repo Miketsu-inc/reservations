@@ -16,6 +16,7 @@ import {
   PopoverContent,
   PopoverTrigger,
   Textarea,
+  TimeInput,
 } from "@reservations/components";
 import { TeamMemberSelect } from "@reservations/jabulani/components";
 import { calendarMutations } from "@reservations/jabulani/api/calendar";
@@ -173,6 +174,11 @@ export default function EditBookingPanel({
         message: "You cant update a completed booking",
         variant: "error",
       });
+      return;
+    }
+
+    if (!bookingData.time) {
+      showToast({ message: "Enter a time", variant: "error" });
       return;
     }
 
@@ -432,21 +438,13 @@ export default function EditBookingPanel({
                   disabledBefore={new Date()}
                   onSelect={(date) => updateBookingData({ date: date })}
                 />
-                <input
-                  className="bg-bg-input border-border-strong
-                    hover:not-disabled:not-focus:border-border-hover
-                    focus:border-primary focus:ring-primary-focus
-                    disabled:text-fg-disabled disabled:border-border h-10.5 w-32
-                    rounded-lg border px-3 outline-hidden
-                    transition-[border-color,box-shadow] duration-150
-                    ease-in-out focus:ring-3 md:h-9.5 md:text-sm
-                    dark:scheme-dark"
-                  type="time"
-                  value={bookingData.time}
-                  onChange={(e) => {
-                    updateBookingData({ time: e.target.value });
-                  }}
-                />
+                <div className="w-36 shrink-0">
+                  <TimeInput
+                    timeFormat={preferences?.time_format}
+                    value={bookingData.time}
+                    onChange={(time) => updateBookingData({ time })}
+                  />
+                </div>
               </div>
             )}
 

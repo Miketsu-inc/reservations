@@ -10,6 +10,7 @@ const REQUIRED_MESSAGES = {
   select: "Select an option",
   multiselect: "Select at least one option",
   date: "Pick a date",
+  time: "Enter a time",
 };
 
 const TYPE_MESSAGES = {
@@ -177,6 +178,42 @@ export default function Form({
         {children}
       </form>
     </FormContext>
+  );
+}
+
+// The label, the field and its error. A field that isn't a native input can
+// pass onLabelClick, since clicking a label only focuses native inputs.
+export function LabelWrapper({
+  labelText,
+  required,
+  field,
+  onLabelClick,
+  styles = "",
+  children,
+}) {
+  return (
+    <div className={`flex w-full flex-col ${styles}`}>
+      {labelText && (
+        <label
+          id={`${field.inputId}-label`}
+          htmlFor={field.inputId}
+          className="text-fg flex items-center gap-1 pb-1.5 text-sm"
+          onClick={onLabelClick}
+        >
+          {labelText}
+          {required !== false && (
+            <span
+              aria-hidden="true"
+              className="text-fg-danger text-base leading-none"
+            >
+              *
+            </span>
+          )}
+        </label>
+      )}
+      {children}
+      <ErrorMessage field={field} />
+    </div>
   );
 }
 

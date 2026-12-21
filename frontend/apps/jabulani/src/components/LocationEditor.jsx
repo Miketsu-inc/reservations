@@ -2,8 +2,8 @@ import { Location01Icon } from "@hugeicons/core-free-icons";
 import { SearchBox } from "@mapbox/search-js-react";
 import {
   Button,
-  ErrorMessage,
   Icon,
+  LabelWrapper,
   useFormField,
 } from "@reservations/components";
 import {
@@ -149,23 +149,18 @@ export default function LocationEditor({
   return (
     <div className={`flex flex-col ${compact ? "gap-3 lg:gap-4" : "gap-4"}`}>
       <div ref={searchBoxRef}>
-        <label
-          htmlFor={field.inputId}
-          className="text-fg mb-1 block text-sm font-medium"
-        >
-          Address
-        </label>
-        <SearchBox
-          key={searchBoxKey}
-          accessToken={accessToken}
-          popoverOptions={{ flip: true, offset: 4 }}
-          theme={searchBoxTheme}
-          value={address}
-          onChange={handleAddressChange}
-          onRetrieve={handleRetrieve}
-          placeholder="Type your address..."
-        />
-        <ErrorMessage field={field} />
+        <LabelWrapper labelText="Address" required={false} field={field}>
+          <SearchBox
+            key={searchBoxKey}
+            accessToken={accessToken}
+            popoverOptions={{ flip: true, offset: 4 }}
+            theme={searchBoxTheme}
+            value={address}
+            onChange={handleAddressChange}
+            onRetrieve={handleRetrieve}
+            placeholder="Type your address..."
+          />
+        </LabelWrapper>
         <p className="text-fg-muted mt-2 text-xs leading-5">
           {compact && (
             <span className="lg:hidden">

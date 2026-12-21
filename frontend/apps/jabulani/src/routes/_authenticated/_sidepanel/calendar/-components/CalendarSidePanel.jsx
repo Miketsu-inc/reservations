@@ -92,6 +92,7 @@ export default function CalendarSidePanel({
               customers={customers}
               initialStart={initialStart}
               initialEmployeeId={initialEmployeeId}
+              preferences={preferences}
             />
           )}
           {type === "blocked-time" && (
