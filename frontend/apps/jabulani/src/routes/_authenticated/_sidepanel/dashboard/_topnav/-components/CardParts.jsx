@@ -4,8 +4,8 @@ import { Link } from "@tanstack/react-router";
 export function CardHeader({ title, action }) {
   return (
     <div
-      className="border-border-subtle flex shrink-0 items-center justify-between
-        gap-4 border-b px-5 py-3.5"
+      className="border-border-subtle short:py-2.5 flex shrink-0 items-center
+        justify-between gap-4 border-b px-5 py-3.5"
     >
       <h2 className="text-sm font-medium">{title}</h2>
       {action}

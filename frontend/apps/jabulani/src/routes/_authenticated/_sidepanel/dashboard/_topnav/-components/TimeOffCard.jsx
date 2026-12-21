@@ -6,12 +6,29 @@ import { useQuery } from "@tanstack/react-query";
 import { CardError, CardHeader, StripHeader } from "./CardParts";
 import EmptyState from "./EmptyState";
 import MemberAvatar from "./MemberAvatar";
-import { GhostListRows, LoadingRows } from "./Placeholders";
+import { GHOST_ROWS, GhostLine, Loading } from "./Placeholders";
 
 function startOfToday() {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   return today;
+}
+
+function GhostTimeOffRows({ loading }) {
+  return GHOST_ROWS.map((row) => (
+    <div
+      key={row}
+      className={`border-border-subtle flex items-center gap-3 border-b px-5
+        ${loading ? "py-2.5" : "py-3.5"}`}
+    >
+      <span className="bg-bg-sunken size-8 shrink-0 rounded-full" />
+      <div className="flex-1 space-y-1.5">
+        <GhostLine width={`${35 + ((row * 13) % 30)}%`} />
+        <GhostLine width="20%" />
+      </div>
+      <GhostLine width="2.5rem" />
+    </div>
+  ));
 }
 
 export default function TimeOffCard({ merchantId, styles }) {
@@ -25,13 +42,20 @@ export default function TimeOffCard({ merchantId, styles }) {
       {isError ? (
         <CardError error={error} />
       ) : isLoading ? (
-        <LoadingRows />
+        <Loading>
+          <StripHeader>
+            <span className="flex h-4 items-center">
+              <GhostLine width="4rem" />
+            </span>
+          </StripHeader>
+          <GhostTimeOffRows loading />
+        </Loading>
       ) : data.length === 0 ? (
         <EmptyState
-          preview={<GhostListRows />}
+          preview={<GhostTimeOffRows />}
           icon={BeachIcon}
           title="No time off planned"
-          text="Full days blocked in the calendar for the next month show up here."
+          text="Full days blocked in the next month."
           action={{ to: "/calendar", label: "Open calendar" }}
         />
       ) : (

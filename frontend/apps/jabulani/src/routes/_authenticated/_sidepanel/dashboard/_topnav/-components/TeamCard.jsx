@@ -4,7 +4,7 @@ import { toAvatar } from "@reservations/lib";
 import { CardError, CardHeader, HeaderLink, StripHeader } from "./CardParts";
 import EmptyState from "./EmptyState";
 import MemberAvatar from "./MemberAvatar";
-import { GHOST_ROWS, GhostLine, LoadingRows } from "./Placeholders";
+import { GHOST_ROWS, GhostLine, Loading } from "./Placeholders";
 
 const ROLE_LABELS = { owner: "Owner", admin: "Admin", staff: "Staff" };
 
@@ -18,16 +18,20 @@ const teamColumns = (showRevenue) =>
 
 const hours = (minutes) => Math.round(minutes / 60);
 
-function GhostMemberRows({ columns, showRevenue }) {
+function GhostMemberRows({ columns, showRevenue, loading }) {
   return GHOST_ROWS.map((row) => (
     <div
       key={row}
-      className={`${columns} border-border-subtle border-b px-5 py-3.5`}
+      className={`${columns} border-border-subtle border-b px-5
+        ${loading ? "py-2.5" : "py-3.5"}`}
     >
       <div className="flex items-center gap-3">
         <span
-          className="border-border-strong size-8 shrink-0 rounded-full border
-            border-dashed"
+          className={`size-8 shrink-0 rounded-full ${
+            loading
+              ? "bg-bg-sunken"
+              : "border-border-strong border border-dashed"
+            }`}
         />
         <div className="space-y-1.5">
           <GhostLine width={`${6 + (row % 3)}rem`} />
@@ -44,7 +48,23 @@ function GhostMemberRows({ columns, showRevenue }) {
   ));
 }
 
+function TeamColumnsHeader({ columns, showRevenue }) {
+  return (
+    <StripHeader styles={columns}>
+      <span>Member</span>
+      <span className="hidden text-right md:block">Bookings</span>
+      <span className="hidden text-right md:block">No-shows</span>
+      {showRevenue && (
+        <span className="hidden text-right md:block">Revenue</span>
+      )}
+      <span>Hours booked</span>
+    </StripHeader>
+  );
+}
+
 export default function TeamCard({ overview, showRevenue, styles }) {
+  const columns = teamColumns(showRevenue);
+
   if (!overview.data) {
     return (
       <Card
@@ -55,14 +75,20 @@ export default function TeamCard({ overview, showRevenue, styles }) {
         {overview.isError ? (
           <CardError error={overview.error} />
         ) : (
-          <LoadingRows />
+          <Loading>
+            <TeamColumnsHeader columns={columns} showRevenue={showRevenue} />
+            <GhostMemberRows
+              columns={columns}
+              showRevenue={showRevenue}
+              loading
+            />
+          </Loading>
         )}
       </Card>
     );
   }
 
   const team = overview.data.team;
-  const columns = teamColumns(showRevenue);
 
   return (
     <Card
@@ -74,15 +100,7 @@ export default function TeamCard({ overview, showRevenue, styles }) {
         action={<HeaderLink to="/team">Manage team</HeaderLink>}
       />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        <StripHeader styles={columns}>
-          <span>Member</span>
-          <span className="hidden text-right md:block">Bookings</span>
-          <span className="hidden text-right md:block">No-shows</span>
-          {showRevenue && (
-            <span className="hidden text-right md:block">Revenue</span>
-          )}
-          <span>Hours booked</span>
-        </StripHeader>
+        <TeamColumnsHeader columns={columns} showRevenue={showRevenue} />
         <ul className="divide-border-subtle divide-y">
           {team.map((member) => {
             const { name } = toAvatar(member);
@@ -149,7 +167,7 @@ export default function TeamCard({ overview, showRevenue, styles }) {
               }
               icon={UserAdd01Icon}
               title="Invite your team"
-              text="Add members to compare bookings and hours booked across everyone."
+              text="Compare bookings and hours across everyone."
               action={{ to: "/team/invitations", label: "Invite members" }}
             />
           </div>

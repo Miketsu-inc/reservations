@@ -74,7 +74,7 @@ function EmptyChart({ days, metric, period }) {
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 flex items-end gap-1
-          mask-[linear-gradient(to_top,black,transparent_85%)]"
+          mask-[linear-gradient(to_top,black,transparent_85%)] opacity-50"
       >
         {days.map((day, i) => (
           <div
@@ -96,7 +96,7 @@ function EmptyChart({ days, metric, period }) {
         <EmptyState
           icon={ChartHistogramIcon}
           title={`${metric.empty} in the last ${period} days`}
-          text="The chart fills in day by day as customers book."
+          text="Fills in as customers book."
           action={{ to: "/calendar", label: "Open calendar" }}
         />
       </div>
