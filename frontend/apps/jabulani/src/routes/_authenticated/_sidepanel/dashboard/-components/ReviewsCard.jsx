@@ -149,7 +149,7 @@ function ReviewsBody({ stats, reviews }) {
 
       {stats.unreplied > 0 && (
         <Link
-          to="/customers/reviews"
+          to="/reviews"
           search={{ reply: "unreplied" }}
           className="bg-bg border-border-subtle text-fg-muted hover:bg-hover
             shrink-0 border-b px-5 py-2 text-xs transition-colors"

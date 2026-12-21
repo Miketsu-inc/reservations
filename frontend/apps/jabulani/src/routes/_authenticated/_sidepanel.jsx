@@ -12,6 +12,7 @@ import {
   Note01Icon,
   RepeatIcon,
   Settings02Icon,
+  StarIcon,
   Sun03Icon,
   UserGroupIcon,
 } from "@hugeicons/core-free-icons";
@@ -100,6 +101,11 @@ function SidePanelLayout() {
       href: "/customers",
       label: "Customers",
       icon: <Icon icon={UserGroupIcon} styles="size-5" />,
+    },
+    {
+      href: "/reviews",
+      label: "Reviews",
+      icon: <Icon icon={StarIcon} styles="size-5" />,
     },
     {
       href: "/team",

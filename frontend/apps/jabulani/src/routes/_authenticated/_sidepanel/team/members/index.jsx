@@ -1,5 +1,7 @@
+import { MailAccount01Icon } from "@hugeicons/core-free-icons";
 import { Loading, ServerError } from "@reservations/components";
 import { teamMutations, teamQueries } from "@reservations/jabulani/api/team";
+import { SubPageLink } from "@reservations/jabulani/components";
 import { useAuth } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -41,6 +43,10 @@ function RouteComponent() {
     isError,
     error,
   } = useQuery(teamQueries.list(merchantId));
+  const { data: invitations } = useQuery(teamQueries.invitations(merchantId));
+  const pendingCount = invitations?.filter(
+    (invitation) => invitation.status === "pending"
+  ).length;
 
   if (isLoading) {
     return <Loading />;
@@ -80,7 +86,16 @@ function RouteComponent() {
 
   return (
     <>
-      <h1 className="shrink-0 pb-4 text-xl font-semibold">Team members</h1>
+      <div className="flex shrink-0 items-center gap-2 pb-4">
+        <h1 className="flex-1 text-xl font-semibold">Team</h1>
+        <SubPageLink
+          to="/team/invitations"
+          icon={MailAccount01Icon}
+          label="Invitations"
+          count={pendingCount}
+          highlightCount
+        />
+      </div>
       <ServerError error={serverError} />
       <div className="flex min-h-0 flex-1">
         <EmployeeTable

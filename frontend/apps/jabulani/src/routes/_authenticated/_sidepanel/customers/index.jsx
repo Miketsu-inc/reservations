@@ -1,10 +1,11 @@
-import { PlusSignIcon } from "@hugeicons/core-free-icons";
+import { PlusSignIcon, UnavailableIcon } from "@hugeicons/core-free-icons";
 import { Button, Icon, Loading, ServerError } from "@reservations/components";
 import {
   customerMutations,
   customerQueries,
 } from "@reservations/jabulani/api/customers";
-import { useAuth } from "@reservations/jabulani/lib";
+import { SubPageLink } from "@reservations/jabulani/components";
+import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
 import { useToast, useWindowSize } from "@reservations/lib";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -13,9 +14,7 @@ import BlacklistModal from "./-components/BlacklistModal";
 import CustomersTable from "./-components/CustomersTable";
 import TransferAppsModal from "./-components/TransferAppsModal";
 
-export const Route = createFileRoute(
-  "/_authenticated/_sidepanel/customers/"
-)({
+export const Route = createFileRoute("/_authenticated/_sidepanel/customers/")({
   component: CustomersPage,
   loader: async ({
     context: {
@@ -41,12 +40,17 @@ function CustomersPage() {
   const [blacklistModalData, setBlacklistModalData] = useState();
   const [serverError, setServerError] = useState();
   const { showToast } = useToast();
-  const { merchantId } = useAuth();
+  const { merchantId, can } = useAuth();
   const { windowSize } = useWindowSize();
+  const canManage = can.do(ACTIONS.MANAGE_CUSTOMERS);
 
   const { data, isLoading, isError, error } = useQuery(
     customerQueries.list(merchantId)
   );
+  const { data: blacklisted } = useQuery({
+    ...customerQueries.blacklist(merchantId),
+    enabled: canManage,
+  });
   const deleteCustomer = useMutation(customerMutations.delete(merchantId));
   const blacklist = useMutation(customerMutations.blacklist(merchantId));
 
@@ -99,9 +103,17 @@ function CustomersPage() {
   }
 
   return (
-    <div className="h-full">
-      <div className="flex flex-row items-start justify-between">
-        <h1 className="pb-4 text-xl font-semibold">Customers</h1>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex items-center gap-2 pb-4">
+        <h1 className="flex-1 text-xl font-semibold">Customers</h1>
+        {canManage && (
+          <SubPageLink
+            to="/customers/blacklist"
+            icon={UnavailableIcon}
+            label="Blacklisted"
+            count={blacklisted?.length}
+          />
+        )}
         <Link from={Route.fullPath} to="new">
           <Button
             variant="primary"
@@ -112,7 +124,7 @@ function CustomersPage() {
           </Button>
         </Link>
       </div>
-      <div className="flex h-full min-h-0 justify-center">
+      <div className="flex min-h-0 flex-1 justify-center">
         <TransferAppsModal
           fromCustomerId={transferCustomerId}
           isOpen={showTransferModal}

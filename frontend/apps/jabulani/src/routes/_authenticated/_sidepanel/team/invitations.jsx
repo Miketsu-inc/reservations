@@ -1,5 +1,6 @@
 import { Loading, ServerError } from "@reservations/components";
 import { teamMutations, teamQueries } from "@reservations/jabulani/api/team";
+import { BackLink } from "@reservations/jabulani/components";
 import { useAuth } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -81,7 +82,10 @@ function RouteComponent() {
 
   return (
     <>
-      <h1 className="pb-4 text-xl font-semibold">Invitations</h1>
+      <div className="shrink-0 pb-4">
+        <BackLink to="/team/members">Team</BackLink>
+        <h1 className="text-xl font-semibold">Invitations</h1>
+      </div>
       <NewInvitationDialog
         isOpen={showNewInvitationDialog}
         onClose={() => setShowNewInvitationDialog(false)}

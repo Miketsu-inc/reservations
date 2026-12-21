@@ -4,6 +4,7 @@ import {
   customerMutations,
   customerQueries,
 } from "@reservations/jabulani/api/customers";
+import { BackLink } from "@reservations/jabulani/components";
 import {
   ACTIONS,
   createPermissionChecker,
@@ -91,8 +92,9 @@ function BlacklistPage() {
 
   return (
     <div className="flex h-full min-h-0 flex-col justify-center">
-      <div className="flex flex-row items-center justify-between">
-        <h1 className="pb-4 text-xl font-semibold">Blacklisted customers</h1>
+      <div className="pb-4">
+        <BackLink to="/customers">Customers</BackLink>
+        <h1 className="text-xl font-semibold">Blacklisted customers</h1>
       </div>
       <BlacklistModal
         key={blacklistModalData?.id || "new"}
