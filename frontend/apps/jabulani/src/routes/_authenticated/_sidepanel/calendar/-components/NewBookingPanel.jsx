@@ -3,6 +3,7 @@ import {
   CloseButton,
   DatePicker,
   Textarea,
+  TimeInput,
 } from "@reservations/components";
 import { TeamMemberSelect } from "@reservations/jabulani/components";
 import { calendarMutations } from "@reservations/jabulani/api/calendar";
@@ -60,6 +61,7 @@ export default function NewBookingPanel({
   customers,
   initialStart,
   initialEmployeeId,
+  preferences,
 }) {
   const [isCustomerSectionExpanded, setIsCustomerSectionExpanded] =
     useState(false);
@@ -153,6 +155,11 @@ export default function NewBookingPanel({
   function submitHandler() {
     if (createBooking.isPending) return;
 
+    if (!bookingData.time) {
+      showToast({ message: "Enter a time", variant: "error" });
+      return;
+    }
+
     if (
       !isGroupBooking &&
       recurData.isRecurring &&
@@ -235,9 +242,16 @@ export default function NewBookingPanel({
       ?.find((service) => service.id === bookingData.serviceId)?.duration;
   }, [categories, bookingData.serviceId]);
 
+  // while the time is being retyped it's "", so the repeat summary keeps
+  // showing the last complete time
+  const [lastCompleteTime, setLastCompleteTime] = useState(bookingData.time);
+  if (bookingData.time && bookingData.time !== lastCompleteTime) {
+    setLastCompleteTime(bookingData.time);
+  }
+
   const combinedStartDateTime = combineDateTimeLocal(
     bookingData.date,
-    bookingData.time
+    bookingData.time || lastCompleteTime
   );
 
   return (
@@ -404,21 +418,13 @@ export default function NewBookingPanel({
                       disabledBefore={new Date()}
                       onSelect={(date) => updateBookingData({ date: date })}
                     />
-                    <input
-                      className="bg-bg-input border-border-strong
-                        hover:not-disabled:not-focus:border-border-hover
-                        focus:border-primary focus:ring-primary-focus
-                        disabled:text-fg-disabled disabled:border-border h-10.5
-                        w-32 rounded-lg border px-3 outline-hidden
-                        transition-[border-color,box-shadow] duration-150
-                        ease-in-out focus:ring-3 md:h-9.5 md:text-sm
-                        dark:scheme-dark"
-                      type="time"
-                      value={bookingData.time}
-                      onChange={(e) => {
-                        updateBookingData({ time: e.target.value });
-                      }}
-                    />
+                    <div className="w-36 shrink-0">
+                      <TimeInput
+                        timeFormat={preferences?.time_format}
+                        value={bookingData.time}
+                        onChange={(time) => updateBookingData({ time })}
+                      />
+                    </div>
                   </div>
                   <TeamMemberSelect
                     value={bookingData.employee_id}

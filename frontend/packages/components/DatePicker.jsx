@@ -1,7 +1,7 @@
 import { Calendar04Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import { useState } from "react";
-import { ErrorMessage } from "./Form.jsx";
 import Icon from "./Icon.jsx";
+import { LabelWrapper } from "./Form.jsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
 import SmallCalendar from "./SmallCalendar";
 import { useFormField } from "./useFormField.js";
@@ -76,24 +76,7 @@ export default function DatePicker({
   return (
     <>
       <Popover open={showCalendar} onOpenChange={handleOpenChange}>
-        <div className="w-full">
-          {labelText && (
-            <label
-              htmlFor={field.inputId}
-              className="text-fg flex items-center gap-1 pb-1.5 text-sm
-                font-medium"
-            >
-              {labelText}
-              {required !== false && (
-                <span
-                  aria-hidden="true"
-                  className="text-fg-danger text-base leading-none"
-                >
-                  *
-                </span>
-              )}
-            </label>
-          )}
+        <LabelWrapper labelText={labelText} required={required} field={field}>
           <div className="relative">
             <PopoverTrigger id={field.inputId} disabled={disabled} asChild>
               <button
@@ -148,8 +131,7 @@ export default function DatePicker({
               </button>
             )}
           </div>
-          <ErrorMessage field={field} />
-        </div>
+        </LabelWrapper>
         <PopoverContent styles="w-fit p-0!">
           <SmallCalendar
             value={selectedDate}

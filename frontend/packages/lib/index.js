@@ -6,6 +6,7 @@ export * from "./hooks.js";
 export * from "./lib.js";
 export * from "./media.js";
 export * from "./reviews.js";
+export * from "./timeSegments.js";
 // export * from "./theme.js";
 export * from "./booking.js";
 export * from "./units.js";

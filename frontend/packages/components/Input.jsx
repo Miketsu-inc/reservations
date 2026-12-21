@@ -5,7 +5,7 @@ import {
 } from "react-international-phone";
 import { useState } from "react";
 import ComboBox from "./ComboBox.jsx";
-import { ErrorMessage } from "./Form.jsx";
+import { LabelWrapper } from "./Form.jsx";
 import InputBase from "./InputBase.jsx";
 import { useFormField } from "./useFormField.js";
 
@@ -190,31 +190,6 @@ function PhoneInput({
         />
       </div>
     </LabelWrapper>
-  );
-}
-
-function LabelWrapper({ labelText, required, field, children }) {
-  return (
-    <div className="flex w-full flex-col">
-      {labelText && (
-        <label
-          htmlFor={field.inputId}
-          className="text-fg flex items-center gap-1 pb-1.5 text-sm"
-        >
-          {labelText}
-          {required && (
-            <span
-              aria-hidden="true"
-              className="text-fg-danger text-base leading-none"
-            >
-              *
-            </span>
-          )}
-        </label>
-      )}
-      {children}
-      <ErrorMessage field={field} />
-    </div>
   );
 }
 

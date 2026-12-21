@@ -1,7 +1,7 @@
 import { ArrowLeft01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { memo, useEffect, useRef, useState } from "react";
-import { ErrorMessage } from "./Form.jsx";
 import Icon from "./Icon.jsx";
+import { LabelWrapper } from "./Form.jsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
 import { useFormField } from "./useFormField.js";
 
@@ -130,23 +130,12 @@ export default function Select({
         open ? handleOpen() : handleClose();
       }}
     >
-      <div className={`w-full ${styles}`}>
-        {labelText && (
-          <label
-            htmlFor={field.inputId}
-            className="text-fg flex items-center gap-1 pb-1.5 text-sm"
-          >
-            {labelText}
-            {required !== false && (
-              <span
-                aria-hidden="true"
-                className="text-fg-danger text-base leading-none"
-              >
-                *
-              </span>
-            )}
-          </label>
-        )}
+      <LabelWrapper
+        labelText={labelText}
+        required={required}
+        field={field}
+        styles={styles}
+      >
         <PopoverTrigger id={field.inputId} asChild>
           <button
             className={`${styles} bg-bg-input border-border-strong
@@ -191,8 +180,7 @@ export default function Select({
             </div>
           </button>
         </PopoverTrigger>
-        <ErrorMessage field={field} />
-      </div>
+      </LabelWrapper>
       <PopoverContent
         styles="p-0!"
         align={dropDownSameWidth ? "center" : "start"}

@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import Avatar from "./Avatar.jsx";
 import AvatarStack from "./AvatarStack.jsx";
 import CheckBox from "./CheckBox.jsx";
-import { ErrorMessage } from "./Form.jsx";
 import Icon from "./Icon.jsx";
+import { LabelWrapper } from "./Form.jsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./Popover";
 import { useFormField } from "./useFormField.js";
 
@@ -134,23 +134,12 @@ export default function MultiSelect({
         onOpenChange?.(open);
       }}
     >
-      <div className={`w-full min-w-0 ${styles}`}>
-        {labelText && (
-          <label
-            htmlFor={field.inputId}
-            className="text-fg flex items-center gap-1 pb-1.5 text-sm"
-          >
-            {labelText}
-            {required !== false && (
-              <span
-                aria-hidden="true"
-                className="text-fg-danger text-base leading-none"
-              >
-                *
-              </span>
-            )}
-          </label>
-        )}
+      <LabelWrapper
+        labelText={labelText}
+        required={required}
+        field={field}
+        styles={`min-w-0 ${styles}`}
+      >
         <PopoverTrigger id={field.inputId} asChild>
           <button
             className={`${styles} bg-bg-input border-border-strong
@@ -190,8 +179,7 @@ export default function MultiSelect({
             </div>
           </button>
         </PopoverTrigger>
-        <ErrorMessage field={field} />
-      </div>
+      </LabelWrapper>
       <PopoverContent
         styles="p-0!"
         onKeyDown={handleKeyDown}
