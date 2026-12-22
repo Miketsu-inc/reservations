@@ -44,7 +44,7 @@ export default function CreateMenu({
           variant="primary"
           styles={
             isFloating
-              ? "fixed right-4 bottom-6 z-10 size-14 rounded-full! shadow-lg"
+              ? "fixed! right-4 bottom-6 z-10 size-14 rounded-full! shadow-lg"
               : "shrink-0 py-2 pr-3 pl-2.5 text-sm"
           }
           buttonText={isFloating ? "" : "Create"}
