@@ -25,7 +25,7 @@ function SettingsLayout() {
       </aside>
       <div
         className="flex min-h-0 min-w-0 flex-1 flex-col items-center
-          overflow-y-auto px-4"
+          overflow-y-auto px-4 max-lg:pb-28"
       >
         <div className="w-full max-w-5xl">
           {!isIndex && (

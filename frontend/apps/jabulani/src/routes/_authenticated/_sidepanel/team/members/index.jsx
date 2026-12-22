@@ -1,4 +1,3 @@
-import { MenuBackLink } from "@reservations/jabulani/components";
 import { MailAccount01Icon } from "@hugeicons/core-free-icons";
 import { Button, Icon, Loading, ServerError } from "@reservations/components";
 import { teamMutations, teamQueries } from "@reservations/jabulani/api/team";
@@ -107,7 +106,6 @@ function RouteComponent() {
 
   return (
     <>
-      <MenuBackLink />
       <h1 className="shrink-0 pb-4 text-xl font-semibold">Team</h1>
       <ServerError error={serverError} />
       <div className="flex min-h-0 flex-1">

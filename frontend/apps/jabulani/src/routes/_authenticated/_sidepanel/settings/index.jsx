@@ -1,4 +1,3 @@
-import { MenuBackLink } from "@reservations/jabulani/components";
 import { useWindowSize } from "@reservations/lib";
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { SettingsList } from "./-components/SettingsMenu";
@@ -17,7 +16,6 @@ function SettingsIndex() {
 
   return (
     <div className="pt-4 pb-8">
-      <MenuBackLink />
       <h1 className="pb-4 text-xl font-semibold">Settings</h1>
       <SettingsList />
     </div>

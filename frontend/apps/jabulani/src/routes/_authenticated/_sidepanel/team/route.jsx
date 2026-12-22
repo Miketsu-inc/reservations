@@ -19,7 +19,10 @@ export const Route = createFileRoute("/_authenticated/_sidepanel/team")({
 
 function TeamLayout() {
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-y-auto px-4 pt-4">
+    <div
+      className="flex h-full min-h-0 flex-col overflow-y-auto px-4 pt-4
+        max-lg:pb-28"
+    >
       <Outlet />
     </div>
   );

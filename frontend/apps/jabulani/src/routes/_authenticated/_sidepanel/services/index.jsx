@@ -18,7 +18,6 @@ import {
 import {
   BottomNavAction,
   BottomNavPlusButton,
-  MenuBackLink,
 } from "@reservations/jabulani/components";
 import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
 import { useToast, useWindowSize } from "@reservations/lib";
@@ -178,7 +177,6 @@ function ServicesPage() {
           isOpen={showAddCategoryModal}
           onClose={() => setShowAddCategoryModal(false)}
         />
-        <MenuBackLink />
         <h1 className="pb-6 text-xl font-semibold">Services</h1>
         <div className="flex flex-col gap-6">
           <div className="flex w-full flex-col">

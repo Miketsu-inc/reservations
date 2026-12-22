@@ -92,7 +92,7 @@ function MobileLayout() {
   return (
     <BottomNavContext value={actionSlot}>
       <div className="bg-bg flex h-dvh flex-col overflow-hidden">
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-28">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           <Outlet />
         </div>
         <BottomNav tabs={tabs} onActionSlot={setActionSlot} />

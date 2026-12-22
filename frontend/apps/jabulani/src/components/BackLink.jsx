@@ -14,12 +14,3 @@ export function BackLink({ to, children }) {
     </Link>
   );
 }
-
-// pages opened from the bottom bar's Menu page lead back to it on phones
-export function MenuBackLink() {
-  return (
-    <div className="pb-2 lg:hidden">
-      <BackLink to="/menu">Menu</BackLink>
-    </div>
-  );
-}
