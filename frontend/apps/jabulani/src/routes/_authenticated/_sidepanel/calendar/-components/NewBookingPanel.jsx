@@ -311,7 +311,8 @@ export default function NewBookingPanel({
                   <div className="flex flex-row items-end gap-2">
                     <DatePicker
                       styles=""
-                      labelText="Date & time"
+                      labelText="Date"
+                      required={false}
                       value={bookingData.date}
                       disabledBefore={new Date()}
                       onSelect={(date) => updateBookingData({ date: date })}
@@ -321,6 +322,8 @@ export default function NewBookingPanel({
                         timeFormat={preferences?.time_format}
                         value={bookingData.time}
                         onChange={(time) => updateBookingData({ time })}
+                        labelText="Time"
+                        required={false}
                       />
                     </div>
                   </div>

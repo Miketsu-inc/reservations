@@ -103,8 +103,7 @@ export default function CalendarSidePanel({
               initialAllDay={initialAllDay}
               preferences={preferences}
               onClose={onClose}
-              onSubmitted={onSave}
-              onDeleted={onSave}
+              onSave={onSave}
             />
           )}
           {type === "edit-booking" && (

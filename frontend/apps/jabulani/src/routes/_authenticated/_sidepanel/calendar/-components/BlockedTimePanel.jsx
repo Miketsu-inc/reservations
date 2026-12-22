@@ -11,20 +11,19 @@ import {
   Icon,
   Input,
   Loading,
-  Select,
   ServerError,
   Switch,
+  TimeInput,
 } from "@reservations/components";
+import { calendarMutations } from "@reservations/jabulani/api/calendar";
 import { settingsQueries } from "@reservations/jabulani/api/settings";
 import { TeamMemberMultiSelect } from "@reservations/jabulani/components";
-import { calendarMutations } from "@reservations/jabulani/api/calendar";
 import { useAuth } from "@reservations/jabulani/lib";
 import {
   combineDateTimeLocal,
   formatDuration,
   formatTimeInputValue,
   formatToDateString,
-  generateTimeOptions,
   useToast,
   useWindowSize,
 } from "@reservations/lib";
@@ -32,53 +31,27 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
-function getFormattedLabel(timeValue, timeFormat) {
-  if (!timeValue) return "";
-  const [hours, minutes] = timeValue.split(":").map(Number);
+const MIDNIGHT = "00:00";
 
-  if (timeFormat === "12-hour") {
-    const period = hours >= 12 ? "PM" : "AM";
-    const hour12 = hours % 12 || 12;
-    return `${hour12}:${minutes.toString().padStart(2, "0")} ${period}`;
-  }
+function addMinutes(time, minutes) {
+  const [hours, mins] = time.split(":").map(Number);
+  const total = hours * 60 + mins + minutes;
+  if (total >= 24 * 60) return MIDNIGHT;
 
-  return `${hours}:${minutes.toString().padStart(2, "0")}`;
+  const endHours = String(Math.floor(total / 60)).padStart(2, "0");
+  return `${endHours}:${String(total % 60).padStart(2, "0")}`;
 }
 
-const defaultFormData = {
-  id: null,
-  blocked_time_type_id: null,
-  name: "",
-  employee_ids: [],
-  date: new Date(),
-  from_time: "09:00",
-  to_time: "17:00",
-  is_all_day: false,
-};
+function getInitialTimes(start, end, isAllDay) {
+  if (!start || isAllDay) return { from_time: "09:00", to_time: "17:00" };
 
-function getInitialDateRange(blockedTime, initialStart, initialAllDay) {
-  const start = blockedTime?.start ?? initialStart;
-  const date = start ? new Date(start) : new Date();
+  const from_time = formatTimeInputValue(start);
+  if (!end) return { from_time, to_time: addMinutes(from_time, 60) };
 
-  if (!start || blockedTime?.extendedProps?.allDay || initialAllDay) {
-    return { date, fromTime: "09:00", toTime: "17:00" };
-  }
-
-  const end = blockedTime?.end ? new Date(blockedTime.end) : new Date(date);
-
-  if (!blockedTime?.end) {
-    end.setHours(end.getHours() + 1);
-
-    if (end.getDate() !== date.getDate()) {
-      end.setTime(date.getTime());
-      end.setHours(23, 59, 0, 0);
-    }
-  }
-
+  const endsSameDay = formatToDateString(end) === formatToDateString(start);
   return {
-    date,
-    fromTime: formatTimeInputValue(date),
-    toTime: formatTimeInputValue(end),
+    from_time,
+    to_time: endsSameDay ? formatTimeInputValue(end) : MIDNIGHT,
   };
 }
 
@@ -89,8 +62,7 @@ export default function BlockedTimePanel({
   initialEmployeeId,
   initialAllDay = false,
   preferences,
-  onDeleted,
-  onSubmitted,
+  onSave,
 }) {
   const { isWindowSmall } = useWindowSize();
   const { showToast } = useToast();
@@ -103,113 +75,91 @@ export default function BlockedTimePanel({
   );
 
   const isEditing = blockedTime !== null;
-  const originalTimeOptions = generateTimeOptions(preferences?.time_format);
+  const blockedTimeId = blockedTime?.extendedProps.id;
 
-  const {
-    date: initialDate,
-    fromTime: initialFromTime,
-    toTime: initialToTime,
-  } = getInitialDateRange(blockedTime, initialStart, initialAllDay);
+  const [formData, setFormData] = useState(() => {
+    const original = blockedTime?.extendedProps;
+    const start = blockedTime?.start ?? initialStart;
+    const isAllDay = original?.allDay ?? initialAllDay;
 
-  const [timeOptions, setTimeOptions] = useState(() => {
-    const options = originalTimeOptions;
-
-    if (!options.some((opt) => opt.value === initialFromTime)) {
-      options.push({
-        value: initialFromTime,
-        label: getFormattedLabel(initialFromTime, preferences?.time_format),
-      });
-    }
-
-    if (!options.some((opt) => opt.value === initialToTime)) {
-      options.push({
-        value: initialToTime,
-        label: getFormattedLabel(initialToTime, preferences?.time_format),
-      });
-    }
-
-    return options;
+    return {
+      // null means a custom blocked time
+      blocked_time_type_id: original?.blocked_time_type_id ?? null,
+      name: original?.name ?? "",
+      employee_ids: isEditing
+        ? (original.employee_ids ?? [])
+        : [initialEmployeeId ?? employeeId],
+      date: start ? new Date(start) : new Date(),
+      ...getInitialTimes(start, blockedTime?.end, isAllDay),
+      is_all_day: isAllDay,
+    };
   });
 
-  const initialEmployees = isEditing
-    ? blockedTime?.extendedProps?.employee_ids || []
-    : [initialEmployeeId ?? employeeId];
+  const { data: blockedTypes = [] } = useQuery(
+    settingsQueries.blockedTimeTypes(merchantId)
+  );
+  const selectedType = blockedTypes.find(
+    (type) => type.id === formData.blocked_time_type_id
+  );
 
-  const [formData, setFormData] = useState({
-    id: blockedTime?.extendedProps?.id || null,
-    blocked_time_type_id:
-      blockedTime?.extendedProps?.blocked_time_type_id || "custom",
-    name: blockedTime?.extendedProps?.name || "",
-    employee_ids: initialEmployees,
-    date: initialDate,
-    from_time: initialFromTime,
-    to_time: initialToTime,
-    is_all_day: blockedTime?.extendedProps?.allDay ?? initialAllDay,
-  });
+  function update(data) {
+    setFormData((prev) => ({ ...prev, ...data }));
+  }
 
-  const [activeType, setActiveType] = useState(formData.blocked_time_type_id);
+  // a type has a set duration, so the end follows the start
+  function handleFromTimeChange(fromTime) {
+    update({
+      from_time: fromTime,
+      ...(fromTime &&
+        selectedType && {
+          to_time: addMinutes(fromTime, selectedType.duration),
+        }),
+    });
+  }
+
+  function handleTypeSelect(type) {
+    update({
+      blocked_time_type_id: type?.id ?? null,
+      name: type?.name ?? "",
+      ...(type &&
+        formData.from_time && {
+          to_time: addMinutes(formData.from_time, type.duration),
+        }),
+    });
+  }
 
   async function handleSubmit() {
-    if (!activeType) {
-      showToast({
-        message: "Please select a blocked time type",
-        variant: "error",
-      });
-      return;
-    }
+    const { date, from_time, to_time, ...body } = formData;
 
-    let blockedTypeId =
-      formData.blocked_time_type_id === "custom"
-        ? undefined
-        : formData.blocked_time_type_id;
-
-    const body = {
-      id: formData.id,
-      blocked_time_type_id: blockedTypeId,
-      name: formData.name,
-      is_all_day: formData.is_all_day,
-      employee_ids: formData.employee_ids,
-    };
-
-    if (formData.is_all_day) {
-      body.blocked_day = formatToDateString(formData.date);
+    if (body.is_all_day) {
+      body.blocked_day = formatToDateString(date);
     } else {
-      body.from_date = combineDateTimeLocal(
-        formData.date,
-        formData.from_time
-      ).toISOString();
-
-      body.to_date = combineDateTimeLocal(
-        formData.date,
-        formData.to_time
-      ).toISOString();
+      // 24:00 rolls over to midnight at the start of the next day
+      const endTime = to_time === MIDNIGHT ? "24:00" : to_time;
+      body.from_date = combineDateTimeLocal(date, from_time).toISOString();
+      body.to_date = combineDateTimeLocal(date, endTime).toISOString();
     }
 
-    await saveBlockedTime.mutateAsync(body);
+    await saveBlockedTime.mutateAsync({ id: blockedTimeId, ...body });
 
     showToast({
-      message:
-        formData.id == null
-          ? "Blocked Time added successfully"
-          : "Blocked Time modified successfully",
+      message: isEditing
+        ? "Blocked Time modified successfully"
+        : "Blocked Time added successfully",
       variant: "success",
     });
-    setActiveType(null);
-    setFormData(defaultFormData);
-    onSubmitted();
+    onSave();
     onClose();
   }
 
-  function handleDelete(bt) {
-    deleteBlockedTime.mutate(bt.id, {
+  function handleDelete() {
+    deleteBlockedTime.mutate(blockedTimeId, {
       onSuccess: () => {
         showToast({
           message: "Blocked Time deleted successfully",
           variant: "success",
         });
-        setActiveType(null);
-        setFormData(defaultFormData);
-        onDeleted();
+        onSave();
         onClose();
       },
       onError: (error) =>
@@ -217,43 +167,6 @@ export default function BlockedTimePanel({
     });
   }
 
-  function updateBlockedTimeData(data) {
-    setFormData((prev) => {
-      const newData = { ...prev, ...data };
-      return newData;
-    });
-  }
-
-  function handleTypeSelect(type) {
-    if (type === "custom") {
-      updateBlockedTimeData({ blocked_time_type_id: null });
-      updateBlockedTimeData({ name: "" });
-      setActiveType("custom");
-    } else {
-      updateBlockedTimeData({ blocked_time_type_id: type.id });
-      updateBlockedTimeData({ name: type.name });
-      setActiveType(type.id);
-
-      const [hours, minutes] = formData.from_time.split(":").map(Number);
-      const durationMinutes = type.duration;
-
-      const totalMinutes = hours * 60 + minutes + durationMinutes;
-      const endHours = Math.floor(totalMinutes / 60) % 24;
-      const endMins = totalMinutes % 60;
-      const endTimeValue = `${endHours.toString().padStart(2, "0")}:${endMins
-        .toString()
-        .padStart(2, "0")}`;
-
-      const timeExists = timeOptions.some((opt) => opt.value === endTimeValue);
-
-      if (!timeExists) {
-        const label = getFormattedLabel(endTimeValue, preferences?.time_format);
-        setTimeOptions((prev) => [...prev, { label, value: endTimeValue }]);
-      }
-
-      updateBlockedTimeData({ to_time: endTimeValue });
-    }
-  }
   return (
     <Form
       className={`relative h-full w-full scrollbar-none justify-between
@@ -262,14 +175,7 @@ export default function BlockedTimePanel({
     >
       {isWindowSmall && (
         <div className="flex w-full items-center justify-end px-4 pt-5">
-          <CloseButton
-            onClick={() => {
-              onClose();
-              setActiveType(null);
-              setFormData(defaultFormData);
-            }}
-            styles="size-8"
-          />
+          <CloseButton onClick={onClose} styles="size-8" />
         </div>
       )}
 
@@ -279,9 +185,9 @@ export default function BlockedTimePanel({
         </p>
         <BlockedTypeSection
           onSelect={handleTypeSelect}
-          activeType={activeType}
+          selectedTypeId={formData.blocked_time_type_id}
         />
-        {activeType === "custom" && (
+        {formData.blocked_time_type_id === null && (
           <Input
             styles="w-full"
             type="text"
@@ -291,76 +197,51 @@ export default function BlockedTimePanel({
             placeholder="Lunch Break"
             maxLength={50}
             value={formData.name}
-            inputData={(data) => {
-              updateBlockedTimeData({ name: data.value });
-            }}
+            inputData={(data) => update({ name: data.value })}
           />
         )}
 
-        <div className="flex w-full flex-col gap-1">
-          <label className="text-sm">Date</label>
-          <DatePicker
-            styles="w-full"
-            value={formData.date}
-            disabledBefore={new Date()}
-            onSelect={(date) => {
-              updateBlockedTimeData({ date: date });
-            }}
-          />
-        </div>
+        <DatePicker
+          labelText="Date"
+          required={false}
+          value={formData.date}
+          disabledBefore={new Date()}
+          onSelect={(date) => update({ date })}
+        />
         <div className="my-1 flex items-center gap-4">
           <span className="text-sm">All day</span>
           <Switch
             defaultValue={formData.is_all_day}
-            onSwitch={() =>
-              updateBlockedTimeData({ is_all_day: !formData.is_all_day })
-            }
+            onSwitch={(isAllDay) => update({ is_all_day: isAllDay })}
           />
         </div>
-        {!formData?.is_all_day && (
+        {!formData.is_all_day && (
           <div className="text-fg grid grid-cols-2 gap-4">
-            <Select
-              allOptions={timeOptions}
-              options={originalTimeOptions.filter(
-                (option) => option.value !== "23:30"
-              )}
+            <TimeInput
               name="from_time"
-              value={formData.from_time}
               labelText="From"
-              required={false}
-              onSelect={(option) =>
-                updateBlockedTimeData({ from_time: option.value })
-              }
-              styles="flex-1"
-              maxVisibleItems={7}
+              timeFormat={preferences?.time_format}
+              value={formData.from_time}
+              onChange={handleFromTimeChange}
             />
-
-            <Select
-              allOptions={timeOptions}
-              options={originalTimeOptions.filter(
-                (option) => option.value > formData.from_time
-              )}
+            <TimeInput
               name="to_time"
-              value={formData.to_time}
               labelText="To"
-              required={false}
+              timeFormat={preferences?.time_format}
+              value={formData.to_time}
               validate={(value, values) => {
-                if (value <= values.from_time) {
+                if (value && value !== MIDNIGHT && value <= values.from_time) {
                   return "The end time must be after the start time";
                 }
               }}
-              onSelect={(option) =>
-                updateBlockedTimeData({ to_time: option.value })
-              }
-              styles="flex-1"
-              maxVisibleItems={7}
+              onChange={(time) => update({ to_time: time })}
             />
           </div>
         )}
         <TeamMemberMultiSelect
           name="employee_ids"
           values={formData.employee_ids}
-          onSelect={(values) => updateBlockedTimeData({ employee_ids: values })}
+          onSelect={(values) => update({ employee_ids: values })}
           hideWhenSingle
         />
       </div>
@@ -374,7 +255,7 @@ export default function BlockedTimePanel({
             styles="p-2 w-fit"
             variant="secondary"
             type="button"
-            onClick={() => handleDelete(formData)}
+            onClick={handleDelete}
           >
             <Icon icon={Delete02Icon} styles="size-6 text-fg-danger" />
           </Button>
@@ -392,7 +273,7 @@ export default function BlockedTimePanel({
   );
 }
 
-function BlockedTypeSection({ onSelect, activeType }) {
+function BlockedTypeSection({ onSelect, selectedTypeId }) {
   const { merchantId } = useAuth();
 
   const {
@@ -403,34 +284,20 @@ function BlockedTypeSection({ onSelect, activeType }) {
   } = useQuery(settingsQueries.blockedTimeTypes(merchantId));
 
   const scrollRef = useRef(null);
-  const hasTypes = blockedTypes && blockedTypes.length > 0;
 
-  let selectedIndex = -1;
-
-  if (activeType === "custom") {
-    selectedIndex = 0;
-  } else if (activeType) {
-    const typeIndex = blockedTypes.findIndex((t) => t.id === activeType);
-    if (typeIndex !== -1) {
-      // Add 1 because "Custom"
-      selectedIndex = typeIndex + 1;
-    }
-  }
+  // "Custom" is the first card, so the types start at index 1
+  const selectedIndex =
+    selectedTypeId === null
+      ? 0
+      : blockedTypes.findIndex((t) => t.id === selectedTypeId) + 1;
 
   useEffect(() => {
-    if (selectedIndex < 0) return;
-
-    const timeout = setTimeout(() => {
-      if (scrollRef.current?.children[selectedIndex]) {
-        scrollRef.current.children[selectedIndex].scrollIntoView({
-          behavior: "smooth",
-          inline: "center",
-          block: "nearest",
-        });
-      }
-    }, 0);
-    return () => clearTimeout(timeout);
-  }, [activeType, selectedIndex]);
+    scrollRef.current?.children[selectedIndex]?.scrollIntoView({
+      behavior: "smooth",
+      inline: "center",
+      block: "nearest",
+    });
+  }, [selectedIndex, isLoading]);
 
   if (isError) {
     return <ServerError error={error.message || error} />;
@@ -448,24 +315,14 @@ function BlockedTypeSection({ onSelect, activeType }) {
         ref={scrollRef}
         className="flex gap-4 overflow-x-auto pb-2 dark:scheme-dark"
       >
-        <button
-          type="button"
-          onClick={() => onSelect("custom")}
-          className={`flex h-28 w-36 shrink-0 flex-col items-center
-            justify-center gap-2 rounded-md border-2 transition-all ${
-              activeType === "custom"
-                ? "border-primary"
-                : "border-border hover:border-border-strong"
-            } `}
-        >
-          <Icon icon={Edit03Icon} styles="size-7 mt-3" />
-
-          <div className="text-center">
-            <div className="text-sm font-medium">Custom</div>
-            <div className="text-fg-muted text-xs">New blocked time</div>
-          </div>
-        </button>
-        {!hasTypes && (
+        <TypeCard
+          icon={<Icon icon={Edit03Icon} styles="size-7 mt-3" />}
+          title="Custom"
+          subtitle="New blocked time"
+          isSelected={selectedTypeId === null}
+          onClick={() => onSelect(null)}
+        />
+        {blockedTypes.length === 0 && (
           <Link
             to="/settings/blocked-time-types"
             className="border-border hover:border-border-strong flex h-28 w-36
@@ -484,27 +341,37 @@ function BlockedTypeSection({ onSelect, activeType }) {
           </Link>
         )}
         {blockedTypes.map((type) => (
-          <button
+          <TypeCard
             key={type.id}
-            type="button"
+            icon={<span className="text-4xl">{type.icon}</span>}
+            title={type.name}
+            subtitle={formatDuration(type.duration)}
+            isSelected={selectedTypeId === type.id}
             onClick={() => onSelect(type)}
-            className={`flex h-28 w-36 shrink-0 flex-col items-center
-            justify-center gap-2 rounded-lg border-2 transition-all ${
-              activeType === type.id
-                ? "border-primary"
-                : " border-border hover:border-border-strong"
-            }`}
-          >
-            <span className="text-4xl">{type.icon}</span>
-            <div className="text-center">
-              <div className="text-sm font-medium">{type.name}</div>
-              <div className="text-fg-muted text-xs">
-                {formatDuration(type.duration)}
-              </div>
-            </div>
-          </button>
+          />
         ))}
       </div>
     </div>
+  );
+}
+
+function TypeCard({ icon, title, subtitle, isSelected, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex h-28 w-36 shrink-0 flex-col items-center justify-center
+        gap-2 rounded-lg border-2 transition-all ${
+          isSelected
+            ? "border-primary"
+            : "border-border hover:border-border-strong"
+        }`}
+    >
+      {icon}
+      <div className="text-center">
+        <div className="text-sm font-medium">{title}</div>
+        <div className="text-fg-muted text-xs">{subtitle}</div>
+      </div>
+    </button>
   );
 }
