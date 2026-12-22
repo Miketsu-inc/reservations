@@ -63,6 +63,7 @@
   --shadow-card: var(--shadow-card);
   --shadow-overlay: var(--shadow-overlay);
   --shadow-modal: var(--shadow-modal);
+  --drop-shadow-overlay: var(--drop-shadow-overlay);
 }
 
 :root {
@@ -127,6 +128,8 @@
   --shadow-modal:
     0 4px 8px -2px oklch(0.182 0.018 284.4 / 0.06),
     0 28px 56px -16px oklch(0.182 0.018 284.4 / 0.3);
+  /* shadow-overlay for shapes built from several elements */
+  --drop-shadow-overlay: 0 8px 14px oklch(0.182 0.018 284.4 / 0.12);
 }
 
 .dark {
@@ -188,6 +191,7 @@
     0 0 0 1px oklch(0 0 0 / 0.3), 0 12px 28px -6px oklch(0 0 0 / 0.6);
   --shadow-modal:
     0 0 0 1px oklch(0 0 0 / 0.3), 0 32px 64px -16px oklch(0 0 0 / 0.75);
+  --drop-shadow-overlay: 0 10px 18px oklch(0 0 0 / 0.5);
 }
 
 @layer base {

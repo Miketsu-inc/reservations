@@ -1,69 +1,123 @@
 import { PlusSignIcon } from "@hugeicons/core-free-icons";
 import { Button, Icon } from "@reservations/components";
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { createContext, forwardRef, useContext } from "react";
 import { createPortal } from "react-dom";
 
 export const BottomNavContext = createContext(null);
 
-export function BottomNav({ tabs, hasAction, onActionSlot }) {
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const activeIndex = tabs.findIndex(
-    (tab) => tab.isActive ?? pathname.startsWith(tab.href)
-  );
+// width of the create button plus its gap, in px
+const ACTION_SPACE = 68;
 
+// The bar is laid out at its narrow width (room left for the create button) and
+// only ever moves with translate, scale and opacity. Those keep animating on the
+// compositor while the main thread is busy rendering the page being opened,
+// where width or position changes would freeze and jump.
+export function BottomNav({ tabs, activeIndex, hasAction, onActionSlot }) {
   return (
     <nav
       aria-label="Main"
+      style={{ "--spare": `${hasAction ? 0 : ACTION_SPACE}px` }}
       className="animate-in fade-in slide-in-from-bottom-6 fixed inset-x-3
         bottom-4 z-30 mx-auto flex max-w-lg items-center duration-500 ease-out
         motion-reduce:animate-none"
     >
-      <ol
-        className="bg-canvas border-border shadow-overlay relative flex h-16
-          flex-1 rounded-full border p-1"
-      >
-        {activeIndex !== -1 && (
-          <span
-            aria-hidden="true"
-            className="bg-bg-raised shadow-card ring-border absolute inset-y-1
-              left-1 rounded-full ring-1 transition-transform duration-300
-              ease-out motion-reduce:transition-none"
-            style={{
-              width: `calc((100% - 0.5rem) / ${tabs.length})`,
-              transform: `translateX(${activeIndex * 100}%)`,
-            }}
-          />
-        )}
-        {tabs.map((tab, index) => (
-          <li key={tab.href} className="relative flex-1">
-            <Link
-              to={tab.href}
-              aria-current={index === activeIndex ? "page" : undefined}
-              className="text-fg-muted hover:text-fg aria-[current=page]:text-fg
-                [&[aria-current=page]>svg]:text-fg-primary flex h-full flex-col
-                items-center justify-center gap-0.5 rounded-full text-[11px]
-                font-medium transition-colors"
-            >
-              <Icon icon={tab.icon} styles="size-5 transition-colors" />
-              {tab.label}
-            </Link>
-          </li>
-        ))}
-      </ol>
       <div
-        className={`${
-          hasAction
-            ? "ml-2 w-15 scale-100 opacity-100"
-            : "pointer-events-none ml-0 w-0 scale-50 opacity-0"
-          } relative h-15 shrink-0 transition-[width,margin,scale,opacity]
-          duration-300 ease-out motion-reduce:transition-none`}
+        className="relative h-16 flex-1"
+        style={{ marginRight: ACTION_SPACE }}
+      >
+        <StretchPill
+          stretch="var(--spare)"
+          styles="drop-shadow-overlay"
+          outerStyles="bg-border"
+          innerStyles="bg-canvas"
+        />
+        <ol className="relative flex h-full p-1">
+          {activeIndex !== -1 && (
+            <span
+              aria-hidden="true"
+              className="absolute inset-y-1 left-1 transition-[translate]
+                duration-300 ease-out motion-reduce:transition-none"
+              style={{
+                width: `calc((100% - 0.5rem) / ${tabs.length})`,
+                translate: `calc(${activeIndex * 100}% + var(--spare) * ${activeIndex / tabs.length})`,
+              }}
+            >
+              <StretchPill
+                stretch={`calc(var(--spare) / ${tabs.length})`}
+                outerStyles="bg-border"
+                innerStyles="bg-bg-raised"
+                slidingStyles="shadow-card"
+              />
+            </span>
+          )}
+          {tabs.map((tab, index) => (
+            <li
+              key={tab.href}
+              className="relative flex-1 transition-[translate] duration-300
+                ease-out motion-reduce:transition-none"
+              style={{
+                translate: `calc(var(--spare) * ${(index + 0.5) / tabs.length})`,
+              }}
+            >
+              <Link
+                to={tab.href}
+                aria-current={index === activeIndex ? "page" : undefined}
+                className="text-fg-muted hover:text-fg
+                  aria-[current=page]:text-fg
+                  [&[aria-current=page]>svg]:text-fg-primary flex h-full
+                  flex-col items-center justify-center gap-0.5 rounded-full
+                  text-[11px] font-medium"
+              >
+                <Icon icon={tab.icon} styles="size-5" />
+                {tab.label}
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div
+        className={`${hasAction ? "scale-100 opacity-100" : "pointer-events-none scale-50 opacity-0"}
+          absolute right-0 size-15 transition-[scale,opacity] duration-300
+          ease-out motion-reduce:transition-none`}
       >
         {/* stands in until the page renders its own button over it */}
         <BottomNavPlusButton aria-hidden="true" tabIndex={-1} />
         <div ref={onActionSlot} className="absolute inset-0 empty:hidden" />
       </div>
     </nav>
+  );
+}
+
+// Two overlapping pills, the second one slid right by `stretch`, read as one
+// pill that is `stretch` wider, so its width animates through translate alone.
+// The outer pair draws the border, the inset inner pair hides where they overlap.
+// Box shadows would double up where they overlap, so shadow the whole shape
+// with a drop-shadow, or only the sliding pill when it barely moves.
+function StretchPill({
+  stretch,
+  styles = "",
+  outerStyles,
+  innerStyles,
+  slidingStyles = "",
+}) {
+  const slide = `transition-[translate] duration-300 ease-out
+    motion-reduce:transition-none`;
+
+  return (
+    <span aria-hidden="true" className={`${styles} absolute inset-0`}>
+      <span className={`${outerStyles} absolute inset-0 rounded-full`} />
+      <span
+        className={`${outerStyles} ${slidingStyles} ${slide} absolute inset-0
+          rounded-full`}
+        style={{ translate: stretch }}
+      />
+      <span className={`${innerStyles} absolute inset-px rounded-full`} />
+      <span
+        className={`${innerStyles} ${slide} absolute inset-px rounded-full`}
+        style={{ translate: stretch }}
+      />
+    </span>
   );
 }
 

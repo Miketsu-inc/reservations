@@ -38,8 +38,14 @@ export function useMultiStepForm(steps) {
   };
 }
 
-function getWindowWidthSnapshot() {
-  return window.innerWidth;
+// a breakpoint string rather than the width, so resizing only re-renders when
+// a breakpoint is crossed
+function getBreakPointSnapshot() {
+  return getBreakPoint(window.innerWidth);
+}
+
+function getIsWindowSmallSnapshot() {
+  return window.innerWidth < SCREEN_LG;
 }
 
 function subscribeWindowWidth(callback) {
@@ -48,16 +54,16 @@ function subscribeWindowWidth(callback) {
 }
 
 export function useWindowSize() {
-  const width = useSyncExternalStore(
+  const windowSize = useSyncExternalStore(
     subscribeWindowWidth,
-    getWindowWidthSnapshot
+    getBreakPointSnapshot
+  );
+  const isWindowSmall = useSyncExternalStore(
+    subscribeWindowWidth,
+    getIsWindowSmallSnapshot
   );
 
-  return {
-    width,
-    windowSize: getBreakPoint(width),
-    isWindowSmall: width < SCREEN_LG,
-  };
+  return { windowSize, isWindowSmall };
 }
 
 export function useClickOutside(ref, callback, enabled = true) {

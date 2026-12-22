@@ -23,7 +23,7 @@ export default function SidePanel({
 
       <aside
         className={`bg-bg border-border shadow-modal fixed top-0 right-0 z-50
-          h-full transition-all duration-200 ease-in-out
+          h-full transition-transform duration-200 ease-in-out
           ${isOpen ? "translate-x-0" : "translate-x-full"}
           ${isWindowSmall ? "w-full" : `border-l ${styles}`}`}
         onTransitionEnd={(event) => {

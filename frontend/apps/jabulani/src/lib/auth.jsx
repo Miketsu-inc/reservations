@@ -1,7 +1,7 @@
 import { authMutations, useToast } from "@reservations/lib";
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
-import { createContext, useCallback, useContext } from "react";
+import { createContext, useCallback, useContext, useMemo } from "react";
 import { createPermissionChecker } from "./permissions";
 
 const AuthContext = createContext();
@@ -17,20 +17,23 @@ export function AuthProvider({ children, authContext }) {
     [router]
   );
 
-  return (
-    <AuthContext.Provider
-      value={{
-        ...authContext,
-        switchMerchant,
-        can: createPermissionChecker(
-          authContext?.permissions,
-          authContext?.employeeId
-        ),
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+  // beforeLoad rebuilds authContext on every navigation, keying on its content
+  // keeps every useAuth consumer from re-rendering each time
+  const authKey = JSON.stringify(authContext);
+  const value = useMemo(
+    () => ({
+      ...authContext,
+      switchMerchant,
+      can: createPermissionChecker(
+        authContext?.permissions,
+        authContext?.employeeId
+      ),
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [authKey, switchMerchant]
   );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {

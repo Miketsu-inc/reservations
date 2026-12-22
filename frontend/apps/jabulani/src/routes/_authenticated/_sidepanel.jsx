@@ -63,6 +63,21 @@ const ACTION_PATHS = ["/customers", "/services", "/team/members"];
 
 function MobileLayout() {
   const [actionSlot, setActionSlot] = useState(null);
+
+  return (
+    <BottomNavContext value={actionSlot}>
+      <div className="bg-bg flex h-dvh flex-col overflow-hidden">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+          <Outlet />
+        </div>
+        <MobileTabBar onActionSlot={setActionSlot} />
+      </div>
+    </BottomNavContext>
+  );
+}
+
+// subscribes to the path on its own so navigating only re-renders the bar
+function MobileTabBar({ onActionSlot }) {
   const { can } = useAuth();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const canViewDashboard = can.do(ACTIONS.VIEW_DASHBOARD);
@@ -81,34 +96,28 @@ function MobileLayout() {
       label: "Reviews",
       icon: StarIcon,
     },
-    {
-      href: "/menu",
-      label: "Menu",
-      icon: Menu01Icon,
-      isActive: MENU_PATHS.some(
-        (path) =>
-          pathname.startsWith(path) &&
-          !(path === "/reviews" && !canViewDashboard)
-      ),
-    },
+    { href: "/menu", label: "Menu", icon: Menu01Icon },
   ].filter(Boolean);
+
+  const menuPaths = MENU_PATHS.filter(
+    (path) => canViewDashboard || path !== "/reviews"
+  );
+  const activeIndex = tabs.findIndex((tab) =>
+    tab.href === "/menu"
+      ? menuPaths.some((path) => pathname.startsWith(path))
+      : pathname.startsWith(tab.href)
+  );
 
   const path = pathname.replace(/\/$/, "");
   const hasAction = path.startsWith("/calendar") || ACTION_PATHS.includes(path);
 
   return (
-    <BottomNavContext value={actionSlot}>
-      <div className="bg-bg flex h-dvh flex-col overflow-hidden">
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-          <Outlet />
-        </div>
-        <BottomNav
-          tabs={tabs}
-          hasAction={hasAction}
-          onActionSlot={setActionSlot}
-        />
-      </div>
-    </BottomNavContext>
+    <BottomNav
+      tabs={tabs}
+      activeIndex={activeIndex}
+      hasAction={hasAction}
+      onActionSlot={onActionSlot}
+    />
   );
 }
 
@@ -251,10 +260,7 @@ function DesktopLayout() {
                           {item.icon}
                         </span>
                         {!isCollapsed && (
-                          <span
-                            className="ms-3 flex-1 whitespace-nowrap
-                              transition-[opacity,width] duration-300"
-                          >
+                          <span className="ms-3 flex-1 whitespace-nowrap">
                             {item.label}
                           </span>
                         )}
