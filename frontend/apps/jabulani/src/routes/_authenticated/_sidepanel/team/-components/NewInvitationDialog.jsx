@@ -37,7 +37,7 @@ export default function NewInvitationDialog({ isOpen, onClose }) {
       }}
     >
       <ResponsiveDialogContent>
-        <div className="flex h-full w-full flex-col gap-6 md:w-lg md:p-4">
+        <div className="flex h-full w-full flex-col gap-6 px-3 md:w-lg md:p-4">
           <div>
             <p className="text-lg font-semibold">New Invitation</p>
             <p className="text-fg">
