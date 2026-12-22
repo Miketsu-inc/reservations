@@ -149,7 +149,6 @@ export default function BlockedTimePanel({
       variant: "success",
     });
     onSave();
-    onClose();
   }
 
   function handleDelete() {
@@ -160,7 +159,6 @@ export default function BlockedTimePanel({
           variant: "success",
         });
         onSave();
-        onClose();
       },
       onError: (error) =>
         showToast({ message: error.message, variant: "error" }),

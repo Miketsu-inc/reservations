@@ -24,7 +24,7 @@ import { useState } from "react";
 import CustomerProfile from "./CustomerProfile";
 import CustomerSelector from "./CustomerSelector";
 import NestedSidePanel from "./NestedSidePanel";
-import NewCustomerOverlay from "./NewCutomerForm";
+import NewCustomerOverlay from "./NewCustomerOverlay";
 
 const statusMap = {
   completed: {
@@ -298,8 +298,8 @@ function ParticipantItem({
               >
                 <span className="text-fg-muted pl-2 text-sm">Set Status</span>
                 <div
-                  className="itmes-start flex flex-col *:flex *:w-full
-                    *:flex-row *:items-center *:rounded-lg *:p-2"
+                  className="flex flex-col *:flex *:w-full *:flex-row
+                    *:items-center *:rounded-lg *:p-2"
                 >
                   {hasStarted && (
                     <PopoverClose asChild>
@@ -360,8 +360,8 @@ function ParticipantItem({
             )}
 
             <div
-              className="itmes-start flex flex-col *:flex *:w-full *:flex-row
-                *:items-center *:rounded-lg *:p-2"
+              className="flex flex-col *:flex *:w-full *:flex-row *:items-center
+                *:rounded-lg *:p-2"
             >
               <PopoverClose asChild>
                 <button

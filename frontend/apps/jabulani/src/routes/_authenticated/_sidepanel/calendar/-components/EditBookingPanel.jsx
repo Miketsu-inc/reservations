@@ -374,15 +374,13 @@ export default function EditBookingPanel({
                   {bookingData.merchantNote}
                 </div>
               </div>
-            ) : (
-              <></>
-            )}
+            ) : null}
           </div>
         </div>
         {!isBookingCompleted && (
           <div
-            className="border-border bg-bg items center fixed bottom-0 flex
-              w-full border-t px-6 py-4 lg:w-110"
+            className="border-border bg-bg fixed bottom-0 flex w-full border-t
+              px-6 py-4 lg:w-110"
           >
             <Button
               styles="py-2 px-4 w-full"

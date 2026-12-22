@@ -8,7 +8,7 @@ import {
 } from "@reservations/components";
 import { toAvatar } from "@reservations/lib";
 import { useState } from "react";
-import NewCustomerOverlay from "./NewCutomerForm";
+import NewCustomerOverlay from "./NewCustomerOverlay";
 
 export default function CustomerSelector({
   customers,

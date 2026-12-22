@@ -17,7 +17,7 @@ import {
   useWindowSize,
 } from "@reservations/lib";
 import { useMutation } from "@tanstack/react-query";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { RecurSummaryCard, ServiceCard } from "./BookingCards";
 import NestedSidePanel from "./NestedSidePanel";
 import ParticipantSection from "./ParticipantSection";
@@ -189,12 +189,6 @@ export default function NewBookingPanel({
     );
   }
 
-  const selectedServiceDuration = useCallback(() => {
-    return categories
-      ?.flatMap((category) => category.services)
-      ?.find((service) => service.id === bookingData.serviceId)?.duration;
-  }, [categories, bookingData.serviceId]);
-
   // while the time is being retyped it's "", so the repeat summary keeps
   // showing the last complete time
   const [lastCompleteTime, setLastCompleteTime] = useState(bookingData.time);
@@ -202,10 +196,14 @@ export default function NewBookingPanel({
     setLastCompleteTime(bookingData.time);
   }
 
-  const combinedStartDateTime = combineDateTimeLocal(
+  const start = combineDateTimeLocal(
     bookingData.date,
     bookingData.time || lastCompleteTime
   );
+  const repeatBooking = {
+    start,
+    end: addTimeToDate(start, 0, selectedService?.duration ?? 0),
+  };
 
   return (
     <div className="flex h-full transition-all duration-300 ease-in-out">
@@ -247,14 +245,7 @@ export default function NewBookingPanel({
               {nestedPageState.active === "recurring" && (
                 <RecurSection
                   key={nestedPageState.isOpen}
-                  booking={{
-                    start: combinedStartDateTime,
-                    end: addTimeToDate(
-                      combinedStartDateTime,
-                      0,
-                      selectedServiceDuration()
-                    ),
-                  }}
+                  booking={repeatBooking}
                   recurringData={recurData}
                   timeFormat={preferences?.time_format}
                   onSave={(recurData) => {
@@ -270,12 +261,7 @@ export default function NewBookingPanel({
             >
               {isWindowSmall && (
                 <div className="flex w-full items-center justify-end px-4 pt-5">
-                  <CloseButton
-                    onClick={() => {
-                      onClose();
-                    }}
-                    styles="size-8"
-                  />
+                  <CloseButton onClick={onClose} styles="size-8" />
                 </div>
               )}
               <div className="flex w-full flex-col gap-6 px-6 pb-6">
@@ -336,14 +322,7 @@ export default function NewBookingPanel({
                     <RecurSummaryCard
                       recurData={recurData}
                       timeFormat={preferences?.time_format}
-                      booking={{
-                        start: combinedStartDateTime,
-                        end: addTimeToDate(
-                          combinedStartDateTime,
-                          0,
-                          selectedServiceDuration()
-                        ),
-                      }}
+                      booking={repeatBooking}
                       onClick={() =>
                         setNestedPageState({
                           isOpen: true,
@@ -367,8 +346,8 @@ export default function NewBookingPanel({
                 </div>
               </div>
               <div
-                className="border-border bg-bg items center fixed bottom-0 flex
-                  w-full border-t px-6 py-4 lg:w-110"
+                className="border-border bg-bg fixed bottom-0 flex w-full
+                  border-t px-6 py-4 lg:w-110"
               >
                 <Button
                   styles="py-2 px-4 w-full"
