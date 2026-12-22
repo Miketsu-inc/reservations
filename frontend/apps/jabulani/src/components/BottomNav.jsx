@@ -76,10 +76,14 @@ export function BottomNav({ tabs, activeIndex, hasAction, onActionSlot }) {
           ))}
         </ol>
       </div>
+      {/* rides along with the bar's right end, so it grows in from the side
+          without ever overlapping the bar */}
       <div
-        className={`${hasAction ? "scale-100 opacity-100" : "pointer-events-none scale-50 opacity-0"}
-          absolute right-0 size-15 transition-[scale,opacity] duration-300
-          ease-out motion-reduce:transition-none`}
+        className={`${hasAction ? "scale-100 opacity-100" : "pointer-events-none scale-40 opacity-0"}
+          absolute right-0 size-15 origin-left
+          transition-[translate,scale,opacity] duration-300 ease-out
+          motion-reduce:transition-none`}
+        style={{ translate: "var(--spare)" }}
       >
         {/* stands in until the page renders its own button over it */}
         <BottomNavPlusButton aria-hidden="true" tabIndex={-1} />
