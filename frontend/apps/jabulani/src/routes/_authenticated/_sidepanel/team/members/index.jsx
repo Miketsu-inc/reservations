@@ -1,5 +1,5 @@
 import { MailAccount01Icon } from "@hugeicons/core-free-icons";
-import { Icon, Loading, ServerError } from "@reservations/components";
+import { Button, Icon, Loading, ServerError } from "@reservations/components";
 import { teamMutations, teamQueries } from "@reservations/jabulani/api/team";
 import { useAuth } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
@@ -117,25 +117,30 @@ function RouteComponent() {
           }
           onDelete={deleteHandler}
           actions={
-            <button
-              type="button"
+            <Button
+              variant="secondary"
               onClick={() => setShowInvitations(true)}
-              className="bg-bg-input text-fg border-border-strong shadow-card
-                hover:bg-hover flex shrink-0 cursor-pointer items-center gap-1.5
-                rounded-lg border py-2.5 pr-2.5 pl-3 text-sm font-medium
-                md:py-2"
+              styles="shrink-0 py-2.5 pr-2.5 pl-3 text-sm font-medium md:py-2"
+              buttonText={
+                <>
+                  Invitations
+                  {pendingCount > 0 && (
+                    <span
+                      className="bg-hover text-fg-muted ml-1.5 inline-block
+                        min-w-5 rounded-full px-1.5 text-center text-xs
+                        font-semibold tabular-nums"
+                    >
+                      {pendingCount}
+                    </span>
+                  )}
+                </>
+              }
             >
-              <Icon icon={MailAccount01Icon} styles="size-4 text-fg-muted" />
-              Invitations
-              {pendingCount > 0 && (
-                <span
-                  className="bg-bg-sunken text-fg-muted min-w-5 rounded-full
-                    px-1.5 text-center text-xs font-semibold tabular-nums"
-                >
-                  {pendingCount}
-                </span>
-              )}
-            </button>
+              <Icon
+                icon={MailAccount01Icon}
+                styles="size-4 mr-1.5 text-fg-muted"
+              />
+            </Button>
           }
           onEdit={(employee) =>
             router.navigate({

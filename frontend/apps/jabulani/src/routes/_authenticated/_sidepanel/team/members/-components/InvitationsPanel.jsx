@@ -275,7 +275,7 @@ function InvitationRow({ invitation, detail, action, isPast }) {
         aria-hidden="true"
         className={`flex size-9 shrink-0 items-center justify-center
           rounded-full text-xs font-semibold
-          ${isPast ? "bg-bg-sunken text-fg-muted" : "bg-primary-subtle text-fg-primary"}`}
+          ${isPast ? "bg-bg-inactive text-fg-muted" : "bg-primary-subtle text-fg-primary"}`}
       >
         {initials(invitation.email)}
       </span>
@@ -298,16 +298,14 @@ function InvitationRow({ invitation, detail, action, isPast }) {
 
 function RowButton({ action }) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="secondary"
       onClick={action.onClick}
-      className={`border-border-strong bg-bg-input hover:bg-hover shadow-card
-        flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border
-        py-1.5 pr-3 pl-2.5 text-sm font-medium
-        ${action.isDanger ? "text-fg-danger" : "text-fg"}`}
+      styles={`shrink-0 py-1.5 pr-3 pl-2.5 text-sm font-medium
+        ${action.isDanger ? "text-fg-danger!" : ""}`}
+      buttonText={action.label}
     >
-      <Icon icon={action.icon} styles="size-4" />
-      {action.label}
-    </button>
+      <Icon icon={action.icon} styles="size-4 mr-1.5" />
+    </Button>
   );
 }

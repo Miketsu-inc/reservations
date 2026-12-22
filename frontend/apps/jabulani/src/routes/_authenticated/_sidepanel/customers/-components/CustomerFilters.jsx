@@ -1,5 +1,6 @@
 import { FilterHorizontalIcon } from "@hugeicons/core-free-icons";
 import {
+  Button,
   CheckBox,
   Icon,
   Popover,
@@ -20,25 +21,32 @@ export default function CustomerFilters({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button
-          type="button"
+        <Button
+          variant="secondary"
           aria-label="Filters"
-          className="bg-bg-input text-fg border-border-strong shadow-card
-            hover:bg-hover data-popup-open:bg-hover flex shrink-0 cursor-pointer
-            items-center gap-1.5 rounded-lg border p-3 text-sm md:py-2 md:pr-3
+          styles="data-popup-open:bg-hover shrink-0 p-3 text-sm md:py-2 md:pr-3
             md:pl-2.5"
+          buttonText={
+            <>
+              {windowSize !== "sm" && "Filter"}
+              {changedCount > 0 && (
+                <span
+                  className="bg-primary text-fg-on-primary ml-1.5 inline-block
+                    min-w-5 rounded-full px-1.5 text-center text-xs
+                    font-semibold tabular-nums"
+                >
+                  {changedCount}
+                </span>
+              )}
+            </>
+          }
         >
-          <Icon icon={FilterHorizontalIcon} styles="size-4 text-fg-muted" />
-          {windowSize !== "sm" && "Filter"}
-          {changedCount > 0 && (
-            <span
-              className="bg-primary text-fg-on-primary min-w-5 rounded-full
-                px-1.5 text-center text-xs font-semibold tabular-nums"
-            >
-              {changedCount}
-            </span>
-          )}
-        </button>
+          <Icon
+            icon={FilterHorizontalIcon}
+            styles={`size-4 text-fg-muted
+              ${windowSize !== "sm" ? "mr-1.5" : ""}`}
+          />
+        </Button>
       </PopoverTrigger>
       <PopoverContent align="start" styles="w-72! p-1.5!">
         <div className="flex items-center justify-between px-2 pt-1 pb-2">
