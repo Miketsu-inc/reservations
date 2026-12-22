@@ -1,28 +1,37 @@
 import { MailAccount01Icon } from "@hugeicons/core-free-icons";
-import { Loading, ServerError } from "@reservations/components";
+import { Icon, Loading, ServerError } from "@reservations/components";
 import { teamMutations, teamQueries } from "@reservations/jabulani/api/team";
-import { SubPageLink } from "@reservations/jabulani/components";
 import { useAuth } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import EmployeeTable from "./-components/EmployeeTable";
+import InvitationsPanel from "./-components/InvitationsPanel";
 
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/team/members/"
 )({
   component: RouteComponent,
+  validateSearch: (search) => ({
+    invitations: search.invitations === true ? true : undefined,
+  }),
   loader: async ({
     context: {
       queryClient,
       authContext: { merchantId },
     },
   }) => {
-    await queryClient.query({
-      ...teamQueries.list(merchantId),
-      staleTime: "static",
-    });
+    await Promise.all([
+      queryClient.query({
+        ...teamQueries.list(merchantId),
+        staleTime: "static",
+      }),
+      queryClient.query({
+        ...teamQueries.invitations(merchantId),
+        staleTime: "static",
+      }),
+    ]);
   },
   errorComponent: ({ error }) => {
     return <ServerError error={error.message} />;
@@ -43,8 +52,11 @@ function RouteComponent() {
     isError,
     error,
   } = useQuery(teamQueries.list(merchantId));
-  const { data: invitations } = useQuery(teamQueries.invitations(merchantId));
-  const pendingCount = invitations?.filter(
+  const { invitations: showInvitations } = Route.useSearch();
+  const { data: invitations = [] } = useQuery(
+    teamQueries.invitations(merchantId)
+  );
+  const pendingCount = invitations.filter(
     (invitation) => invitation.status === "pending"
   ).length;
 
@@ -68,6 +80,14 @@ function RouteComponent() {
     router.navigate({
       from: Route.fullPath,
       to: `${employeeId}`,
+    });
+  }
+
+  function setShowInvitations(isOpen) {
+    router.navigate({
+      from: Route.fullPath,
+      search: { invitations: isOpen || undefined },
+      replace: true,
     });
   }
 
@@ -97,13 +117,26 @@ function RouteComponent() {
           }
           onDelete={deleteHandler}
           actions={
-            <SubPageLink
-              to="/team/invitations"
-              icon={MailAccount01Icon}
-              label="Invitations"
-              count={pendingCount}
-              highlightCount
-            />
+            <button
+              type="button"
+              onClick={() => setShowInvitations(true)}
+              className="bg-bg-input text-fg border-border-strong shadow-card
+                hover:bg-hover flex shrink-0 cursor-pointer items-center gap-1.5
+                rounded-lg border py-2.5 pr-2.5 pl-3 text-sm font-medium
+                md:py-2"
+            >
+              <Icon icon={MailAccount01Icon} styles="size-4 text-fg-muted" />
+              Invitations
+              {pendingCount > 0 && (
+                <span
+                  className="bg-warning-subtle text-fg-warning min-w-5
+                    rounded-full px-1.5 text-center text-xs font-semibold
+                    tabular-nums"
+                >
+                  {pendingCount}
+                </span>
+              )}
+            </button>
           }
           onEdit={(employee) =>
             router.navigate({
@@ -113,6 +146,11 @@ function RouteComponent() {
           }
         />
       </div>
+      <InvitationsPanel
+        isOpen={Boolean(showInvitations)}
+        onClose={() => setShowInvitations(false)}
+        invitations={invitations}
+      />
     </>
   );
 }
