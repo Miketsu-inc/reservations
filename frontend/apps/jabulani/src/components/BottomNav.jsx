@@ -1,7 +1,7 @@
 import { PlusSignIcon } from "@hugeicons/core-free-icons";
 import { Button, Icon } from "@reservations/components";
 import { Link } from "@tanstack/react-router";
-import { createContext, forwardRef, useContext } from "react";
+import { createContext, forwardRef, useContext, useState } from "react";
 import { createPortal } from "react-dom";
 
 export const BottomNavContext = createContext(null);
@@ -20,15 +20,41 @@ export function BottomNav({
   isHidden,
   onActionSlot,
 }) {
+  // Form pages have no create button, so the bar would stretch while sliding
+  // away. It keeps its shape while hidden and takes the next page's shape with
+  // no transition as it comes back, so it only ever moves straight up or down.
+  const [shown, setShown] = useState({ activeIndex, hasAction });
+  const [wasHidden, setWasHidden] = useState(isHidden);
+  const [isRevealing, setIsRevealing] = useState(false);
+
+  if (wasHidden !== isHidden) {
+    setWasHidden(isHidden);
+    setIsRevealing(!isHidden);
+  }
+  if (
+    !isHidden &&
+    (shown.activeIndex !== activeIndex || shown.hasAction !== hasAction)
+  ) {
+    setShown({ activeIndex, hasAction });
+  }
+
+  const settle = (event) => {
+    if (event.target === event.currentTarget) {
+      setIsRevealing(false);
+    }
+  };
+
   return (
     <nav
       aria-label="Main"
       inert={isHidden}
-      style={{ "--spare": `${hasAction ? 0 : ACTION_SPACE}px` }}
-      className={`${isHidden ? "translate-y-[calc(100%+2rem)]" : "translate-y-0"}
-        animate-in fade-in slide-in-from-bottom-6 fixed inset-x-3 bottom-4 z-30
-        mx-auto flex max-w-lg items-center transition-[translate] duration-500
-        ease-out motion-reduce:animate-none motion-reduce:transition-none`}
+      onTransitionEnd={settle}
+      style={{ "--spare": `${shown.hasAction ? 0 : ACTION_SPACE}px` }}
+      className={`${isHidden ? "translate-y-[calc(100%+2rem)] ease-in" : "translate-y-0 ease-out"}
+        ${isRevealing ? "**:transition-none" : ""} animate-in
+        slide-in-from-bottom-full fixed inset-x-3 bottom-4 z-30 mx-auto flex
+        max-w-lg items-center transition-[translate] duration-200
+        motion-reduce:animate-none motion-reduce:transition-none`}
     >
       <div
         className="relative h-16 flex-1"
@@ -41,14 +67,14 @@ export function BottomNav({
           innerStyles="bg-canvas"
         />
         <ol className="relative flex h-full p-1">
-          {activeIndex !== -1 && (
+          {shown.activeIndex !== -1 && (
             <span
               aria-hidden="true"
               className="absolute inset-y-1 left-1 transition-[translate]
-                duration-300 ease-out motion-reduce:transition-none"
+                duration-200 ease-out motion-reduce:transition-none"
               style={{
                 width: `calc((100% - 0.5rem) / ${tabs.length})`,
-                translate: `calc(${activeIndex * 100}% + var(--spare) * ${activeIndex / tabs.length})`,
+                translate: `calc(${shown.activeIndex * 100}% + var(--spare) * ${shown.activeIndex / tabs.length})`,
               }}
             >
               <StretchPill
@@ -62,7 +88,7 @@ export function BottomNav({
           {tabs.map((tab, index) => (
             <li
               key={tab.href}
-              className="relative flex-1 transition-[translate] duration-300
+              className="relative flex-1 transition-[translate] duration-200
                 ease-out motion-reduce:transition-none"
               style={{
                 translate: `calc(var(--spare) * ${(index + 0.5) / tabs.length})`,
@@ -70,7 +96,7 @@ export function BottomNav({
             >
               <Link
                 to={tab.href}
-                aria-current={index === activeIndex ? "page" : undefined}
+                aria-current={index === shown.activeIndex ? "page" : undefined}
                 className="text-fg-muted hover:text-fg
                   aria-[current=page]:text-fg
                   [&[aria-current=page]>svg]:text-fg-primary flex h-full
@@ -87,9 +113,12 @@ export function BottomNav({
       {/* rides along with the bar's right end, so it grows in from the side
           without ever overlapping the bar */}
       <div
-        className={`${hasAction ? "scale-100 opacity-100" : "pointer-events-none scale-40 opacity-0"}
-          absolute right-0 size-15 origin-left
-          transition-[translate,scale,opacity] duration-300 ease-out
+        className={`${
+          shown.hasAction
+            ? "scale-100 opacity-100"
+            : "pointer-events-none scale-40 opacity-0"
+          } absolute right-0 size-15 origin-left
+          transition-[translate,scale,opacity] duration-200 ease-out
           motion-reduce:transition-none
           [&:has(>div:not(:empty))>button]:invisible`}
         style={{ translate: "var(--spare)" }}
@@ -115,7 +144,7 @@ function StretchPill({
   innerStyles,
   slidingStyles = "",
 }) {
-  const slide = `transition-[translate] duration-300 ease-out
+  const slide = `transition-[translate] duration-200 ease-out
     motion-reduce:transition-none`;
 
   return (
