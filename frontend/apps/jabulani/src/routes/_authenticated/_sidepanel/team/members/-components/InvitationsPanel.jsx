@@ -1,38 +1,54 @@
-import { PlusSignIcon } from "@hugeicons/core-free-icons";
-import { Button, Drawer, DrawerContent, Icon } from "@reservations/components";
+import {
+  MailRemoveIcon,
+  MoreVerticalIcon,
+  PlusSignIcon,
+  RecoveryMailIcon,
+} from "@hugeicons/core-free-icons";
+import {
+  Button,
+  Drawer,
+  DrawerContent,
+  Icon,
+  Popover,
+  PopoverClose,
+  PopoverContent,
+  PopoverTrigger,
+} from "@reservations/components";
 import { teamMutations } from "@reservations/jabulani/api/team";
 import { SidePanel } from "@reservations/jabulani/components";
 import { useAuth } from "@reservations/jabulani/lib";
-import { useToast, useWindowSize } from "@reservations/lib";
+import { formatRelativeDate, useToast, useWindowSize } from "@reservations/lib";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import NewInvitationDialog from "../../-components/NewInvitationDialog";
 
-const STATUS_STYLES = {
-  accepted: "text-fg-success",
-  declined: "text-fg-danger",
-  revoked: "text-fg-muted",
-  expired: "text-fg-muted",
+const DAY = 24 * 60 * 60 * 1000;
+
+const OUTCOMES = {
+  accepted: { label: "Joined", dateField: "accepted_at" },
+  declined: { label: "Declined", dateField: "declined_at" },
+  revoked: { label: "Revoked", dateField: "revoked_at" },
+  expired: { label: "Expired", dateField: "expires_at" },
 };
 
-const STATUS_LABELS = {
-  accepted: "accepted",
-  declined: "declined",
-  revoked: "revoked",
-  expired: "expired",
-};
+function formatShortDate(dateValue) {
+  const date = new Date(dateValue);
+  const isThisYear = date.getFullYear() === new Date().getFullYear();
 
-const STATUS_DATES = {
-  accepted: "accepted_at",
-  declined: "declined_at",
-  revoked: "revoked_at",
-  expired: "expires_at",
-};
+  return new Intl.DateTimeFormat(undefined, {
+    month: "short",
+    day: "numeric",
+    ...(isThisYear ? {} : { year: "numeric" }),
+  }).format(date);
+}
 
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
+function daysLeft(expiresAt) {
+  return Math.ceil((new Date(expiresAt) - Date.now()) / DAY);
+}
 
-function formatDate(date) {
-  return date ? dateFormat.format(new Date(date)) : "";
+function initials(email) {
+  const [first = "", second = ""] = email.split("@")[0].split(/[._-]/);
+  return (first.charAt(0) + second.charAt(0)).toUpperCase();
 }
 
 export default function InvitationsPanel({ isOpen, onClose, invitations }) {
@@ -127,28 +143,44 @@ function Invitations({ invitations, onInvite }) {
 
       {pending.length > 0 && (
         <InvitationGroup label="Pending" count={pending.length}>
-          {pending.map((invitation) => (
-            <InvitationRow
-              key={invitation.id}
-              invitation={invitation}
-              detail={`invited ${formatDate(invitation.invited_at)}, expires ${formatDate(invitation.expires_at)}`}
-              action={
-                can.manage(invitation.role) && (
-                  <RowButton
-                    danger
-                    label="Revoke"
-                    onClick={() => revoke(invitation)}
-                  />
-                )
-              }
-            />
-          ))}
+          {pending.map((invitation) => {
+            const left = daysLeft(invitation.expires_at);
+
+            return (
+              <InvitationRow
+                key={invitation.id}
+                invitation={invitation}
+                detail={
+                  <>
+                    Sent{" "}
+                    {formatRelativeDate(invitation.invited_at).toLowerCase()},{" "}
+                    <span
+                      className={left <= 2 ? "text-fg-warning font-medium" : ""}
+                    >
+                      {left <= 0
+                        ? "expires today"
+                        : `${left} ${left === 1 ? "day" : "days"} left`}
+                    </span>
+                  </>
+                }
+                action={
+                  can.manage(invitation.role) && {
+                    label: "Revoke",
+                    icon: MailRemoveIcon,
+                    isDanger: true,
+                    onClick: () => revoke(invitation),
+                  }
+                }
+              />
+            );
+          })}
         </InvitationGroup>
       )}
 
       {history.length > 0 && (
         <InvitationGroup label="History" count={history.length}>
           {history.map((invitation) => {
+            const outcome = OUTCOMES[invitation.status];
             const canResend =
               can.manage(invitation.role) &&
               (invitation.status === "expired" ||
@@ -158,20 +190,14 @@ function Invitations({ invitations, onInvite }) {
               <InvitationRow
                 key={invitation.id}
                 invitation={invitation}
-                isMuted
-                detail={
-                  <span className={STATUS_STYLES[invitation.status]}>
-                    {STATUS_LABELS[invitation.status]}{" "}
-                    {formatDate(invitation[STATUS_DATES[invitation.status]])}
-                  </span>
-                }
+                isPast
+                detail={`${outcome.label} ${formatShortDate(invitation[outcome.dateField])}`}
                 action={
-                  canResend && (
-                    <RowButton
-                      label="Resend"
-                      onClick={() => resend(invitation)}
-                    />
-                  )
+                  canResend && {
+                    label: "Resend",
+                    icon: RecoveryMailIcon,
+                    onClick: () => resend(invitation),
+                  }
                 }
               />
             );
@@ -198,35 +224,63 @@ function InvitationGroup({ label, count, children }) {
   );
 }
 
-function InvitationRow({ invitation, detail, action, isMuted }) {
+function InvitationRow({ invitation, detail, action, isPast }) {
   return (
     <li className="flex items-center gap-3 px-4 py-3">
+      <span
+        aria-hidden="true"
+        className={`flex size-9 shrink-0 items-center justify-center
+          rounded-full text-xs font-semibold
+          ${isPast ? "bg-bg-sunken text-fg-muted" : "bg-primary-subtle text-fg-primary"}`}
+      >
+        {initials(invitation.email)}
+      </span>
       <div className="min-w-0 flex-1">
-        <p
-          className={`truncate text-sm font-medium
-            ${isMuted ? "text-fg-muted" : ""}`}
-        >
-          {invitation.email}
+        <p className="flex min-w-0 items-center gap-2 text-sm font-medium">
+          <span className="truncate">{invitation.email}</span>
+          <span
+            className="bg-bg-sunken text-fg-muted shrink-0 rounded-md px-1.5
+              text-xs leading-5 font-medium capitalize"
+          >
+            {invitation.role}
+          </span>
         </p>
-        <p className="text-fg-muted text-xs">
-          <span className="capitalize">{invitation.role}</span>, {detail}
-        </p>
+        <p className="text-fg-muted text-xs">{detail}</p>
       </div>
-      {action}
+      {action && <RowMenu email={invitation.email} action={action} />}
     </li>
   );
 }
 
-function RowButton({ label, onClick, danger }) {
+function RowMenu({ email, action }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`border-border-strong hover:bg-hover shrink-0 cursor-pointer
-        rounded-lg border px-2.5 py-1 text-xs font-medium
-        ${danger ? "text-fg-danger" : "text-fg"}`}
-    >
-      {label}
-    </button>
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={`Actions for ${email}`}
+          className="hover:bg-hover data-popup-open:bg-hover flex size-8
+            shrink-0 cursor-pointer items-center justify-center rounded-lg"
+        >
+          <Icon
+            icon={MoreVerticalIcon}
+            styles="size-5 rotate-90 text-fg-muted"
+          />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="end" styles="w-auto">
+        <PopoverClose asChild>
+          <button
+            type="button"
+            onClick={action.onClick}
+            className={`hover:bg-hover flex w-full cursor-pointer items-center
+              gap-3 rounded-lg p-2 ${action.isDanger ? "text-fg-danger" : ""}`}
+          >
+            <Icon icon={action.icon} styles="size-5" />
+            {action.label}
+          </button>
+        </PopoverClose>
+      </PopoverContent>
+    </Popover>
   );
 }
