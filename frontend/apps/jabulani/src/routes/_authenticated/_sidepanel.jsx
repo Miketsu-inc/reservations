@@ -57,6 +57,14 @@ function SidePanelLayout() {
 
 const MENU_PATHS = ["/menu", "/services", "/team", "/reviews", "/settings"];
 
+// form pages have their own save actions at the bottom, the bar steps aside
+const FORM_PATHS = [
+  /^\/customers\/(new|edit\/)/,
+  /^\/services\/(new|edit\/|team-member-settings\/)/,
+  /^\/team\/members\/(new|edit\/)/,
+  /^\/settings\/./,
+];
+
 // pages that put a create button next to the bar, known up front so the button
 // shows while the page is still loading
 const ACTION_PATHS = ["/customers", "/services", "/team/members"];
@@ -66,7 +74,11 @@ function MobileLayout() {
 
   return (
     <BottomNavContext value={actionSlot}>
-      <div className="bg-bg flex h-dvh flex-col overflow-hidden">
+      {/* pages pad their bottom by --bottom-nav-space to scroll clear of the bar */}
+      <div
+        className="bg-bg flex h-dvh flex-col overflow-hidden
+          [--bottom-nav-space:7rem] has-[>nav[inert]]:[--bottom-nav-space:0px]"
+      >
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           <Outlet />
         </div>
@@ -111,11 +123,14 @@ function MobileTabBar({ onActionSlot }) {
   const path = pathname.replace(/\/$/, "");
   const hasAction = path.startsWith("/calendar") || ACTION_PATHS.includes(path);
 
+  const isHidden = FORM_PATHS.some((pattern) => pattern.test(pathname));
+
   return (
     <BottomNav
       tabs={tabs}
       activeIndex={activeIndex}
       hasAction={hasAction}
+      isHidden={isHidden}
       onActionSlot={onActionSlot}
     />
   );

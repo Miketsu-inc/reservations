@@ -21,7 +21,7 @@ function TeamLayout() {
   return (
     <div
       className="flex h-full min-h-0 flex-col overflow-y-auto px-4 pt-4
-        max-lg:pb-28"
+        max-lg:pb-(--bottom-nav-space)"
     >
       <Outlet />
     </div>

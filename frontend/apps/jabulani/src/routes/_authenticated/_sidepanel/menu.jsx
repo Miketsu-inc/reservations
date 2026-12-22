@@ -45,7 +45,7 @@ function MenuPage() {
   ].filter(Boolean);
 
   return (
-    <div className="flex flex-col gap-4 px-4 pt-4 pb-28">
+    <div className="flex flex-col gap-4 px-4 pt-4 pb-(--bottom-nav-space)">
       <h1 className="text-xl font-semibold">Menu</h1>
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {pages.map((page) => (

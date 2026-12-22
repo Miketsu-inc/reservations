@@ -13,14 +13,22 @@ const ACTION_SPACE = 68;
 // only ever moves with translate, scale and opacity. Those keep animating on the
 // compositor while the main thread is busy rendering the page being opened,
 // where width or position changes would freeze and jump.
-export function BottomNav({ tabs, activeIndex, hasAction, onActionSlot }) {
+export function BottomNav({
+  tabs,
+  activeIndex,
+  hasAction,
+  isHidden,
+  onActionSlot,
+}) {
   return (
     <nav
       aria-label="Main"
+      inert={isHidden}
       style={{ "--spare": `${hasAction ? 0 : ACTION_SPACE}px` }}
-      className="animate-in fade-in slide-in-from-bottom-6 fixed inset-x-3
-        bottom-4 z-30 mx-auto flex max-w-lg items-center duration-500 ease-out
-        motion-reduce:animate-none"
+      className={`${isHidden ? "translate-y-[calc(100%+2rem)]" : "translate-y-0"}
+        animate-in fade-in slide-in-from-bottom-6 fixed inset-x-3 bottom-4 z-30
+        mx-auto flex max-w-lg items-center transition-[translate] duration-500
+        ease-out motion-reduce:animate-none motion-reduce:transition-none`}
     >
       <div
         className="relative h-16 flex-1"
@@ -82,10 +90,12 @@ export function BottomNav({ tabs, activeIndex, hasAction, onActionSlot }) {
         className={`${hasAction ? "scale-100 opacity-100" : "pointer-events-none scale-40 opacity-0"}
           absolute right-0 size-15 origin-left
           transition-[translate,scale,opacity] duration-300 ease-out
-          motion-reduce:transition-none`}
+          motion-reduce:transition-none
+          [&:has(>div:not(:empty))>button]:invisible`}
         style={{ translate: "var(--spare)" }}
       >
-        {/* stands in until the page renders its own button over it */}
+        {/* stands in until the page renders its own button over it, then hides
+            so it doesn't show around the real one while that is pressed */}
         <BottomNavPlusButton aria-hidden="true" tabIndex={-1} />
         <div ref={onActionSlot} className="absolute inset-0 empty:hidden" />
       </div>

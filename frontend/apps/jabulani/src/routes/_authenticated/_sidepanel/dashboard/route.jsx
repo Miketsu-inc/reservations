@@ -19,7 +19,7 @@ function DashboardLayout() {
   return (
     <div
       className="flex h-full min-h-0 min-w-0 flex-col overflow-y-auto
-        max-lg:pb-28"
+        max-lg:pb-(--bottom-nav-space)"
     >
       <Outlet />
     </div>
