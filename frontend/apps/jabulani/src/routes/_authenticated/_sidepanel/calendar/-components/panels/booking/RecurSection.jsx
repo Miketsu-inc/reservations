@@ -6,7 +6,7 @@ import {
   timeStringFromDate,
 } from "@reservations/lib";
 import { useState } from "react";
-import PanelFooter from "./PanelFooter";
+import PanelFooter from "../PanelFooter";
 
 function recurUntiText(startDate, endDate) {
   if (!startDate || !endDate) return "";

@@ -6,10 +6,10 @@ import {
   AddCustomerCard,
   ParticipantsCard,
   SelectedCustomerCard,
-} from "./BookingCards";
+} from "../booking/BookingCards";
 import CustomerProfile from "./CustomerProfile";
 import CustomerSelector from "./CustomerSelector";
-import NestedSidePanel from "./NestedSidePanel";
+import NestedSidePanel from "../NestedSidePanel";
 import ParticipantManager from "./ParticipantManager";
 
 export default function ParticipantSection({

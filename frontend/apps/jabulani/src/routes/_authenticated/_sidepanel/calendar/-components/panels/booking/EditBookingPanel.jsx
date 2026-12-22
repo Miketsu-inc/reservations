@@ -33,8 +33,8 @@ import { useState } from "react";
 import { ServiceCard } from "./BookingCards";
 import { getBookingError, toCustomerInput } from "./bookingForm";
 import CancelBookingModal from "./CancelBookingModal";
-import PanelFooter from "./PanelFooter";
-import ParticipantSection from "./ParticipantSection";
+import PanelFooter from "../PanelFooter";
+import ParticipantSection from "../participants/ParticipantSection";
 import UpdateRecurringModal from "./UpdateRecurringModal";
 
 function monthDateFormat(date) {

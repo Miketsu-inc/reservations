@@ -20,9 +20,9 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { RecurSummaryCard, ServiceCard } from "./BookingCards";
 import { getBookingError, toCustomerInput } from "./bookingForm";
-import NestedSidePanel from "./NestedSidePanel";
-import PanelFooter from "./PanelFooter";
-import ParticipantSection from "./ParticipantSection";
+import NestedSidePanel from "../NestedSidePanel";
+import PanelFooter from "../PanelFooter";
+import ParticipantSection from "../participants/ParticipantSection";
 import RecurSection from "./RecurSection";
 import ServiceSelector from "./ServiceSelector";
 

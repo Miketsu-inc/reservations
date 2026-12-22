@@ -23,7 +23,7 @@ import { toAvatar, useWindowSize } from "@reservations/lib";
 import { useState } from "react";
 import CustomerProfile from "./CustomerProfile";
 import CustomerSelector from "./CustomerSelector";
-import NestedSidePanel from "./NestedSidePanel";
+import NestedSidePanel from "../NestedSidePanel";
 import NewCustomerOverlay from "./NewCustomerOverlay";
 
 const statusMap = {
