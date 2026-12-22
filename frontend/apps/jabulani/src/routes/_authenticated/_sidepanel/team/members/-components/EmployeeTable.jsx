@@ -2,6 +2,10 @@ import { Delete02Icon, Edit03Icon } from "@hugeicons/core-free-icons";
 import { Avatar, DeleteModal, Icon, Loading } from "@reservations/components";
 import { RESOURCES, useAuth } from "@reservations/jabulani/lib";
 import { toAvatar, useWindowSize } from "@reservations/lib";
+import {
+  BottomNavAction,
+  BottomNavPlusButton,
+} from "@reservations/jabulani/components";
 import { lazy, Suspense, useState } from "react";
 
 const Table = lazy(() => import("@reservations/components/Table"));
@@ -128,11 +132,18 @@ export default function EmployeeTable({
         onOpenChange={setShowDeleteModal}
         onDelete={() => onDelete(selected)}
       />
+      <BottomNavAction>
+        <BottomNavPlusButton
+          onClick={oneNewItem}
+          aria-label="New team member"
+        />
+      </BottomNavAction>
       <Suspense fallback={<Loading />}>
         <Table
           rowData={data}
           columnDef={columnDef}
           onNewItem={oneNewItem}
+          showControls={!isWindowSmall}
           onRowClick={onRowClick}
           exportName="team_members"
           columnsToExport={["name, role, email, phone_number"]}

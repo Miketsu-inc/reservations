@@ -26,18 +26,21 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@reservations/components";
-import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
+import { BottomNav, BottomNavContext } from "@reservations/jabulani/components";
+import { ACTIONS, useAuth, useSignOut } from "@reservations/jabulani/lib";
 import {
-  authMutations,
   TANGO_URL,
   toAvatar,
   useTheme,
-  useToast,
   useWindowSize,
 } from "@reservations/lib";
-import { useMutation } from "@tanstack/react-query";
-import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
-import { useCallback, useState } from "react";
+import {
+  createFileRoute,
+  Link,
+  Outlet,
+  useRouterState,
+} from "@tanstack/react-router";
+import { useState } from "react";
 
 export const Route = createFileRoute("/_authenticated/_sidepanel")({
   component: SidePanelLayout,
@@ -47,9 +50,58 @@ export const Route = createFileRoute("/_authenticated/_sidepanel")({
 });
 
 function SidePanelLayout() {
-  const navigate = Route.useNavigate();
   const { isWindowSmall } = useWindowSize();
-  const [isOpenend, setIsOpened] = useState(false);
+
+  return isWindowSmall ? <MobileLayout /> : <DesktopLayout />;
+}
+
+const MENU_PATHS = ["/menu", "/services", "/team", "/reviews", "/settings"];
+
+function MobileLayout() {
+  const [actionSlot, setActionSlot] = useState(null);
+  const { can } = useAuth();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const canViewDashboard = can.do(ACTIONS.VIEW_DASHBOARD);
+
+  // staff have no dashboard, so reviews takes its tab
+  const tabs = [
+    canViewDashboard && {
+      href: "/dashboard",
+      label: "Dashboard",
+      icon: DashboardSquare01Icon,
+    },
+    { href: "/calendar", label: "Calendar", icon: Calendar02Icon },
+    { href: "/customers", label: "Customers", icon: UserGroupIcon },
+    !canViewDashboard && {
+      href: "/reviews",
+      label: "Reviews",
+      icon: StarIcon,
+    },
+    {
+      href: "/menu",
+      label: "Menu",
+      icon: Menu01Icon,
+      isActive: MENU_PATHS.some(
+        (path) =>
+          pathname.startsWith(path) &&
+          !(path === "/reviews" && !canViewDashboard)
+      ),
+    },
+  ].filter(Boolean);
+
+  return (
+    <BottomNavContext value={actionSlot}>
+      <div className="bg-bg flex h-dvh flex-col overflow-hidden">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-28">
+          <Outlet />
+        </div>
+        <BottomNav tabs={tabs} onActionSlot={setActionSlot} />
+      </div>
+    </BottomNavContext>
+  );
+}
+
+function DesktopLayout() {
   const [isCollapsed, setIsCollapsed] = useState(
     localStorage.getItem("sidepanel_collapsed") === "true"
   );
@@ -57,26 +109,8 @@ function SidePanelLayout() {
   const { firstName, lastName, role, merchantUrlName, employeeAvatarUrl, can } =
     useAuth();
 
-  const isOpen = isWindowSmall ? isOpenend : true;
-
   const { isDarkTheme, switchTheme } = useTheme();
-
-  const { showToast } = useToast();
-  const logout = useMutation(authMutations.logout());
-
-  const handleLogout = useCallback(() => {
-    logout.mutate(undefined, {
-      onSuccess: () => navigate({ from: Route.fullPath, to: "/login" }),
-      onError: (error) =>
-        showToast({ message: error.message, variant: "error" }),
-    });
-  }, [logout, navigate, showToast]);
-
-  function closeSidePanelHandler() {
-    if (isWindowSmall) {
-      setIsOpened(false);
-    }
-  }
+  const signOut = useSignOut();
 
   const navigation = [
     {
@@ -138,119 +172,49 @@ function SidePanelLayout() {
 
   return (
     <div className="bg-canvas flex h-dvh flex-col overflow-hidden">
-      {isWindowSmall ? (
-        <nav className="sticky top-0 z-20 w-full">
-          <div className="flex flex-row items-center justify-between px-4 py-2">
-            <button
-              aria-controls="sidepanel"
-              type="button"
-              className="text-fg-muted hover:bg-hover hover:text-fg rounded-lg
-                p-1.5 text-sm"
-              onClick={() => setIsOpened(true)}
-            >
-              <span className="sr-only">Open sidepanel</span>
-              <Icon icon={Menu01Icon} styles="size-6" />
-            </button>
-            <div className="flex flex-row items-center gap-2">
-              <a
-                className="text-fg-muted hover:bg-hover hover:text-fg flex
-                  flex-row items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm
-                  font-medium transition-colors"
-                href={`${TANGO_URL}/m/${merchantUrlName}`}
-              >
-                <Icon icon={LinkSquare02Icon} styles="size-4" />
-                <span>Live booking page</span>
-              </a>
-              <button
-                aria-label="Switch theme"
-                className="text-fg-muted hover:bg-hover hover:text-fg
-                  cursor-pointer rounded-lg p-2 transition-colors"
-                onClick={switchTheme}
-              >
-                <Icon
-                  icon={Moon02Icon}
-                  altIcon={Sun03Icon}
-                  showAlt={isDarkTheme}
-                  styles="size-4.5"
-                />
-              </button>
-            </div>
-          </div>
-        </nav>
-      ) : (
-        <header className={"py-2 pl-4 transition-[margin] duration-300"}>
-          <div className="mr-4 flex flex-row items-center justify-between">
-            <div className="flex flex-row items-center gap-4">
-              <div
-                className={`${!isWindowSmall && isCollapsed ? "w-8" : "w-40"}
-                  flex h-10 flex-row items-center gap-3 transition-normal
-                  duration-300 ease-in-out`}
-              >
-                <img
-                  className="h-full rounded-lg object-cover"
-                  src="https://dummyimage.com/160x40/d156c3/000000.jpg"
-                />
-              </div>
-            </div>
-            <div className="flex flex-row items-center gap-2">
-              <a
-                className="text-fg-muted hover:bg-hover hover:text-fg flex
-                  flex-row items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm
-                  font-medium transition-colors"
-                href={`${TANGO_URL}/m/${merchantUrlName}`}
-              >
-                <Icon icon={LinkSquare02Icon} styles="size-4" />
-                <span>Live booking page</span>
-              </a>
-              <button
-                aria-label="Switch theme"
-                className="text-fg-muted hover:bg-hover hover:text-fg
-                  cursor-pointer rounded-lg p-2 transition-colors"
-                onClick={switchTheme}
-              >
-                <Icon
-                  icon={Moon02Icon}
-                  altIcon={Sun03Icon}
-                  showAlt={isDarkTheme}
-                  styles="size-4.5"
-                />
-              </button>
-            </div>
-          </div>
-        </header>
-      )}
-      <div className="flex min-h-0 flex-1 overflow-hidden">
-        {isOpen && isWindowSmall && (
+      <header className="py-2 pl-4">
+        <div className="mr-4 flex flex-row items-center justify-between">
           <div
-            onClick={closeSidePanelHandler}
-            className={`bg-bg-backdrop fixed inset-0 z-20 transition-opacity
-            duration-300 ease-in-out
-            ${isOpen ? "opacity-100" : "pointer-events-none opacity-0"}`}
-          ></div>
-        )}
+            className={`${isCollapsed ? "w-8" : "w-40"} flex h-10 flex-row
+              items-center gap-3 transition-normal duration-300 ease-in-out`}
+          >
+            <img
+              className="h-full rounded-lg object-cover"
+              src="https://dummyimage.com/160x40/d156c3/000000.jpg"
+            />
+          </div>
+          <div className="flex flex-row items-center gap-2">
+            <a
+              className="text-fg-muted hover:bg-hover hover:text-fg flex
+                flex-row items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm
+                font-medium transition-colors"
+              href={`${TANGO_URL}/m/${merchantUrlName}`}
+            >
+              <Icon icon={LinkSquare02Icon} styles="size-4" />
+              <span>Live booking page</span>
+            </a>
+            <button
+              aria-label="Switch theme"
+              className="text-fg-muted hover:bg-hover hover:text-fg
+                cursor-pointer rounded-lg p-2 transition-colors"
+              onClick={switchTheme}
+            >
+              <Icon
+                icon={Moon02Icon}
+                altIcon={Sun03Icon}
+                showAlt={isDarkTheme}
+                styles="size-4.5"
+              />
+            </button>
+          </div>
+        </div>
+      </header>
+      <div className="flex min-h-0 flex-1 overflow-hidden">
         <aside
-          id="sidepanel"
-          className={`${isOpen ? "md:translate-x-0" : "-translate-x-full"}
-            ${!isWindowSmall && isCollapsed ? "w-16" : "w-60"}
-            ${isWindowSmall ? "border-border shadow-modal fixed top-0 border-r" : "relative"}
-            bg-canvas left-0 z-30 flex h-full flex-col overflow-hidden
-            transition-[width,translate] duration-300`}
+          className={`${isCollapsed ? "w-16" : "w-60"} bg-canvas relative flex
+            h-full flex-col overflow-hidden transition-[width] duration-300`}
           aria-label="Sidepanel"
         >
-          {isWindowSmall && (
-            <div className="shrink-0 p-4">
-              <div
-                className={`${!isWindowSmall && isCollapsed ? "w-10" : "w-40"}
-                flex h-10 flex-row items-center gap-3 transition-normal
-                duration-300 ease-in-out`}
-              >
-                <img
-                  className="h-full rounded-lg object-cover"
-                  src="https://dummyimage.com/160x40/d156c3/000000.jpg"
-                />
-              </div>
-            </div>
-          )}
           <div
             className="flex min-h-0 flex-1 flex-col justify-between px-3 py-2"
           >
@@ -260,29 +224,25 @@ function SidePanelLayout() {
                 .map((item, index) => (
                   <li key={index}>
                     {withConditionalTooltip(
-                      !isWindowSmall && isCollapsed,
+                      isCollapsed,
                       item.label,
                       <Link
-                        onClick={
-                          item?.onClick ? item.onClick : closeSidePanelHandler
-                        }
                         to={item.href}
                         activeProps={{
                           className:
                             "bg-bg-raised! text-fg! shadow-card ring-border ring-1 [&>span:first-child]:text-fg-primary!",
                         }}
-                        className={`${isCollapsed && !isWindowSmall ? "h-9 w-10 justify-center" : "h-9 px-2.5"}
+                        className={`${isCollapsed ? "h-9 w-10 justify-center" : "h-9 px-2.5"}
                         text-fg-muted hover:bg-hover hover:text-fg flex
                         items-center rounded-lg text-sm font-medium`}
                       >
                         <span className="text-fg-muted shrink-0">
                           {item.icon}
                         </span>
-                        {(!isCollapsed || isWindowSmall) && (
+                        {!isCollapsed && (
                           <span
-                            className={`${!isWindowSmall && isCollapsed ? "w-0 opacity-0" : "w-auto opacity-100"}
-                            ms-3 flex-1 whitespace-nowrap
-                            transition-[opacity,width] duration-300`}
+                            className="ms-3 flex-1 whitespace-nowrap
+                              transition-[opacity,width] duration-300"
                           >
                             {item.label}
                           </span>
@@ -295,7 +255,7 @@ function SidePanelLayout() {
             <Popover>
               <PopoverTrigger>
                 <div
-                  className={`${!isWindowSmall && isCollapsed ? "px-0 py-2 hover:bg-transparent" : "gap-2 p-2"}
+                  className={`${isCollapsed ? "px-0 py-2 hover:bg-transparent" : "gap-2 p-2"}
                     hover:bg-hover flex flex-row items-center rounded-lg
                     transition-[padding,gap] duration-300 hover:cursor-pointer`}
                 >
@@ -305,7 +265,7 @@ function SidePanelLayout() {
                     initials={initials}
                   />
                   <div
-                    className={`${!isWindowSmall && isCollapsed ? "w-0 opacity-0" : "w-auto opacity-100"}
+                    className={`${isCollapsed ? "w-0 opacity-0" : "w-auto opacity-100"}
                       flex flex-1 flex-col items-start whitespace-nowrap`}
                   >
                     <span className="text-sm">{name}</span>
@@ -345,7 +305,7 @@ function SidePanelLayout() {
                   </a>
                   <button
                     className="flex cursor-pointer flex-row items-center gap-2"
-                    onClick={handleLogout}
+                    onClick={signOut}
                   >
                     <Icon icon={Logout05Icon} styles="size-5" />
                     Sign out
@@ -355,14 +315,11 @@ function SidePanelLayout() {
             </Popover>
           </div>
         </aside>
-        <div
-          className={`flex min-h-0 min-w-0 flex-1 flex-col transition-[margin]
-            duration-300 lg:pt-2 lg:pr-2`}
-        >
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col pt-2 pr-2">
           <div
-            className="bg-bg lg:border-border lg:shadow-card flex min-h-0
-              min-w-0 flex-1 flex-col overflow-y-auto pb-2 lg:rounded-t-2xl
-              lg:border lg:border-b-0"
+            className="bg-bg border-border shadow-card flex min-h-0 min-w-0
+              flex-1 flex-col overflow-y-auto rounded-t-2xl border border-b-0
+              pb-2"
           >
             <Outlet />
           </div>

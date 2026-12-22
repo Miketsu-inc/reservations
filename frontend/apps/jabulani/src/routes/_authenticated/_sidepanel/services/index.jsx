@@ -15,8 +15,13 @@ import {
   serviceMutations,
   serviceQueries,
 } from "@reservations/jabulani/api/services";
+import {
+  BottomNavAction,
+  BottomNavPlusButton,
+  MenuBackLink,
+} from "@reservations/jabulani/components";
 import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
-import { useToast } from "@reservations/lib";
+import { useToast, useWindowSize } from "@reservations/lib";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -70,6 +75,7 @@ function ServicesPage() {
   const { showToast } = useToast();
   const { merchantId, can } = useAuth();
   const canManageServices = can.do(ACTIONS.MANAGE_SERVICES);
+  const { isWindowSmall } = useWindowSize();
 
   const [selected, setSelected] = useState({ id: 0, name: "" });
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -172,6 +178,7 @@ function ServicesPage() {
           isOpen={showAddCategoryModal}
           onClose={() => setShowAddCategoryModal(false)}
         />
+        <MenuBackLink />
         <h1 className="pb-6 text-xl font-semibold">Services</h1>
         <div className="flex flex-col gap-6">
           <div className="flex w-full flex-col">
@@ -181,47 +188,19 @@ function ServicesPage() {
                 searchText={searchText}
                 onChange={(text) => setSearchText(text)}
               />
-              {canManageServices ? (
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      styles="py-2.5 pr-2.5 pl-3.5 text-sm md:py-2"
-                      childSide="right"
-                      variant="primary"
-                      buttonText="New"
-                    >
-                      <Icon icon={ArrowDown01Icon} styles="size-4 ml-1.5" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent align="end">
-                    <div
-                      className="*:hover:bg-hover flex flex-col items-start
-                        *:w-full *:rounded-lg *:p-2"
-                    >
-                      <Link from={Route.fullPath} to="/services/new">
-                        Service
-                      </Link>
-                      <PopoverClose asChild>
-                        <button
-                          onClick={() => setShowAddCategoryModal(true)}
-                          className="cursor-pointer text-left"
-                        >
-                          Category
-                        </button>
-                      </PopoverClose>
-                    </div>
-                  </PopoverContent>
-                </Popover>
+              {isWindowSmall ? (
+                <BottomNavAction>
+                  <NewServiceMenu
+                    canManageServices={canManageServices}
+                    onAddCategory={() => setShowAddCategoryModal(true)}
+                    isFloating
+                  />
+                </BottomNavAction>
               ) : (
-                <Link from={Route.fullPath} to="/services/new">
-                  <Button
-                    variant="primary"
-                    styles="py-2.5 pr-3 pl-2.5 text-sm w-fit md:py-2"
-                    buttonText="New Service"
-                  >
-                    <Icon icon={PlusSignIcon} styles="size-4 mr-1.5" />
-                  </Button>
-                </Link>
+                <NewServiceMenu
+                  canManageServices={canManageServices}
+                  onAddCategory={() => setShowAddCategoryModal(true)}
+                />
               )}
             </div>
           </div>
@@ -258,5 +237,64 @@ function ServicesPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+function NewServiceMenu({ canManageServices, onAddCategory, isFloating }) {
+  if (!canManageServices) {
+    return (
+      <Link to="/services/new">
+        {isFloating ? (
+          <BottomNavPlusButton aria-label="New service" />
+        ) : (
+          <Button
+            variant="primary"
+            styles="py-2.5 pr-3 pl-2.5 text-sm w-fit md:py-2"
+            buttonText="New Service"
+          >
+            <Icon icon={PlusSignIcon} styles="size-4 mr-1.5" />
+          </Button>
+        )}
+      </Link>
+    );
+  }
+
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        {isFloating ? (
+          <BottomNavPlusButton />
+        ) : (
+          <Button
+            styles="py-2.5 pr-2.5 pl-3.5 text-sm md:py-2"
+            childSide="right"
+            variant="primary"
+            buttonText="New"
+          >
+            <Icon icon={ArrowDown01Icon} styles="size-4 ml-1.5" />
+          </Button>
+        )}
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        side={isFloating ? "top" : undefined}
+        sideOffset={isFloating ? 8 : undefined}
+      >
+        <div
+          className="*:hover:bg-hover flex flex-col items-start *:w-full
+            *:rounded-lg *:p-2"
+        >
+          <Link to="/services/new">Service</Link>
+          <PopoverClose asChild>
+            <button
+              onClick={onAddCategory}
+              className="cursor-pointer text-left"
+            >
+              Category
+            </button>
+          </PopoverClose>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }

@@ -183,6 +183,7 @@ func jabulaniRouter() chi.Router {
 		"/team/members/{id}",
 		"/team/members/edit/{id}",
 		"/team/invitations",
+		"/menu",
 	}
 
 	dist, assets := jabulani.StaticFilesPath()

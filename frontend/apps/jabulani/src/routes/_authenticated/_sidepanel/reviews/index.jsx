@@ -6,7 +6,8 @@ import {
   reviewMutations,
   reviewQueries,
 } from "@reservations/jabulani/api/reviews";
-import { useAuth } from "@reservations/jabulani/lib";
+import { MenuBackLink } from "@reservations/jabulani/components";
+import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
 import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
@@ -53,7 +54,7 @@ export const Route = createFileRoute("/_authenticated/_sidepanel/reviews/")({
 });
 
 function MerchantReviewsPage() {
-  const { merchantId } = useAuth();
+  const { merchantId, can } = useAuth();
   const { showToast } = useToast();
 
   const { reply: replyFilter } = Route.useSearch();
@@ -158,6 +159,8 @@ function MerchantReviewsPage() {
     >
       <div className="flex flex-col gap-3">
         <div>
+          {/* staff get reviews as a tab instead of through the menu */}
+          {can.do(ACTIONS.VIEW_DASHBOARD) && <MenuBackLink />}
           <h1 className="text-xl font-semibold">Reviews</h1>
           <p className="text-fg-muted text-sm">
             Manage your client feedback, ratings, and replies.
