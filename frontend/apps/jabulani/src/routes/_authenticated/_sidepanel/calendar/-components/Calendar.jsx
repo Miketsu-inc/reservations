@@ -2,8 +2,8 @@ import { Calendar as FullCalendar } from "@fullcalendar/react";
 import interactionPlugin from "@fullcalendar/react/interaction";
 import listPlugin from "@fullcalendar/react/list";
 import { ServerError } from "@reservations/components";
-import { settingsQueries } from "@reservations/jabulani/api/settings";
 import { calendarQueries } from "@reservations/jabulani/api/calendar";
+import { settingsQueries } from "@reservations/jabulani/api/settings";
 import { teamQueries } from "@reservations/jabulani/api/team";
 import { RESOURCES, useAuth } from "@reservations/jabulani/lib";
 import {
@@ -580,6 +580,21 @@ export default function Calendar({ router, search }) {
             }
 
             openBookingSidePanel(e.event, e.revert);
+          }}
+          eventResizeStart={() => {
+            isDraggingRef.current = true;
+          }}
+          eventResizeStop={() => {
+            isDraggingRef.current = false;
+          }}
+          eventResize={(e) => {
+            const midnight = new Date(e.event.start);
+            midnight.setHours(24, 0, 0, 0);
+            if (e.event.end > midnight) e.event.setEnd(midnight);
+
+            openSidePanel("blocked-time", e.event, e.event.id, {
+              revert: e.revert,
+            });
           }}
           eventAllow={(dropInfo, draggedEvent) =>
             dropInfo.start.getTime() >= Date.now() &&
