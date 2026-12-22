@@ -26,6 +26,7 @@ import {
   useState,
 } from "react";
 import AgendaEventContent from "./AgendaEventContent";
+import AgendaToolbar from "./AgendaToolbar";
 import CalendarEventContent from "./CalendarEventContent";
 import CalendarEventPreview from "./CalendarEventPreview";
 import {
@@ -37,7 +38,11 @@ import {
 } from "./calendarEvents";
 import { DayHeader, ListDayHeader, ResourceHeader } from "./CalendarHeaders";
 import CalendarMemberFilter, { UNASSIGNED_ID } from "./CalendarMemberFilter";
-import { observeCurrentTime, scrollToDay } from "./calendarScroll";
+import {
+  getScrolledAgendaDay,
+  observeCurrentTime,
+  scrollToAgendaDay,
+} from "./calendarScroll";
 import CalendarSidePanel from "./CalendarSidePanel";
 import calendarTheme from "./calendarTheme";
 import CalendarToolbar, { formatCalendarTitle } from "./CalendarToolbar";
@@ -94,6 +99,16 @@ function getInitialCalendarDate(search) {
   return dateStringToLocalDate(search.start) ?? new Date();
 }
 
+// The dates are "YYYY-MM-DD" strings, end is exclusive.
+function isDayInRange(day, start, end) {
+  return start <= day && day < end;
+}
+
+function getInitialAgendaDay(start, end) {
+  const today = formatToDateString(new Date());
+  return isDayInRange(today, start, end) ? today : start;
+}
+
 export default function Calendar({ router, search }) {
   const { bookingId } = useParams({ strict: false });
   const [sidePanelState, setSidePanelState] = useState(() =>
@@ -101,6 +116,9 @@ export default function Calendar({ router, search }) {
   );
   const [visibleDates, setVisibleDates] = useState(null);
   const [createSelection, setCreateSelection] = useState(null);
+  const [agendaDay, setAgendaDay] = useState(() =>
+    getInitialAgendaDay(search.start, search.end)
+  );
 
   // Keep the old booking only when the route disappears, so its panel can
   // animate out before the transition callback clears it.
@@ -141,6 +159,10 @@ export default function Calendar({ router, search }) {
   const calendarRanges = getCalendarRanges(can, isWindowSmall);
   const calendarRef = useRef();
   const calendarScrollRef = useRef();
+  const agendaRef = useRef(null);
+  // The picked day stays active until the user scrolls the agenda, since a day
+  // that is empty or near the end of the list can't be scrolled to the top.
+  const pinnedAgendaDayRef = useRef(agendaDay);
   const dragRevertRef = useRef(null);
   const isDraggingRef = useRef(false);
 
@@ -202,6 +224,7 @@ export default function Calendar({ router, search }) {
     preferences.calendar_view
   );
   const resolvedView = getCalendarView(calendarRange);
+  const isAgenda = calendarRange === "agenda";
   const showTeamColumns =
     hasTeamColumns(calendarRange) && selectedIds.length > 1;
 
@@ -286,7 +309,11 @@ export default function Calendar({ router, search }) {
   function openSidePanelAtTime(
     type,
     {
-      start = getCalendarCreateStart(calendarRef.current.getApi().getDate()),
+      start = getCalendarCreateStart(
+        isAgenda
+          ? dateStringToLocalDate(agendaDay)
+          : calendarRef.current.getApi().getDate()
+      ),
       employeeId = null,
       allDay = false,
     } = {}
@@ -342,11 +369,7 @@ export default function Calendar({ router, search }) {
     const lastDay = new Date(view.currentEnd);
     lastDay.setDate(lastDay.getDate() - 1);
     setVisibleDates({
-      title: formatCalendarTitle(
-        view.currentStart,
-        lastDay,
-        view.type === "listWeek"
-      ),
+      title: formatCalendarTitle(view.currentStart, lastDay),
       range: { from: view.currentStart, to: lastDay },
       buttons: view.calendar.getButtonState(),
     });
@@ -354,6 +377,12 @@ export default function Calendar({ router, search }) {
     const range = getCalendarRange(view.type);
     const start = formatToDateString(view.activeStart);
     const end = formatToDateString(view.activeEnd);
+
+    const pinnedDay = pinnedAgendaDayRef.current;
+    if (!pinnedDay || !isDayInRange(pinnedDay, start, end)) {
+      pinAgendaDay(getInitialAgendaDay(start, end));
+    }
+
     if (range === search.view && start === search.start && end === search.end) {
       return;
     }
@@ -363,6 +392,36 @@ export default function Calendar({ router, search }) {
       search: (prev) => ({ ...prev, view: range, start, end }),
       replace: true,
     });
+  }
+
+  function pinAgendaDay(day) {
+    pinnedAgendaDayRef.current = day;
+    setAgendaDay(day);
+  }
+
+  function selectAgendaDayHandler(date) {
+    const { view } = calendarRef.current.getApi();
+    const day = formatToDateString(date);
+    const start = formatToDateString(view.activeStart);
+    const end = formatToDateString(view.activeEnd);
+    pinAgendaDay(day);
+
+    if (isDayInRange(day, start, end)) {
+      scrollToAgendaDay(agendaRef.current, day, { smooth: true });
+    } else {
+      changeDateHandler(date);
+    }
+  }
+
+  function unpinAgendaDay() {
+    pinnedAgendaDayRef.current = null;
+  }
+
+  function agendaScrollHandler(e) {
+    if (!isAgenda || pinnedAgendaDayRef.current) return;
+
+    const day = getScrolledAgendaDay(agendaRef.current, e.target);
+    if (day) setAgendaDay(day);
   }
 
   function todayButtonHandler() {
@@ -409,6 +468,25 @@ export default function Calendar({ router, search }) {
     return <ServerError error={error.message} />;
   }
 
+  const toolbarActions = (
+    <>
+      {canViewTeam && (
+        <CalendarMemberFilter
+          members={teamMembers}
+          selectedIds={selectedIds}
+          showUnassigned={hasUnassigned}
+          onChange={changeMembersHandler}
+          currentEmployeeId={employeeId}
+        />
+      )}
+      <CreateMenu
+        isFloating={isWindowSmall}
+        onCreateBlockedTime={() => openSidePanelAtTime("blocked-time")}
+        onCreateBooking={() => openSidePanelAtTime("new-booking")}
+      />
+    </>
+  );
+
   return (
     <div className="flex min-h-0 flex-1 flex-col px-4 pt-4">
       <CalendarSidePanel
@@ -441,33 +519,41 @@ export default function Calendar({ router, search }) {
           }
         />
       )}
-      <CalendarToolbar
-        visibleDates={visibleDates}
-        firstDayOfWeek={preferences.first_day_of_week}
-        onSelectDate={changeDateHandler}
-        onPrev={() => calendarRef.current.getApi().prev()}
-        onToday={todayButtonHandler}
-        onNext={() => calendarRef.current.getApi().next()}
-        ranges={calendarRanges}
-        range={calendarRange}
-        onRangeChange={changeRangeHandler}
+      {isAgenda ? (
+        <AgendaToolbar
+          weekRange={
+            visibleDates?.range ?? { from: getInitialCalendarDate(search) }
+          }
+          activeDay={agendaDay}
+          firstDayOfWeek={preferences.first_day_of_week}
+          onSelectDay={selectAgendaDayHandler}
+          onWeekChange={changeDateHandler}
+        >
+          {toolbarActions}
+        </AgendaToolbar>
+      ) : (
+        <CalendarToolbar
+          visibleDates={visibleDates}
+          firstDayOfWeek={preferences.first_day_of_week}
+          onSelectDate={changeDateHandler}
+          onPrev={() => calendarRef.current.getApi().prev()}
+          onToday={todayButtonHandler}
+          onNext={() => calendarRef.current.getApi().next()}
+          ranges={calendarRanges}
+          range={calendarRange}
+          onRangeChange={changeRangeHandler}
+        >
+          {toolbarActions}
+        </CalendarToolbar>
+      )}
+      <div
+        ref={agendaRef}
+        className="min-h-0 w-full flex-1 overflow-hidden"
+        onScrollCapture={agendaScrollHandler}
+        onPointerDown={unpinAgendaDay}
+        onWheel={unpinAgendaDay}
+        onKeyDown={unpinAgendaDay}
       >
-        {canViewTeam && (
-          <CalendarMemberFilter
-            members={teamMembers}
-            selectedIds={selectedIds}
-            showUnassigned={hasUnassigned}
-            onChange={changeMembersHandler}
-            currentEmployeeId={employeeId}
-          />
-        )}
-        <CreateMenu
-          isFloating={isWindowSmall}
-          onCreateBlockedTime={() => openSidePanelAtTime("blocked-time")}
-          onCreateBooking={() => openSidePanelAtTime("new-booking")}
-        />
-      </CalendarToolbar>
-      <div className="min-h-0 w-full flex-1 overflow-hidden">
         <FullCalendar
           ref={calendarRef}
           plugins={[
@@ -636,8 +722,11 @@ export default function Calendar({ router, search }) {
                 day: "numeric",
               },
               listDayHeaderContent: (info) => <ListDayHeader info={info} />,
-              listDayHeaderDidMount: ({ el, isToday }) => {
-                if (isToday) scrollToDay(el);
+              // The days mount again whenever another week loads. With cached
+              // events that is before agendaRef is set, so use their own list.
+              listDayHeaderDidMount: ({ el }) => {
+                const day = pinnedAgendaDayRef.current;
+                if (day) scrollToAgendaDay(el.parentElement.parentElement, day);
               },
               listDaysClass: "flex flex-col gap-3 pb-20",
               listDayClass: "flex flex-col",

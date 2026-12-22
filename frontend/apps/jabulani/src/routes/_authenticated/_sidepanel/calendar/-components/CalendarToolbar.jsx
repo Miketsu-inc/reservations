@@ -14,25 +14,15 @@ import { useState } from "react";
 // Intl joins ranges with an en dash
 const RANGE_DASH = /\s*[–—]\s*/g;
 
-export function formatCalendarTitle(start, last, showDays) {
-  let options;
-  if (showDays) {
-    const year = new Date().getFullYear();
-    const isThisYear =
-      start.getFullYear() === year && last.getFullYear() === year;
-    options = {
-      month: "short",
-      day: "numeric",
-      year: isThisYear ? undefined : "numeric",
-    };
-  } else {
-    const isSameMonth =
-      start.getMonth() === last.getMonth() &&
-      start.getFullYear() === last.getFullYear();
-    options = { month: isSameMonth ? "long" : "short", year: "numeric" };
-  }
+export function formatCalendarTitle(start, last) {
+  const isSameMonth =
+    start.getMonth() === last.getMonth() &&
+    start.getFullYear() === last.getFullYear();
 
-  return new Intl.DateTimeFormat(undefined, options)
+  return new Intl.DateTimeFormat(undefined, {
+    month: isSameMonth ? "long" : "short",
+    year: "numeric",
+  })
     .formatRange(start, last)
     .replace(RANGE_DASH, " - ");
 }
@@ -54,7 +44,7 @@ function CalendarViewSwitcher({ ranges, value, onChange }) {
   );
 }
 
-function CalendarTitle({ visibleDates, firstDayOfWeek, onSelect }) {
+export function CalendarTitle({ title, range, firstDayOfWeek, onSelect }) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -62,12 +52,12 @@ function CalendarTitle({ visibleDates, firstDayOfWeek, onSelect }) {
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={`${visibleDates?.title}, pick a date`}
+          aria-label={`${title}, pick a date`}
           className="hover:bg-hover data-popup-open:bg-hover -mx-2 flex
             cursor-pointer items-center gap-1.5 rounded-lg px-2 py-0.75 text-2xl
             font-semibold whitespace-nowrap"
         >
-          {visibleDates?.title}
+          {title}
           <Icon
             icon={ArrowDown01Icon}
             styles={`text-fg-muted size-5 shrink-0 transition-transform
@@ -81,7 +71,7 @@ function CalendarTitle({ visibleDates, firstDayOfWeek, onSelect }) {
         aria-label="Pick a date"
       >
         <SmallCalendar
-          highlightedRange={visibleDates?.range}
+          highlightedRange={range}
           firstDayOfWeek={firstDayOfWeek}
           onSelect={(date) => {
             onSelect(date);
@@ -135,7 +125,8 @@ export default function CalendarToolbar({
       </div>
       <div className="order-first w-full md:order-0 md:w-auto">
         <CalendarTitle
-          visibleDates={visibleDates}
+          title={visibleDates?.title}
+          range={visibleDates?.range}
           firstDayOfWeek={firstDayOfWeek}
           onSelect={onSelectDate}
         />
