@@ -106,18 +106,8 @@ function FilterSection({ label, options, selected, onChange }) {
                   tabIndex={-1}
                   styles="pointer-events-none"
                 />
-                <span className="flex-1">
-                  {option.label}
-                  {option.hint && (
-                    <span className="text-fg-muted block text-xs">
-                      {option.hint}
-                    </span>
-                  )}
-                </span>
-                <span
-                  className="text-fg-muted self-start pt-0.5 text-xs
-                    tabular-nums"
-                >
+                <span className="flex-1">{option.label}</span>
+                <span className="text-fg-muted text-xs tabular-nums">
                   {option.count}
                 </span>
               </button>

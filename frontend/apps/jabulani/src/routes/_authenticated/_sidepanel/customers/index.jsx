@@ -183,7 +183,6 @@ function CustomersPage() {
                               {
                                 value: "blacklisted",
                                 label: "Blacklisted",
-                                hint: "Can't book through your booking page",
                               },
                             ],
                             selected: blacklistShown,
