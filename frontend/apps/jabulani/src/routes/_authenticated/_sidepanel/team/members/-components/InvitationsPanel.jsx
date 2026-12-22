@@ -65,10 +65,12 @@ export default function InvitationsPanel({ isOpen, onClose, invitations }) {
             if (!open) onClose();
           }}
         >
-          <DrawerContent>{content}</DrawerContent>
+          <DrawerContent>
+            <div className="w-full px-3">{content}</div>
+          </DrawerContent>
         </Drawer>
       ) : (
-        <SidePanel isOpen={isOpen} onClose={onClose} styles="w-md">
+        <SidePanel isOpen={isOpen} onClose={onClose} styles="w-lg">
           <div className="h-full overflow-y-auto p-5">{content}</div>
         </SidePanel>
       )}
@@ -248,8 +250,8 @@ function RowButton({ action }) {
       type="button"
       onClick={action.onClick}
       className={`border-border-strong bg-bg-input hover:bg-hover shadow-card
-        flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border py-1
-        pr-2.5 pl-2 text-xs font-medium
+        flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border
+        py-1.5 pr-3 pl-2.5 text-sm font-medium
         ${action.isDanger ? "text-fg-danger" : "text-fg"}`}
     >
       <Icon icon={action.icon} styles="size-4" />
