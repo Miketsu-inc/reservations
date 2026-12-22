@@ -207,6 +207,11 @@
     color: var(--fg-muted);
   }
 
+  /* mobile browsers draw their own box on tap, our buttons have pressed states */
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
   .autofill:-webkit-autofill,
   .autofill:-webkit-autofill:hover,
   .autofill:-webkit-autofill:focus {
