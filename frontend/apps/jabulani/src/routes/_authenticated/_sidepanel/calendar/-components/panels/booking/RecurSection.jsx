@@ -6,6 +6,7 @@ import {
   timeStringFromDate,
 } from "@reservations/lib";
 import { useState } from "react";
+import PanelFooter from "../PanelFooter";
 
 function recurUntiText(startDate, endDate) {
   if (!startDate || !endDate) return "";
@@ -43,7 +44,12 @@ function recurFreqText(startDate, freq) {
   }
 }
 
-export default function RecurSection({ booking, recurringData, onSave }) {
+export default function RecurSection({
+  booking,
+  recurringData,
+  timeFormat,
+  onSave,
+}) {
   const [recurData, setRecurData] = useState(() => ({
     ...recurringData,
     endDate: recurringData.isRecurring
@@ -129,9 +135,7 @@ export default function RecurSection({ booking, recurringData, onSave }) {
                 {`Repeats ${recurFreqText(
                   booking.start,
                   recurData?.frequency
-                )} at ${timeStringFromDate(booking.start)} - ${timeStringFromDate(
-                  booking.end
-                )}
+                )} at ${timeStringFromDate(booking.start, timeFormat)} - ${timeStringFromDate(booking.end, timeFormat)}
               from ${recurUntiText(booking?.start, recurData?.endDate)}`}
               </p>
 
@@ -195,16 +199,13 @@ export default function RecurSection({ booking, recurringData, onSave }) {
                 required={false}
                 styles="w-full"
                 value={recurData.endDate}
-                disabledBefore={new Date()}
+                disabledBefore={booking.start}
                 onSelect={(date) => updateRecurData({ endDate: date })}
               />
             </div>
           </div>
         </div>
-        <div
-          className="border-border bg-bg items center fixed right-0 bottom-0
-            left-0 flex w-full border-t px-6 py-4"
-        >
+        <PanelFooter>
           <Button
             styles="py-2 px-4 w-full"
             variant="primary"
@@ -212,7 +213,7 @@ export default function RecurSection({ booking, recurringData, onSave }) {
             buttonText="Save"
             onClick={() => onSave(recurData)}
           />
-        </div>
+        </PanelFooter>
       </div>
     </div>
   );

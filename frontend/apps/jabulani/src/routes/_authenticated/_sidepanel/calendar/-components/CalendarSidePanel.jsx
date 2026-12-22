@@ -5,9 +5,9 @@ import { serviceQueries } from "@reservations/jabulani/api/services";
 import { useAuth } from "@reservations/jabulani/lib";
 import { useWindowSize } from "@reservations/lib";
 import { useQuery } from "@tanstack/react-query";
-import BlockedTimePanel from "./BlockedTimePanel";
-import EditBookingPanel from "./EditBookingPanel";
-import NewBookingPanel from "./NewBookingPanel";
+import BlockedTimePanel from "./panels/BlockedTimePanel";
+import EditBookingPanel from "./panels/booking/EditBookingPanel";
+import NewBookingPanel from "./panels/booking/NewBookingPanel";
 
 export default function CalendarSidePanel({
   isOpen,
@@ -103,8 +103,7 @@ export default function CalendarSidePanel({
               initialAllDay={initialAllDay}
               preferences={preferences}
               onClose={onClose}
-              onSubmitted={onSave}
-              onDeleted={onSave}
+              onSave={onSave}
             />
           )}
           {type === "edit-booking" && (

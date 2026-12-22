@@ -8,17 +8,20 @@ import {
 } from "@reservations/components";
 import { toAvatar } from "@reservations/lib";
 import { useState } from "react";
-import NewCustomerOverlay from "./NewCutomerForm";
+import NewCustomerOverlay from "./NewCustomerOverlay";
 
 export default function CustomerSelector({
   customers,
   onSave,
   isGroupMode = true,
+  maxSelected,
   styles,
   selected = [],
 }) {
   const [searchText, setSearchText] = useState("");
   const [selectedCustomers, setSelectedCustomers] = useState(selected);
+
+  const isFull = selectedCustomers.length >= maxSelected;
 
   const filteredCustomers = customers.filter(
     (customer) =>
@@ -60,6 +63,11 @@ export default function CustomerSelector({
           <h2 className="text-fg text-lg font-semibold">
             {isGroupMode ? "Select clients" : "Select a client"}
           </h2>
+          {isGroupMode && (
+            <span className="text-fg-muted text-sm">
+              {selectedCustomers.length} / {maxSelected}
+            </span>
+          )}
         </div>
 
         <SearchInput
@@ -107,6 +115,7 @@ export default function CustomerSelector({
                   isSelected={isSelected}
                   onSelect={handleCustomerClick}
                   isGroupMode={isGroupMode}
+                  disabled={isGroupMode && isFull && !isSelected}
                 />
               </li>
             );
@@ -146,8 +155,8 @@ function CustomerRow({
   return (
     <button
       onClick={onSelect ? () => onSelect(customer) : undefined}
-      className="hover:bg-hover flex w-full cursor-pointer items-center gap-3
-        rounded-lg px-2 py-2 text-left"
+      className="hover:not-disabled:bg-hover flex w-full cursor-pointer
+        items-center gap-3 rounded-lg px-2 py-2 text-left disabled:opacity-50"
       {...props}
     >
       {isAction ? (

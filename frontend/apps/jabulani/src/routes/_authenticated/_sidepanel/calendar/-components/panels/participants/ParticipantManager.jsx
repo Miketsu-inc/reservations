@@ -23,8 +23,8 @@ import { toAvatar, useWindowSize } from "@reservations/lib";
 import { useState } from "react";
 import CustomerProfile from "./CustomerProfile";
 import CustomerSelector from "./CustomerSelector";
-import NestedSidePanel from "./NestedSidePanel";
-import NewCustomerOverlay from "./NewCutomerForm";
+import NestedSidePanel from "../NestedSidePanel";
+import NewCustomerOverlay from "./NewCustomerOverlay";
 
 const statusMap = {
   completed: {
@@ -52,8 +52,10 @@ export default function ParticipantManager({
   onAdd,
   maxParticipants,
   disabled,
+  hasStarted,
   onStatusChange,
 }) {
+  const isFull = participants.length >= maxParticipants;
   const [nestedPageState, setNestedPageState] = useState({
     isOpen: false,
     active: "add",
@@ -87,6 +89,7 @@ export default function ParticipantManager({
           }}
           customers={customers}
           isGroupMode={true}
+          maxSelected={maxParticipants}
           selected={participants}
           styles="pt-0!"
         />
@@ -153,8 +156,10 @@ export default function ParticipantManager({
                 onSave={handleSaveNewCustomer}
                 trigger={
                   <button
-                    className="hover:bg-hover flex w-full cursor-pointer
-                      items-center gap-3 rounded-lg px-2 py-1.5"
+                    className="hover:not-disabled:bg-hover flex w-full
+                      cursor-pointer items-center gap-3 rounded-lg px-2 py-1.5
+                      disabled:cursor-not-allowed disabled:opacity-50"
+                    disabled={isFull}
                   >
                     <div
                       className="bg-primary-subtle text-fg-primary flex size-12
@@ -219,6 +224,7 @@ export default function ParticipantManager({
                   onView={() => handleViewProfile(participant)}
                   onRemove={() => onRemove(participant)}
                   disabled={disabled}
+                  hasStarted={hasStarted}
                   onStatusChange={onStatusChange}
                 />
               ))}
@@ -235,10 +241,15 @@ function ParticipantItem({
   onView,
   onRemove,
   disabled,
+  hasStarted,
   onStatusChange,
 }) {
   const status = statusMap[customer?.status];
   const { img, initials, name } = toAvatar(customer);
+  const canSetStatus =
+    customer.participant_id &&
+    (customer.status === "booked" ||
+      (customer.status === "confirmed" && hasStarted));
 
   return (
     <div
@@ -281,16 +292,16 @@ function ParticipantItem({
         </PopoverTrigger>
         <PopoverContent side="left" styles="w-auto">
           <div className="flex flex-col gap-2">
-            {customer.participant_id && (
+            {canSetStatus && (
               <div
                 className="border-border flex flex-col gap-1 border-b pt-1 pb-2"
               >
                 <span className="text-fg-muted pl-2 text-sm">Set Status</span>
                 <div
-                  className="itmes-start flex flex-col *:flex *:w-full
-                    *:flex-row *:items-center *:rounded-lg *:p-2"
+                  className="flex flex-col *:flex *:w-full *:flex-row
+                    *:items-center *:rounded-lg *:p-2"
                 >
-                  {customer.status !== "completed" && (
+                  {hasStarted && (
                     <PopoverClose asChild>
                       <button
                         className="hover:bg-hover cursor-pointer gap-3 pl-1.5!"
@@ -327,7 +338,7 @@ function ParticipantItem({
                       </button>
                     </PopoverClose>
                   )}
-                  {customer.status !== "no-show" && (
+                  {hasStarted && (
                     <PopoverClose asChild>
                       <button
                         className="hover:bg-hover cursor-pointer gap-3"
@@ -349,8 +360,8 @@ function ParticipantItem({
             )}
 
             <div
-              className="itmes-start flex flex-col *:flex *:w-full *:flex-row
-                *:items-center *:rounded-lg *:p-2"
+              className="flex flex-col *:flex *:w-full *:flex-row *:items-center
+                *:rounded-lg *:p-2"
             >
               <PopoverClose asChild>
                 <button

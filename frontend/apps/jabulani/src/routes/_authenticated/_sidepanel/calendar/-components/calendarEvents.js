@@ -55,7 +55,7 @@ export function formatBookings(data) {
       color: serviceColor,
       contrastColor: getContrastColor(serviceColor),
       durationEditable: false,
-      startEditable: new Date(booking.to_date) > new Date() ? true : false,
+      startEditable: new Date(booking.to_date) > new Date(),
       extendedProps: {
         // this is a number unlike the normal 'id' which get's converted to a string
         id: booking.id,

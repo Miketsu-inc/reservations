@@ -129,8 +129,8 @@ export function SelectedCustomerCard({ customer, onRemove, onView, disabled }) {
         </PopoverTrigger>
         <PopoverContent side="left" styles="w-auto">
           <div
-            className="itmes-start flex flex-col *:flex *:w-full *:flex-row
-              *:items-center *:rounded-lg *:p-2"
+            className="flex flex-col *:flex *:w-full *:flex-row *:items-center
+              *:rounded-lg *:p-2"
           >
             <PopoverClose asChild>
               <button
@@ -261,7 +261,7 @@ export function AddCustomerCard({ onClick }) {
   );
 }
 
-export function RecurSummaryCard({ recurData, booking, onClick }) {
+export function RecurSummaryCard({ recurData, booking, timeFormat, onClick }) {
   function getFrequencyText() {
     switch (recurData.frequency) {
       case "daily":
@@ -301,8 +301,8 @@ export function RecurSummaryCard({ recurData, booking, onClick }) {
         {recurData.isRecurring && (
           <>
             <div className="text-fg-muted text-left text-xs">
-              {timeStringFromDate(booking.start)} -{" "}
-              {timeStringFromDate(booking.end)}
+              {timeStringFromDate(booking.start, timeFormat)} -{" "}
+              {timeStringFromDate(booking.end, timeFormat)}
               {" • "}
               Until{" "}
               {recurData.endDate.toLocaleDateString([], {

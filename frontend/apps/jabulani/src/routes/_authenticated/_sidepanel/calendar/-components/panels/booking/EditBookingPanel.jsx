@@ -18,12 +18,11 @@ import {
   Textarea,
   TimeInput,
 } from "@reservations/components";
-import { TeamMemberSelect } from "@reservations/jabulani/components";
 import { calendarMutations } from "@reservations/jabulani/api/calendar";
+import { TeamMemberSelect } from "@reservations/jabulani/components";
 import { useAuth } from "@reservations/jabulani/lib";
 import {
   combineDateTimeLocal,
-  DEFAULT_SERVICE_COLOR,
   formatTimeInputValue,
   timeStringFromDate,
   useToast,
@@ -32,15 +31,10 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { ServiceCard } from "./BookingCards";
+import { getBookingError, toCustomerInput } from "./bookingForm";
 import CancelBookingModal from "./CancelBookingModal";
-import CustomerProfile from "./CustomerProfile";
-import CustomerSelector from "./CustomerSelector";
-import NestedSidePanel from "./NestedSidePanel";
-import {
-  MobileParticipantSection,
-  ParticipantSideBar,
-} from "./ParticipantLogic";
-import ParticipantManager from "./ParticipantManager";
+import PanelFooter from "../PanelFooter";
+import ParticipantSection from "../participants/ParticipantSection";
 import UpdateRecurringModal from "./UpdateRecurringModal";
 
 function monthDateFormat(date) {
@@ -54,7 +48,7 @@ function monthDateFormat(date) {
 function resolveServiceData(service, booking) {
   return {
     booking_type: service?.booking_type ?? booking.booking_type,
-    color: service?.color ?? booking.color ?? DEFAULT_SERVICE_COLOR,
+    color: service?.color ?? booking.service_color,
     name: service?.name ?? booking.service_name,
     duration: service?.duration ?? booking.duration,
     max_participants: service?.max_participants ?? booking.max_participants,
@@ -74,16 +68,11 @@ export default function EditBookingPanel({
   const { showToast } = useToast();
   const { merchantId } = useAuth();
   const isPastBooking = new Date(originalBookingData.end) <= new Date();
+  const hasStarted = new Date(originalBookingData.start) <= new Date();
   const isBookingCompleted =
     originalBookingData.extendedProps.booking_status === "completed";
   const isRecurring = originalBookingData.extendedProps.is_recurring;
 
-  const [isCustomerSectionExpanded, setIsCustomerSectionExpanded] =
-    useState(false);
-  const [nestedPageState, setNestedPageState] = useState({
-    isOpen: false,
-    active: "customer-selector",
-  });
   const [isRecurModalOpen, setIsRecurModalOpen] = useState(false);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const updateBooking = useMutation(
@@ -95,73 +84,44 @@ export default function EditBookingPanel({
 
   const { isWindowSmall } = useWindowSize();
 
-  const isNestedPanelOpen = nestedPageState.isOpen && isWindowSmall;
-
-  const mappedParticipants =
-    originalBookingData.extendedProps?.participants.map((participant) => {
-      const customerData =
-        customers.find((c) => c.customer_id === participant.customer_id) || {};
-
-      return {
-        first_name: customerData.first_name || participant.first_name,
-        last_name: customerData.last_name || participant.last_name,
-        birthday: customerData.birthday || "",
-        is_dummy: customerData.is_dummy || false,
-        last_visited: customerData.last_visited || null,
-        phone_number: customerData.phone_number || "",
-        email: customerData.email || "",
-        avatar_url: customerData.avatar_url || participant.avatar_url,
-        customer_id: participant.customer_id,
-        participant_id: participant.id,
-        status: participant.status,
-        customer_note: participant.customer_note || "",
-      };
-    });
-
   const [bookingData, setBookingData] = useState({
     date: originalBookingData.start,
     time: formatTimeInputValue(originalBookingData.start),
     serviceId: originalBookingData.extendedProps.service_id,
     employeeId: originalBookingData.extendedProps.employee_id,
     bookingStatus: originalBookingData.extendedProps.booking_status,
-    participants: mappedParticipants,
+    participants: originalBookingData.extendedProps.participants.map(
+      ({ id, ...participant }) => ({ ...participant, participant_id: id })
+    ),
     merchantNote: originalBookingData.extendedProps.merchant_note || "",
   });
 
-  const hasSelection = bookingData.participants.length > 0;
+  const participants = bookingData.participants.map((participant) => {
+    const customer = customers.find(
+      (c) => c.customer_id === participant.customer_id
+    );
+    return { ...participant, ...customer };
+  });
 
   const selectedService = categories
     .flatMap((category) => category.services)
     .find((service) => service.id === bookingData.serviceId);
 
+  const service = resolveServiceData(
+    selectedService,
+    originalBookingData.extendedProps
+  );
+
   const isGroupBooking =
     (selectedService?.booking_type ??
       originalBookingData.extendedProps.booking_type) !== "appointment";
+  const maxParticipants =
+    selectedService?.max_participants ??
+    originalBookingData.extendedProps.max_participants;
 
   function updateBookingData(newData) {
     if (isBookingCompleted) return;
     setBookingData((prev) => ({ ...prev, ...newData }));
-  }
-
-  function handleSelectCustomers(newCustomers) {
-    updateBookingData({ participants: newCustomers });
-    if (newCustomers.length > 0) {
-      setIsCustomerSectionExpanded(false);
-    } else if (!isGroupBooking) {
-      setIsCustomerSectionExpanded(false);
-    }
-  }
-
-  function handleRemoveCustomer() {
-    updateBookingData({ participants: [] });
-    setIsCustomerSectionExpanded(false);
-  }
-
-  function handleRemoveParticipant(customerToRemove) {
-    const newCustomers = bookingData.participants.filter(
-      (c) => c.customer_id !== customerToRemove.customer_id
-    );
-    updateBookingData({ participants: newCustomers });
   }
 
   function handleSave(option = "this") {
@@ -169,28 +129,14 @@ export default function EditBookingPanel({
 
     if (updateBooking.isPending) return;
 
-    if (isBookingCompleted) {
-      showToast({
-        message: "You cant update a completed booking",
-        variant: "error",
-      });
-      return;
-    }
-
-    if (!bookingData.time) {
-      showToast({ message: "Enter a time", variant: "error" });
-      return;
-    }
-
-    if (
-      !isGroupBooking &&
-      isRecurring &&
-      bookingData.participants.length === 0
-    ) {
-      showToast({
-        message: "You must have a participant for a repeating 1-on-1 booking",
-        variant: "error",
-      });
+    const error = getBookingError({
+      time: bookingData.time,
+      participants: bookingData.participants,
+      isGroup: isGroupBooking,
+      isRecurring,
+    });
+    if (error) {
+      showToast({ message: error, variant: "error" });
       return;
     }
 
@@ -199,26 +145,11 @@ export default function EditBookingPanel({
       bookingData.time
     ).toISOString();
 
-    const customerInput = bookingData.participants.map((p) => {
-      const payload = {
-        first_name: p.first_name,
-        last_name: p.last_name,
-        email: p.email || null,
-        phone_number: p.phone_number || null,
-      };
-
-      if (!p.isNewCustomer) {
-        payload.id = p.customer_id;
-      }
-
-      return payload;
-    });
-
     updateBooking.mutate(
       {
         bookingId: originalBookingData.extendedProps.id,
-        customers: customerInput,
-        timestamp: timestamp,
+        customers: toCustomerInput(participants),
+        timestamp,
         merchant_note: bookingData.merchantNote,
         employee_id: bookingData.employeeId,
         booking_status: bookingData.bookingStatus,
@@ -289,89 +220,29 @@ export default function EditBookingPanel({
         isRecurring={isRecurring}
       />
 
-      <ParticipantSideBar
-        isGroupBooking={isGroupBooking}
-        hasSelection={hasSelection}
-        isPastBooking={isPastBooking}
-        isExpanded={isCustomerSectionExpanded}
-        setIsExpanded={setIsCustomerSectionExpanded}
-        customers={customers}
-        selectedCustomers={bookingData.participants}
-        maxParticipants={
-          selectedService?.max_participants ??
-          originalBookingData.extendedProps.max_participants
-        }
-        onAddCustomer={handleSelectCustomers}
-        onRemoveCustomer={handleRemoveCustomer}
-        onRemoveParticipant={handleRemoveParticipant}
-        onStatusChange={handleStatusChange}
-      />
+      {!isWindowSmall && (
+        <ParticipantSection
+          customers={customers}
+          participants={participants}
+          onChange={(participants) => updateBookingData({ participants })}
+          isGroup={isGroupBooking}
+          maxParticipants={maxParticipants}
+          readOnly={isPastBooking}
+          hasStarted={hasStarted}
+          onStatusChange={handleStatusChange}
+        />
+      )}
 
       <div className={`${isWindowSmall ? "w-full" : "w-110"} relative`}>
-        <NestedSidePanel
-          isOpen={isNestedPanelOpen}
-          onBack={() =>
-            setNestedPageState((prev) => ({ ...prev, isOpen: false }))
-          }
-          styles="size-8"
-        >
-          {isWindowSmall && (
-            <>
-              {nestedPageState.active === "customer-selector" && (
-                <CustomerSelector
-                  key={nestedPageState.isOpen}
-                  onSave={(selectedCustomers) => {
-                    handleSelectCustomers(selectedCustomers);
-                    setNestedPageState({
-                      isOpen: false,
-                      active: "customer-selector",
-                    });
-                  }}
-                  customers={customers}
-                  isGroupMode={isGroupBooking}
-                  walkIn={() => {
-                    setNestedPageState({
-                      isOpen: false,
-                      active: "customer-selector",
-                    });
-                  }}
-                  selected={bookingData.participants}
-                />
-              )}
-              {nestedPageState.active === "customer-profile" && (
-                <CustomerProfile
-                  customer={bookingData.participants[0]}
-                  onRemove={handleRemoveCustomer}
-                  disabled={isPastBooking}
-                />
-              )}
-              {nestedPageState.active === "participant-manager" && (
-                <ParticipantManager
-                  customers={customers}
-                  participants={bookingData.participants}
-                  maxParticipants={
-                    selectedService?.max_participants ??
-                    originalBookingData.extendedProps.max_participants
-                  }
-                  disabled={isPastBooking}
-                  onAdd={handleSelectCustomers}
-                  onRemove={handleRemoveParticipant}
-                  onStatusChange={handleStatusChange}
-                />
-              )}
-            </>
-          )}
-        </NestedSidePanel>
         <div
-          className="relative flex h-full w-full scrollbar-none flex-col
-            overflow-y-auto"
+          className="flex h-full w-full scrollbar-none flex-col overflow-y-auto"
         >
           <BookingHeader
             bookingData={bookingData}
             isBookingCompleted={isBookingCompleted}
             isPastBooking={isPastBooking}
             isGroupBooking={isGroupBooking}
-            serviceColor={selectedService?.color ?? DEFAULT_SERVICE_COLOR}
+            serviceColor={service.color}
             updateBookingData={updateBookingData}
             onCancel={() => setIsCancelModalOpen(true)}
             onClose={onClose}
@@ -380,40 +251,23 @@ export default function EditBookingPanel({
             <label className="flex flex-col gap-1.5">
               <span className="text-fg text-sm">Service</span>
               <ServiceCard
-                service={resolveServiceData(
-                  selectedService,
-                  originalBookingData.extendedProps
-                )}
+                service={service}
                 isGroup={isGroupBooking}
                 disabled={true}
-                onClick={() =>
-                  setNestedPageState({ isOpen: true, active: "service-editor" })
-                }
               />
             </label>
-            <MobileParticipantSection
-              isGroupBooking={isGroupBooking}
-              hasSelection={hasSelection}
-              isPastBooking={isPastBooking}
-              selectedCustomers={bookingData.participants}
-              maxParticipants={selectedService?.max_participants}
-              onRemoveCustomer={handleRemoveCustomer}
-              onOpenCustomerSelector={() =>
-                setNestedPageState({
-                  isOpen: true,
-                  active: "customer-selector",
-                })
-              }
-              onOpenProfile={() =>
-                setNestedPageState({ isOpen: true, active: "customer-profile" })
-              }
-              onOpenParticipantManager={() =>
-                setNestedPageState({
-                  isOpen: true,
-                  active: "participant-manager",
-                })
-              }
-            />
+            {isWindowSmall && (
+              <ParticipantSection
+                customers={customers}
+                participants={participants}
+                onChange={(participants) => updateBookingData({ participants })}
+                isGroup={isGroupBooking}
+                maxParticipants={maxParticipants}
+                readOnly={isPastBooking}
+                hasStarted={hasStarted}
+                onStatusChange={handleStatusChange}
+              />
+            )}
             {isPastBooking ? (
               <div
                 className="border-border bg-bg-sunken text-fg-muted flex
@@ -433,7 +287,8 @@ export default function EditBookingPanel({
               <div className="flex flex-row items-end gap-2">
                 <DatePicker
                   styles=""
-                  labelText="Date & time"
+                  labelText="Date"
+                  required={false}
                   value={bookingData.date}
                   disabledBefore={new Date()}
                   onSelect={(date) => updateBookingData({ date: date })}
@@ -442,6 +297,8 @@ export default function EditBookingPanel({
                   <TimeInput
                     timeFormat={preferences?.time_format}
                     value={bookingData.time}
+                    labelText="Time"
+                    required={false}
                     onChange={(time) => updateBookingData({ time })}
                   />
                 </div>
@@ -475,7 +332,7 @@ export default function EditBookingPanel({
                 styles="p-2 text-sm h-24"
                 name="merchantNote"
                 maxLength={300}
-                labelText="Merchant Note"
+                labelText="Note"
                 required={false}
                 placeholder="Add notes about this appointment..."
                 value={bookingData.merchantNote}
@@ -485,21 +342,16 @@ export default function EditBookingPanel({
               />
             ) : bookingData.merchantNote ? (
               <div className="flex flex-col gap-3">
-                <span className="text-sm font-medium">Your Note</span>
+                <span className="text-sm font-medium">Note</span>
                 <div className="text-fg-muted text-sm">
                   {bookingData.merchantNote}
                 </div>
               </div>
-            ) : (
-              <></>
-            )}
+            ) : null}
           </div>
         </div>
         {!isBookingCompleted && (
-          <div
-            className="border-border bg-bg items center fixed bottom-0 flex
-              w-full border-t px-6 py-4 lg:w-110"
-          >
+          <PanelFooter>
             <Button
               styles="py-2 px-4 w-full"
               variant="primary"
@@ -515,7 +367,7 @@ export default function EditBookingPanel({
               isLoading={updateBooking.isPending}
               disabled={updateBooking.isPending}
             />
-          </div>
+          </PanelFooter>
         )}
       </div>
     </div>
@@ -626,11 +478,6 @@ function BookingHeader({
                       </button>
                     </PopoverClose>
                   )}
-                {!isPastBooking && (
-                  <PopoverClose asChild>
-                    <button className="hover:bg-hover">Reschedule</button>
-                  </PopoverClose>
-                )}
                 {!isPastBooking && (
                   <PopoverClose asChild>
                     <button
