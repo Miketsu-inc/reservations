@@ -99,14 +99,17 @@ export default function BusinessHours({ data, setBusinessHours, preferences }) {
         <div
           key={day.day}
           className={`flex flex-col items-start
-          ${day.isOpen ? "gap-3" : "gap-0 pb-5"} border-b-border-subtle border-b
-          pb-3 last:border-b-0 last:pb-0 lg:flex-row lg:gap-6`}
+          ${day.isOpen ? "gap-3 pb-3" : "gap-0 pb-5 lg:not-last:pb-3"}
+          border-b-border-subtle border-b last:border-b-0 last:pb-0 lg:flex-row
+          lg:gap-6`}
         >
-          <div className="flex items-center gap-10 md:mt-2 md:gap-20">
+          <div
+            className="flex items-center gap-10 md:mt-2 md:gap-20 lg:mt-0
+              lg:h-9.5"
+          >
             <label className="inline-flex cursor-pointer items-center gap-3">
               <Switch
                 onSwitch={() => toggleDay(day.day)}
-                size="medium"
                 defaultValue={day.isOpen}
               />
               <span className="w-20 text-sm font-medium">{days[day.day]}</span>
@@ -133,7 +136,7 @@ export default function BusinessHours({ data, setBusinessHours, preferences }) {
                         option.value
                       )
                     }
-                    styles="flex-1 lg:min-w-28"
+                    styles="min-w-0 lg:min-w-28"
                     maxVisibleItems={7}
                   />
                   <span className="text-fg-muted text-sm">to</span>
@@ -150,7 +153,7 @@ export default function BusinessHours({ data, setBusinessHours, preferences }) {
                         option.value
                       )
                     }
-                    styles="flex-1 lg:min-w-28"
+                    styles="min-w-0 lg:min-w-28"
                     maxVisibleItems={7}
                   />
                   {timeSlotIndex === 0 ? (
