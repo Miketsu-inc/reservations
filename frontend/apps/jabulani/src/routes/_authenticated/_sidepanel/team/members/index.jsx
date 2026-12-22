@@ -129,9 +129,8 @@ function RouteComponent() {
               Invitations
               {pendingCount > 0 && (
                 <span
-                  className="bg-warning-subtle text-fg-warning min-w-5
-                    rounded-full px-1.5 text-center text-xs font-semibold
-                    tabular-nums"
+                  className="bg-bg-sunken text-fg-muted min-w-5 rounded-full
+                    px-1.5 text-center text-xs font-semibold tabular-nums"
                 >
                   {pendingCount}
                 </span>
