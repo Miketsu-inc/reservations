@@ -19,7 +19,9 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { RecurSummaryCard, ServiceCard } from "./BookingCards";
+import { getBookingError, toCustomerInput } from "./bookingForm";
 import NestedSidePanel from "./NestedSidePanel";
+import PanelFooter from "./PanelFooter";
 import ParticipantSection from "./ParticipantSection";
 import RecurSection from "./RecurSection";
 import ServiceSelector from "./ServiceSelector";
@@ -31,8 +33,8 @@ function createInitialBookingData(initialStart, employeeId) {
     date: start,
     time: formatTimeInputValue(start),
     serviceId: null,
-    customers: [],
-    employee_id: employeeId,
+    participants: [],
+    employeeId,
     merchantNote: "",
   };
 }
@@ -84,7 +86,7 @@ export default function NewBookingPanel({
     .map((category) => ({
       ...category,
       services: category.services.filter((service) =>
-        service.employee_ids.includes(bookingData.employee_id)
+        service.employee_ids.includes(bookingData.employeeId)
       ),
     }))
     .filter((category) => category.services.length > 0);
@@ -94,12 +96,14 @@ export default function NewBookingPanel({
   }
 
   function handleServiceChange(newService) {
-    const maxCustomers =
+    const maxParticipants =
       newService.booking_type === "class" ? newService.max_participants : 1;
 
     updateBookingData({
       serviceId: newService.id,
-      ...(bookingData.customers.length > maxCustomers && { customers: [] }),
+      ...(bookingData.participants.length > maxParticipants && {
+        participants: [],
+      }),
     });
 
     setNestedPageState((prev) => ({ ...prev, isOpen: false }));
@@ -108,20 +112,14 @@ export default function NewBookingPanel({
   function submitHandler() {
     if (createBooking.isPending) return;
 
-    if (!bookingData.time) {
-      showToast({ message: "Enter a time", variant: "error" });
-      return;
-    }
-
-    if (
-      !isGroupBooking &&
-      recurData.isRecurring &&
-      bookingData.customers.length === 0
-    ) {
-      showToast({
-        message: "You must have a participant for a repeating 1-on-1 booking",
-        variant: "error",
-      });
+    const error = getBookingError({
+      time: bookingData.time,
+      participants: bookingData.participants,
+      isGroup: isGroupBooking,
+      isRecurring: recurData.isRecurring,
+    });
+    if (error) {
+      showToast({ message: error, variant: "error" });
       return;
     }
 
@@ -145,27 +143,12 @@ export default function NewBookingPanel({
       days = [];
     }
 
-    const customerInput = bookingData.customers.map((c) => {
-      const payload = {
-        first_name: c.first_name,
-        last_name: c.last_name,
-        email: c.email || null,
-        phone_number: c.phone_number || null,
-      };
-
-      if (!c.isNewCustomer) {
-        payload.id = c.customer_id;
-      }
-
-      return payload;
-    });
-
     createBooking.mutate(
       {
-        customers: customerInput,
+        customers: toCustomerInput(bookingData.participants),
         service_id: bookingData.serviceId,
-        employee_id: bookingData.employee_id,
-        timestamp: timestamp,
+        employee_id: bookingData.employeeId,
+        timestamp,
         merchant_note: bookingData.merchantNote,
         is_recurring: recurData.isRecurring,
         recurrence_rule: {
@@ -210,8 +193,8 @@ export default function NewBookingPanel({
       {!isWindowSmall && (
         <ParticipantSection
           customers={customers}
-          participants={bookingData.customers}
-          onChange={(customers) => updateBookingData({ customers })}
+          participants={bookingData.participants}
+          onChange={(participants) => updateBookingData({ participants })}
           isGroup={isGroupBooking}
           maxParticipants={selectedService?.max_participants}
         />
@@ -226,7 +209,7 @@ export default function NewBookingPanel({
             isNested={false}
           />
         ) : (
-          <div className="w-full">
+          <>
             <NestedSidePanel
               isOpen={nestedPageState.isOpen}
               onBack={() =>
@@ -284,8 +267,10 @@ export default function NewBookingPanel({
                   {isWindowSmall && (
                     <ParticipantSection
                       customers={customers}
-                      participants={bookingData.customers}
-                      onChange={(customers) => updateBookingData({ customers })}
+                      participants={bookingData.participants}
+                      onChange={(participants) =>
+                        updateBookingData({ participants })
+                      }
                       isGroup={isGroupBooking}
                       maxParticipants={selectedService?.max_participants}
                     />
@@ -311,10 +296,10 @@ export default function NewBookingPanel({
                     </div>
                   </div>
                   <TeamMemberSelect
-                    value={bookingData.employee_id}
+                    value={bookingData.employeeId}
                     allowedMemberIds={selectedService.employee_ids}
                     onSelect={(option) =>
-                      updateBookingData({ employee_id: option.value })
+                      updateBookingData({ employeeId: option.value })
                     }
                   />
                   <div className="flex flex-col gap-1.5">
@@ -345,22 +330,19 @@ export default function NewBookingPanel({
                   />
                 </div>
               </div>
-              <div
-                className="border-border bg-bg fixed bottom-0 flex w-full
-                  border-t px-6 py-4 lg:w-110"
-              >
-                <Button
-                  styles="py-2 px-4 w-full"
-                  variant="primary"
-                  name="createButton"
-                  buttonText="Create"
-                  onClick={submitHandler}
-                  isLoading={createBooking.isPending}
-                  disabled={createBooking.isPending}
-                />
-              </div>
             </div>
-          </div>
+            <PanelFooter>
+              <Button
+                styles="py-2 px-4 w-full"
+                variant="primary"
+                name="createButton"
+                buttonText="Create"
+                onClick={submitHandler}
+                isLoading={createBooking.isPending}
+                disabled={createBooking.isPending}
+              />
+            </PanelFooter>
+          </>
         )}
       </div>
     </div>

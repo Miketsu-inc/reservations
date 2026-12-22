@@ -31,7 +31,9 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { ServiceCard } from "./BookingCards";
+import { getBookingError, toCustomerInput } from "./bookingForm";
 import CancelBookingModal from "./CancelBookingModal";
+import PanelFooter from "./PanelFooter";
 import ParticipantSection from "./ParticipantSection";
 import UpdateRecurringModal from "./UpdateRecurringModal";
 
@@ -127,28 +129,14 @@ export default function EditBookingPanel({
 
     if (updateBooking.isPending) return;
 
-    if (isBookingCompleted) {
-      showToast({
-        message: "You cant update a completed booking",
-        variant: "error",
-      });
-      return;
-    }
-
-    if (!bookingData.time) {
-      showToast({ message: "Enter a time", variant: "error" });
-      return;
-    }
-
-    if (
-      !isGroupBooking &&
-      isRecurring &&
-      bookingData.participants.length === 0
-    ) {
-      showToast({
-        message: "You must have a participant for a repeating 1-on-1 booking",
-        variant: "error",
-      });
+    const error = getBookingError({
+      time: bookingData.time,
+      participants: bookingData.participants,
+      isGroup: isGroupBooking,
+      isRecurring,
+    });
+    if (error) {
+      showToast({ message: error, variant: "error" });
       return;
     }
 
@@ -157,26 +145,11 @@ export default function EditBookingPanel({
       bookingData.time
     ).toISOString();
 
-    const customerInput = participants.map((p) => {
-      const payload = {
-        first_name: p.first_name,
-        last_name: p.last_name,
-        email: p.email || null,
-        phone_number: p.phone_number || null,
-      };
-
-      if (!p.isNewCustomer) {
-        payload.id = p.customer_id;
-      }
-
-      return payload;
-    });
-
     updateBooking.mutate(
       {
         bookingId: originalBookingData.extendedProps.id,
-        customers: customerInput,
-        timestamp: timestamp,
+        customers: toCustomerInput(participants),
+        timestamp,
         merchant_note: bookingData.merchantNote,
         employee_id: bookingData.employeeId,
         booking_status: bookingData.bookingStatus,
@@ -359,7 +332,7 @@ export default function EditBookingPanel({
                 styles="p-2 text-sm h-24"
                 name="merchantNote"
                 maxLength={300}
-                labelText="Merchant Note"
+                labelText="Note"
                 required={false}
                 placeholder="Add notes about this appointment..."
                 value={bookingData.merchantNote}
@@ -369,7 +342,7 @@ export default function EditBookingPanel({
               />
             ) : bookingData.merchantNote ? (
               <div className="flex flex-col gap-3">
-                <span className="text-sm font-medium">Your Note</span>
+                <span className="text-sm font-medium">Note</span>
                 <div className="text-fg-muted text-sm">
                   {bookingData.merchantNote}
                 </div>
@@ -378,10 +351,7 @@ export default function EditBookingPanel({
           </div>
         </div>
         {!isBookingCompleted && (
-          <div
-            className="border-border bg-bg fixed bottom-0 flex w-full border-t
-              px-6 py-4 lg:w-110"
-          >
+          <PanelFooter>
             <Button
               styles="py-2 px-4 w-full"
               variant="primary"
@@ -397,7 +367,7 @@ export default function EditBookingPanel({
               isLoading={updateBooking.isPending}
               disabled={updateBooking.isPending}
             />
-          </div>
+          </PanelFooter>
         )}
       </div>
     </div>

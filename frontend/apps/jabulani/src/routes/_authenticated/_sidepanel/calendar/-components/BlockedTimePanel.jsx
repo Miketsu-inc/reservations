@@ -30,6 +30,7 @@ import {
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import PanelFooter from "./PanelFooter";
 
 const MIDNIGHT = "00:00";
 
@@ -177,7 +178,7 @@ export default function BlockedTimePanel({
         </div>
       )}
 
-      <div className="flex flex-col gap-5 px-6 pb-6">
+      <div className="flex flex-col gap-5 px-6 pb-28">
         <p className="text-xl font-semibold">
           {isEditing ? "Edit Blocked Time" : "Add Blocked Time"}
         </p>
@@ -244,10 +245,7 @@ export default function BlockedTimePanel({
         />
       </div>
 
-      <div
-        className="border-border bg-bg fixed bottom-0 flex w-full items-center
-          gap-2 border-t px-6 py-4"
-      >
+      <PanelFooter>
         {isEditing && (
           <Button
             styles="p-2 w-fit"
@@ -266,7 +264,7 @@ export default function BlockedTimePanel({
             buttonText={isEditing ? "Update" : "Create"}
           />
         </div>
-      </div>
+      </PanelFooter>
     </Form>
   );
 }

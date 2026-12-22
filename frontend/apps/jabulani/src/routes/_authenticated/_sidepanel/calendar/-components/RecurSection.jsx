@@ -6,6 +6,7 @@ import {
   timeStringFromDate,
 } from "@reservations/lib";
 import { useState } from "react";
+import PanelFooter from "./PanelFooter";
 
 function recurUntiText(startDate, endDate) {
   if (!startDate || !endDate) return "";
@@ -204,10 +205,7 @@ export default function RecurSection({
             </div>
           </div>
         </div>
-        <div
-          className="border-border bg-bg fixed right-0 bottom-0 left-0 flex
-            w-full border-t px-6 py-4"
-        >
+        <PanelFooter>
           <Button
             styles="py-2 px-4 w-full"
             variant="primary"
@@ -215,7 +213,7 @@ export default function RecurSection({
             buttonText="Save"
             onClick={() => onSave(recurData)}
           />
-        </div>
+        </PanelFooter>
       </div>
     </div>
   );
