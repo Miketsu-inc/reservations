@@ -23,7 +23,6 @@ import { TeamMemberSelect } from "@reservations/jabulani/components";
 import { useAuth } from "@reservations/jabulani/lib";
 import {
   combineDateTimeLocal,
-  DEFAULT_SERVICE_COLOR,
   formatTimeInputValue,
   timeStringFromDate,
   useToast,
@@ -47,7 +46,7 @@ function monthDateFormat(date) {
 function resolveServiceData(service, booking) {
   return {
     booking_type: service?.booking_type ?? booking.booking_type,
-    color: service?.color ?? booking.color ?? DEFAULT_SERVICE_COLOR,
+    color: service?.color ?? booking.service_color,
     name: service?.name ?? booking.service_name,
     duration: service?.duration ?? booking.duration,
     max_participants: service?.max_participants ?? booking.max_participants,
@@ -67,6 +66,7 @@ export default function EditBookingPanel({
   const { showToast } = useToast();
   const { merchantId } = useAuth();
   const isPastBooking = new Date(originalBookingData.end) <= new Date();
+  const hasStarted = new Date(originalBookingData.start) <= new Date();
   const isBookingCompleted =
     originalBookingData.extendedProps.booking_status === "completed";
   const isRecurring = originalBookingData.extendedProps.is_recurring;
@@ -104,6 +104,11 @@ export default function EditBookingPanel({
   const selectedService = categories
     .flatMap((category) => category.services)
     .find((service) => service.id === bookingData.serviceId);
+
+  const service = resolveServiceData(
+    selectedService,
+    originalBookingData.extendedProps
+  );
 
   const isGroupBooking =
     (selectedService?.booking_type ??
@@ -250,6 +255,7 @@ export default function EditBookingPanel({
           isGroup={isGroupBooking}
           maxParticipants={maxParticipants}
           readOnly={isPastBooking}
+          hasStarted={hasStarted}
           onStatusChange={handleStatusChange}
         />
       )}
@@ -263,7 +269,7 @@ export default function EditBookingPanel({
             isBookingCompleted={isBookingCompleted}
             isPastBooking={isPastBooking}
             isGroupBooking={isGroupBooking}
-            serviceColor={selectedService?.color ?? DEFAULT_SERVICE_COLOR}
+            serviceColor={service.color}
             updateBookingData={updateBookingData}
             onCancel={() => setIsCancelModalOpen(true)}
             onClose={onClose}
@@ -272,10 +278,7 @@ export default function EditBookingPanel({
             <label className="flex flex-col gap-1.5">
               <span className="text-fg text-sm">Service</span>
               <ServiceCard
-                service={resolveServiceData(
-                  selectedService,
-                  originalBookingData.extendedProps
-                )}
+                service={service}
                 isGroup={isGroupBooking}
                 disabled={true}
               />
@@ -288,6 +291,7 @@ export default function EditBookingPanel({
                 isGroup={isGroupBooking}
                 maxParticipants={maxParticipants}
                 readOnly={isPastBooking}
+                hasStarted={hasStarted}
                 onStatusChange={handleStatusChange}
               />
             )}
@@ -506,11 +510,6 @@ function BookingHeader({
                       </button>
                     </PopoverClose>
                   )}
-                {!isPastBooking && (
-                  <PopoverClose asChild>
-                    <button className="hover:bg-hover">Reschedule</button>
-                  </PopoverClose>
-                )}
                 {!isPastBooking && (
                   <PopoverClose asChild>
                     <button

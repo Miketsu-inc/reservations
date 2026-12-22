@@ -19,6 +19,7 @@ export default function ParticipantSection({
   isGroup,
   maxParticipants,
   readOnly = false,
+  hasStarted = false,
   onStatusChange,
 }) {
   const { isWindowSmall } = useWindowSize();
@@ -57,6 +58,7 @@ export default function ParticipantSection({
       participants={participants}
       maxParticipants={maxParticipants}
       disabled={readOnly}
+      hasStarted={hasStarted}
       onAdd={onChange}
       onRemove={removeParticipant}
       onStatusChange={onStatusChange}
@@ -245,15 +247,7 @@ function PastWalkIn() {
       >
         <Icon icon={WalkingIcon} styles="fill-fg-muted size-6" />
       </div>
-      <div className="text-center">
-        <p className="font-semibold">Walk-in Customer</p>
-        <button
-          className="border-primary hover:bg-primary-subtle mt-2 rounded-md p-2
-            text-xs"
-        >
-          Assign Customer
-        </button>
-      </div>
+      <p className="font-semibold">Walk-in Customer</p>
     </div>
   );
 }

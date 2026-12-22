@@ -94,16 +94,12 @@ export default function NewBookingPanel({
   }
 
   function handleServiceChange(newService) {
-    const isNewServiceGroup = newService.booking_type === "class";
-    let updatedCustomers = bookingData.customers;
-
-    if (!isNewServiceGroup && bookingData.customers.length > 1) {
-      updatedCustomers = [];
-    }
+    const maxCustomers =
+      newService.booking_type === "class" ? newService.max_participants : 1;
 
     updateBookingData({
       serviceId: newService.id,
-      customers: updatedCustomers,
+      ...(bookingData.customers.length > maxCustomers && { customers: [] }),
     });
 
     setNestedPageState((prev) => ({ ...prev, isOpen: false }));
@@ -260,6 +256,7 @@ export default function NewBookingPanel({
                     ),
                   }}
                   recurringData={recurData}
+                  timeFormat={preferences?.time_format}
                   onSave={(recurData) => {
                     setRecurData(recurData);
                     setNestedPageState((prev) => ({ ...prev, isOpen: false }));
@@ -338,6 +335,7 @@ export default function NewBookingPanel({
                     <span className="text-fg text-sm">Repeat</span>
                     <RecurSummaryCard
                       recurData={recurData}
+                      timeFormat={preferences?.time_format}
                       booking={{
                         start: combinedStartDateTime,
                         end: addTimeToDate(

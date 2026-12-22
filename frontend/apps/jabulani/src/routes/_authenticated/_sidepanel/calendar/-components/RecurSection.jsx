@@ -43,7 +43,12 @@ function recurFreqText(startDate, freq) {
   }
 }
 
-export default function RecurSection({ booking, recurringData, onSave }) {
+export default function RecurSection({
+  booking,
+  recurringData,
+  timeFormat,
+  onSave,
+}) {
   const [recurData, setRecurData] = useState(() => ({
     ...recurringData,
     endDate: recurringData.isRecurring
@@ -129,9 +134,7 @@ export default function RecurSection({ booking, recurringData, onSave }) {
                 {`Repeats ${recurFreqText(
                   booking.start,
                   recurData?.frequency
-                )} at ${timeStringFromDate(booking.start)} - ${timeStringFromDate(
-                  booking.end
-                )}
+                )} at ${timeStringFromDate(booking.start, timeFormat)} - ${timeStringFromDate(booking.end, timeFormat)}
               from ${recurUntiText(booking?.start, recurData?.endDate)}`}
               </p>
 
@@ -195,7 +198,7 @@ export default function RecurSection({ booking, recurringData, onSave }) {
                 required={false}
                 styles="w-full"
                 value={recurData.endDate}
-                disabledBefore={new Date()}
+                disabledBefore={booking.start}
                 onSelect={(date) => updateRecurData({ endDate: date })}
               />
             </div>
