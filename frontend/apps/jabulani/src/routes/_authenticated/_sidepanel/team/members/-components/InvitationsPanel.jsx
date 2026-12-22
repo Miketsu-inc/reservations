@@ -1,19 +1,9 @@
 import {
   MailRemoveIcon,
-  MoreVerticalIcon,
   PlusSignIcon,
   RecoveryMailIcon,
 } from "@hugeicons/core-free-icons";
-import {
-  Button,
-  Drawer,
-  DrawerContent,
-  Icon,
-  Popover,
-  PopoverClose,
-  PopoverContent,
-  PopoverTrigger,
-} from "@reservations/components";
+import { Button, Drawer, DrawerContent, Icon } from "@reservations/components";
 import { teamMutations } from "@reservations/jabulani/api/team";
 import { SidePanel } from "@reservations/jabulani/components";
 import { useAuth } from "@reservations/jabulani/lib";
@@ -247,40 +237,23 @@ function InvitationRow({ invitation, detail, action, isPast }) {
         </p>
         <p className="text-fg-muted text-xs">{detail}</p>
       </div>
-      {action && <RowMenu email={invitation.email} action={action} />}
+      {action && <RowButton action={action} />}
     </li>
   );
 }
 
-function RowMenu({ email, action }) {
+function RowButton({ action }) {
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          aria-label={`Actions for ${email}`}
-          className="hover:bg-hover data-popup-open:bg-hover flex size-8
-            shrink-0 cursor-pointer items-center justify-center rounded-lg"
-        >
-          <Icon
-            icon={MoreVerticalIcon}
-            styles="size-5 rotate-90 text-fg-muted"
-          />
-        </button>
-      </PopoverTrigger>
-      <PopoverContent align="end" styles="w-auto">
-        <PopoverClose asChild>
-          <button
-            type="button"
-            onClick={action.onClick}
-            className={`hover:bg-hover flex w-full cursor-pointer items-center
-              gap-3 rounded-lg p-2 ${action.isDanger ? "text-fg-danger" : ""}`}
-          >
-            <Icon icon={action.icon} styles="size-5" />
-            {action.label}
-          </button>
-        </PopoverClose>
-      </PopoverContent>
-    </Popover>
+    <button
+      type="button"
+      onClick={action.onClick}
+      className={`border-border-strong bg-bg-input hover:bg-hover shadow-card
+        flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border py-1
+        pr-2.5 pl-2 text-xs font-medium
+        ${action.isDanger ? "text-fg-danger" : "text-fg"}`}
+    >
+      <Icon icon={action.icon} styles="size-4" />
+      {action.label}
+    </button>
   );
 }
