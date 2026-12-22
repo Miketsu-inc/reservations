@@ -136,7 +136,7 @@ export default function BusinessHours({ data, setBusinessHours, preferences }) {
                         option.value
                       )
                     }
-                    styles="flex-1 lg:min-w-28"
+                    styles="min-w-0 lg:min-w-28"
                     maxVisibleItems={7}
                   />
                   <span className="text-fg-muted text-sm">to</span>
@@ -153,7 +153,7 @@ export default function BusinessHours({ data, setBusinessHours, preferences }) {
                         option.value
                       )
                     }
-                    styles="flex-1 lg:min-w-28"
+                    styles="min-w-0 lg:min-w-28"
                     maxVisibleItems={7}
                   />
                   {timeSlotIndex === 0 ? (
