@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 
 export const BottomNavContext = createContext(null);
 
-export function BottomNav({ tabs, onActionSlot }) {
+export function BottomNav({ tabs, hasAction, onActionSlot }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const activeIndex = tabs.findIndex(
     (tab) => tab.isActive ?? pathname.startsWith(tab.href)
@@ -15,8 +15,9 @@ export function BottomNav({ tabs, onActionSlot }) {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-3 bottom-4 z-30 mx-auto flex max-w-lg
-        items-center gap-2"
+      className="animate-in fade-in slide-in-from-bottom-6 fixed inset-x-3
+        bottom-4 z-30 mx-auto flex max-w-lg items-center duration-500 ease-out
+        motion-reduce:animate-none"
     >
       <ol
         className="bg-canvas border-border shadow-overlay relative flex h-16
@@ -50,7 +51,18 @@ export function BottomNav({ tabs, onActionSlot }) {
           </li>
         ))}
       </ol>
-      <div ref={onActionSlot} className="empty:hidden" />
+      <div
+        className={`${
+          hasAction
+            ? "ml-2 w-15 scale-100 opacity-100"
+            : "pointer-events-none ml-0 w-0 scale-50 opacity-0"
+          } relative h-15 shrink-0 transition-[width,margin,scale,opacity]
+          duration-300 ease-out motion-reduce:transition-none`}
+      >
+        {/* stands in until the page renders its own button over it */}
+        <BottomNavPlusButton aria-hidden="true" tabIndex={-1} />
+        <div ref={onActionSlot} className="absolute inset-0 empty:hidden" />
+      </div>
     </nav>
   );
 }
@@ -69,7 +81,8 @@ export const BottomNavPlusButton = forwardRef(
         ref={ref}
         variant="primary"
         aria-label="Create"
-        styles="size-15 rounded-full! shadow-overlay"
+        styles="size-15 rounded-full! shadow-overlay transition-transform
+          active:scale-90"
         {...props}
       >
         <Icon icon={PlusSignIcon} styles="size-6" />

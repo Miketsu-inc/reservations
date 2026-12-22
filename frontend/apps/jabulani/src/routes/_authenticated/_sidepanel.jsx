@@ -57,6 +57,10 @@ function SidePanelLayout() {
 
 const MENU_PATHS = ["/menu", "/services", "/team", "/reviews", "/settings"];
 
+// pages that put a create button next to the bar, known up front so the button
+// shows while the page is still loading
+const ACTION_PATHS = ["/customers", "/services", "/team/members"];
+
 function MobileLayout() {
   const [actionSlot, setActionSlot] = useState(null);
   const { can } = useAuth();
@@ -89,13 +93,20 @@ function MobileLayout() {
     },
   ].filter(Boolean);
 
+  const path = pathname.replace(/\/$/, "");
+  const hasAction = path.startsWith("/calendar") || ACTION_PATHS.includes(path);
+
   return (
     <BottomNavContext value={actionSlot}>
       <div className="bg-bg flex h-dvh flex-col overflow-hidden">
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
           <Outlet />
         </div>
-        <BottomNav tabs={tabs} onActionSlot={setActionSlot} />
+        <BottomNav
+          tabs={tabs}
+          hasAction={hasAction}
+          onActionSlot={setActionSlot}
+        />
       </div>
     </BottomNavContext>
   );
