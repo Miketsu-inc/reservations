@@ -50,12 +50,28 @@ export default function CustomersTable({
         return (
           <div className="flex h-full flex-row items-center gap-3">
             <Avatar
-              styles="size-9! text-xs! shrink-0"
+              styles={`size-9! text-xs! shrink-0 ${
+                params.data.is_blacklisted ? "grayscale opacity-60" : ""
+              }`}
               img={img}
               initials={initials}
             />
             <div className="flex flex-col justify-center">
-              <p className="text-sm">{name}</p>
+              <p className="flex items-center gap-2 text-sm">
+                <span
+                  className={params.data.is_blacklisted ? "text-fg-muted" : ""}
+                >
+                  {name}
+                </span>
+                {params.data.is_blacklisted && (
+                  <span
+                    className="bg-danger-subtle text-fg-danger rounded-md px-1.5
+                      text-xs leading-5 font-medium"
+                  >
+                    Blacklisted
+                  </span>
+                )}
+              </p>
               <p className="text-fg-muted text-xs">{params.data.email}</p>
             </div>
           </div>

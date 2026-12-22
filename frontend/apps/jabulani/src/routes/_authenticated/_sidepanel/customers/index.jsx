@@ -16,8 +16,14 @@ import TransferAppsModal from "./-components/TransferAppsModal";
 
 export const Route = createFileRoute("/_authenticated/_sidepanel/customers/")({
   component: CustomersPage,
+  // the defaults stay out of the url, so a plain /customers link is the default view
   validateSearch: (search) => ({
-    status: search.status === "blacklisted" ? "blacklisted" : undefined,
+    blacklist: ["all", "only"].includes(search.blacklist)
+      ? search.blacklist
+      : undefined,
+    account: ["signed_up", "manual"].includes(search.account)
+      ? search.account
+      : undefined,
   }),
   loader: async ({ context: { queryClient, authContext } }) => {
     await queryClient.query({
@@ -40,16 +46,21 @@ function CustomersPage() {
   const { showToast } = useToast();
   const { merchantId, can } = useAuth();
   const canManage = can.do(ACTIONS.MANAGE_CUSTOMERS);
-  const { status } = Route.useSearch();
-  const showBlacklisted = status === "blacklisted" && canManage;
+  const search = Route.useSearch();
+  const blacklistShown = canManage
+    ? toBlacklistValues(search.blacklist)
+    : ["not_blacklisted"];
+  const accountShown = search.account
+    ? [search.account]
+    : ["signed_up", "manual"];
 
   const { data, isLoading, isError, error } = useQuery(
     customerQueries.list(merchantId)
   );
-  const blacklistedCount =
-    data?.filter((customer) => customer.is_blacklisted).length ?? 0;
   const shownCustomers = data?.filter(
-    (customer) => customer.is_blacklisted === showBlacklisted
+    (customer) =>
+      blacklistShown.includes(blacklistValue(customer)) &&
+      accountShown.includes(accountValue(customer))
   );
   const deleteCustomer = useMutation(customerMutations.delete(merchantId));
   const blacklist = useMutation(customerMutations.blacklist(merchantId));
@@ -89,6 +100,10 @@ function CustomersPage() {
       },
       onError: (error) => setServerError(error.message),
     });
+  }
+
+  function setSearch(changes) {
+    navigate({ search: (prev) => ({ ...prev, ...changes }), replace: true });
   }
 
   async function blacklistHandler(customer) {
@@ -154,27 +169,68 @@ function CustomersPage() {
               onRowClick={handleRowClick}
               onNewItem={() => navigate({ from: Route.fullPath, to: "new" })}
               filters={
-                canManage && (
-                  <CustomerFilters
-                    status={showBlacklisted ? "blacklisted" : "active"}
-                    counts={{
-                      active: data.length - blacklistedCount,
-                      blacklisted: blacklistedCount,
-                    }}
-                    onStatusChange={(value) =>
-                      navigate({
-                        search: {
-                          status:
-                            value === "blacklisted" ? "blacklisted" : undefined,
-                        },
-                        replace: true,
-                      })
-                    }
-                  />
-                )
+                <CustomerFilters
+                  sections={[
+                    ...(canManage
+                      ? [
+                          {
+                            label: "Blacklist",
+                            options: [
+                              {
+                                value: "not_blacklisted",
+                                label: "Not blacklisted",
+                              },
+                              {
+                                value: "blacklisted",
+                                label: "Blacklisted",
+                                hint: "Can't book through your booking page",
+                              },
+                            ],
+                            selected: blacklistShown,
+                            isChanged: search.blacklist !== undefined,
+                            onChange: (values) =>
+                              setSearch({
+                                blacklist: toBlacklistParam(values),
+                              }),
+                          },
+                        ]
+                      : []),
+                    {
+                      label: "Account",
+                      options: [
+                        { value: "signed_up", label: "Signed up" },
+                        { value: "manual", label: "Added manually" },
+                      ],
+                      selected: accountShown,
+                      isChanged: search.account !== undefined,
+                      onChange: (values) =>
+                        setSearch({
+                          account: values.length === 1 ? values[0] : undefined,
+                        }),
+                    },
+                  ].map((section) => ({
+                    ...section,
+                    options: section.options.map((option) => ({
+                      ...option,
+                      count: data.filter(
+                        (customer) =>
+                          blacklistValue(customer) === option.value ||
+                          accountValue(customer) === option.value
+                      ).length,
+                    })),
+                  }))}
+                  shownCount={shownCustomers.length}
+                  totalCount={data.length}
+                  onReset={() =>
+                    navigate({
+                      search: { blacklist: undefined, account: undefined },
+                      replace: true,
+                    })
+                  }
+                />
               }
               noRowsOverlayComponent={
-                showBlacklisted ? NoBlacklistedOverlay : undefined
+                search.blacklist === "only" ? NoBlacklistedOverlay : undefined
               }
             />
           </div>
@@ -182,6 +238,25 @@ function CustomersPage() {
       </div>
     </div>
   );
+}
+
+function blacklistValue(customer) {
+  return customer.is_blacklisted ? "blacklisted" : "not_blacklisted";
+}
+
+function accountValue(customer) {
+  return customer.is_dummy ? "manual" : "signed_up";
+}
+
+function toBlacklistValues(param) {
+  if (param === "all") return ["not_blacklisted", "blacklisted"];
+  if (param === "only") return ["blacklisted"];
+  return ["not_blacklisted"];
+}
+
+function toBlacklistParam(values) {
+  if (values.length === 2) return "all";
+  return values[0] === "blacklisted" ? "only" : undefined;
 }
 
 function NoBlacklistedOverlay() {
