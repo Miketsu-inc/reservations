@@ -96,7 +96,7 @@ export default function CalendarToolbar({
   children,
 }) {
   return (
-    <div className="flex shrink-0 items-center gap-4 pb-3">
+    <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 pb-3">
       <div className="flex flex-row items-center gap-1">
         <button
           className="text-fg-muted hover:bg-hover hover:text-fg cursor-pointer
