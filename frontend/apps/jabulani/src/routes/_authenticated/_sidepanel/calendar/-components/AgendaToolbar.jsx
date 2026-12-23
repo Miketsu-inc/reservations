@@ -11,7 +11,8 @@ import { CalendarTitle } from "./CalendarToolbar";
 
 const SLIDE_MS = 250;
 const DRAG_START_PX = 6;
-const SWIPE_PX = 40;
+const SWIPE_PX = 20;
+const WHEEL_IDLE_MS = 120;
 const WEEK_GAP_PX = 16;
 
 const weekdayFormat = new Intl.DateTimeFormat(undefined, { weekday: "narrow" });
@@ -89,6 +90,7 @@ export default function AgendaToolbar({
   onWeekChange,
   children,
 }) {
+  const viewportRef = useRef(null);
   const trackRef = useRef(null);
   const dragRef = useRef(null);
   // Ahead of the calendar until the swiping stops, so quick swipes don't load
@@ -134,6 +136,36 @@ export default function AgendaToolbar({
     setSwipedWeek(addDays(weekStart, direction * 7));
     slideFrom(dragged + direction * width);
   }
+
+  const moveWeekOnWheel = useEffectEvent((direction) => moveWeek(direction));
+
+  // React's wheel listeners are passive, so they can't stop a trackpad swipe
+  // from also going back a page.
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    let distance = 0;
+    let idleTimer;
+
+    function wheelHandler(e) {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      e.preventDefault();
+
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => (distance = 0), WHEEL_IDLE_MS);
+
+      const hadSwiped = Math.abs(distance) >= SWIPE_PX;
+      distance += e.deltaX;
+      if (!hadSwiped && Math.abs(distance) >= SWIPE_PX) {
+        moveWeekOnWheel(Math.sign(distance));
+      }
+    }
+
+    viewport.addEventListener("wheel", wheelHandler, { passive: false });
+    return () => {
+      clearTimeout(idleTimer);
+      viewport.removeEventListener("wheel", wheelHandler);
+    };
+  }, []);
 
   function dragStartHandler(e) {
     if (e.isPrimary) dragRef.current = { startX: e.clientX, offset: 0 };
@@ -189,11 +221,12 @@ export default function AgendaToolbar({
         <div className="ml-auto">{children}</div>
       </div>
       <div
+        ref={viewportRef}
         onPointerDown={dragStartHandler}
         onPointerMove={dragMoveHandler}
         onPointerUp={dragEndHandler}
         onPointerCancel={dragEndHandler}
-        className="-mx-4 touch-pan-y overflow-hidden px-4 select-none"
+        className="-mx-4 touch-pan-y overflow-clip px-4 select-none"
       >
         <div ref={trackRef} className="relative">
           {weeks.map(({ offset, styles }) => (
