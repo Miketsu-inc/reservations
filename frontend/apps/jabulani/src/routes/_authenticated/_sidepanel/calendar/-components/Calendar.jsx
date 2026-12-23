@@ -39,12 +39,7 @@ import {
 } from "./calendarEvents";
 import { DayHeader, ListDayHeader, ResourceHeader } from "./CalendarHeaders";
 import CalendarMemberFilter, { UNASSIGNED_ID } from "./CalendarMemberFilter";
-import {
-  getScrolledDay,
-  observeCurrentTime,
-  prefersReducedMotion,
-  scrollToDay,
-} from "./calendarScroll";
+import { observeCurrentTime } from "./calendarScroll";
 import CalendarSidePanel from "./CalendarSidePanel";
 import calendarTheme from "./calendarTheme";
 import CalendarToolbar, { formatCalendarTitle } from "./CalendarToolbar";
@@ -58,6 +53,7 @@ import {
 } from "./calendarViews";
 import CreateMenu, { CalendarCreateMenu } from "./CreateMenu";
 import ResourceTimeGridPlugin from "./ResourceTimeGridPlugin";
+import useAgendaDay from "./useAgendaDay";
 
 import "@fullcalendar/react/skeleton.css";
 import "@fullcalendar/react/themes/breezy/theme.css";
@@ -101,11 +97,6 @@ function getInitialCalendarDate(search) {
   return dateStringToLocalDate(search.start) ?? new Date();
 }
 
-function getInitialAgendaDay(start, end) {
-  const today = formatToDateString(new Date());
-  return start <= today && today < end ? today : start;
-}
-
 export default function Calendar({ router, search }) {
   const { bookingId } = useParams({ strict: false });
   const [sidePanelState, setSidePanelState] = useState(() =>
@@ -113,9 +104,6 @@ export default function Calendar({ router, search }) {
   );
   const [visibleDates, setVisibleDates] = useState(null);
   const [createSelection, setCreateSelection] = useState(null);
-  const [agendaDay, setAgendaDay] = useState(() =>
-    getInitialAgendaDay(search.start, search.end)
-  );
 
   // Keep the old booking only when the route disappears, so its panel can
   // animate out before the transition callback clears it.
@@ -157,12 +145,10 @@ export default function Calendar({ router, search }) {
   const calendarRanges = getCalendarRanges(can, isWindowSmall);
   const calendarRef = useRef();
   const calendarScrollRef = useRef();
-  const agendaRef = useRef(null);
-  // Keeps the picked day active until the user scrolls, since the last days
-  // can't reach the top of the list.
-  const pinnedAgendaDayRef = useRef(agendaDay);
   const dragRevertRef = useRef(null);
   const isDraggingRef = useRef(false);
+  const { agendaDay, selectDay, changeWeek, scrollToPinnedDay, listProps } =
+    useAgendaDay(search, calendarRef);
 
   const memberIds = useMemo(
     () =>
@@ -373,11 +359,6 @@ export default function Calendar({ router, search }) {
     setSidePanelState(defaultSidePanelState);
   }
 
-  function pinAgendaDay(day) {
-    pinnedAgendaDayRef.current = day;
-    setAgendaDay(day);
-  }
-
   function datesChangedHandler({ view }) {
     calendarScrollRef.current?.center();
 
@@ -392,11 +373,7 @@ export default function Calendar({ router, search }) {
     const range = getCalendarRange(view.type);
     const start = formatToDateString(view.activeStart);
     const end = formatToDateString(view.activeEnd);
-
-    const pinnedDay = pinnedAgendaDayRef.current;
-    if (!pinnedDay || pinnedDay < start || pinnedDay >= end) {
-      pinAgendaDay(getInitialAgendaDay(start, end));
-    }
+    changeWeek(start, end);
 
     if (range === search.view && start === search.start && end === search.end) {
       return;
@@ -407,29 +384,6 @@ export default function Calendar({ router, search }) {
       search: (prev) => ({ ...prev, view: range, start, end }),
       replace: true,
     });
-  }
-
-  function selectAgendaDayHandler(date) {
-    const day = formatToDateString(date);
-    pinAgendaDay(day);
-
-    const header = agendaRef.current.querySelector(`[data-date="${day}"]`);
-    if (header) {
-      scrollToDay(header, prefersReducedMotion() ? "instant" : "smooth");
-    } else {
-      changeDateHandler(date);
-    }
-  }
-
-  function unpinAgendaDay() {
-    pinnedAgendaDayRef.current = null;
-  }
-
-  function agendaScrollHandler(e) {
-    if (!isAgenda || pinnedAgendaDayRef.current) return;
-
-    const day = getScrolledDay(e.target);
-    if (day) setAgendaDay(day);
   }
 
   function todayButtonHandler() {
@@ -531,7 +485,7 @@ export default function Calendar({ router, search }) {
         <AgendaToolbar
           activeDay={agendaDay}
           firstDayOfWeek={preferences.first_day_of_week}
-          onSelectDay={selectAgendaDayHandler}
+          onSelectDay={selectDay}
           onWeekChange={changeDateHandler}
         >
           {toolbarActions}
@@ -552,12 +506,8 @@ export default function Calendar({ router, search }) {
         </CalendarToolbar>
       )}
       <div
-        ref={agendaRef}
         className="min-h-0 w-full flex-1 overflow-hidden"
-        onScrollCapture={agendaScrollHandler}
-        onPointerDown={unpinAgendaDay}
-        onWheel={unpinAgendaDay}
-        onKeyDown={unpinAgendaDay}
+        {...(isAgenda && listProps)}
       >
         <FullCalendar
           ref={calendarRef}
@@ -727,11 +677,7 @@ export default function Calendar({ router, search }) {
                 day: "numeric",
               },
               listDayHeaderContent: (info) => <ListDayHeader info={info} />,
-              listDayHeaderDidMount: ({ el }) => {
-                if (el.dataset.date === pinnedAgendaDayRef.current) {
-                  scrollToDay(el);
-                }
-              },
+              listDayHeaderDidMount: ({ el }) => scrollToPinnedDay(el),
               listDaysClass: "flex flex-col gap-3 pb-20",
               listDayClass: "flex flex-col has-data-empty-day:opacity-50",
               listDayHeaderClass: "bg-bg z-10 pt-1 pb-2",
