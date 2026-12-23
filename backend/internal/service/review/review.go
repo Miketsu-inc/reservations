@@ -36,7 +36,7 @@ func CheckBookingEligibility(booking domain.Booking, participant domain.BookingP
 		return ErrBookingNotCompleted
 	}
 
-	// 15 days after completing the booking
+	// 30 days after completing the booking
 	if now.Sub(booking.ToDate) > 30*24*time.Hour {
 		return ErrBookingExpiredForReview
 	}

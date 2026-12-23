@@ -15,9 +15,9 @@ import {
 import {
   dayNameFromDate,
   formatDuration,
+  formatShortName,
   getBookingStatusStyles,
   getDisplayPrice,
-  formatShortName,
   timeStringFromDate,
   toAvatar,
 } from "@reservations/lib";
@@ -80,6 +80,10 @@ function BookingDetailsPage() {
     (booking.participant_status === "completed" ||
       booking.status === "completed" ||
       isPast);
+
+  const canReview =
+    booking.status === "completed" &&
+    booking.participant_status === "completed";
   const isConfirmed = booking.participant_status === "confirmed";
   const isBooked = booking.participant_status === "booked";
   const isUpcoming = isBooked || isConfirmed;
@@ -240,7 +244,7 @@ function BookingDetailsPage() {
           </Card>
         </div>
 
-        {isCompleted && <BookingReview booking={booking} />}
+        {canReview && <BookingReview booking={booking} />}
 
         {!isCancelled && !isCompleted && (
           <CancelBooking booking={booking} isUpcoming={isUpcoming} />

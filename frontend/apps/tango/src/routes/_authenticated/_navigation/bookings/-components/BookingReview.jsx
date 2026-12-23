@@ -11,14 +11,14 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import ReviewModal from "./ReviewModal";
 
-const FIFTEEN_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
-function getReviewView(review, bookingId, isWithin15Days) {
-  if (!review) return isWithin15Days ? "none" : "hidden";
+function getReviewView(review, bookingId, isWithin30Days) {
+  if (!review) return isWithin30Days ? "none" : "hidden";
   if (review.status === "removed") return "removed";
   if (review.booking_id === bookingId) return "own";
   if (review.status === "reported") return "hidden";
-  return isWithin15Days ? "previous" : "hidden";
+  return isWithin30Days ? "previous" : "hidden";
 }
 
 const CLOSED_MODAL = { open: false, mode: "create", rating: 5 };
@@ -30,12 +30,10 @@ export default function BookingReview({ booking }) {
   const isDeleting = deleteReview.isPending;
 
   const toDate = booking?.to_date ? new Date(booking.to_date) : null;
-  const isWithin15Days = toDate
-    ? new Date() - toDate <= FIFTEEN_DAYS_MS
-    : false;
+  const isWithin30Days = toDate ? new Date() - toDate <= THIRTY_DAYS_MS : false;
 
   const review = booking.review;
-  const view = getReviewView(review, booking.id, isWithin15Days);
+  const view = getReviewView(review, booking.id, isWithin30Days);
 
   const openModal = (mode, rating = 5) =>
     setModal({ open: true, mode, rating });
@@ -73,7 +71,7 @@ export default function BookingReview({ booking }) {
         {view === "own" && (
           <OwnReviewCard
             review={review}
-            canEdit={isWithin15Days}
+            canEdit={isWithin30Days}
             onEdit={() => openModal("edit", review?.rating || 5)}
             onDelete={handleDelete}
             isDeleting={isDeleting}

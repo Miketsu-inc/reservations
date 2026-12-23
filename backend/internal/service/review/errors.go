@@ -27,7 +27,7 @@ var ErrStatus = apperr.StatusMap{
 var (
 	ErrBookingNotFound           = &apperr.Error{Code: "booking_not_found", Message: "booking not found"}
 	ErrBookingNotCompleted       = &apperr.Error{Code: "booking_not_completed", Message: "only completed bookings can be reviewed"}
-	ErrBookingExpiredForReview   = &apperr.Error{Code: "booking_expired_for_review", Message: "bookings older than 15 days cannot be reviewed"}
+	ErrBookingExpiredForReview   = &apperr.Error{Code: "booking_expired_for_review", Message: "bookings older than 30 days cannot be reviewed"}
 	ErrBookingAlreadyReviewed    = &apperr.Error{Code: "booking_already_reviewed", Message: "this booking has already been reviewed"}
 	ErrSubsequentBookingRequired = &apperr.Error{Code: "subsequent_booking_required", Message: "a new booking after the previous review date is required to leave another review"}
 	ErrReviewAlreadyExists       = &apperr.Error{Code: "review_already_exists", Message: "this service and team member combination has already been reviewed"}
