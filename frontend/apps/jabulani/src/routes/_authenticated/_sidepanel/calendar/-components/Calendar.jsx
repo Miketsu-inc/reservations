@@ -201,12 +201,14 @@ export default function Calendar({ router, search }) {
     return ids.length > 0 ? ids : null;
   }, [memberFilter, filterOptionIds]);
 
+  // Who a booking belongs to is only worth showing when it can differ.
+  const showAssignees = filterOptionIds.length > 1;
   const membersById = useMemo(
     () =>
-      canViewTeam
+      showAssignees
         ? new Map(teamMembers.map((member) => [member.id, member]))
         : null,
-    [canViewTeam, teamMembers]
+    [showAssignees, teamMembers]
   );
 
   const selectedIds = filteredIds ?? filterOptionIds;
