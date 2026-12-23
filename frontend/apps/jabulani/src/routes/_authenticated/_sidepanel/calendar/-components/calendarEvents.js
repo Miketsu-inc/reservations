@@ -1,5 +1,10 @@
 import { RESOURCES } from "@reservations/jabulani/lib";
-import { DEFAULT_SERVICE_COLOR, toAvatar } from "@reservations/lib";
+import {
+  dateStringToLocalDate,
+  DEFAULT_SERVICE_COLOR,
+  formatToDateString,
+  toAvatar,
+} from "@reservations/lib";
 import { UNASSIGNED_ID } from "./CalendarMemberFilter";
 
 function getContrastColor(color) {
@@ -165,4 +170,40 @@ export function applyDroppedEmployee({ event, oldResource, newResource }) {
   }
 
   event.setExtendedProp("employee_id", newEmployeeId);
+}
+
+// The list view leaves out days without events, so they get a placeholder one.
+export function formatEmptyDays(events, start, end) {
+  const bookedDays = new Set();
+  for (const event of events) {
+    if (event.allDay) {
+      bookedDays.add(event.start);
+      continue;
+    }
+
+    const day = new Date(event.start);
+    const eventEnd = new Date(event.end);
+    while (day < eventEnd) {
+      bookedDays.add(formatToDateString(day));
+      day.setHours(24, 0, 0, 0);
+    }
+  }
+
+  const emptyDays = [];
+  const day = dateStringToLocalDate(start);
+  for (let date = start; date < end; date = formatToDateString(day)) {
+    if (!bookedDays.has(date)) {
+      emptyDays.push({
+        id: `empty-${date}`,
+        start: date,
+        allDay: true,
+        editable: false,
+        interactive: false,
+        extendedProps: { type: "empty" },
+      });
+    }
+    day.setDate(day.getDate() + 1);
+  }
+
+  return emptyDays;
 }

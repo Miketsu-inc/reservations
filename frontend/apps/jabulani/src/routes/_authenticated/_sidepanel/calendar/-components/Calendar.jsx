@@ -33,6 +33,7 @@ import {
   applyDroppedEmployee,
   formatBlockedTimes,
   formatBookings,
+  formatEmptyDays,
   formatResources,
   transformBusinessHours,
 } from "./calendarEvents";
@@ -132,6 +133,7 @@ export default function Calendar({ router, search }) {
     data: events = { bookings: [], blocked_times: [] },
     isError,
     error,
+    isPlaceholderData,
   } = useQuery({
     ...calendarQueries.events(merchantId, search.start, search.end),
     placeholderData: keepPreviousData,
@@ -225,6 +227,17 @@ export default function Calendar({ router, search }) {
   );
   const resolvedView = getCalendarView(calendarRange);
   const isAgenda = calendarRange === "agenda";
+
+  const agendaEvents = useMemo(() => {
+    // A completely empty week has its own message.
+    if (isPlaceholderData || calendarEvents.length === 0) return calendarEvents;
+
+    return [
+      ...calendarEvents,
+      ...formatEmptyDays(calendarEvents, search.start, search.end),
+    ];
+  }, [calendarEvents, isPlaceholderData, search.start, search.end]);
+
   const showTeamColumns =
     hasTeamColumns(calendarRange) && selectedIds.length > 1;
 
@@ -587,7 +600,7 @@ export default function Calendar({ router, search }) {
             calendarScrollRef.current?.disconnect();
             calendarScrollRef.current = null;
           }}
-          events={calendarEvents}
+          events={isAgenda ? agendaEvents : calendarEvents}
           blockEventClass="calendar-event bg-(--fc-event-color)!"
           blockEventInnerClass="text-(--fc-event-contrast-color)!"
           eventContent={(eventInfo) => (
@@ -606,6 +619,7 @@ export default function Calendar({ router, search }) {
           datesSet={datesChangedHandler}
           eventClick={(e) => {
             const type = e.event.extendedProps.type;
+            if (type === "empty") return;
 
             if (type === "blocked") {
               openSidePanel("blocked-time", e.event, e.event.id);
@@ -729,12 +743,13 @@ export default function Calendar({ router, search }) {
                 if (day) scrollToAgendaDay(el.parentElement.parentElement, day);
               },
               listDaysClass: "flex flex-col gap-3 pb-20",
-              listDayClass: "flex flex-col",
+              listDayClass: "flex flex-col has-data-empty-day:opacity-50",
               listDayHeaderClass: "bg-bg z-10 pt-1 pb-2",
               // FullCalendar always renders a second date line, so hide it.
               listDayHeaderInnerClass: (info) =>
                 info.level ? "hidden" : "flex items-baseline gap-2",
-              listDayBodyClass: "flex flex-col gap-2",
+              listDayBodyClass:
+                "flex flex-col gap-2 has-data-empty-day:hidden!",
               listItemEventClass: `relative flex cursor-pointer overflow-hidden
                 rounded-xl border border-border bg-bg-raised py-3 pr-4 pl-5
                 shadow-card hover:bg-hover`,
