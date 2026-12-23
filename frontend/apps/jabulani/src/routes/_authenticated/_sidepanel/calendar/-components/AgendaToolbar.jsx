@@ -4,6 +4,7 @@ import { dateStringToLocalDate, formatToDateString } from "@reservations/lib";
 import {
   useEffect,
   useEffectEvent,
+  useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
@@ -18,11 +19,13 @@ const SWIPE_PX = 40;
 const FLICK_PX = 12;
 const FLICK_SPEED = 0.25;
 const WHEEL_IDLE_MS = 120;
+// The margin between the weeks, same as the padding of the page.
+const WEEK_GAP_PX = 16;
 
 const WEEK_POSITIONS = {
-  [-1]: "absolute top-0 right-full",
+  [-1]: "absolute top-0 right-full mr-4",
   0: "",
-  1: "absolute top-0 left-full",
+  1: "absolute top-0 left-full ml-4",
 };
 
 function formatMonthTitle(date) {
@@ -54,10 +57,12 @@ function WeekDay({ date, isActive, isToday, onSelect }) {
     weekday: "narrow",
   }).format(date);
 
-  let dayStyles = "";
-  if (isActive) dayStyles = "bg-primary text-fg-on-primary";
-  else if (isToday) dayStyles = "text-fg-primary";
+  let numberStyles = "";
+  if (isActive) numberStyles = "bg-primary text-fg-on-primary";
+  else if (isToday) numberStyles = "text-fg-primary";
 
+  // As wide as the circle, so the first and last one line up with the page.
+  // The pseudo element extends the touch target into the gaps.
   return (
     <button
       type="button"
@@ -65,14 +70,14 @@ function WeekDay({ date, isActive, isToday, onSelect }) {
       aria-pressed={isActive}
       aria-current={isToday ? "date" : undefined}
       onClick={() => onSelect(date)}
-      className="focus-visible:outline-primary flex min-w-0 flex-1
-        cursor-pointer flex-col items-center gap-1 rounded-lg py-1
-        focus-visible:outline-2 focus-visible:-outline-offset-2"
+      className="focus-visible:outline-primary relative flex w-9 cursor-pointer
+        flex-col items-center gap-1 rounded-lg py-1 after:absolute
+        after:-inset-x-2 after:inset-y-0 focus-visible:outline-2"
     >
       <span className="text-fg-muted text-xs">{weekday}</span>
       <span
         className={`flex size-9 items-center justify-center rounded-full
-          font-semibold tabular-nums ${dayStyles}`}
+          font-semibold tabular-nums ${numberStyles}`}
       >
         {date.getDate()}
       </span>
@@ -87,8 +92,8 @@ function WeekButton({ label, iconStyles = "", onClick }) {
       aria-label={label}
       onClick={onClick}
       className="text-fg-muted hover:bg-hover hover:text-fg sr-only shrink-0
-        cursor-pointer rounded-lg focus:not-sr-only focus:p-2 md:not-sr-only
-        md:p-2"
+        cursor-pointer rounded-lg focus:not-sr-only focus:p-1.75 md:not-sr-only
+        md:p-1.75"
     >
       <Icon icon={ArrowLeft01Icon} styles={`size-6 ${iconStyles}`} />
     </button>
@@ -110,7 +115,7 @@ function clamp(value, limit) {
 // Renders the previous and next week on the sides, so they can be dragged in.
 // The strip moves on right away and the calendar only follows once the swiping
 // stops, so quick swipes aren't held up by loading the weeks in between.
-function WeekStrip({ weekStart, activeDay, onSelectDay, onWeekChange }) {
+function WeekStrip({ ref, weekStart, activeDay, onSelectDay, onWeekChange }) {
   const weekKey = formatToDateString(weekStart);
   const [shownWeek, setShownWeek] = useState({ weekKey, start: weekStart });
   const viewportRef = useRef(null);
@@ -163,7 +168,7 @@ function WeekStrip({ weekStart, activeDay, onSelectDay, onWeekChange }) {
   }
 
   function moveWeek(direction) {
-    const width = viewportRef.current.clientWidth;
+    const width = trackRef.current.clientWidth + WEEK_GAP_PX;
     const start = addWeeks(shownStart, direction);
 
     // The new week starts where it was visible on the side.
@@ -174,6 +179,8 @@ function WeekStrip({ weekStart, activeDay, onSelectDay, onWeekChange }) {
     setShownWeek({ weekKey, start });
     scheduleWeekChange(start);
   }
+
+  useImperativeHandle(ref, () => ({ moveWeek }));
 
   function handlePointerDown(e) {
     wasDraggedRef.current = false;
@@ -215,7 +222,7 @@ function WeekStrip({ weekStart, activeDay, onSelectDay, onWeekChange }) {
 
     const offset = clamp(
       gesture.offset + deltaX,
-      viewportRef.current.clientWidth
+      track.clientWidth + WEEK_GAP_PX
     );
     track.style.transform = `translateX(${offset}px)`;
   }
@@ -289,50 +296,43 @@ function WeekStrip({ weekStart, activeDay, onSelectDay, onWeekChange }) {
   }, []);
 
   return (
-    <div className="relative flex items-center">
-      <WeekButton label="Previous week" onClick={() => moveWeek(-1)} />
-      <div
-        ref={viewportRef}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerEnd}
-        onPointerCancel={handlePointerEnd}
-        onClickCapture={handleClickCapture}
-        className="min-w-0 flex-1 touch-pan-y overflow-hidden select-none"
-      >
-        <div ref={trackRef} className="relative">
-          {[-1, 0, 1].map((weekOffset) => {
-            const days = getWeekDays(shownStart, weekOffset);
+    <div
+      ref={viewportRef}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerEnd}
+      onPointerCancel={handlePointerEnd}
+      onClickCapture={handleClickCapture}
+      className="-mx-4 touch-pan-y overflow-hidden px-4 select-none"
+    >
+      <div ref={trackRef} className="relative">
+        {[-1, 0, 1].map((weekOffset) => {
+          const days = getWeekDays(shownStart, weekOffset);
 
-            return (
-              <div
-                key={formatToDateString(days[0])}
-                inert={weekOffset !== 0}
-                className={`flex w-full ${WEEK_POSITIONS[weekOffset]}`}
-              >
-                {days.map((date) => {
-                  const day = formatToDateString(date);
+          return (
+            <div
+              key={formatToDateString(days[0])}
+              inert={weekOffset !== 0}
+              className={`flex w-full justify-between
+              ${WEEK_POSITIONS[weekOffset]}`}
+            >
+              {days.map((date) => {
+                const day = formatToDateString(date);
 
-                  return (
-                    <WeekDay
-                      key={day}
-                      date={date}
-                      isActive={day === activeDay}
-                      isToday={day === today}
-                      onSelect={onSelectDay}
-                    />
-                  );
-                })}
-              </div>
-            );
-          })}
-        </div>
+                return (
+                  <WeekDay
+                    key={day}
+                    date={date}
+                    isActive={day === activeDay}
+                    isToday={day === today}
+                    onSelect={onSelectDay}
+                  />
+                );
+              })}
+            </div>
+          );
+        })}
       </div>
-      <WeekButton
-        label="Next week"
-        iconStyles="rotate-180"
-        onClick={() => moveWeek(1)}
-      />
     </div>
   );
 }
@@ -345,18 +345,33 @@ export default function AgendaToolbar({
   onWeekChange,
   children,
 }) {
+  const weekStripRef = useRef(null);
+
   return (
-    <div className="flex shrink-0 flex-col gap-2 pb-2">
-      <div className="flex h-10.5 items-center justify-between gap-2">
+    <div
+      className="bg-bg-raised shadow-card relative z-10 -mx-4 -mt-4 mb-2 flex
+        shrink-0 flex-col gap-2 rounded-b-2xl border-b px-4 pt-4 pb-2"
+    >
+      <div className="relative flex h-10.5 items-center gap-2">
         <CalendarTitle
           title={formatMonthTitle(dateStringToLocalDate(activeDay))}
           range={weekRange}
           firstDayOfWeek={firstDayOfWeek}
           onSelect={onSelectDay}
         />
-        {children}
+        <WeekButton
+          label="Previous week"
+          onClick={() => weekStripRef.current.moveWeek(-1)}
+        />
+        <WeekButton
+          label="Next week"
+          iconStyles="rotate-180"
+          onClick={() => weekStripRef.current.moveWeek(1)}
+        />
+        <div className="ml-auto">{children}</div>
       </div>
       <WeekStrip
+        ref={weekStripRef}
         weekStart={weekRange.from}
         activeDay={activeDay}
         onSelectDay={onSelectDay}
