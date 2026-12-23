@@ -6,7 +6,6 @@ import {
 import {
   Button,
   Icon,
-  Loading,
   MultiSelect,
   SearchInput,
   Select,
@@ -18,8 +17,8 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import ReviewFiltersSidebar from "./-components/ReviewFiltersSidebar";
-import ReviewItem from "./-components/ReviewItem";
-import ReviewStats from "./-components/ReviewStats";
+import ReviewItem, { ReviewItemSkeleton } from "./-components/ReviewItem";
+import ReviewStats, { ReviewStatsSkeleton } from "./-components/ReviewStats";
 
 const SORT_OPTIONS = [
   { value: "most_relevant", label: "Most relevant" },
@@ -52,10 +51,7 @@ export const Route = createFileRoute("/m/$merchantName/$locationId/reviews/")({
       )
       .catch(() => {});
     void queryClient
-      .query(merchantQueries.activeTeam(merchantName, locationId))
-      .catch(() => {});
-    void queryClient
-      .query(merchantQueries.services(merchantName))
+      .query(merchantQueries.reviewFilterOptions(merchantName, locationId))
       .catch(() => {});
   },
   errorComponent: ({ error }) => <ServerError error={error.message} />,
@@ -78,21 +74,21 @@ function ReviewsPage() {
 
   const {
     data: merchantInfo,
-    isLoading: isMerchantInfoLoading,
+    isPending: isMerchantInfoPending,
     isError: isMerchantInfoError,
     error: merchantInfoError,
   } = useQuery(merchantQueries.info(merchantName));
 
   const {
     data: stats,
-    isLoading: isStatsLoading,
+    isPending: isStatsPending,
     isError: isStatsError,
     error: statsError,
   } = useQuery(merchantQueries.reviewStats(merchantName, locationId));
 
   const {
     data,
-    isLoading: isReviewsLoading,
+    isPending: isReviewsPending,
     isError: isReviewsError,
     error: reviewsError,
     fetchNextPage,
@@ -102,15 +98,14 @@ function ReviewsPage() {
     merchantQueries.reviewsList(merchantName, locationId, filters)
   );
 
-  const { data: team = [] } = useQuery(
-    merchantQueries.activeTeam(merchantName, locationId)
-  );
+  const {
+    data: filterOptions,
+    isLoading: isFilterOptionsLoading,
+    isError: isFilterOptionsError,
+  } = useQuery(merchantQueries.reviewFilterOptions(merchantName, locationId));
 
-  const { data: serviceCategories = [] } = useQuery(
-    merchantQueries.services(merchantName)
-  );
-
-  const services = serviceCategories.flatMap((category) => category.services);
+  const services = filterOptions?.services ?? [];
+  const team = filterOptions?.employees ?? [];
 
   if (isMerchantInfoError || isStatsError || isReviewsError) {
     return (
@@ -120,11 +115,10 @@ function ReviewsPage() {
     );
   }
 
-  if (isMerchantInfoLoading || isStatsLoading || isReviewsLoading) {
-    return <Loading />;
-  }
+  // Replies show the merchant's name and logo, so the list needs both
+  const isListPending = isReviewsPending || isMerchantInfoPending;
 
-  const reviews = data.pages.flatMap((page) => page.reviews);
+  const reviews = data?.pages.flatMap((page) => page.reviews) ?? [];
 
   const term = search.trim().toLowerCase();
   const displayedReviews = term
@@ -198,7 +192,9 @@ function ReviewsPage() {
             className="hover:bg-hover md:bg-bg-raised border-border
               md:shadow-card flex h-fit w-fit cursor-pointer rounded-full p-1
               transition-colors md:border md:p-2.5"
-            aria-label={`Back to ${merchantInfo.merchant_name}`}
+            aria-label={
+              merchantInfo ? `Back to ${merchantInfo.merchant_name}` : "Back"
+            }
           >
             <Icon icon={ArrowLeft01Icon} styles="text-fg size-5" />
           </Link>
@@ -228,11 +224,15 @@ function ReviewsPage() {
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-3">
-            <ReviewStats
-              stats={stats}
-              selectedStar={filters.stars}
-              onSelectStar={(stars) => handleFilterChange({ stars })}
-            />
+            {isStatsPending ? (
+              <ReviewStatsSkeleton />
+            ) : (
+              <ReviewStats
+                stats={stats}
+                selectedStar={filters.stars}
+                onSelectStar={(stars) => handleFilterChange({ stars })}
+              />
+            )}
           </div>
 
           <div className="flex flex-col gap-10 lg:col-span-6">
@@ -268,6 +268,11 @@ function ReviewsPage() {
                   onSelect={(serviceIds) => handleFilterChange({ serviceIds })}
                   placeholder="Select services"
                   displayText="service"
+                  disabled={isFilterOptionsLoading}
+                  emptyText={
+                    isFilterOptionsError ? "Couldn't load services" : undefined
+                  }
+                  styles={isFilterOptionsLoading ? "animate-pulse" : ""}
                 />
 
                 <MultiSelect
@@ -286,6 +291,13 @@ function ReviewsPage() {
                   }
                   placeholder="Select team"
                   displayText="team member"
+                  disabled={isFilterOptionsLoading}
+                  emptyText={
+                    isFilterOptionsError
+                      ? "Couldn't load team members"
+                      : undefined
+                  }
+                  styles={isFilterOptionsLoading ? "animate-pulse" : ""}
                 />
               </div>
 
@@ -319,7 +331,16 @@ function ReviewsPage() {
               )}
             </div>
 
-            {displayedReviews.length === 0 ? (
+            {isListPending ? (
+              <div
+                className="divide-border/40 flex flex-col divide-y"
+                aria-busy="true"
+              >
+                {[1, 2, 3, 4].map((i) => (
+                  <ReviewItemSkeleton key={i} />
+                ))}
+              </div>
+            ) : displayedReviews.length === 0 ? (
               <div
                 className="text-fg-muted flex flex-col items-center gap-3 py-2
                   text-center"
@@ -374,8 +395,9 @@ function ReviewsPage() {
           <div className="hidden lg:col-span-3 lg:block">
             <ReviewFiltersSidebar
               services={services}
-              serviceCounts={stats.service_counts}
               team={team}
+              isLoading={isFilterOptionsLoading}
+              isError={isFilterOptionsError}
               filters={filters}
               onChange={handleFilterChange}
             />

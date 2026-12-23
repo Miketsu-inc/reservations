@@ -5,6 +5,31 @@ import RatingSummary from "../../../-components/RatingSummary";
 
 const COLLAPSED_COUNT = 5;
 
+const SKELETON_WIDTHS = ["w-28", "w-20", "w-24"];
+
+function FilterItemsSkeleton({ hasAvatar }) {
+  return (
+    <div className="flex animate-pulse flex-col gap-2" aria-hidden="true">
+      {SKELETON_WIDTHS.map((width) => (
+        <div
+          key={width}
+          className={`flex items-center justify-between gap-2 px-2
+          ${hasAvatar ? "h-9" : "h-8"}`}
+        >
+          <div className="flex items-center gap-3">
+            <div className="bg-hover size-5 shrink-0 rounded" />
+            {hasAvatar && (
+              <div className="bg-hover size-6 shrink-0 rounded-full" />
+            )}
+            <div className={`bg-hover h-4 rounded ${width}`} />
+          </div>
+          <div className="bg-hover h-4 w-6 rounded" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function FilterGroup({
   title,
   items,
@@ -12,6 +37,7 @@ function FilterGroup({
   onChange,
   searchPlaceholder,
   emptyText,
+  isLoading,
   renderLabel,
   renderMeta,
 }) {
@@ -56,8 +82,10 @@ function FilterGroup({
         onChange={setSearch}
       />
 
-      <div className="flex flex-col gap-2">
-        {visibleItems.length > 0 ? (
+      <div className="flex flex-col gap-2" aria-busy={isLoading}>
+        {isLoading ? (
+          <FilterItemsSkeleton hasAvatar={Boolean(renderLabel)} />
+        ) : visibleItems.length > 0 ? (
           visibleItems.map((item) => (
             <label
               key={item.id}
@@ -100,8 +128,9 @@ function FilterGroup({
 
 export default function ReviewFiltersSidebar({
   services,
-  serviceCounts,
   team,
+  isLoading,
+  isError,
   filters,
   onChange,
 }) {
@@ -121,10 +150,11 @@ export default function ReviewFiltersSidebar({
         selectedIds={filters.serviceIds}
         onChange={(serviceIds) => onChange({ serviceIds })}
         searchPlaceholder="Search services"
-        emptyText="No services found"
+        emptyText={isError ? "Couldn't load services" : "No services found"}
+        isLoading={isLoading}
         renderMeta={(service) => (
           <span className="text-fg-muted shrink-0 text-sm">
-            {serviceCounts[service.id] ?? 0}
+            {service.review_count}
           </span>
         )}
       />
@@ -135,7 +165,10 @@ export default function ReviewFiltersSidebar({
         selectedIds={filters.employeeIds}
         onChange={(employeeIds) => onChange({ employeeIds })}
         searchPlaceholder="Search team"
-        emptyText="No team members found"
+        emptyText={
+          isError ? "Couldn't load team members" : "No team members found"
+        }
+        isLoading={isLoading}
         renderLabel={(member) => (
           <Avatar
             styles="size-6! text-[10px]! shrink-0"
@@ -143,16 +176,14 @@ export default function ReviewFiltersSidebar({
             initials={member.initials}
           />
         )}
-        renderMeta={(member) =>
-          member.review_count > 0 && (
-            <RatingSummary
-              average={member.average_rating}
-              styles="shrink-0 text-xs"
-            >
-              <span className="text-fg-muted">({member.review_count})</span>
-            </RatingSummary>
-          )
-        }
+        renderMeta={(member) => (
+          <RatingSummary
+            average={member.average_rating}
+            styles="shrink-0 text-xs"
+          >
+            <span className="text-fg-muted">({member.review_count})</span>
+          </RatingSummary>
+        )}
       />
     </div>
   );

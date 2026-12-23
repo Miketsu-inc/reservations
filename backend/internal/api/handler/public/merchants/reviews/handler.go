@@ -29,19 +29,19 @@ func (h *Handler) Routes() *httputil.Router {
 
 	r.Get("/", h.GetReviews)
 	r.Get("/stats", h.GetStats)
+	r.Get("/filters", h.GetFilterOptions)
 
 	return r
 }
 
 type reviewStatsResp struct {
-	AverageRating float64     `json:"average_rating"`
-	TotalReviews  int         `json:"total_reviews"`
-	Count5Star    int         `json:"count_5_star"`
-	Count4Star    int         `json:"count_4_star"`
-	Count3Star    int         `json:"count_3_star"`
-	Count2Star    int         `json:"count_2_star"`
-	Count1Star    int         `json:"count_1_star"`
-	ServiceCounts map[int]int `json:"service_counts"`
+	AverageRating float64 `json:"average_rating"`
+	TotalReviews  int     `json:"total_reviews"`
+	Count5Star    int     `json:"count_5_star"`
+	Count4Star    int     `json:"count_4_star"`
+	Count3Star    int     `json:"count_3_star"`
+	Count2Star    int     `json:"count_2_star"`
+	Count1Star    int     `json:"count_1_star"`
 }
 
 func (h *Handler) GetStats(w http.ResponseWriter, r *http.Request) error {
@@ -66,6 +66,52 @@ func (h *Handler) GetStats(w http.ResponseWriter, r *http.Request) error {
 	}
 
 	httputil.Success(w, http.StatusOK, mapToReviewStatsResp(stats))
+
+	return nil
+}
+
+type filterServiceResp struct {
+	Id          int    `json:"id"`
+	Name        string `json:"name"`
+	ReviewCount int    `json:"review_count"`
+}
+
+type filterEmployeeResp struct {
+	Id            int     `json:"id"`
+	FirstName     *string `json:"first_name"`
+	LastName      *string `json:"last_name"`
+	AvatarUrl     *string `json:"avatar_url"`
+	AverageRating float64 `json:"average_rating"`
+	ReviewCount   int     `json:"review_count"`
+}
+
+type reviewFilterOptionsResp struct {
+	Services  []filterServiceResp  `json:"services"`
+	Employees []filterEmployeeResp `json:"employees"`
+}
+
+func (h *Handler) GetFilterOptions(w http.ResponseWriter, r *http.Request) error {
+	urlName := chi.URLParam(r, "merchantName")
+	if urlName == "" {
+		return validate.NewError("invalid merchant name")
+	}
+
+	urlLocationId, err := strconv.Atoi(chi.URLParam(r, "locationId"))
+	if err != nil {
+		return validate.NewError("invalid location id")
+	}
+
+	merchantId, err := h.merchantServ.GetMerchantIdByUrlName(r.Context(), urlName)
+	if err != nil {
+		return merchantServ.ErrStatus.Resolve(err, "GetMerchantIdByUrlName")
+	}
+
+	options, err := h.reviewServ.GetReviewFilterOptions(r.Context(), merchantId, urlLocationId)
+	if err != nil {
+		return reviewServ.ErrStatus.Resolve(err, "GetReviewFilterOptions")
+	}
+
+	httputil.Success(w, http.StatusOK, mapToReviewFilterOptionsResp(options))
 
 	return nil
 }

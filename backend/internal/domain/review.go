@@ -26,7 +26,8 @@ type ReviewRepository interface {
 
 	GetReviews(ctx context.Context, filter ReviewFilter) ([]ReviewDetails, error)
 	GetReviewStats(ctx context.Context, merchantId uuid.UUID, locationId *int, employeeId *int) (ReviewStats, error)
-	GetReviewCountsByService(ctx context.Context, merchantId uuid.UUID, locationId *int, employeeId *int) (map[int]int, error)
+	GetReviewedServices(ctx context.Context, merchantId uuid.UUID, locationId int) ([]ReviewedService, error)
+	GetReviewedEmployees(ctx context.Context, merchantId uuid.UUID, locationId int) ([]ReviewedEmployee, error)
 	GetEmployeeRatings(ctx context.Context, merchantId uuid.UUID, locationId *int) (map[int]EmployeeRating, error)
 }
 
@@ -72,15 +73,29 @@ type ReviewFilter struct {
 }
 
 type ReviewStats struct {
-	AverageRating float64     `db:"average_rating"`
-	TotalReviews  int         `db:"total_reviews"`
-	Count5Star    int         `db:"count_5_star"`
-	Count4Star    int         `db:"count_4_star"`
-	Count3Star    int         `db:"count_3_star"`
-	Count2Star    int         `db:"count_2_star"`
-	Count1Star    int         `db:"count_1_star"`
-	Unreplied     int         `db:"unreplied"`
-	ServiceCounts map[int]int `db:"-"`
+	AverageRating float64 `db:"average_rating"`
+	TotalReviews  int     `db:"total_reviews"`
+	Count5Star    int     `db:"count_5_star"`
+	Count4Star    int     `db:"count_4_star"`
+	Count3Star    int     `db:"count_3_star"`
+	Count2Star    int     `db:"count_2_star"`
+	Count1Star    int     `db:"count_1_star"`
+	Unreplied     int     `db:"unreplied"`
+}
+
+type ReviewedService struct {
+	Id          int    `db:"id"`
+	Name        string `db:"name"`
+	ReviewCount int    `db:"review_count"`
+}
+
+type ReviewedEmployee struct {
+	Id            int        `db:"id"`
+	FirstName     *string    `db:"first_name"`
+	LastName      *string    `db:"last_name"`
+	AvatarImageId *uuid.UUID `db:"avatar_image_id"`
+	AverageRating float64    `db:"average_rating"`
+	ReviewCount   int        `db:"review_count"`
 }
 
 type EmployeeRating struct {

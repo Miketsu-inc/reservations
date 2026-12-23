@@ -227,29 +227,47 @@ func (r *reviewRepository) GetReviewStats(ctx context.Context, merchantId uuid.U
 	return stats, nil
 }
 
-func (r *reviewRepository) GetReviewCountsByService(ctx context.Context, merchantId uuid.UUID, locationId *int, employeeId *int) (map[int]int, error) {
+// inactive services are included
+func (r *reviewRepository) GetReviewedServices(ctx context.Context, merchantId uuid.UUID, locationId int) ([]domain.ReviewedService, error) {
 	query := `
-	select service_id, count(*)::int
-	from "Review"
-	where merchant_id = $1 and status <> 'removed' and service_id is not null
-	  and ($2::bigint is null or location_id = $2)
-	  and ($3::bigint is null or employee_id = $3)
-	group by service_id
+	select s.id, s.name, count(*)::int as review_count
+	from "Review" r
+	join "Service" s on s.id = r.service_id
+	where r.merchant_id = $1 and r.location_id = $2 and r.status <> 'removed'
+	group by s.id
+	order by review_count desc, s.name, s.id
 	`
 
-	counts := make(map[int]int)
-	var serviceId, count int
-
-	rows, _ := r.db.Query(ctx, query, merchantId, locationId, employeeId)
-	_, err := pgx.ForEachRow(rows, []any{&serviceId, &count}, func() error {
-		counts[serviceId] = count
-		return nil
-	})
+	rows, _ := r.db.Query(ctx, query, merchantId, locationId)
+	services, err := pgx.CollectRows(rows, pgx.RowToStructByName[domain.ReviewedService])
 	if err != nil {
-		return nil, fmt.Errorf("GetReviewCountsByService: %w", err)
+		return nil, fmt.Errorf("GetReviewedServices: %w", err)
 	}
 
-	return counts, nil
+	return services, nil
+}
+
+// inactive employees are included
+func (r *reviewRepository) GetReviewedEmployees(ctx context.Context, merchantId uuid.UUID, locationId int) ([]domain.ReviewedEmployee, error) {
+	query := `
+	select e.id, coalesce(e.first_name, u.first_name) as first_name, coalesce(e.last_name, u.last_name) as last_name,
+		coalesce(e.avatar_image_id, u.avatar_image_id) as avatar_image_id,
+		round(avg(r.rating), 1)::float8 as average_rating, count(*)::int as review_count
+	from "Review" r
+	join "Employee" e on e.id = r.employee_id
+	left join "User" u on u.id = e.user_id
+	where r.merchant_id = $1 and r.location_id = $2 and r.status <> 'removed'
+	group by e.id, u.id
+	order by review_count desc, first_name, last_name, e.id
+	`
+
+	rows, _ := r.db.Query(ctx, query, merchantId, locationId)
+	employees, err := pgx.CollectRows(rows, pgx.RowToStructByName[domain.ReviewedEmployee])
+	if err != nil {
+		return nil, fmt.Errorf("GetReviewedEmployees: %w", err)
+	}
+
+	return employees, nil
 }
 
 func (r *reviewRepository) GetEmployeeRatings(ctx context.Context, merchantId uuid.UUID, locationId *int) (map[int]domain.EmployeeRating, error) {

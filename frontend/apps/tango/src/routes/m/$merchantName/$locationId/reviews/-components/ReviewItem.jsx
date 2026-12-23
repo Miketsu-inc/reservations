@@ -91,3 +91,27 @@ export default function ReviewItem({ review, merchantInfo }) {
     </article>
   );
 }
+
+export function ReviewItemSkeleton() {
+  return (
+    <div
+      className="flex animate-pulse gap-3.5 py-6 first:pt-0 last:pb-0"
+      aria-hidden="true"
+    >
+      <div className="bg-hover size-11 shrink-0 rounded-full sm:size-13" />
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex flex-col gap-1.5">
+            <div className="bg-hover h-6 w-28 rounded" />
+            <div className="bg-hover h-4 w-22 rounded" />
+          </div>
+          <div className="bg-hover h-5 w-16 rounded" />
+        </div>
+        <div className="flex flex-col gap-2">
+          <div className="bg-hover h-6 w-4/5 rounded" />
+          <div className="bg-hover h-5 w-2/5 rounded" />
+        </div>
+      </div>
+    </div>
+  );
+}

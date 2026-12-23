@@ -173,6 +173,18 @@ export const merchantQueries = {
         ),
     }),
 
+  reviewFilterOptions: (merchantName, locationId) =>
+    queryOptions({
+      queryKey: [
+        ...merchantQueries.reviews(merchantName, locationId),
+        "filter-options",
+      ],
+      queryFn: () =>
+        api.get(
+          `/public/merchants/${merchantName}/locations/${locationId}/reviews/filters`
+        ),
+    }),
+
   reviewsPreview: (merchantName, locationId, filters) =>
     queryOptions({
       queryKey: [

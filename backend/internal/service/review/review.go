@@ -247,17 +247,29 @@ func (s *Service) GetReviewStats(ctx context.Context, merchantId uuid.UUID, loca
 		}
 	}
 
-	stats, err := s.reviewRepo.GetReviewStats(ctx, merchantId, locationId, employeeId)
+	return s.reviewRepo.GetReviewStats(ctx, merchantId, locationId, employeeId)
+}
+
+type ReviewFilterOptions struct {
+	Services  []domain.ReviewedService
+	Employees []domain.ReviewedEmployee
+}
+
+func (s *Service) GetReviewFilterOptions(ctx context.Context, merchantId uuid.UUID, locationId int) (ReviewFilterOptions, error) {
+	services, err := s.reviewRepo.GetReviewedServices(ctx, merchantId, locationId)
 	if err != nil {
-		return domain.ReviewStats{}, err
+		return ReviewFilterOptions{}, err
 	}
 
-	stats.ServiceCounts, err = s.reviewRepo.GetReviewCountsByService(ctx, merchantId, locationId, employeeId)
+	employees, err := s.reviewRepo.GetReviewedEmployees(ctx, merchantId, locationId)
 	if err != nil {
-		return domain.ReviewStats{}, err
+		return ReviewFilterOptions{}, err
 	}
 
-	return stats, nil
+	return ReviewFilterOptions{
+		Services:  services,
+		Employees: employees,
+	}, nil
 }
 
 func (s *Service) GetReviewStatsByMerchant(ctx context.Context) (domain.ReviewStats, error) {

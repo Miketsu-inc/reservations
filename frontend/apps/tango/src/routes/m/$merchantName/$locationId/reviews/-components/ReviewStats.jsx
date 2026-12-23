@@ -74,3 +74,29 @@ export default function ReviewStats({ stats, selectedStar, onSelectStar }) {
     </div>
   );
 }
+
+export function ReviewStatsSkeleton() {
+  return (
+    <div
+      className="flex animate-pulse flex-col gap-4 sm:flex-row sm:items-center
+        sm:gap-16 sm:px-4 lg:flex-col lg:items-start lg:gap-6 lg:p-0"
+      aria-hidden="true"
+    >
+      <div className="flex flex-col gap-3 px-2 sm:items-center lg:items-start">
+        <div className="bg-hover h-15 w-24 rounded-lg lg:h-18 lg:w-28" />
+        <div className="bg-hover h-5 w-31 rounded" />
+        <div className="bg-hover h-5 w-16 rounded" />
+      </div>
+
+      <div className="flex w-full flex-1 flex-col gap-2.5 lg:max-w-xs">
+        {[5, 4, 3, 2, 1].map((star) => (
+          <div key={star} className="flex h-6 items-center gap-3 px-2">
+            <div className="bg-hover h-4 w-6.5 rounded" />
+            <div className="bg-hover h-2 flex-1 rounded-full" />
+            <div className="bg-hover h-4 w-2 rounded" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

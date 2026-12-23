@@ -15,7 +15,34 @@ func mapToReviewStatsResp(stats domain.ReviewStats) reviewStatsResp {
 		Count3Star:    stats.Count3Star,
 		Count2Star:    stats.Count2Star,
 		Count1Star:    stats.Count1Star,
-		ServiceCounts: stats.ServiceCounts,
+	}
+}
+
+func mapToReviewFilterOptionsResp(options reviewServ.ReviewFilterOptions) reviewFilterOptionsResp {
+	services := make([]filterServiceResp, len(options.Services))
+	for i, service := range options.Services {
+		services[i] = filterServiceResp{
+			Id:          service.Id,
+			Name:        service.Name,
+			ReviewCount: service.ReviewCount,
+		}
+	}
+
+	employees := make([]filterEmployeeResp, len(options.Employees))
+	for i, emp := range options.Employees {
+		employees[i] = filterEmployeeResp{
+			Id:            emp.Id,
+			FirstName:     emp.FirstName,
+			LastName:      emp.LastName,
+			AvatarUrl:     mediaServ.NewURL(emp.AvatarImageId, mediaServ.VariantSmall),
+			AverageRating: emp.AverageRating,
+			ReviewCount:   emp.ReviewCount,
+		}
+	}
+
+	return reviewFilterOptionsResp{
+		Services:  services,
+		Employees: employees,
 	}
 }
 
