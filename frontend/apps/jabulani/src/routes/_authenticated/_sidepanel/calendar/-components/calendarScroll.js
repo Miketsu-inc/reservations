@@ -10,46 +10,29 @@ function findScroller(el, child) {
   return null;
 }
 
-// The headers are sticky, so the day around them is what gets measured.
-function getAgendaDays(container) {
-  return [...container.querySelectorAll("[data-date]")].map((header) => ({
-    date: header.dataset.date,
-    el: header.parentElement,
-  }));
+export function prefersReducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-// Days without events aren't in the list, so this falls back to the next one
-// that is, or to the end of the list.
-export function scrollToAgendaDay(container, date, { smooth = false } = {}) {
-  const days = getAgendaDays(container);
-  const scroller = days.length && findScroller(document.body, days[0].el);
-  if (!scroller) return;
-
-  const day = days.find((day) => day.date >= date);
-  const reduceMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)"
-  ).matches;
-
-  scroller.scrollTo({
-    top: day
-      ? scroller.scrollTop +
-        day.el.getBoundingClientRect().top -
-        scroller.getBoundingClientRect().top
-      : scroller.scrollHeight,
-    behavior: smooth && !reduceMotion ? "smooth" : "instant",
-  });
+// The header is sticky, so scroll to its day instead.
+export function scrollToDay(header, behavior) {
+  header.parentElement.scrollIntoView({ behavior });
 }
 
-export function getScrolledAgendaDay(container, scroller) {
-  const days = getAgendaDays(container);
-  // The last days can be too short to ever reach the top.
-  const isAtEnd =
-    scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
-  if (isAtEnd) return days.at(-1)?.date;
+export function getScrolledDay(scroller) {
+  const headers = [...scroller.querySelectorAll("[data-date]")];
+  const { scrollTop, clientHeight, scrollHeight } = scroller;
+  const top = scroller.getBoundingClientRect().top + 1;
 
-  const top = scroller.getBoundingClientRect().top;
-  return days.findLast((day) => day.el.getBoundingClientRect().top <= top + 1)
-    ?.date;
+  // The last days can be too short to reach the top.
+  const header =
+    scrollTop + clientHeight >= scrollHeight - 1
+      ? headers.at(-1)
+      : headers.findLast(
+          ({ parentElement }) =>
+            parentElement.getBoundingClientRect().top <= top
+        );
+  return header?.dataset.date;
 }
 
 // Centers the current time on mount and when the grid resizes. Measures the

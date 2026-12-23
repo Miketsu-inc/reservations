@@ -44,7 +44,7 @@ function CalendarViewSwitcher({ ranges, value, onChange }) {
   );
 }
 
-export function CalendarTitle({ title, range, firstDayOfWeek, onSelect }) {
+export function CalendarTitle({ visibleDates, firstDayOfWeek, onSelect }) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -52,12 +52,12 @@ export function CalendarTitle({ title, range, firstDayOfWeek, onSelect }) {
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={`${title}, pick a date`}
+          aria-label={`${visibleDates?.title}, pick a date`}
           className="hover:bg-hover data-popup-open:bg-hover -mx-2 flex
             cursor-pointer items-center gap-1.5 rounded-lg px-2 py-0.75 text-2xl
             font-semibold whitespace-nowrap"
         >
-          {title}
+          {visibleDates?.title}
           <Icon
             icon={ArrowDown01Icon}
             styles={`text-fg-muted size-5 shrink-0 transition-transform
@@ -71,7 +71,7 @@ export function CalendarTitle({ title, range, firstDayOfWeek, onSelect }) {
         aria-label="Pick a date"
       >
         <SmallCalendar
-          highlightedRange={range}
+          highlightedRange={visibleDates?.range}
           firstDayOfWeek={firstDayOfWeek}
           onSelect={(date) => {
             onSelect(date);
@@ -96,11 +96,11 @@ export default function CalendarToolbar({
   children,
 }) {
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 pb-3">
+    <div className="flex shrink-0 items-center gap-4 pb-3">
       <div className="flex flex-row items-center gap-1">
         <button
           className="text-fg-muted hover:bg-hover hover:text-fg cursor-pointer
-            rounded-lg p-2.25 md:p-1.75"
+            rounded-lg p-1.75"
           type="button"
           aria-label={visibleDates?.buttons.prev.hint}
           onClick={onPrev}
@@ -109,13 +109,13 @@ export default function CalendarToolbar({
         </button>
         <Button
           variant="secondary"
-          styles="px-3 md:py-2 p-2.5 text-sm"
+          styles="px-3 py-2 text-sm"
           buttonText="Today"
           onClick={onToday}
         />
         <button
           className="text-fg-muted hover:bg-hover hover:text-fg cursor-pointer
-            rounded-lg p-2.25 md:p-1.75"
+            rounded-lg p-1.75"
           type="button"
           aria-label={visibleDates?.buttons.next.hint}
           onClick={onNext}
@@ -123,18 +123,12 @@ export default function CalendarToolbar({
           <Icon icon={ArrowLeft01Icon} styles="size-6 rotate-180" />
         </button>
       </div>
-      <div className="order-first w-full md:order-0 md:w-auto">
-        <CalendarTitle
-          title={visibleDates?.title}
-          range={visibleDates?.range}
-          firstDayOfWeek={firstDayOfWeek}
-          onSelect={onSelectDate}
-        />
-      </div>
-      <div
-        className="ml-auto flex min-w-0 flex-1 flex-row items-center justify-end
-          gap-2 md:flex-none"
-      >
+      <CalendarTitle
+        visibleDates={visibleDates}
+        firstDayOfWeek={firstDayOfWeek}
+        onSelect={onSelectDate}
+      />
+      <div className="ml-auto flex items-center gap-2">
         {ranges.length > 1 && (
           <CalendarViewSwitcher
             ranges={ranges}

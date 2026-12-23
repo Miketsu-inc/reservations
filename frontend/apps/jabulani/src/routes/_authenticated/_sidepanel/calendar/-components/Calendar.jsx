@@ -40,9 +40,10 @@ import {
 import { DayHeader, ListDayHeader, ResourceHeader } from "./CalendarHeaders";
 import CalendarMemberFilter, { UNASSIGNED_ID } from "./CalendarMemberFilter";
 import {
-  getScrolledAgendaDay,
+  getScrolledDay,
   observeCurrentTime,
-  scrollToAgendaDay,
+  prefersReducedMotion,
+  scrollToDay,
 } from "./calendarScroll";
 import CalendarSidePanel from "./CalendarSidePanel";
 import calendarTheme from "./calendarTheme";
@@ -100,14 +101,9 @@ function getInitialCalendarDate(search) {
   return dateStringToLocalDate(search.start) ?? new Date();
 }
 
-// The dates are "YYYY-MM-DD" strings, end is exclusive.
-function isDayInRange(day, start, end) {
-  return start <= day && day < end;
-}
-
 function getInitialAgendaDay(start, end) {
   const today = formatToDateString(new Date());
-  return isDayInRange(today, start, end) ? today : start;
+  return start <= today && today < end ? today : start;
 }
 
 export default function Calendar({ router, search }) {
@@ -162,8 +158,8 @@ export default function Calendar({ router, search }) {
   const calendarRef = useRef();
   const calendarScrollRef = useRef();
   const agendaRef = useRef(null);
-  // The picked day stays active until the user scrolls the agenda, since a day
-  // that is empty or near the end of the list can't be scrolled to the top.
+  // Keeps the picked day active until the user scrolls, since the last days
+  // can't reach the top of the list.
   const pinnedAgendaDayRef = useRef(agendaDay);
   const dragRevertRef = useRef(null);
   const isDraggingRef = useRef(false);
@@ -201,14 +197,12 @@ export default function Calendar({ router, search }) {
     return ids.length > 0 ? ids : null;
   }, [memberFilter, filterOptionIds]);
 
-  // Who a booking belongs to is only worth showing when it can differ.
-  const showAssignees = filterOptionIds.length > 1;
   const membersById = useMemo(
     () =>
-      showAssignees
+      filterOptionIds.length > 1
         ? new Map(teamMembers.map((member) => [member.id, member]))
         : null,
-    [showAssignees, teamMembers]
+    [filterOptionIds, teamMembers]
   );
 
   const selectedIds = filteredIds ?? filterOptionIds;
@@ -230,15 +224,16 @@ export default function Calendar({ router, search }) {
   const resolvedView = getCalendarView(calendarRange);
   const isAgenda = calendarRange === "agenda";
 
-  const agendaEvents = useMemo(() => {
-    // A completely empty week has its own message.
-    if (isPlaceholderData || calendarEvents.length === 0) return calendarEvents;
+  const shownEvents = useMemo(() => {
+    if (!isAgenda || isPlaceholderData || calendarEvents.length === 0) {
+      return calendarEvents;
+    }
 
     return [
       ...calendarEvents,
-      ...formatEmptyDays(calendarEvents, search.start, search.end),
+      ...formatEmptyDays(calendarEvents, search.start),
     ];
-  }, [calendarEvents, isPlaceholderData, search.start, search.end]);
+  }, [calendarEvents, isAgenda, isPlaceholderData, search.start]);
 
   const showTeamColumns =
     hasTeamColumns(calendarRange) && selectedIds.length > 1;
@@ -323,18 +318,18 @@ export default function Calendar({ router, search }) {
 
   function openSidePanelAtTime(
     type,
-    {
-      start = getCalendarCreateStart(
+    { start, employeeId = null, allDay = false } = {}
+  ) {
+    const initialStart =
+      start ??
+      getCalendarCreateStart(
         isAgenda
           ? dateStringToLocalDate(agendaDay)
           : calendarRef.current.getApi().getDate()
-      ),
-      employeeId = null,
-      allDay = false,
-    } = {}
-  ) {
-    openSidePanel(type, null, start.toISOString(), {
-      initialStart: start,
+      );
+
+    openSidePanel(type, null, initialStart.toISOString(), {
+      initialStart,
       initialEmployeeId: employeeId,
       initialAllDay: allDay,
     });
@@ -378,6 +373,11 @@ export default function Calendar({ router, search }) {
     setSidePanelState(defaultSidePanelState);
   }
 
+  function pinAgendaDay(day) {
+    pinnedAgendaDayRef.current = day;
+    setAgendaDay(day);
+  }
+
   function datesChangedHandler({ view }) {
     calendarScrollRef.current?.center();
 
@@ -394,7 +394,7 @@ export default function Calendar({ router, search }) {
     const end = formatToDateString(view.activeEnd);
 
     const pinnedDay = pinnedAgendaDayRef.current;
-    if (!pinnedDay || !isDayInRange(pinnedDay, start, end)) {
+    if (!pinnedDay || pinnedDay < start || pinnedDay >= end) {
       pinAgendaDay(getInitialAgendaDay(start, end));
     }
 
@@ -409,20 +409,13 @@ export default function Calendar({ router, search }) {
     });
   }
 
-  function pinAgendaDay(day) {
-    pinnedAgendaDayRef.current = day;
-    setAgendaDay(day);
-  }
-
   function selectAgendaDayHandler(date) {
-    const { view } = calendarRef.current.getApi();
     const day = formatToDateString(date);
-    const start = formatToDateString(view.activeStart);
-    const end = formatToDateString(view.activeEnd);
     pinAgendaDay(day);
 
-    if (isDayInRange(day, start, end)) {
-      scrollToAgendaDay(agendaRef.current, day, { smooth: true });
+    const header = agendaRef.current.querySelector(`[data-date="${day}"]`);
+    if (header) {
+      scrollToDay(header, prefersReducedMotion() ? "instant" : "smooth");
     } else {
       changeDateHandler(date);
     }
@@ -435,7 +428,7 @@ export default function Calendar({ router, search }) {
   function agendaScrollHandler(e) {
     if (!isAgenda || pinnedAgendaDayRef.current) return;
 
-    const day = getScrolledAgendaDay(agendaRef.current, e.target);
+    const day = getScrolledDay(e.target);
     if (day) setAgendaDay(day);
   }
 
@@ -536,9 +529,6 @@ export default function Calendar({ router, search }) {
       )}
       {isAgenda ? (
         <AgendaToolbar
-          weekRange={
-            visibleDates?.range ?? { from: getInitialCalendarDate(search) }
-          }
           activeDay={agendaDay}
           firstDayOfWeek={preferences.first_day_of_week}
           onSelectDay={selectAgendaDayHandler}
@@ -602,7 +592,7 @@ export default function Calendar({ router, search }) {
             calendarScrollRef.current?.disconnect();
             calendarScrollRef.current = null;
           }}
-          events={isAgenda ? agendaEvents : calendarEvents}
+          events={shownEvents}
           blockEventClass="calendar-event bg-(--fc-event-color)!"
           blockEventInnerClass="text-(--fc-event-contrast-color)!"
           eventContent={(eventInfo) => (
@@ -621,7 +611,6 @@ export default function Calendar({ router, search }) {
           datesSet={datesChangedHandler}
           eventClick={(e) => {
             const type = e.event.extendedProps.type;
-            if (type === "empty") return;
 
             if (type === "blocked") {
               openSidePanel("blocked-time", e.event, e.event.id);
@@ -738,11 +727,10 @@ export default function Calendar({ router, search }) {
                 day: "numeric",
               },
               listDayHeaderContent: (info) => <ListDayHeader info={info} />,
-              // The days mount again whenever another week loads. With cached
-              // events that is before agendaRef is set, so use their own list.
               listDayHeaderDidMount: ({ el }) => {
-                const day = pinnedAgendaDayRef.current;
-                if (day) scrollToAgendaDay(el.parentElement.parentElement, day);
+                if (el.dataset.date === pinnedAgendaDayRef.current) {
+                  scrollToDay(el);
+                }
               },
               listDaysClass: "flex flex-col gap-3 pb-20",
               listDayClass: "flex flex-col has-data-empty-day:opacity-50",
