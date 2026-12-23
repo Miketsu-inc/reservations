@@ -40,10 +40,6 @@ function formatMonthTitle(date) {
 }
 
 function WeekDay({ date, isActive, isToday, onSelect }) {
-  let numberStyles = "";
-  if (isActive) numberStyles = "bg-primary text-fg-on-primary";
-  else if (isToday) numberStyles = "text-fg-primary";
-
   return (
     <button
       type="button"
@@ -60,7 +56,8 @@ function WeekDay({ date, isActive, isToday, onSelect }) {
       </span>
       <span
         className={`flex size-9 items-center justify-center rounded-full
-          font-semibold tabular-nums ${numberStyles}`}
+          font-semibold tabular-nums
+          ${isActive ? "bg-primary text-fg-on-primary" : isToday ? "text-fg-primary" : ""}`}
       >
         {date.getDate()}
       </span>
