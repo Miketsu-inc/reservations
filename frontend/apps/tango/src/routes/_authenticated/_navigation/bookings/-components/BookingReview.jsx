@@ -203,8 +203,8 @@ function PreviousReviewCard({ serviceName, employeeName, onUpdate }) {
         </h4>
         <p className="text-fg-muted text-sm">
           Visited again? Update your review for{" "}
-          <span className="font-medium">{serviceName}</span>
-          with <span className="font-medium">{employeeName}</span>.
+          <span className="font-medium">{serviceName}</span> with{" "}
+          <span className="font-medium">{employeeName}</span>.
         </p>
       </div>
       <div className="pt-1">

@@ -189,11 +189,11 @@ export default function ParticipantManager({
                 </div>
               </button>
             </div>
-          ) : (
+          ) : participants.length > 0 ? (
             <span className="text-fg-muted pb-2 text-sm">
               View all the participants for this booking
             </span>
-          )}
+          ) : null}
         </div>
 
         <div className="flex-1 scrollbar-none overflow-y-auto pt-4">
@@ -209,10 +209,16 @@ export default function ParticipantManager({
                 <Icon icon={UserGroupIcon} styles="size-7 text-fg-muted" />
               </div>
               <div className="flex flex-col gap-1">
-                <p className="text-sm font-semibold">No participants yet</p>
-                <p className="text-fg-muted text-sm">
-                  Add customers to this group booking.
+                <p className="text-sm font-semibold">
+                  {disabled
+                    ? "No participants attended"
+                    : "No participants yet"}
                 </p>
+                {!disabled && (
+                  <p className="text-fg-muted text-sm">
+                    Add customers to this group booking.
+                  </p>
+                )}
               </div>
             </div>
           ) : (
