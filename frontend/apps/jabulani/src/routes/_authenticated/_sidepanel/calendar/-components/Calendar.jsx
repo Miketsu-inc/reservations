@@ -26,18 +26,20 @@ import {
   useState,
 } from "react";
 import AgendaEventContent from "./AgendaEventContent";
+import AgendaToolbar from "./AgendaToolbar";
 import CalendarEventContent from "./CalendarEventContent";
 import CalendarEventPreview from "./CalendarEventPreview";
 import {
   applyDroppedEmployee,
   formatBlockedTimes,
   formatBookings,
+  formatEmptyDays,
   formatResources,
   transformBusinessHours,
 } from "./calendarEvents";
 import { DayHeader, ListDayHeader, ResourceHeader } from "./CalendarHeaders";
 import CalendarMemberFilter, { UNASSIGNED_ID } from "./CalendarMemberFilter";
-import { observeCurrentTime, scrollToDay } from "./calendarScroll";
+import { observeCurrentTime } from "./calendarScroll";
 import CalendarSidePanel from "./CalendarSidePanel";
 import calendarTheme from "./calendarTheme";
 import CalendarToolbar, { formatCalendarTitle } from "./CalendarToolbar";
@@ -51,6 +53,7 @@ import {
 } from "./calendarViews";
 import CreateMenu, { CalendarCreateMenu } from "./CreateMenu";
 import ResourceTimeGridPlugin from "./ResourceTimeGridPlugin";
+import useAgendaDay from "./useAgendaDay";
 
 import "@fullcalendar/react/skeleton.css";
 import "@fullcalendar/react/themes/breezy/theme.css";
@@ -114,6 +117,7 @@ export default function Calendar({ router, search }) {
     data: events = { bookings: [], blocked_times: [] },
     isError,
     error,
+    isPlaceholderData,
   } = useQuery({
     ...calendarQueries.events(merchantId, search.start, search.end),
     placeholderData: keepPreviousData,
@@ -143,6 +147,8 @@ export default function Calendar({ router, search }) {
   const calendarScrollRef = useRef();
   const dragRevertRef = useRef(null);
   const isDraggingRef = useRef(false);
+  const { agendaDay, selectDay, changeWeek, scrollToPinnedDay, listProps } =
+    useAgendaDay(search, calendarRef);
 
   const memberIds = useMemo(
     () =>
@@ -179,10 +185,10 @@ export default function Calendar({ router, search }) {
 
   const membersById = useMemo(
     () =>
-      canViewTeam
+      filterOptionIds.length > 1
         ? new Map(teamMembers.map((member) => [member.id, member]))
         : null,
-    [canViewTeam, teamMembers]
+    [filterOptionIds, teamMembers]
   );
 
   const selectedIds = filteredIds ?? filterOptionIds;
@@ -202,6 +208,19 @@ export default function Calendar({ router, search }) {
     preferences.calendar_view
   );
   const resolvedView = getCalendarView(calendarRange);
+  const isAgenda = calendarRange === "agenda";
+
+  const shownEvents = useMemo(() => {
+    if (!isAgenda || isPlaceholderData || calendarEvents.length === 0) {
+      return calendarEvents;
+    }
+
+    return [
+      ...calendarEvents,
+      ...formatEmptyDays(calendarEvents, search.start),
+    ];
+  }, [calendarEvents, isAgenda, isPlaceholderData, search.start]);
+
   const showTeamColumns =
     hasTeamColumns(calendarRange) && selectedIds.length > 1;
 
@@ -285,14 +304,18 @@ export default function Calendar({ router, search }) {
 
   function openSidePanelAtTime(
     type,
-    {
-      start = getCalendarCreateStart(calendarRef.current.getApi().getDate()),
-      employeeId = null,
-      allDay = false,
-    } = {}
+    { start, employeeId = null, allDay = false } = {}
   ) {
-    openSidePanel(type, null, start.toISOString(), {
-      initialStart: start,
+    const initialStart =
+      start ??
+      getCalendarCreateStart(
+        isAgenda
+          ? dateStringToLocalDate(agendaDay)
+          : calendarRef.current.getApi().getDate()
+      );
+
+    openSidePanel(type, null, initialStart.toISOString(), {
+      initialStart,
       initialEmployeeId: employeeId,
       initialAllDay: allDay,
     });
@@ -342,11 +365,7 @@ export default function Calendar({ router, search }) {
     const lastDay = new Date(view.currentEnd);
     lastDay.setDate(lastDay.getDate() - 1);
     setVisibleDates({
-      title: formatCalendarTitle(
-        view.currentStart,
-        lastDay,
-        view.type === "listWeek"
-      ),
+      title: formatCalendarTitle(view.currentStart, lastDay),
       range: { from: view.currentStart, to: lastDay },
       buttons: view.calendar.getButtonState(),
     });
@@ -354,6 +373,8 @@ export default function Calendar({ router, search }) {
     const range = getCalendarRange(view.type);
     const start = formatToDateString(view.activeStart);
     const end = formatToDateString(view.activeEnd);
+    changeWeek(start, end);
+
     if (range === search.view && start === search.start && end === search.end) {
       return;
     }
@@ -409,6 +430,25 @@ export default function Calendar({ router, search }) {
     return <ServerError error={error.message} />;
   }
 
+  const toolbarActions = (
+    <>
+      {canViewTeam && (
+        <CalendarMemberFilter
+          members={teamMembers}
+          selectedIds={selectedIds}
+          showUnassigned={hasUnassigned}
+          onChange={changeMembersHandler}
+          currentEmployeeId={employeeId}
+        />
+      )}
+      <CreateMenu
+        isFloating={isWindowSmall}
+        onCreateBlockedTime={() => openSidePanelAtTime("blocked-time")}
+        onCreateBooking={() => openSidePanelAtTime("new-booking")}
+      />
+    </>
+  );
+
   return (
     <div className="flex min-h-0 flex-1 flex-col px-4 pt-4">
       <CalendarSidePanel
@@ -441,33 +481,34 @@ export default function Calendar({ router, search }) {
           }
         />
       )}
-      <CalendarToolbar
-        visibleDates={visibleDates}
-        firstDayOfWeek={preferences.first_day_of_week}
-        onSelectDate={changeDateHandler}
-        onPrev={() => calendarRef.current.getApi().prev()}
-        onToday={todayButtonHandler}
-        onNext={() => calendarRef.current.getApi().next()}
-        ranges={calendarRanges}
-        range={calendarRange}
-        onRangeChange={changeRangeHandler}
+      {isAgenda ? (
+        <AgendaToolbar
+          activeDay={agendaDay}
+          firstDayOfWeek={preferences.first_day_of_week}
+          onSelectDay={selectDay}
+          onWeekChange={changeDateHandler}
+        >
+          {toolbarActions}
+        </AgendaToolbar>
+      ) : (
+        <CalendarToolbar
+          visibleDates={visibleDates}
+          firstDayOfWeek={preferences.first_day_of_week}
+          onSelectDate={changeDateHandler}
+          onPrev={() => calendarRef.current.getApi().prev()}
+          onToday={todayButtonHandler}
+          onNext={() => calendarRef.current.getApi().next()}
+          ranges={calendarRanges}
+          range={calendarRange}
+          onRangeChange={changeRangeHandler}
+        >
+          {toolbarActions}
+        </CalendarToolbar>
+      )}
+      <div
+        className="min-h-0 w-full flex-1 overflow-hidden"
+        {...(isAgenda && listProps)}
       >
-        {canViewTeam && (
-          <CalendarMemberFilter
-            members={teamMembers}
-            selectedIds={selectedIds}
-            showUnassigned={hasUnassigned}
-            onChange={changeMembersHandler}
-            currentEmployeeId={employeeId}
-          />
-        )}
-        <CreateMenu
-          isFloating={isWindowSmall}
-          onCreateBlockedTime={() => openSidePanelAtTime("blocked-time")}
-          onCreateBooking={() => openSidePanelAtTime("new-booking")}
-        />
-      </CalendarToolbar>
-      <div className="min-h-0 w-full flex-1 overflow-hidden">
         <FullCalendar
           ref={calendarRef}
           plugins={[
@@ -501,7 +542,7 @@ export default function Calendar({ router, search }) {
             calendarScrollRef.current?.disconnect();
             calendarScrollRef.current = null;
           }}
-          events={calendarEvents}
+          events={shownEvents}
           blockEventClass="calendar-event bg-(--fc-event-color)!"
           blockEventInnerClass="text-(--fc-event-contrast-color)!"
           eventContent={(eventInfo) => (
@@ -636,16 +677,15 @@ export default function Calendar({ router, search }) {
                 day: "numeric",
               },
               listDayHeaderContent: (info) => <ListDayHeader info={info} />,
-              listDayHeaderDidMount: ({ el, isToday }) => {
-                if (isToday) scrollToDay(el);
-              },
+              listDayHeaderDidMount: ({ el }) => scrollToPinnedDay(el),
               listDaysClass: "flex flex-col gap-3 pb-20",
-              listDayClass: "flex flex-col",
+              listDayClass: "flex flex-col has-data-empty-day:opacity-50",
               listDayHeaderClass: "bg-bg z-10 pt-1 pb-2",
               // FullCalendar always renders a second date line, so hide it.
               listDayHeaderInnerClass: (info) =>
                 info.level ? "hidden" : "flex items-baseline gap-2",
-              listDayBodyClass: "flex flex-col gap-2",
+              listDayBodyClass:
+                "flex flex-col gap-2 has-data-empty-day:hidden!",
               listItemEventClass: `relative flex cursor-pointer overflow-hidden
                 rounded-xl border border-border bg-bg-raised py-3 pr-4 pl-5
                 shadow-card hover:bg-hover`,

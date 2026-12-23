@@ -41,6 +41,9 @@ export default function AgendaEventContent({
 }) {
   const { event } = eventInfo;
   const { extendedProps } = event;
+
+  if (extendedProps.type === "empty") return <span data-empty-day />;
+
   const isBlockedTime = extendedProps.type === "blocked";
   const isGroup =
     !isBlockedTime && extendedProps.booking_type !== "appointment";

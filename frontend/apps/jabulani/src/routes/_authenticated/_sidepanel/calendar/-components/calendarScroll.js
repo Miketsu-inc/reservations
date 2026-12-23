@@ -10,14 +10,29 @@ function findScroller(el, child) {
   return null;
 }
 
-// The header is sticky, so measure its day instead.
-export function scrollToDay(header) {
-  const day = header.parentElement;
-  const scroller = findScroller(document.body, day);
-  if (!scroller) return;
+export function prefersReducedMotion() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
 
-  scroller.scrollTop +=
-    day.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+// The header is sticky, so scroll to its day instead.
+export function scrollToDay(header, behavior) {
+  header.parentElement.scrollIntoView({ behavior });
+}
+
+export function getScrolledDay(scroller) {
+  const headers = [...scroller.querySelectorAll("[data-date]")];
+  const { scrollTop, clientHeight, scrollHeight } = scroller;
+  const top = scroller.getBoundingClientRect().top + 1;
+
+  // The last days can be too short to reach the top.
+  const header =
+    scrollTop + clientHeight >= scrollHeight - 1
+      ? headers.at(-1)
+      : headers.findLast(
+          ({ parentElement }) =>
+            parentElement.getBoundingClientRect().top <= top
+        );
+  return header?.dataset.date;
 }
 
 // Centers the current time on mount and when the grid resizes. Measures the

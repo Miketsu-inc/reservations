@@ -14,25 +14,15 @@ import { useState } from "react";
 // Intl joins ranges with an en dash
 const RANGE_DASH = /\s*[–—]\s*/g;
 
-export function formatCalendarTitle(start, last, showDays) {
-  let options;
-  if (showDays) {
-    const year = new Date().getFullYear();
-    const isThisYear =
-      start.getFullYear() === year && last.getFullYear() === year;
-    options = {
-      month: "short",
-      day: "numeric",
-      year: isThisYear ? undefined : "numeric",
-    };
-  } else {
-    const isSameMonth =
-      start.getMonth() === last.getMonth() &&
-      start.getFullYear() === last.getFullYear();
-    options = { month: isSameMonth ? "long" : "short", year: "numeric" };
-  }
+export function formatCalendarTitle(start, last) {
+  const isSameMonth =
+    start.getMonth() === last.getMonth() &&
+    start.getFullYear() === last.getFullYear();
 
-  return new Intl.DateTimeFormat(undefined, options)
+  return new Intl.DateTimeFormat(undefined, {
+    month: isSameMonth ? "long" : "short",
+    year: "numeric",
+  })
     .formatRange(start, last)
     .replace(RANGE_DASH, " - ");
 }
@@ -54,7 +44,7 @@ function CalendarViewSwitcher({ ranges, value, onChange }) {
   );
 }
 
-function CalendarTitle({ visibleDates, firstDayOfWeek, onSelect }) {
+export function CalendarTitle({ visibleDates, firstDayOfWeek, onSelect }) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -110,7 +100,7 @@ export default function CalendarToolbar({
       <div className="flex flex-row items-center gap-1">
         <button
           className="text-fg-muted hover:bg-hover hover:text-fg cursor-pointer
-            rounded-lg p-2.25 md:p-1.75"
+            rounded-lg p-1.75"
           type="button"
           aria-label={visibleDates?.buttons.prev.hint}
           onClick={onPrev}
@@ -119,13 +109,13 @@ export default function CalendarToolbar({
         </button>
         <Button
           variant="secondary"
-          styles="px-3 md:py-2 p-2.5 text-sm"
+          styles="px-3 py-2 text-sm"
           buttonText="Today"
           onClick={onToday}
         />
         <button
           className="text-fg-muted hover:bg-hover hover:text-fg cursor-pointer
-            rounded-lg p-2.25 md:p-1.75"
+            rounded-lg p-1.75"
           type="button"
           aria-label={visibleDates?.buttons.next.hint}
           onClick={onNext}
@@ -133,17 +123,12 @@ export default function CalendarToolbar({
           <Icon icon={ArrowLeft01Icon} styles="size-6 rotate-180" />
         </button>
       </div>
-      <div className="order-first w-full md:order-0 md:w-auto">
-        <CalendarTitle
-          visibleDates={visibleDates}
-          firstDayOfWeek={firstDayOfWeek}
-          onSelect={onSelectDate}
-        />
-      </div>
-      <div
-        className="ml-auto flex min-w-0 flex-1 flex-row items-center justify-end
-          gap-2 md:flex-none"
-      >
+      <CalendarTitle
+        visibleDates={visibleDates}
+        firstDayOfWeek={firstDayOfWeek}
+        onSelect={onSelectDate}
+      />
+      <div className="ml-auto flex items-center gap-2">
         {ranges.length > 1 && (
           <CalendarViewSwitcher
             ranges={ranges}
