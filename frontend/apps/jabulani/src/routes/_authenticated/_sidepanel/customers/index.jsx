@@ -10,22 +10,19 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import BlacklistModal from "./-components/BlacklistModal";
-import CustomerFilters from "./-components/CustomerFilters";
+import CustomerFilters, {
+  CUSTOMER_FILTERS,
+  selectedFilterValues,
+  toFilterSearch,
+  validateFilterSearch,
+} from "./-components/CustomerFilters";
 import CustomersTable from "./-components/CustomersTable";
 import TransferAppsModal from "./-components/TransferAppsModal";
 
 export const Route = createFileRoute("/_authenticated/_sidepanel/customers/")({
   staticData: { bottomNav: "create" },
   component: CustomersPage,
-  // the defaults stay out of the url, so a plain /customers link is the default view
-  validateSearch: (search) => ({
-    blacklist: ["all", "only"].includes(search.blacklist)
-      ? search.blacklist
-      : undefined,
-    account: ["signed_up", "manual"].includes(search.account)
-      ? search.account
-      : undefined,
-  }),
+  validateSearch: validateFilterSearch,
   loader: async ({ context: { queryClient, authContext } }) => {
     await queryClient.query({
       ...customerQueries.list(authContext.merchantId),
@@ -48,20 +45,16 @@ function CustomersPage() {
   const { merchantId, can } = useAuth();
   const canManage = can.do(ACTIONS.MANAGE_CUSTOMERS);
   const search = Route.useSearch();
-  const blacklistShown = canManage
-    ? toBlacklistValues(search.blacklist)
-    : ["not_blacklisted"];
-  const accountShown = search.account
-    ? [search.account]
-    : ["signed_up", "manual"];
-
+  const filters = CUSTOMER_FILTERS.filter(
+    (filter) => canManage || !filter.isManagerOnly
+  );
   const { data, isLoading, isError, error } = useQuery(
     customerQueries.list(merchantId)
   );
-  const shownCustomers = data?.filter(
-    (customer) =>
-      blacklistShown.includes(blacklistValue(customer)) &&
-      accountShown.includes(accountValue(customer))
+  const shownCustomers = data?.filter((customer) =>
+    filters.every((filter) =>
+      selectedFilterValues(filter, search).includes(filter.valueOf(customer))
+    )
   );
   const deleteCustomer = useMutation(customerMutations.delete(merchantId));
   const blacklist = useMutation(customerMutations.blacklist(merchantId));
@@ -101,10 +94,6 @@ function CustomersPage() {
       },
       onError: (error) => setServerError(error.message),
     });
-  }
-
-  function setSearch(changes) {
-    navigate({ search: (prev) => ({ ...prev, ...changes }), replace: true });
   }
 
   async function blacklistHandler(customer) {
@@ -171,66 +160,26 @@ function CustomersPage() {
               onNewItem={() => navigate({ from: Route.fullPath, to: "new" })}
               filters={
                 <CustomerFilters
-                  sections={[
-                    ...(canManage
-                      ? [
-                          {
-                            label: "Blacklist",
-                            options: [
-                              {
-                                value: "not_blacklisted",
-                                label: "Not blacklisted",
-                              },
-                              {
-                                value: "blacklisted",
-                                label: "Blacklisted",
-                              },
-                            ],
-                            selected: blacklistShown,
-                            isChanged: search.blacklist !== undefined,
-                            onChange: (values) =>
-                              setSearch({
-                                blacklist: toBlacklistParam(values),
-                              }),
-                          },
-                        ]
-                      : []),
-                    {
-                      label: "Account",
-                      options: [
-                        { value: "signed_up", label: "Signed up" },
-                        { value: "manual", label: "Added manually" },
-                      ],
-                      selected: accountShown,
-                      isChanged: search.account !== undefined,
-                      onChange: (values) =>
-                        setSearch({
-                          account: values.length === 1 ? values[0] : undefined,
-                        }),
-                    },
-                  ].map((section) => ({
-                    ...section,
-                    options: section.options.map((option) => ({
-                      ...option,
-                      count: data.filter(
-                        (customer) =>
-                          blacklistValue(customer) === option.value ||
-                          accountValue(customer) === option.value
-                      ).length,
-                    })),
-                  }))}
+                  filters={filters}
+                  search={search}
+                  customers={data}
                   shownCount={shownCustomers.length}
-                  totalCount={data.length}
-                  onReset={() =>
+                  onChange={(filter, values) =>
                     navigate({
-                      search: { blacklist: undefined, account: undefined },
+                      search: (prev) => ({
+                        ...prev,
+                        [filter.key]: toFilterSearch(filter, values),
+                      }),
                       replace: true,
                     })
                   }
+                  onReset={() => navigate({ search: {}, replace: true })}
                 />
               }
               noRowsOverlayComponent={
-                search.blacklist === "only" ? NoBlacklistedOverlay : undefined
+                search.blacklist === "blacklisted"
+                  ? NoBlacklistedOverlay
+                  : undefined
               }
             />
           </div>
@@ -238,25 +187,6 @@ function CustomersPage() {
       </div>
     </div>
   );
-}
-
-function blacklistValue(customer) {
-  return customer.is_blacklisted ? "blacklisted" : "not_blacklisted";
-}
-
-function accountValue(customer) {
-  return customer.is_dummy ? "manual" : "signed_up";
-}
-
-function toBlacklistValues(param) {
-  if (param === "all") return ["not_blacklisted", "blacklisted"];
-  if (param === "only") return ["blacklisted"];
-  return ["not_blacklisted"];
-}
-
-function toBlacklistParam(values) {
-  if (values.length === 2) return "all";
-  return values[0] === "blacklisted" ? "only" : undefined;
 }
 
 function NoBlacklistedOverlay() {
