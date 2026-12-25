@@ -1,18 +1,11 @@
 import {
-  Calendar02Icon,
-  CorporateIcon,
-  DashboardSquare01Icon,
   LayoutLeftIcon,
   LinkSquare02Icon,
   Logout05Icon,
   Menu01Icon,
   Moon02Icon,
-  Note01Icon,
   RepeatIcon,
-  Settings02Icon,
-  StarIcon,
   Sun03Icon,
-  UserGroupIcon,
 } from "@hugeicons/core-free-icons";
 import {
   Avatar,
@@ -27,7 +20,12 @@ import {
   TooltipTrigger,
 } from "@reservations/components";
 import { BottomNav, BottomNavContext } from "@reservations/jabulani/components";
-import { ACTIONS, useAuth, useSignOut } from "@reservations/jabulani/lib";
+import {
+  isUnder,
+  useAuth,
+  useNavigation,
+  useSignOut,
+} from "@reservations/jabulani/lib";
 import {
   TANGO_URL,
   toAvatar,
@@ -38,6 +36,7 @@ import {
   createFileRoute,
   Link,
   Outlet,
+  useRouter,
   useRouterState,
 } from "@tanstack/react-router";
 import { useState } from "react";
@@ -55,19 +54,7 @@ function SidePanelLayout() {
   return isWindowSmall ? <MobileLayout /> : <DesktopLayout />;
 }
 
-const MENU_PATHS = ["/menu", "/services", "/team", "/reviews", "/settings"];
-
-// form pages have their own save actions at the bottom, the bar steps aside
-const FORM_PATHS = [
-  /^\/customers\/(new|edit\/)/,
-  /^\/services\/(new|edit\/|team-member-settings\/)/,
-  /^\/team\/members\/(new|edit\/)/,
-  /^\/settings\/./,
-];
-
-// pages that put a create button next to the bar, known up front so the button
-// shows while the page is still loading
-const ACTION_PATHS = ["/customers", "/services", "/team/members"];
+const MENU_TAB = { href: "/menu", label: "Menu", icon: Menu01Icon };
 
 function MobileLayout() {
   const [actionSlot, setActionSlot] = useState(null);
@@ -92,47 +79,28 @@ function MobileLayout() {
 
 // subscribes to the path on its own so navigating only re-renders the bar
 function MobileTabBar({ onActionSlot }) {
-  const { can } = useAuth();
+  const router = useRouter();
+  const { tabs, menuPages } = useNavigation();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const canViewDashboard = can.do(ACTIONS.VIEW_DASHBOARD);
 
-  // staff have no dashboard, so reviews takes its tab
-  const tabs = [
-    canViewDashboard && {
-      href: "/dashboard",
-      label: "Dashboard",
-      icon: DashboardSquare01Icon,
-    },
-    { href: "/calendar", label: "Calendar", icon: Calendar02Icon },
-    { href: "/customers", label: "Customers", icon: UserGroupIcon },
-    !canViewDashboard && {
-      href: "/reviews",
-      label: "Reviews",
-      icon: StarIcon,
-    },
-    { href: "/menu", label: "Menu", icon: Menu01Icon },
-  ].filter(Boolean);
-
-  const menuPaths = MENU_PATHS.filter(
-    (path) => canViewDashboard || path !== "/reviews"
-  );
-  const activeIndex = tabs.findIndex((tab) =>
-    tab.href === "/menu"
-      ? menuPaths.some((path) => pathname.startsWith(path))
-      : pathname.startsWith(tab.href)
+  const tabIndex = tabs.findIndex((tab) => isUnder(pathname, tab.href));
+  const isMenuPage = [MENU_TAB, ...menuPages].some((page) =>
+    isUnder(pathname, page.href)
   );
 
-  const path = pathname.replace(/\/$/, "");
-  const hasAction = path.startsWith("/calendar") || ACTION_PATHS.includes(path);
-
-  const isHidden = FORM_PATHS.some((pattern) => pattern.test(pathname));
+  // the location changes before the opened page's matches do, reading its
+  // routes from the location shows the right bar while the page still loads
+  const [routes] = router.getMatchedRoutes(pathname);
+  const bottomNav = routes.findLast(
+    (route) => route.options.staticData?.bottomNav
+  )?.options.staticData.bottomNav;
 
   return (
     <BottomNav
-      tabs={tabs}
-      activeIndex={activeIndex}
-      hasAction={hasAction}
-      isHidden={isHidden}
+      tabs={[...tabs, MENU_TAB]}
+      activeIndex={tabIndex !== -1 ? tabIndex : isMenuPage ? tabs.length : -1}
+      hasAction={bottomNav === "create"}
+      isHidden={bottomNav === "hidden"}
       onActionSlot={onActionSlot}
     />
   );
@@ -143,51 +111,13 @@ function DesktopLayout() {
     localStorage.getItem("sidepanel_collapsed") === "true"
   );
 
-  const { firstName, lastName, role, merchantUrlName, employeeAvatarUrl, can } =
+  const { firstName, lastName, role, merchantUrlName, employeeAvatarUrl } =
     useAuth();
 
   const { isDarkTheme, switchTheme } = useTheme();
   const signOut = useSignOut();
 
-  const navigation = [
-    {
-      href: "/dashboard",
-      label: "Dashboard",
-      icon: <Icon icon={DashboardSquare01Icon} styles="size-5" />,
-      isHidden: !can.do(ACTIONS.VIEW_DASHBOARD),
-    },
-    {
-      href: "/calendar",
-      label: "Calendar",
-      icon: <Icon icon={Calendar02Icon} styles="size-5" />,
-    },
-    {
-      href: "/services",
-      label: "Services",
-      icon: <Icon icon={Note01Icon} styles="size-5" />,
-    },
-    {
-      href: "/customers",
-      label: "Customers",
-      icon: <Icon icon={UserGroupIcon} styles="size-5" />,
-    },
-    {
-      href: "/team",
-      label: "Team",
-      icon: <Icon icon={CorporateIcon} styles="size-5" />,
-      isHidden: !can.do(ACTIONS.MANAGE_TEAM),
-    },
-    {
-      href: "/reviews",
-      label: "Reviews",
-      icon: <Icon icon={StarIcon} styles="size-5" />,
-    },
-    {
-      href: "/settings",
-      label: "Settings",
-      icon: <Icon icon={Settings02Icon} styles="size-5" />,
-    },
-  ];
+  const { pages } = useNavigation();
 
   function withConditionalTooltip(condition, content, children) {
     if (!condition) return children;
@@ -256,35 +186,33 @@ function DesktopLayout() {
             className="flex min-h-0 flex-1 flex-col justify-between px-3 py-2"
           >
             <ol className="flex flex-col space-y-1.5">
-              {navigation
-                .filter((item) => !item.isHidden)
-                .map((item, index) => (
-                  <li key={index}>
-                    {withConditionalTooltip(
-                      isCollapsed,
-                      item.label,
-                      <Link
-                        to={item.href}
-                        activeProps={{
-                          className:
-                            "bg-bg-raised! text-fg! shadow-card ring-border ring-1 [&>span:first-child]:text-fg-primary!",
-                        }}
-                        className={`${isCollapsed ? "h-9 w-10 justify-center" : "h-9 px-2.5"}
-                        text-fg-muted hover:bg-hover hover:text-fg flex
-                        items-center rounded-lg text-sm font-medium`}
-                      >
-                        <span className="text-fg-muted shrink-0">
-                          {item.icon}
+              {pages.map((item) => (
+                <li key={item.href}>
+                  {withConditionalTooltip(
+                    isCollapsed,
+                    item.label,
+                    <Link
+                      to={item.href}
+                      activeProps={{
+                        className:
+                          "bg-bg-raised! text-fg! shadow-card ring-border ring-1 [&>span:first-child]:text-fg-primary!",
+                      }}
+                      className={`${isCollapsed ? "h-9 w-10 justify-center" : "h-9 px-2.5"}
+                      text-fg-muted hover:bg-hover hover:text-fg flex
+                      items-center rounded-lg text-sm font-medium`}
+                    >
+                      <span className="text-fg-muted shrink-0">
+                        <Icon icon={item.icon} styles="size-5" />
+                      </span>
+                      {!isCollapsed && (
+                        <span className="ms-3 flex-1 whitespace-nowrap">
+                          {item.label}
                         </span>
-                        {!isCollapsed && (
-                          <span className="ms-3 flex-1 whitespace-nowrap">
-                            {item.label}
-                          </span>
-                        )}
-                      </Link>
-                    )}
-                  </li>
-                ))}
+                      )}
+                    </Link>
+                  )}
+                </li>
+              ))}
             </ol>
             <Popover>
               <PopoverTrigger>

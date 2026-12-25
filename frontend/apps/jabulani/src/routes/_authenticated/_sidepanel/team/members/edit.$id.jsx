@@ -9,6 +9,7 @@ import EmployeePage from "./-components/EmployeePage";
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/team/members/edit/$id"
 )({
+  staticData: { bottomNav: "hidden" },
   component: RouteComponent,
   loader: async ({
     context: {

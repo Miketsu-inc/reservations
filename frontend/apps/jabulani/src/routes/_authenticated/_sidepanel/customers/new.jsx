@@ -8,6 +8,7 @@ import CustomerPage from "./-components/CustomerPage";
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/customers/new"
 )({
+  staticData: { bottomNav: "hidden" },
   component: RouteComponent,
 });
 

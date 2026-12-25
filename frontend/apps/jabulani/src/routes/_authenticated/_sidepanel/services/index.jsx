@@ -52,6 +52,7 @@ function reorderArray(items, itemId, direction) {
 }
 
 export const Route = createFileRoute("/_authenticated/_sidepanel/services/")({
+  staticData: { bottomNav: "create" },
   component: ServicesPage,
   loader: async ({
     context: {

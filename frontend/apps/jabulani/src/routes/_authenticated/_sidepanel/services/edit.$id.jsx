@@ -13,6 +13,7 @@ import ServicePage from "./-components/ServicePage";
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/services/edit/$id"
 )({
+  staticData: { bottomNav: "hidden" },
   component: RouteComponent,
   loader: async ({
     params,

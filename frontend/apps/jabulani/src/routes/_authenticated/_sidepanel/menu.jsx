@@ -1,15 +1,11 @@
 import {
-  CorporateIcon,
   LinkSquare02Icon,
   Logout05Icon,
   Moon02Icon,
-  Note01Icon,
   RepeatIcon,
-  Settings02Icon,
-  StarIcon,
 } from "@hugeicons/core-free-icons";
 import { Icon, Switch } from "@reservations/components";
-import { ACTIONS, useAuth, useSignOut } from "@reservations/jabulani/lib";
+import { useAuth, useNavigation, useSignOut } from "@reservations/jabulani/lib";
 import { TANGO_URL, useTheme, useWindowSize } from "@reservations/lib";
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 
@@ -20,7 +16,8 @@ export const Route = createFileRoute("/_authenticated/_sidepanel/menu")({
 // the bottom bar's overflow page, desktop has everything in the sidepanel
 function MenuPage() {
   const { isWindowSmall } = useWindowSize();
-  const { merchantUrlName, can } = useAuth();
+  const { merchantUrlName } = useAuth();
+  const { menuPages } = useNavigation();
   const { isDarkTheme, switchTheme } = useTheme();
   const signOut = useSignOut();
 
@@ -28,27 +25,11 @@ function MenuPage() {
     return <Navigate to="/" replace />;
   }
 
-  const pages = [
-    { href: "/services", label: "Services", icon: Note01Icon },
-    can.do(ACTIONS.MANAGE_TEAM) && {
-      href: "/team",
-      label: "Team",
-      icon: CorporateIcon,
-    },
-    // without the dashboard, reviews has its own tab
-    can.do(ACTIONS.VIEW_DASHBOARD) && {
-      href: "/reviews",
-      label: "Reviews",
-      icon: StarIcon,
-    },
-    { href: "/settings", label: "Settings", icon: Settings02Icon },
-  ].filter(Boolean);
-
   return (
     <div className="flex flex-col gap-4 p-4">
       <h1 className="text-xl font-semibold">Menu</h1>
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {pages.map((page) => (
+        {menuPages.map((page) => (
           <li key={page.href}>
             <Link
               to={page.href}

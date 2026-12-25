@@ -102,6 +102,7 @@ function resetOverrides(employee) {
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/services/team-member-settings/$id"
 )({
+  staticData: { bottomNav: "hidden" },
   component: TeamMemberSettingsPage,
   loader: async ({
     params,

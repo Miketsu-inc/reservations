@@ -12,6 +12,7 @@ import InvitationsPanel from "./-components/InvitationsPanel";
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/team/members/"
 )({
+  staticData: { bottomNav: "create" },
   component: RouteComponent,
   validateSearch: (search) => ({
     invitations: search.invitations === true ? true : undefined,

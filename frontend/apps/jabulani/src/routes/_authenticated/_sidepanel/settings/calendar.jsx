@@ -35,6 +35,7 @@ const defaultPreferences = {
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/settings/calendar"
 )({
+  staticData: { bottomNav: "hidden" },
   component: CalendarPage,
   loader: async ({
     context: {

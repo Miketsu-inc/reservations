@@ -15,6 +15,7 @@ import CustomersTable from "./-components/CustomersTable";
 import TransferAppsModal from "./-components/TransferAppsModal";
 
 export const Route = createFileRoute("/_authenticated/_sidepanel/customers/")({
+  staticData: { bottomNav: "create" },
   component: CustomersPage,
   // the defaults stay out of the url, so a plain /customers link is the default view
   validateSearch: (search) => ({

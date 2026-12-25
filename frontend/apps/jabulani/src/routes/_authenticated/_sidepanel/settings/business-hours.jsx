@@ -57,6 +57,7 @@ function validateBusinessHours(hours) {
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/settings/business-hours"
 )({
+  staticData: { bottomNav: "hidden" },
   component: BusinessHoursPage,
   loader: async ({
     context: {

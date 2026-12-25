@@ -34,6 +34,7 @@ const approvalOptions = [
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/settings/scheduling"
 )({
+  staticData: { bottomNav: "hidden" },
   component: SchedulingPage,
   loader: async ({
     context: {

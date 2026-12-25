@@ -29,6 +29,7 @@ import SettingsSection from "./-components/SettingsSection";
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/settings/merchant"
 )({
+  staticData: { bottomNav: "hidden" },
   component: MerchantPage,
   loader: async ({
     context: {

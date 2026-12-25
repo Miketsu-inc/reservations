@@ -10,28 +10,29 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import ServicePage from "./-components/ServicePage";
 
-export const Route = createFileRoute(
-  "/_authenticated/_sidepanel/services/new"
-)({
-  component: RouteComponent,
-  loader: async ({
-    context: {
-      queryClient,
-      authContext: { merchantId },
+export const Route = createFileRoute("/_authenticated/_sidepanel/services/new")(
+  {
+    staticData: { bottomNav: "hidden" },
+    component: RouteComponent,
+    loader: async ({
+      context: {
+        queryClient,
+        authContext: { merchantId },
+      },
+    }) => {
+      await Promise.all([
+        queryClient.query({
+          ...serviceQueries.formOptions(merchantId),
+          staleTime: "static",
+        }),
+        queryClient.query({ ...currencyQueries.list(), staleTime: "static" }),
+      ]);
     },
-  }) => {
-    await Promise.all([
-      queryClient.query({
-        ...serviceQueries.formOptions(merchantId),
-        staleTime: "static",
-      }),
-      queryClient.query({ ...currencyQueries.list(), staleTime: "static" }),
-    ]);
-  },
-  errorComponent: ({ error }) => {
-    return <ServerError error={error.message} />;
-  },
-});
+    errorComponent: ({ error }) => {
+      return <ServerError error={error.message} />;
+    },
+  }
+);
 
 function RouteComponent() {
   const { showToast } = useToast();
