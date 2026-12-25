@@ -8,7 +8,6 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { SCREEN_LG } from "./constants";
 import { ACCEPTED_IMAGE_TYPES, validateImageFile } from "./media";
 import { getBreakPoint } from "./utils";
 
@@ -38,14 +37,8 @@ export function useMultiStepForm(steps) {
   };
 }
 
-// a breakpoint string rather than the width, so resizing only re-renders when
-// a breakpoint is crossed
 function getBreakPointSnapshot() {
   return getBreakPoint(window.innerWidth);
-}
-
-function getIsWindowSmallSnapshot() {
-  return window.innerWidth < SCREEN_LG;
 }
 
 function subscribeWindowWidth(callback) {
@@ -58,12 +51,8 @@ export function useWindowSize() {
     subscribeWindowWidth,
     getBreakPointSnapshot
   );
-  const isWindowSmall = useSyncExternalStore(
-    subscribeWindowWidth,
-    getIsWindowSmallSnapshot
-  );
 
-  return { windowSize, isWindowSmall };
+  return { windowSize, isWindowSmall: ["sm", "md"].includes(windowSize) };
 }
 
 export function useClickOutside(ref, callback, enabled = true) {
