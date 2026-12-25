@@ -7,6 +7,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	reviewServ "github.com/miketsu-inc/reservations/backend/internal/service/review"
+	"github.com/miketsu-inc/reservations/backend/internal/types"
 	"github.com/miketsu-inc/reservations/backend/pkg/httputil"
 	"github.com/miketsu-inc/reservations/backend/pkg/validate"
 )
@@ -74,19 +75,20 @@ type reviewReplyResp struct {
 }
 
 type reviewItemResp struct {
-	Id           int                 `json:"id"`
-	BookingId    *int                `json:"booking_id"`
-	ServiceName  string              `json:"service_name"`
-	ServiceId    *int                `json:"service_id"`
-	Rating       int16               `json:"rating"`
-	Comment      *string             `json:"comment"`
-	Status       string              `json:"status"`
-	ReportReason *string             `json:"report_reason"`
-	CreatedAt    time.Time           `json:"created_at"`
-	EditedAt     *time.Time          `json:"edited_at"`
-	Customer     reviewCustomerResp  `json:"customer"`
-	Employee     *reviewEmployeeResp `json:"employee"`
-	Reply        *reviewReplyResp    `json:"reply"`
+	Id            int                 `json:"id"`
+	BookingId     *int                `json:"booking_id"`
+	ServiceName   string              `json:"service_name"`
+	ServiceId     *int                `json:"service_id"`
+	Rating        int16               `json:"rating"`
+	Comment       *string             `json:"comment"`
+	Status        string              `json:"status"`
+	ReportReason  *types.ReportReason `json:"report_reason"`
+	ReportDetails *string             `json:"report_details"`
+	CreatedAt     time.Time           `json:"created_at"`
+	EditedAt      *time.Time          `json:"edited_at"`
+	Customer      reviewCustomerResp  `json:"customer"`
+	Employee      *reviewEmployeeResp `json:"employee"`
+	Reply         *reviewReplyResp    `json:"reply"`
 }
 
 type getReviewsResp struct {
@@ -149,8 +151,8 @@ func (h *Handler) DeleteReply(w http.ResponseWriter, r *http.Request) error {
 }
 
 type reportReq struct {
-	Reason  string `json:"reason" validate:"required,min=1,max=100"`
-	Details string `json:"details" validate:"max=500"`
+	Reason  types.ReportReason `json:"reason" validate:"required"`
+	Details string             `json:"details" validate:"max=500"`
 }
 
 func (h *Handler) Report(w http.ResponseWriter, r *http.Request) error {

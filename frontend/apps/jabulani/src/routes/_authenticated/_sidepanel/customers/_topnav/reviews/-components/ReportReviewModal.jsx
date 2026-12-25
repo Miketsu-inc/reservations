@@ -12,7 +12,7 @@ import { useState } from "react";
 const REPORT_REASONS = [
   { value: "spam", label: "Spam or fake review" },
   { value: "offensive", label: "Offensive, abusive language" },
-  { value: "conflict", label: "Not about my business" },
+  { value: "off_topic", label: "Not about my business" },
   { value: "private_info", label: "Contains personal information" },
   { value: "other", label: "Other" },
 ];
@@ -29,11 +29,7 @@ export default function ReportReviewModal({
   if (!review) return null;
 
   async function handleSubmit() {
-    const reasonText = REPORT_REASONS.find(
-      (r) => r.value === selectedReason
-    )?.label;
-
-    await onSubmit(review.id, reasonText, details.trim());
+    await onSubmit(review.id, selectedReason, details.trim());
     onClose();
   }
 

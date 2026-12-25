@@ -419,17 +419,17 @@ func (s *Service) DeleteReviewReply(ctx context.Context, reviewId int) error {
 	return s.reviewRepo.DeleteReply(ctx, actor.MerchantId, reviewId)
 }
 
-func (s *Service) ReportReview(ctx context.Context, reviewId int, reason, details string) error {
+func (s *Service) ReportReview(ctx context.Context, reviewId int, reason types.ReportReason, details string) error {
 	actor := actor.MustGetFromContext(ctx)
 
 	if err := s.checkReviewEditable(ctx, actor, reviewId); err != nil {
 		return err
 	}
 
-	// TODO: store the reason and the details in separate columns
+	var reportDetails *string
 	if details = strings.TrimSpace(details); details != "" {
-		reason = reason + ": " + details
+		reportDetails = &details
 	}
 
-	return s.reviewRepo.ReportReview(ctx, reviewId, actor.MerchantId, reason)
+	return s.reviewRepo.ReportReview(ctx, reviewId, actor.MerchantId, reason, reportDetails)
 }

@@ -57,16 +57,17 @@ func mapToReviewItemResp(item domain.ReviewDetails) reviewItemResp {
 	}
 
 	return reviewItemResp{
-		Id:           item.Id,
-		BookingId:    item.BookingId,
-		ServiceName:  item.ServiceName,
-		ServiceId:    item.ServiceId,
-		Rating:       item.Rating,
-		Comment:      item.Comment,
-		Status:       item.Status,
-		ReportReason: item.ReportReason,
-		CreatedAt:    item.CreatedAt,
-		EditedAt:     item.EditedAt,
+		Id:            item.Id,
+		BookingId:     item.BookingId,
+		ServiceName:   item.ServiceName,
+		ServiceId:     item.ServiceId,
+		Rating:        item.Rating,
+		Comment:       item.Comment,
+		Status:        item.Status,
+		ReportReason:  item.ReportReason,
+		ReportDetails: item.ReportDetails,
+		CreatedAt:     item.CreatedAt,
+		EditedAt:      item.EditedAt,
 		Customer: reviewCustomerResp{
 			FirstName: item.Customer.FirstName,
 			LastName:  item.Customer.LastName,

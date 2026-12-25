@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/miketsu-inc/reservations/backend/internal/domain"
+	"github.com/miketsu-inc/reservations/backend/internal/types"
 	"github.com/miketsu-inc/reservations/backend/pkg/db"
 )
 
@@ -71,13 +72,13 @@ func (r *reviewRepository) DeleteReview(ctx context.Context, reviewId int, userI
 	return nil
 }
 
-func (r *reviewRepository) ReportReview(ctx context.Context, reviewId int, merchantId uuid.UUID, reportReason string) error {
+func (r *reviewRepository) ReportReview(ctx context.Context, reviewId int, merchantId uuid.UUID, reason types.ReportReason, details *string) error {
 	query := `
-	update "Review" set status = 'reported', report_reason = $1, updated_at = now()
-	where id = $2 and merchant_id = $3
+	update "Review" set status = 'reported', report_reason = $1, report_details = $2, updated_at = now()
+	where id = $3 and merchant_id = $4
 	`
 
-	_, err := r.db.Exec(ctx, query, reportReason, reviewId, merchantId)
+	_, err := r.db.Exec(ctx, query, reason, details, reviewId, merchantId)
 	if err != nil {
 		return fmt.Errorf("ReportReview: %w", err)
 	}
@@ -101,7 +102,7 @@ func (r *reviewRepository) RemoveReview(ctx context.Context, reviewId int, moder
 
 func (r *reviewRepository) GetReviewById(ctx context.Context, reviewId int) (domain.Review, error) {
 	query := `
-	select id, booking_id, user_id, merchant_id, location_id, employee_id, service_id, service_name, rating, comment, status, report_reason, moderated_at, created_at, updated_at, edited_at
+	select id, booking_id, user_id, merchant_id, location_id, employee_id, service_id, service_name, rating, comment, status, report_reason, report_details, moderated_at, created_at, updated_at, edited_at
 	from "Review"
 	where id = $1
 	`
@@ -117,7 +118,7 @@ func (r *reviewRepository) GetReviewById(ctx context.Context, reviewId int) (dom
 
 func (r *reviewRepository) GetExistingReviewCombination(ctx context.Context, userId uuid.UUID, merchantId uuid.UUID, locationId int, employeeId int, serviceId int) (*domain.Review, error) {
 	query := `
-	select id, booking_id, user_id, merchant_id, location_id, employee_id, service_id, service_name, rating, comment, status, report_reason, moderated_at, created_at, updated_at, edited_at
+	select id, booking_id, user_id, merchant_id, location_id, employee_id, service_id, service_name, rating, comment, status, report_reason, report_details, moderated_at, created_at, updated_at, edited_at
 	from "Review"
 	where user_id = $1 and merchant_id = $2 and location_id = $3 and employee_id = $4 and service_id = $5
 	order by created_at desc
@@ -136,7 +137,7 @@ func (r *reviewRepository) GetExistingReviewCombination(ctx context.Context, use
 func (r *reviewRepository) GetReviewForBooking(ctx context.Context, userId uuid.UUID, bookingId int) (*domain.Review, error) {
 	query := `
 	select r.id, r.booking_id, r.user_id, r.merchant_id, r.location_id, r.employee_id, r.service_id, r.service_name, r.rating, 
-	r.comment, r.status, r.report_reason, r.moderated_at, r.created_at, r.updated_at, r.edited_at
+	r.comment, r.status, r.report_reason, r.report_details, r.moderated_at, r.created_at, r.updated_at, r.edited_at
 	from "Booking" b
 	join "Review" r on (
 		r.user_id = $1
@@ -377,7 +378,7 @@ func (r *reviewRepository) GetReviews(ctx context.Context, filter domain.ReviewF
 	query := fmt.Sprintf(`
 	SELECT 
 		r.id, r.booking_id, r.user_id, r.merchant_id, r.location_id, r.employee_id, r.service_id, r.service_name, r.rating, r.comment, r.status, 
-		r.report_reason, r.moderated_at, r.created_at, r.updated_at, r.edited_at,
+		r.report_reason, r.report_details, r.moderated_at, r.created_at, r.updated_at, r.edited_at,
 		jsonb_build_object(
 			'id', u.id,
 			'first_name', u.first_name,
