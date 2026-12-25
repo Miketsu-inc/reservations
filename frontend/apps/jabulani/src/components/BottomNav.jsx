@@ -6,9 +6,6 @@ import { createPortal } from "react-dom";
 
 export const BottomNavContext = createContext(null);
 
-// width of the create button plus its gap, in px
-const ACTION_SPACE = 68;
-
 // The bar is laid out at its narrow width (room left for the create button) and
 // only ever moves with translate, scale and opacity. Those keep animating on the
 // compositor while the main thread is busy rendering the page being opened,
@@ -38,28 +35,22 @@ export function BottomNav({
     setShown({ activeIndex, hasAction });
   }
 
-  const settle = (event) => {
-    if (event.target === event.currentTarget) {
-      setIsRevealing(false);
-    }
-  };
-
   return (
     <nav
       aria-label="Main"
       inert={isHidden}
-      onTransitionEnd={settle}
-      style={{ "--spare": `${shown.hasAction ? 0 : ACTION_SPACE}px` }}
+      onTransitionEnd={(event) =>
+        event.target === event.currentTarget && setIsRevealing(false)
+      }
       className={`${isHidden ? "translate-y-[calc(100%+2rem)] ease-in" : "translate-y-0 ease-out"}
+        ${shown.hasAction ? "[--spare:0px]" : "[--spare:--spacing(17)]"}
         ${isRevealing ? "**:transition-none" : ""} animate-in
         slide-in-from-bottom-full fixed inset-x-3 bottom-4 z-30 mx-auto flex
         max-w-lg items-center transition-[translate] duration-200
-        motion-reduce:animate-none motion-reduce:transition-none`}
+        motion-reduce:animate-none motion-reduce:transition-none
+        motion-reduce:**:transition-none`}
     >
-      <div
-        className="relative h-16 flex-1"
-        style={{ marginRight: ACTION_SPACE }}
-      >
+      <div className="relative mr-17 h-16 flex-1">
         <StretchPill
           stretch="var(--spare)"
           styles="drop-shadow-overlay"
@@ -71,7 +62,7 @@ export function BottomNav({
             <span
               aria-hidden="true"
               className="absolute inset-y-1 left-1 transition-[translate]
-                duration-200 ease-out motion-reduce:transition-none"
+                duration-200 ease-out"
               style={{
                 width: `calc((100% - 0.5rem) / ${tabs.length})`,
                 translate: `calc(${shown.activeIndex * 100}% + var(--spare) * ${shown.activeIndex / tabs.length})`,
@@ -89,7 +80,7 @@ export function BottomNav({
             <li
               key={tab.href}
               className="relative flex-1 transition-[translate] duration-200
-                ease-out motion-reduce:transition-none"
+                ease-out"
               style={{
                 translate: `calc(var(--spare) * ${(index + 0.5) / tabs.length})`,
               }}
@@ -117,11 +108,9 @@ export function BottomNav({
           shown.hasAction
             ? "scale-100 opacity-100"
             : "pointer-events-none scale-40 opacity-0"
-          } absolute right-0 size-15 origin-left
+          } absolute right-0 size-15 origin-left translate-x-(--spare)
           transition-[translate,scale,opacity] duration-200 ease-out
-          motion-reduce:transition-none
           [&:has(>div:not(:empty))>button]:invisible`}
-        style={{ translate: "var(--spare)" }}
       >
         {/* stands in until the page renders its own button over it, then hides
             so it doesn't show around the real one while that is pressed */}
@@ -144,8 +133,7 @@ function StretchPill({
   innerStyles,
   slidingStyles = "",
 }) {
-  const slide = `transition-[translate] duration-200 ease-out
-    motion-reduce:transition-none`;
+  const slide = "transition-[translate] duration-200 ease-out";
 
   return (
     <span aria-hidden="true" className={`${styles} absolute inset-0`}>
