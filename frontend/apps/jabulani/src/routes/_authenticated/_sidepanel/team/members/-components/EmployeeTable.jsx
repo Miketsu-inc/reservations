@@ -13,7 +13,7 @@ const Table = lazy(() => import("@reservations/components/Table"));
 export default function EmployeeTable({
   data,
   onRowClick,
-  oneNewItem,
+  onNewItem,
   onEdit,
   onDelete,
   actions,
@@ -133,20 +133,17 @@ export default function EmployeeTable({
         onDelete={() => onDelete(selected)}
       />
       <BottomNavAction>
-        <BottomNavPlusButton
-          onClick={oneNewItem}
-          aria-label="New team member"
-        />
+        <BottomNavPlusButton onClick={onNewItem} aria-label="New team member" />
       </BottomNavAction>
       <Suspense fallback={<Loading />}>
         <Table
           rowData={data}
           columnDef={columnDef}
-          onNewItem={oneNewItem}
+          onNewItem={onNewItem}
           showControls={!isWindowSmall}
           onRowClick={onRowClick}
           exportName="team_members"
-          columnsToExport={["name, role, email, phone_number"]}
+          columnsToExport={["name", "role", "email", "phone_number"]}
           rowHeight={64}
           actions={actions}
         />

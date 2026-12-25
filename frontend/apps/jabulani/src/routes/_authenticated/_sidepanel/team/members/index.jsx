@@ -112,9 +112,7 @@ function RouteComponent() {
         <EmployeeTable
           data={employees}
           onRowClick={handleRowClick}
-          oneNewItem={() =>
-            router.navigate({ from: Route.fullPath, to: "new" })
-          }
+          onNewItem={() => router.navigate({ from: Route.fullPath, to: "new" })}
           onDelete={deleteHandler}
           actions={
             <Button

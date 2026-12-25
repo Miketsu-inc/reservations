@@ -45,10 +45,10 @@ export function useAuth() {
 export function useSignOut() {
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const logout = useMutation(authMutations.logout());
+  const { mutate: logout } = useMutation(authMutations.logout());
 
   return useCallback(() => {
-    logout.mutate(undefined, {
+    logout(undefined, {
       onSuccess: () => navigate({ to: "/login" }),
       onError: (error) =>
         showToast({ message: error.message, variant: "error" }),

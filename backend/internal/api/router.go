@@ -182,7 +182,6 @@ func jabulaniRouter() chi.Router {
 		"/team/members/new",
 		"/team/members/{id}",
 		"/team/members/edit/{id}",
-		"/team/invitations",
 		"/menu",
 	}
 
