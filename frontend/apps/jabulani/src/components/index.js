@@ -4,7 +4,8 @@ export { BackLink } from "./BackLink.jsx";
 export { default as SidePanel } from "./SidePanel.jsx";
 export {
   BottomNav,
-  BottomNavAction,
   BottomNavContext,
   BottomNavPlusButton,
+  CreateAction,
+  CreateButton,
 } from "./BottomNav.jsx";

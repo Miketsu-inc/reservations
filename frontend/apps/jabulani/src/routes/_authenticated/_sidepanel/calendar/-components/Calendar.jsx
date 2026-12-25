@@ -442,7 +442,6 @@ export default function Calendar({ router, search }) {
         />
       )}
       <CreateMenu
-        isFloating={isWindowSmall}
         onCreateBlockedTime={() => openSidePanelAtTime("blocked-time")}
         onCreateBooking={() => openSidePanelAtTime("new-booking")}
       />

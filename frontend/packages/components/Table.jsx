@@ -1,4 +1,4 @@
-import { Download01Icon, PlusSignIcon } from "@hugeicons/core-free-icons";
+import { Download01Icon } from "@hugeicons/core-free-icons";
 import { useWindowSize } from "@reservations/lib";
 import {
   CellStyleModule,
@@ -47,11 +47,9 @@ export default function Table({
   rowData,
   columnDef,
   columnsToAutoSize,
-  onNewItem,
   exportName = "export",
   onRowClick,
   columnsToExport,
-  showControls = true,
   filters,
   actions,
   ...props
@@ -95,19 +93,12 @@ export default function Table({
             />
           </Button>
         </div>
-        {(showControls || actions) && (
-          <div className="flex flex-row justify-between gap-2 sm:gap-3">
+        {actions && (
+          <div
+            className="flex flex-row justify-between gap-2 empty:hidden
+              sm:gap-3"
+          >
             {actions}
-            {showControls && (
-              <Button
-                variant="primary"
-                onClick={onNewItem}
-                styles="py-2.5 pr-3 pl-2.5 text-sm w-fit md:py-2"
-                buttonText="New"
-              >
-                <Icon icon={PlusSignIcon} styles="size-4 mr-1.5" />
-              </Button>
-            )}
           </div>
         )}
       </div>

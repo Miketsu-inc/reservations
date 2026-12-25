@@ -1,4 +1,4 @@
-import { ArrowDown01Icon, PlusSignIcon } from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import {
   Button,
   DeleteModal,
@@ -16,13 +16,14 @@ import {
   serviceQueries,
 } from "@reservations/jabulani/api/services";
 import {
-  BottomNavAction,
   BottomNavPlusButton,
+  CreateAction,
+  CreateButton,
 } from "@reservations/jabulani/components";
 import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
-import { useToast, useWindowSize } from "@reservations/lib";
+import { useToast } from "@reservations/lib";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import AddServiceCategoryModal from "./-components/AddServiceCategoryModal";
 import ServiceCard from "./-components/ServiceCard";
@@ -75,7 +76,6 @@ function ServicesPage() {
   const { showToast } = useToast();
   const { merchantId, can } = useAuth();
   const canManageServices = can.do(ACTIONS.MANAGE_SERVICES);
-  const { isWindowSmall } = useWindowSize();
 
   const [selected, setSelected] = useState({ id: 0, name: "" });
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -187,20 +187,10 @@ function ServicesPage() {
                 searchText={searchText}
                 onChange={(text) => setSearchText(text)}
               />
-              {isWindowSmall ? (
-                <BottomNavAction>
-                  <NewServiceMenu
-                    canManageServices={canManageServices}
-                    onAddCategory={() => setShowAddCategoryModal(true)}
-                    isFloating
-                  />
-                </BottomNavAction>
-              ) : (
-                <NewServiceMenu
-                  canManageServices={canManageServices}
-                  onAddCategory={() => setShowAddCategoryModal(true)}
-                />
-              )}
+              <NewServiceMenu
+                canManageServices={canManageServices}
+                onAddCategory={() => setShowAddCategoryModal(true)}
+              />
             </div>
           </div>
           <ul className="flex flex-col gap-4">
@@ -239,61 +229,58 @@ function ServicesPage() {
   );
 }
 
-function NewServiceMenu({ canManageServices, onAddCategory, isFloating }) {
+function NewServiceMenu({ canManageServices, onAddCategory }) {
+  const navigate = useNavigate();
+
   if (!canManageServices) {
     return (
-      <Link to="/services/new">
-        {isFloating ? (
-          <BottomNavPlusButton aria-label="New service" />
-        ) : (
-          <Button
-            variant="primary"
-            styles="py-2.5 pr-3 pl-2.5 text-sm w-fit md:py-2"
-            buttonText="New Service"
-          >
-            <Icon icon={PlusSignIcon} styles="size-4 mr-1.5" />
-          </Button>
-        )}
-      </Link>
+      <CreateButton
+        label="New service"
+        onClick={() => navigate({ to: "/services/new" })}
+      />
     );
   }
 
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        {isFloating ? (
-          <BottomNavPlusButton />
-        ) : (
-          <Button
-            styles="py-2.5 pr-2.5 pl-3.5 text-sm md:py-2"
-            childSide="right"
-            variant="primary"
-            buttonText="New"
+    <CreateAction>
+      {(isFloating) => (
+        <Popover>
+          <PopoverTrigger asChild>
+            {isFloating ? (
+              <BottomNavPlusButton />
+            ) : (
+              <Button
+                styles="py-2.5 pr-2.5 pl-3.5 text-sm md:py-2"
+                childSide="right"
+                variant="primary"
+                buttonText="New"
+              >
+                <Icon icon={ArrowDown01Icon} styles="size-4 ml-1.5" />
+              </Button>
+            )}
+          </PopoverTrigger>
+          <PopoverContent
+            align="end"
+            side={isFloating ? "top" : undefined}
+            sideOffset={isFloating ? 8 : undefined}
           >
-            <Icon icon={ArrowDown01Icon} styles="size-4 ml-1.5" />
-          </Button>
-        )}
-      </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        side={isFloating ? "top" : undefined}
-        sideOffset={isFloating ? 8 : undefined}
-      >
-        <div
-          className="*:hover:bg-hover flex flex-col items-start *:w-full
-            *:rounded-lg *:p-2"
-        >
-          <Link to="/services/new">Service</Link>
-          <PopoverClose asChild>
-            <button
-              onClick={onAddCategory}
-              className="cursor-pointer text-left"
+            <div
+              className="*:hover:bg-hover flex flex-col items-start *:w-full
+                *:rounded-lg *:p-2"
             >
-              Category
-            </button>
-          </PopoverClose>
-        </div>
-      </PopoverContent>
-    </Popover>
+              <Link to="/services/new">Service</Link>
+              <PopoverClose asChild>
+                <button
+                  onClick={onAddCategory}
+                  className="cursor-pointer text-left"
+                >
+                  Category
+                </button>
+              </PopoverClose>
+            </div>
+          </PopoverContent>
+        </Popover>
+      )}
+    </CreateAction>
   );
 }

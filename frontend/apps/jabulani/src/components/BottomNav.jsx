@@ -164,11 +164,33 @@ function StretchPill({
   );
 }
 
-// renders the page's create button next to the bottom bar, nothing on desktop
-export function BottomNavAction({ children }) {
+// below lg the page's create control moves next to the bottom bar, children
+// gets whether it is floating there
+export function CreateAction({ children }) {
   const slot = useContext(BottomNavContext);
 
-  return slot ? createPortal(children, slot) : null;
+  return slot ? createPortal(children(true), slot) : children(false);
+}
+
+export function CreateButton({ label, onClick }) {
+  return (
+    <CreateAction>
+      {(isFloating) =>
+        isFloating ? (
+          <BottomNavPlusButton onClick={onClick} aria-label={label} />
+        ) : (
+          <Button
+            variant="primary"
+            onClick={onClick}
+            styles="py-2.5 pr-3 pl-2.5 text-sm w-fit md:py-2"
+            buttonText="New"
+          >
+            <Icon icon={PlusSignIcon} styles="size-4 mr-1.5" />
+          </Button>
+        )
+      }
+    </CreateAction>
+  );
 }
 
 export const BottomNavPlusButton = forwardRef(

@@ -9,10 +9,7 @@ import {
 import { Avatar, DeleteModal, Icon, Loading } from "@reservations/components";
 import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
 import { toAvatar, useWindowSize } from "@reservations/lib";
-import {
-  BottomNavAction,
-  BottomNavPlusButton,
-} from "@reservations/jabulani/components";
+import { CreateButton } from "@reservations/jabulani/components";
 import { lazy, Suspense, useState } from "react";
 import BookingRing from "./BookingRing";
 
@@ -217,15 +214,10 @@ export default function CustomersTable({
         onOpenChange={setShowDeleteModal}
         onDelete={() => onDelete(selected)}
       />
-      <BottomNavAction>
-        <BottomNavPlusButton onClick={onNewItem} aria-label="New customer" />
-      </BottomNavAction>
       <Suspense fallback={<Loading />}>
         <Table
           rowData={customersData}
           columnDef={columnDef}
-          onNewItem={onNewItem}
-          showControls={!isWindowSmall}
           exportName="customers_table"
           onRowClick={onRowClick}
           columnsToExport={[
@@ -239,6 +231,7 @@ export default function CustomersTable({
             noRowsOverlayComponent || DefaultNoRowsOverlay
           }
           filters={filters}
+          actions={<CreateButton label="New customer" onClick={onNewItem} />}
           rowHeight={64}
         />
       </Suspense>
