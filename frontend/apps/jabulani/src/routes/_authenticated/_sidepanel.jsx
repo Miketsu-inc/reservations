@@ -74,12 +74,14 @@ function MobileLayout() {
 
   return (
     <BottomNavContext value={actionSlot}>
-      {/* pages pad their bottom by --bottom-nav-space to scroll clear of the bar */}
       <div
         className="bg-bg flex h-dvh flex-col overflow-hidden
           [--bottom-nav-space:7rem] has-[>nav[inert]]:[--bottom-nav-space:0px]"
       >
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <div
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto
+            pb-(--bottom-nav-space)"
+        >
           <Outlet />
         </div>
         <MobileTabBar onActionSlot={setActionSlot} />

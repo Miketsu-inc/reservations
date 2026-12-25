@@ -1,15 +1,24 @@
 import { ServerError } from "@reservations/components";
 import { dashboardQueries } from "@reservations/jabulani/api/dashboard";
 import { reviewQueries } from "@reservations/jabulani/api/reviews";
-import { createFileRoute } from "@tanstack/react-router";
+import { ACTIONS, createPermissionChecker } from "@reservations/jabulani/lib";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { reviewsListFilters } from "./-components/ReviewsCard";
 import OverviewDashboard, {
   storedPeriod,
 } from "./-components/OverviewDashboard";
 
-export const Route = createFileRoute(
-  "/_authenticated/_sidepanel/dashboard/"
-)({
+export const Route = createFileRoute("/_authenticated/_sidepanel/dashboard/")({
+  beforeLoad: ({ context: { authContext } }) => {
+    const can = createPermissionChecker(
+      authContext?.permissions,
+      authContext?.employeeId
+    );
+
+    if (!can.do(ACTIONS.VIEW_DASHBOARD)) {
+      throw redirect({ to: "/calendar", replace: true });
+    }
+  },
   component: OverviewDashboard,
   loader: ({
     context: {
