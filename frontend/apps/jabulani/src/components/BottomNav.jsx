@@ -6,10 +6,6 @@ import { createPortal } from "react-dom";
 
 export const BottomNavContext = createContext(null);
 
-// The bar is laid out at its narrow width (room left for the create button) and
-// only ever moves with translate, scale and opacity. Those keep animating on the
-// compositor while the main thread is busy rendering the page being opened,
-// where width or position changes would freeze and jump.
 export function BottomNav({
   tabs,
   activeIndex,
@@ -17,9 +13,6 @@ export function BottomNav({
   isHidden,
   onActionSlot,
 }) {
-  // Form pages have no create button, so the bar would stretch while sliding
-  // away. It keeps its shape while hidden and takes the next page's shape with
-  // no transition as it comes back, so it only ever moves straight up or down.
   const [shown, setShown] = useState({ activeIndex, hasAction });
   const [wasHidden, setWasHidden] = useState(isHidden);
   const [isRevealing, setIsRevealing] = useState(false);
@@ -101,8 +94,6 @@ export function BottomNav({
           ))}
         </ol>
       </div>
-      {/* rides along with the bar's right end, so it grows in from the side
-          without ever overlapping the bar */}
       <div
         className={`${
           shown.hasAction
@@ -112,8 +103,6 @@ export function BottomNav({
           transition-[translate,scale,opacity] duration-200 ease-out
           [&:has(>div:not(:empty))>button]:invisible`}
       >
-        {/* stands in until the page renders its own button over it, then hides
-            so it doesn't show around the real one while that is pressed */}
         <BottomNavPlusButton aria-hidden="true" tabIndex={-1} />
         <div ref={onActionSlot} className="absolute inset-0 empty:hidden" />
       </div>
@@ -121,11 +110,8 @@ export function BottomNav({
   );
 }
 
-// Two overlapping pills, the second one slid right by `stretch`, read as one
-// pill that is `stretch` wider, so its width animates through translate alone.
-// The outer pair draws the border, the inset inner pair hides where they overlap.
-// Box shadows would double up where they overlap, so shadow the whole shape
-// with a drop-shadow, or only the sliding pill when it barely moves.
+// two overlapping pills read as one that is `stretch` wider, so the width
+// animates with translate only
 function StretchPill({
   stretch,
   styles = "",
@@ -152,8 +138,6 @@ function StretchPill({
   );
 }
 
-// below lg the page's create control moves next to the bottom bar, children
-// gets whether it is floating there
 export function CreateAction({ children }) {
   const slot = useContext(BottomNavContext);
 

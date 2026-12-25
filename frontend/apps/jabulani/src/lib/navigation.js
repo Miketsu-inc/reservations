@@ -36,12 +36,10 @@ const PAGES = [
   { href: "/settings", label: "Settings", icon: Settings02Icon },
 ];
 
-// below lg the tabs go in the bottom bar and the other pages on the menu page
 export function useNavigation() {
   const { can } = useAuth();
   const pages = PAGES.filter((page) => !page.action || can.do(page.action));
   const hasDashboard = pages.some((page) => page.href === "/dashboard");
-  // staff have no dashboard, reviews takes its tab
   const isTab = (page) =>
     page.isTab || (!hasDashboard && page.href === "/reviews");
 

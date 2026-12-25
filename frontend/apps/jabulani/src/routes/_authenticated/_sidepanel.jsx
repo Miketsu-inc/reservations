@@ -77,7 +77,6 @@ function MobileLayout() {
   );
 }
 
-// subscribes to the path on its own so navigating only re-renders the bar
 function MobileTabBar({ onActionSlot }) {
   const router = useRouter();
   const { tabs, menuPages } = useNavigation();
@@ -88,8 +87,7 @@ function MobileTabBar({ onActionSlot }) {
     isUnder(pathname, page.href)
   );
 
-  // the location changes before the opened page's matches do, reading its
-  // routes from the location shows the right bar while the page still loads
+  // matches change once the opened page loads, the location right away
   const [routes] = router.getMatchedRoutes(pathname);
   const bottomNav = routes.findLast(
     (route) => route.options.staticData?.bottomNav

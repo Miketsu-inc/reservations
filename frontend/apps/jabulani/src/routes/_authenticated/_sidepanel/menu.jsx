@@ -13,7 +13,6 @@ export const Route = createFileRoute("/_authenticated/_sidepanel/menu")({
   component: MenuPage,
 });
 
-// the bottom bar's overflow page, desktop has everything in the sidepanel
 function MenuPage() {
   const { isWindowSmall } = useWindowSize();
   const { merchantUrlName } = useAuth();

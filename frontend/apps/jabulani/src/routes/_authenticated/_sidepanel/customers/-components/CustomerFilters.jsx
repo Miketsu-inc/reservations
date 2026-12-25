@@ -33,7 +33,6 @@ export const CUSTOMER_FILTERS = [
   },
 ];
 
-// a comma separated list per filter, left out of the url when it is the default
 export function toFilterSearch(filter, values) {
   const isDefault =
     values.length === filter.defaultValues.length &&

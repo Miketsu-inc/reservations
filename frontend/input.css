@@ -128,7 +128,6 @@
   --shadow-modal:
     0 4px 8px -2px oklch(0.182 0.018 284.4 / 0.06),
     0 28px 56px -16px oklch(0.182 0.018 284.4 / 0.3);
-  /* shadow-overlay for shapes built from several elements */
   --drop-shadow-overlay: 0 8px 14px oklch(0.182 0.018 284.4 / 0.12);
 }
 
@@ -207,7 +206,6 @@
     color: var(--fg-muted);
   }
 
-  /* mobile browsers draw their own box on tap, our buttons have pressed states */
   html {
     -webkit-tap-highlight-color: transparent;
   }

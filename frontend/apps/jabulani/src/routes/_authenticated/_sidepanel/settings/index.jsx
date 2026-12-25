@@ -6,7 +6,6 @@ export const Route = createFileRoute("/_authenticated/_sidepanel/settings/")({
   component: SettingsIndex,
 });
 
-// desktop always shows a settings page next to the menu, phones get the menu as a page
 function SettingsIndex() {
   const { windowSize } = useWindowSize();
 
