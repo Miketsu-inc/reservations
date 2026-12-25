@@ -59,7 +59,10 @@ export const Route = createFileRoute("/_authenticated")({
 });
 
 function AuthOutlet() {
-  const { authContext } = Route.useRouteContext();
+  const authContext = Route.useRouteContext({
+    select: (context) => context.authContext,
+    structuralSharing: true,
+  });
 
   return (
     <AuthProvider authContext={authContext}>

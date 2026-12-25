@@ -17,9 +17,6 @@ export function AuthProvider({ children, authContext }) {
     [router]
   );
 
-  // beforeLoad rebuilds authContext on every navigation, keying on its content
-  // keeps every useAuth consumer from re-rendering each time
-  const authKey = JSON.stringify(authContext);
   const value = useMemo(
     () => ({
       ...authContext,
@@ -29,8 +26,7 @@ export function AuthProvider({ children, authContext }) {
         authContext?.employeeId
       ),
     }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [authKey, switchMerchant]
+    [authContext, switchMerchant]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
