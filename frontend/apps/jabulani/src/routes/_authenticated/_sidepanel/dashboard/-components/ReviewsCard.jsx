@@ -6,16 +6,13 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { CardError, CardHeader } from "./CardParts";
 import EmptyState from "./EmptyState";
-import { GHOST_ROWS, GhostLine, Loading } from "./Placeholders";
-
-const LATEST_LIMIT = 6;
+import { GHOST_ROWS, reviewsListFilters } from "./dashboardConfig";
+import { GhostLine, Loading } from "./Placeholders";
 
 const relativeDay = (date) =>
   formatRelativeDate(date).replace(/^(Today|Yesterday)$/, (word) =>
     word.toLowerCase()
   );
-
-export const reviewsListFilters = { limit: LATEST_LIMIT };
 
 function GhostReviewRows() {
   return GHOST_ROWS.map((row) => (

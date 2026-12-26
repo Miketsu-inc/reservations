@@ -1,4 +1,5 @@
-export { AuthProvider, useAuth, useSignOut } from "./auth";
+export { useAuth, useSignOut } from "./auth";
+export { AuthProvider } from "./AuthProvider";
 export {
   coordinatesFromLocation,
   isLocationComplete,

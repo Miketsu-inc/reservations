@@ -6,7 +6,8 @@ import { useQuery } from "@tanstack/react-query";
 import { CardError, CardHeader, StripHeader } from "./CardParts";
 import EmptyState from "./EmptyState";
 import MemberAvatar from "./MemberAvatar";
-import { GHOST_ROWS, GhostLine, Loading } from "./Placeholders";
+import { GHOST_ROWS } from "./dashboardConfig";
+import { GhostLine, Loading } from "./Placeholders";
 
 function startOfToday() {
   const today = new Date();

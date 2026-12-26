@@ -4,7 +4,8 @@ import { toAvatar } from "@reservations/lib";
 import { CardError, CardHeader, StripHeader } from "./CardParts";
 import EmptyState from "./EmptyState";
 import MemberAvatar from "./MemberAvatar";
-import { GHOST_ROWS, GhostLine, Loading } from "./Placeholders";
+import { GHOST_ROWS } from "./dashboardConfig";
+import { GhostLine, Loading } from "./Placeholders";
 
 const ROLE_LABELS = { owner: "Owner", admin: "Admin", staff: "Staff" };
 

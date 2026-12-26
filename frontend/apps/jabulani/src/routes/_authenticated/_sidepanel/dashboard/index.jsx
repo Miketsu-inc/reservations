@@ -3,10 +3,11 @@ import { dashboardQueries } from "@reservations/jabulani/api/dashboard";
 import { reviewQueries } from "@reservations/jabulani/api/reviews";
 import { ACTIONS, createPermissionChecker } from "@reservations/jabulani/lib";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { reviewsListFilters } from "./-components/ReviewsCard";
-import OverviewDashboard, {
+import {
+  reviewsListFilters,
   storedPeriod,
-} from "./-components/OverviewDashboard";
+} from "./-components/dashboardConfig";
+import OverviewDashboard from "./-components/OverviewDashboard";
 
 export const Route = createFileRoute("/_authenticated/_sidepanel/dashboard/")({
   beforeLoad: ({ context: { authContext } }) => {

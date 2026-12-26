@@ -7,8 +7,6 @@ export function GhostLine({ width, styles = "" }) {
   );
 }
 
-export const GHOST_ROWS = [0, 1, 2, 3, 4, 5];
-
 export function Loading({ styles = "", children }) {
   return (
     <div

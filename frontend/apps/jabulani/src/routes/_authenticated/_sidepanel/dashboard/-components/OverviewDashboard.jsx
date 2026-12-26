@@ -3,18 +3,11 @@ import { dashboardQueries } from "@reservations/jabulani/api/dashboard";
 import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { PERIOD_KEY, PERIODS, storedPeriod } from "./dashboardConfig";
 import MetricsCard from "./MetricsCard";
 import ReviewsCard from "./ReviewsCard";
 import TeamCard from "./TeamCard";
 import TimeOffCard from "./TimeOffCard";
-
-const PERIODS = [7, 30];
-const PERIOD_KEY = "dashboard_period";
-
-export function storedPeriod() {
-  const period = Number(localStorage.getItem(PERIOD_KEY));
-  return PERIODS.includes(period) ? period : PERIODS[0];
-}
 
 function greeting(firstName) {
   const hour = new Date().getHours();
