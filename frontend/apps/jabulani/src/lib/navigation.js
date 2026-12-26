@@ -39,14 +39,11 @@ const PAGES = [
 export function useNavigation() {
   const { can } = useAuth();
   const pages = PAGES.filter((page) => !page.action || can.do(page.action));
-  const hasDashboard = pages.some((page) => page.href === "/dashboard");
-  const isTab = (page) =>
-    page.isTab || (!hasDashboard && page.href === "/reviews");
 
   return {
     pages,
-    tabs: pages.filter(isTab),
-    menuPages: pages.filter((page) => !isTab(page)),
+    tabs: pages.filter((page) => page.isTab),
+    menuPages: pages.filter((page) => !page.isTab),
   };
 }
 
