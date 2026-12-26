@@ -19,7 +19,10 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@reservations/components";
-import { BottomNav, BottomNavContext } from "@reservations/jabulani/components";
+import {
+  BottomNav,
+  BottomNavProvider,
+} from "@reservations/jabulani/components";
 import {
   isUnder,
   useAuth,
@@ -57,10 +60,8 @@ function SidePanelLayout() {
 const MENU_TAB = { href: "/menu", label: "Menu", icon: Menu01Icon };
 
 function MobileLayout() {
-  const [actionSlot, setActionSlot] = useState(null);
-
   return (
-    <BottomNavContext value={actionSlot}>
+    <BottomNavProvider>
       <div
         className="bg-bg flex h-dvh flex-col overflow-hidden
           [--bottom-nav-space:7rem] has-[>nav[inert]]:[--bottom-nav-space:0px]"
@@ -71,13 +72,13 @@ function MobileLayout() {
         >
           <Outlet />
         </div>
-        <MobileTabBar onActionSlot={setActionSlot} />
+        <MobileTabBar />
       </div>
-    </BottomNavContext>
+    </BottomNavProvider>
   );
 }
 
-function MobileTabBar({ onActionSlot }) {
+function MobileTabBar() {
   const router = useRouter();
   const { tabs, menuPages } = useNavigation();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -99,7 +100,6 @@ function MobileTabBar({ onActionSlot }) {
       activeIndex={tabIndex !== -1 ? tabIndex : isMenuPage ? tabs.length : -1}
       hasAction={bottomNav === "create"}
       isHidden={bottomNav === "hidden"}
-      onActionSlot={onActionSlot}
     />
   );
 }

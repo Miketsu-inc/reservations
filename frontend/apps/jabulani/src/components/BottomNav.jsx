@@ -4,15 +4,20 @@ import { Link } from "@tanstack/react-router";
 import { createContext, forwardRef, useContext, useState } from "react";
 import { createPortal } from "react-dom";
 
-export const BottomNavContext = createContext(null);
+const BottomNavContext = createContext(null);
 
-export function BottomNav({
-  tabs,
-  activeIndex,
-  hasAction,
-  isHidden,
-  onActionSlot,
-}) {
+export function BottomNavProvider({ children }) {
+  const [actionSlot, setActionSlot] = useState(null);
+
+  return (
+    <BottomNavContext value={{ actionSlot, setActionSlot }}>
+      {children}
+    </BottomNavContext>
+  );
+}
+
+export function BottomNav({ tabs, activeIndex, hasAction, isHidden }) {
+  const { setActionSlot } = useContext(BottomNavContext);
   const [shown, setShown] = useState({ activeIndex, hasAction });
   const [wasHidden, setWasHidden] = useState(isHidden);
   const [isRevealing, setIsRevealing] = useState(false);
@@ -104,7 +109,7 @@ export function BottomNav({
           [&:has(>div:not(:empty))>button]:invisible`}
       >
         <BottomNavPlusButton aria-hidden="true" tabIndex={-1} />
-        <div ref={onActionSlot} className="absolute inset-0 empty:hidden" />
+        <div ref={setActionSlot} className="absolute inset-0 empty:hidden" />
       </div>
     </nav>
   );
@@ -139,7 +144,7 @@ function StretchPill({
 }
 
 export function CreateAction({ children }) {
-  const slot = useContext(BottomNavContext);
+  const slot = useContext(BottomNavContext)?.actionSlot;
 
   return slot ? createPortal(children(true), slot) : children(false);
 }

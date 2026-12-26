@@ -10,12 +10,13 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import BlacklistModal from "./-components/BlacklistModal";
-import CustomerFilters, {
+import CustomerFilters from "./-components/CustomerFilters";
+import {
   CUSTOMER_FILTERS,
   selectedFilterValues,
   toFilterSearch,
   validateFilterSearch,
-} from "./-components/CustomerFilters";
+} from "./-components/customerFilterConfig";
 import CustomersTable from "./-components/CustomersTable";
 import TransferAppsModal from "./-components/TransferAppsModal";
 
