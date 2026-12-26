@@ -153,8 +153,8 @@ function MerchantReviewsPage() {
 
   return (
     <div
-      className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-3 pt-4 pb-4
-        sm:px-5 sm:pb-6"
+      className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 pt-4 pb-4
+        sm:pb-6"
     >
       <div className="flex flex-col gap-3">
         <div>
