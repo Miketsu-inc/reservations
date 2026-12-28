@@ -59,45 +59,56 @@
 }
 
 /*
-  Form overlays slide over the page and its bottom bar. The page itself is only
-  kept still, showing the old one while opening and the new one while closing.
+  Overlays slide over the page and its bottom bar, forms from the bottom and
+  subpages from the right. Whatever is underneath is only kept still.
 */
-html:active-view-transition-type(overlay-open, overlay-close) {
+html:active-view-transition-type(form-open, form-close, page-open, page-close) {
   &::view-transition-group(form-overlay),
+  &::view-transition-old(form-overlay),
+  &::view-transition-new(form-overlay),
   &::view-transition-old(root),
   &::view-transition-new(root) {
     animation: none;
   }
 }
 
-html:active-view-transition-type(overlay-open) {
+html:active-view-transition-type(form-open, page-open) {
   &::view-transition-new(root) {
     display: none;
   }
 
   &::view-transition-new(form-overlay) {
-    animation: overlay-slide-up 250ms cubic-bezier(0.32, 0.72, 0, 1) both;
+    animation: overlay-in 250ms cubic-bezier(0.32, 0.72, 0, 1) both;
   }
 }
 
-html:active-view-transition-type(overlay-close) {
+html:active-view-transition-type(form-close, page-close) {
   &::view-transition-old(root) {
     display: none;
   }
 
   &::view-transition-old(form-overlay) {
-    animation: overlay-slide-down 200ms cubic-bezier(0.32, 0.72, 0, 1) both;
+    z-index: 1;
+    animation: overlay-out 200ms cubic-bezier(0.32, 0.72, 0, 1) both;
   }
 }
 
-@keyframes overlay-slide-up {
+html:active-view-transition-type(form-open, form-close) {
+  --overlay-offset: 0 100%;
+}
+
+html:active-view-transition-type(page-open, page-close) {
+  --overlay-offset: 100% 0;
+}
+
+@keyframes overlay-in {
   from {
-    transform: translateY(100%);
+    translate: var(--overlay-offset);
   }
 }
 
-@keyframes overlay-slide-down {
+@keyframes overlay-out {
   to {
-    transform: translateY(100%);
+    translate: var(--overlay-offset);
   }
 }

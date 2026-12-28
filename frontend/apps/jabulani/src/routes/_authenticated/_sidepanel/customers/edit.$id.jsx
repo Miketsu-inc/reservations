@@ -13,7 +13,7 @@ import CustomerPage from "./-components/CustomerPage";
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/customers/edit/$id"
 )({
-  staticData: { overlay: true },
+  staticData: { overlay: "form" },
   component: RouteComponent,
   loader: ({
     context: {

@@ -10,7 +10,7 @@ import EmployeePage from "./-components/EmployeePage";
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/team/members/edit/$id"
 )({
-  staticData: { overlay: true },
+  staticData: { overlay: "form" },
   component: RouteComponent,
   loader: async ({
     context: {

@@ -23,7 +23,7 @@ export default function SettingsSaveAction({
 }) {
   return (
     <>
-      <div className="hidden items-center gap-3 md:flex">
+      <div className="hidden items-center gap-3 lg:flex">
         {error && <ServerError error={error.message} />}
         <SaveButton
           buttonText={buttonText}
@@ -35,7 +35,7 @@ export default function SettingsSaveAction({
       <div
         className="bg-bg-raised border-border fixed right-0 bottom-0 left-0 z-20
           border-t px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]
-          md:hidden"
+          lg:hidden"
       >
         {error && <ServerError error={error.message} styles="mb-2" />}
         <SaveButton

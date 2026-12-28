@@ -4,8 +4,8 @@ import { useCanGoBack, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 
 // Covers the whole screen below lg, bottom bar included, and leaves the page's
-// own layout alone from lg up. The route needs `staticData: { overlay: true }`
-// for the open and close animations.
+// own layout alone from lg up. The route needs `staticData: { overlay }`, "form"
+// or "page", for the open and close animations.
 //
 // isSubPage swaps the X for a back arrow. Pass hasTabs when the content starts
 // with its own sticky bar, which already draws the line under the header.

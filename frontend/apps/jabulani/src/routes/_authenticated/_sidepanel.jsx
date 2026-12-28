@@ -24,7 +24,7 @@ import {
   BottomNavProvider,
 } from "@reservations/jabulani/components";
 import {
-  isOverlay,
+  getOverlay,
   isUnder,
   useAuth,
   useNavigation,
@@ -65,7 +65,7 @@ function MobileLayout() {
     <BottomNavProvider>
       <div
         className="bg-bg flex h-dvh flex-col overflow-hidden
-          [--bottom-nav-space:7rem] has-[>nav[inert]]:[--bottom-nav-space:0px]"
+          [--bottom-nav-space:7rem]"
       >
         <div
           className="flex min-h-0 flex-1 flex-col overflow-y-auto
@@ -100,8 +100,7 @@ function MobileTabBar() {
       tabs={[...tabs, MENU_TAB]}
       activeIndex={tabIndex !== -1 ? tabIndex : isMenuPage ? tabs.length : -1}
       hasAction={bottomNav === "create"}
-      isHidden={bottomNav === "hidden"}
-      isCovered={isOverlay(router, pathname)}
+      isCovered={Boolean(getOverlay(router, pathname))}
     />
   );
 }

@@ -106,7 +106,7 @@ function resetOverrides(employee) {
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/services/team-member-settings/$id"
 )({
-  staticData: { overlay: true },
+  staticData: { overlay: "page" },
   component: TeamMemberSettingsPage,
   loader: async ({
     params,

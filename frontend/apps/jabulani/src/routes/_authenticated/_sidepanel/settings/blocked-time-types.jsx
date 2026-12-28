@@ -30,7 +30,7 @@ import SettingsPageHeader from "./-components/SettingsPageHeader";
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/settings/blocked-time-types"
 )({
-  staticData: { bottomNav: "hidden" },
+  staticData: { overlay: "page" },
   component: BlockedTimeTypesPage,
   loader: async ({
     context: {

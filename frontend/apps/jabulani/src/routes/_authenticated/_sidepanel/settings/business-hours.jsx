@@ -57,7 +57,7 @@ function validateBusinessHours(hours) {
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/settings/business-hours"
 )({
-  staticData: { bottomNav: "hidden" },
+  staticData: { overlay: "page" },
   component: BusinessHoursPage,
   loader: async ({
     context: {
@@ -116,7 +116,7 @@ function BusinessHoursPage() {
   if (isLoading) return <Loading />;
 
   return (
-    <div className="flex flex-col gap-12 pb-28 md:pb-8">
+    <div className="flex flex-col gap-12 pb-28 lg:pb-8">
       <SettingsPageHeader
         title="Business hours"
         description="Set the regular hours customers can expect your business to be open."

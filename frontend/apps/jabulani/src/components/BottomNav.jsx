@@ -16,24 +16,11 @@ export function BottomNavProvider({ children }) {
   );
 }
 
-export function BottomNav({
-  tabs,
-  activeIndex,
-  hasAction,
-  isHidden,
-  isCovered,
-}) {
+export function BottomNav({ tabs, activeIndex, hasAction, isCovered }) {
   const { setActionSlot } = useContext(BottomNavContext);
   const [shown, setShown] = useState({ activeIndex, hasAction });
-  const [wasHidden, setWasHidden] = useState(isHidden);
-  const [isRevealing, setIsRevealing] = useState(false);
 
-  if (wasHidden !== isHidden) {
-    setWasHidden(isHidden);
-    setIsRevealing(!isHidden);
-  }
   if (
-    !isHidden &&
     !isCovered &&
     (shown.activeIndex !== activeIndex || shown.hasAction !== hasAction)
   ) {
@@ -43,16 +30,10 @@ export function BottomNav({
   return (
     <nav
       aria-label="Main"
-      inert={isHidden}
-      onTransitionEnd={(event) =>
-        event.target === event.currentTarget && setIsRevealing(false)
-      }
-      className={`${isHidden ? "translate-y-[calc(100%+2rem)] ease-in" : "translate-y-0 ease-out"}
-        ${shown.hasAction ? "[--spare:0px]" : "[--spare:--spacing(17)]"}
-        ${isRevealing ? "**:transition-none" : ""} animate-in
-        slide-in-from-bottom-full fixed inset-x-3 bottom-4 z-30 mx-auto flex
-        max-w-lg items-center transition-[translate] duration-200
-        motion-reduce:animate-none motion-reduce:transition-none
+      inert={isCovered}
+      className={`${shown.hasAction ? "[--spare:0px]" : "[--spare:--spacing(17)]"}
+        animate-in slide-in-from-bottom-full fixed inset-x-3 bottom-4 z-30
+        mx-auto flex max-w-lg items-center motion-reduce:animate-none
         motion-reduce:**:transition-none`}
     >
       <div className="relative mr-17 h-16 flex-1">

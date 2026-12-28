@@ -50,6 +50,12 @@ const GROUPS = [
   },
 ];
 
+export function getSettingsLabel(pathname) {
+  return GROUPS.flatMap((group) => group.items).find(
+    (item) => item.to === pathname
+  )?.label;
+}
+
 export function SettingsNav() {
   return (
     <nav aria-label="Settings" className="flex flex-col gap-5">

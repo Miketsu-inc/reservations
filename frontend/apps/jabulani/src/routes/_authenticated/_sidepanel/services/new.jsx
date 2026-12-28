@@ -13,7 +13,7 @@ import ServicePage from "./-components/ServicePage";
 
 export const Route = createFileRoute("/_authenticated/_sidepanel/services/new")(
   {
-    staticData: { overlay: true },
+    staticData: { overlay: "form" },
     component: RouteComponent,
     loader: async ({
       context: {

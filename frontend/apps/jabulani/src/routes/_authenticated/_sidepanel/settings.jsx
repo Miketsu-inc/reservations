@@ -1,22 +1,28 @@
-import { BackLink } from "@reservations/jabulani/components";
-import { createFileRoute, Outlet, useMatch } from "@tanstack/react-router";
-import { SettingsNav } from "./settings/-components/SettingsMenu";
+import { FormOverlay } from "@reservations/jabulani/components";
+import {
+  createFileRoute,
+  Outlet,
+  useChildMatches,
+} from "@tanstack/react-router";
+import {
+  getSettingsLabel,
+  SettingsNav,
+} from "./settings/-components/SettingsMenu";
 
 export const Route = createFileRoute("/_authenticated/_sidepanel/settings")({
   component: SettingsLayout,
 });
 
 function SettingsLayout() {
-  const isIndex = useMatch({
-    from: "/_authenticated/_sidepanel/settings/",
-    shouldThrow: false,
+  const page = useChildMatches({
+    select: (matches) => matches.at(-1)?.pathname.replace(/\/$/, ""),
   });
 
   return (
     <div className="flex min-h-full min-w-0 shrink-0">
       <aside
         className="bg-bg-sunken/50 border-border hidden w-56 shrink-0 border-r
-          px-3 md:block"
+          px-3 lg:block"
       >
         <div className="sticky top-0 py-4">
           <SettingsNav />
@@ -24,12 +30,20 @@ function SettingsLayout() {
       </aside>
       <div className="flex min-w-0 flex-1 flex-col items-center px-4">
         <div className="w-full max-w-5xl">
-          {!isIndex && (
-            <div className="-mb-1 pt-4 md:hidden">
-              <BackLink to="/settings">Settings</BackLink>
-            </div>
+          {page === "/settings" ? (
+            <Outlet />
+          ) : (
+            <FormOverlay
+              key={page}
+              title={getSettingsLabel(page)}
+              closeTo="/settings"
+              isSubPage
+            >
+              <div className="max-lg:px-4">
+                <Outlet />
+              </div>
+            </FormOverlay>
           )}
-          <Outlet />
         </div>
       </div>
     </div>

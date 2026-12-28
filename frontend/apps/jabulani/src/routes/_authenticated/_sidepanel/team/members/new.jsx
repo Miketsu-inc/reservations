@@ -9,7 +9,7 @@ import TeamMemberPage from "./-components/EmployeePage";
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/team/members/new"
 )({
-  staticData: { overlay: true },
+  staticData: { overlay: "form" },
   component: RouteComponent,
 });
 

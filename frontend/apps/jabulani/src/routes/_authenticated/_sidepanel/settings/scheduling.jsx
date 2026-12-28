@@ -34,7 +34,7 @@ const approvalOptions = [
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/settings/scheduling"
 )({
-  staticData: { bottomNav: "hidden" },
+  staticData: { overlay: "page" },
   component: SchedulingPage,
   loader: async ({
     context: {
@@ -82,7 +82,7 @@ function SchedulingPage() {
   if (isLoading) return <Loading />;
 
   return (
-    <div className="flex flex-col gap-12 pb-28 md:pb-8">
+    <div className="flex flex-col gap-12 pb-28 lg:pb-8">
       <SettingsPageHeader
         title="Scheduling"
         description="Set the default booking rules used by your services. Individual services can override these defaults."

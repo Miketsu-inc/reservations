@@ -35,16 +35,23 @@ export function overlayViewTransition(getRouter) {
       }
 
       const router = getRouter();
-      const wasOpen = isOverlay(router, fromLocation.pathname);
-      const isOpen = isOverlay(router, toLocation.pathname);
-      if (wasOpen === isOpen) return false;
+      const from = getOverlay(router, fromLocation.pathname);
+      const to = getOverlay(router, toLocation.pathname);
+      const isBack =
+        toLocation.state.__TSR_index < fromLocation.state.__TSR_index;
 
-      return [isOpen ? "overlay-open" : "overlay-close"];
+      if (from === "page" && (!to || isBack)) return ["page-close"];
+      if (to === "page") return ["page-open"];
+      if (from === to) return false;
+
+      return [to ? "form-open" : "form-close"];
     },
   };
 }
 
-export function isOverlay(router, pathname) {
+// "form" slides up from the bottom, "page" slides in from the right
+export function getOverlay(router, pathname) {
   const [routes] = router.getMatchedRoutes(pathname);
-  return routes.some((route) => route.options.staticData?.overlay);
+  return routes.findLast((route) => route.options.staticData?.overlay)?.options
+    .staticData.overlay;
 }
