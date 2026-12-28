@@ -9,7 +9,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { ACCEPTED_IMAGE_TYPES, validateImageFile } from "./media";
-import { getBreakPoint } from "./utils";
+import { getBreakPoint, isSmallBreakPoint } from "./utils";
 
 export function useMultiStepForm(steps) {
   const [stepIndex, setStepIndex] = useState(0);
@@ -52,7 +52,7 @@ export function useWindowSize() {
     getBreakPointSnapshot
   );
 
-  return { windowSize, isWindowSmall: ["sm", "md"].includes(windowSize) };
+  return { windowSize, isWindowSmall: isSmallBreakPoint(windowSize) };
 }
 
 export function useClickOutside(ref, callback, enabled = true) {

@@ -29,7 +29,9 @@ import SettingsSection from "./-components/SettingsSection";
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/settings/merchant"
 )({
-  staticData: { overlay: "page" },
+  staticData: {
+    overlay: { kind: "page", title: "Profile", closeTo: "/settings" },
+  },
   component: MerchantPage,
   loader: async ({
     context: {
@@ -106,7 +108,7 @@ function MerchantPage() {
   if (isLoading) return <Loading />;
 
   return (
-    <div className="flex flex-col gap-12 pb-28 lg:pb-8">
+    <div className="flex flex-col gap-12 pb-8">
       <CurrencyChangeDialog
         open={showCurrencyDialog}
         onOpenChange={setShowCurrencyDialog}

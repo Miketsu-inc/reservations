@@ -1,4 +1,4 @@
-import { getBreakPoint } from "@reservations/lib";
+import { getBreakPoint, isSmallBreakPoint } from "@reservations/lib";
 
 // Without support for types the router would animate every navigation
 const supportsTypes = window.CSS?.supports?.(
@@ -28,19 +28,20 @@ export function overlayViewTransition(getRouter) {
       if (
         skip ||
         !fromLocation ||
-        !["sm", "md"].includes(getBreakPoint(window.innerWidth)) ||
+        !isSmallBreakPoint(getBreakPoint(window.innerWidth)) ||
         window.matchMedia("(prefers-reduced-motion: reduce)").matches
       ) {
         return false;
       }
 
       const router = getRouter();
-      const from = getOverlay(router, fromLocation.pathname);
-      const to = getOverlay(router, toLocation.pathname);
+      const from = getStaticData(router, fromLocation.pathname).overlay?.kind;
+      const to = getStaticData(router, toLocation.pathname).overlay?.kind;
       const isBack =
         toLocation.state.__TSR_index < fromLocation.state.__TSR_index;
 
-      if (from === "page" && (!to || isBack)) return ["page-close"];
+      // "form" slides up from the bottom, "page" slides in from the right
+      if (from === "page" && (to !== "page" || isBack)) return ["page-close"];
       if (to === "page") return ["page-open"];
       if (from === to) return false;
 
@@ -49,9 +50,8 @@ export function overlayViewTransition(getRouter) {
   };
 }
 
-// "form" slides up from the bottom, "page" slides in from the right
-export function getOverlay(router, pathname) {
+// Works for any pathname, also before its page has loaded
+export function getStaticData(router, pathname) {
   const [routes] = router.getMatchedRoutes(pathname);
-  return routes.findLast((route) => route.options.staticData?.overlay)?.options
-    .staticData.overlay;
+  return Object.assign({}, ...routes.map((route) => route.options.staticData));
 }

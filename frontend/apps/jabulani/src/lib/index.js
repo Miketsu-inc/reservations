@@ -9,4 +9,5 @@ export { ACTIONS, createPermissionChecker, RESOURCES } from "./permissions";
 export { getDefaultRecurrenceEnd } from "./recurrence";
 export { currencyName, useCurrencies, useCurrencyStep } from "./currency";
 export { isUnder, useNavigation } from "./navigation";
-export { getOverlay, overlayViewTransition } from "./overlayTransition";
+export { getStaticData, overlayViewTransition } from "./overlayTransition";
+export { useCloseOverlay } from "./useCloseOverlay";

@@ -277,6 +277,7 @@ export function ScrollSpyNav() {
 
   return (
     <div
+      data-sticky-tabs
       className="border-border bg-bg sticky top-0 z-10 w-full min-w-0 border-b
         py-2.5 lg:self-start lg:overflow-y-auto lg:border-0 lg:py-0"
     >
@@ -290,27 +291,26 @@ export function ScrollSpyNav() {
           const active = id === activeId;
 
           return (
-            <a
+            <button
               key={id}
-              href={"#" + encodeURIComponent(id)}
-              onClick={(event) => {
-                // a history entry per section would make going back walk through them
-                event.preventDefault();
+              type="button"
+              onClick={() => {
                 document.getElementById(id)?.scrollIntoView();
                 selectSection(id);
               }}
               aria-current={active ? "location" : undefined}
               className={
                 active
-                  ? `bg-primary-subtle text-fg-primary shrink-0 rounded-lg px-3
-                    py-2 text-sm whitespace-nowrap lg:w-full lg:py-2.5`
+                  ? `bg-primary-subtle text-fg-primary shrink-0 cursor-pointer
+                    rounded-lg px-3 py-2 text-left text-sm whitespace-nowrap
+                    lg:w-full lg:py-2.5`
                   : `text-fg-muted hover:bg-hover hover:text-fg shrink-0
-                    rounded-lg px-3 py-2 text-sm whitespace-nowrap lg:w-full
-                    lg:py-2.5`
+                    cursor-pointer rounded-lg px-3 py-2 text-left text-sm
+                    whitespace-nowrap lg:w-full lg:py-2.5`
               }
             >
               {getLabel(id)}
-            </a>
+            </button>
           );
         })}
       </nav>

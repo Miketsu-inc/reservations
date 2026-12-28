@@ -1,20 +1,21 @@
 import { customerMutations } from "@reservations/jabulani/api/customers";
-import { FormOverlay } from "@reservations/jabulani/components";
-import { useAuth } from "@reservations/jabulani/lib";
+import { useAuth, useCloseOverlay } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
 import { useMutation } from "@tanstack/react-query";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import CustomerPage from "./-components/CustomerPage";
 
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/customers/new"
 )({
-  staticData: { overlay: "form" },
+  staticData: {
+    overlay: { kind: "form", title: "New customer", closeTo: "/customers" },
+  },
   component: RouteComponent,
 });
 
 function RouteComponent() {
-  const router = useRouter();
+  const close = useCloseOverlay();
   const { showToast } = useToast();
   const { merchantId } = useAuth();
   const createCustomer = useMutation(customerMutations.create(merchantId));
@@ -26,15 +27,8 @@ function RouteComponent() {
       message: "Customer added successfully",
       variant: "success",
     });
-    router.navigate({
-      from: Route.fullPath,
-      to: "/customers",
-    });
+    close();
   }
 
-  return (
-    <FormOverlay title="New customer" closeTo="/customers">
-      <CustomerPage key="new" onSave={saveCustomerHandler} />
-    </FormOverlay>
-  );
+  return <CustomerPage key="new" onSave={saveCustomerHandler} />;
 }

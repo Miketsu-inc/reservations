@@ -16,7 +16,7 @@ export default function SettingsPageHeader({ title, description, action }) {
           </p>
         )}
       </div>
-      {action}
+      <div className="flex items-center gap-3 max-lg:hidden">{action}</div>
     </header>
   );
 }

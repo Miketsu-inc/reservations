@@ -63,9 +63,9 @@
   subpages from the right. Whatever is underneath is only kept still.
 */
 html:active-view-transition-type(form-open, form-close, page-open, page-close) {
-  &::view-transition-group(form-overlay),
-  &::view-transition-old(form-overlay),
-  &::view-transition-new(form-overlay),
+  &::view-transition-group(page-overlay),
+  &::view-transition-old(page-overlay),
+  &::view-transition-new(page-overlay),
   &::view-transition-old(root),
   &::view-transition-new(root) {
     animation: none;
@@ -77,7 +77,7 @@ html:active-view-transition-type(form-open, page-open) {
     display: none;
   }
 
-  &::view-transition-new(form-overlay) {
+  &::view-transition-new(page-overlay) {
     animation: overlay-in 250ms cubic-bezier(0.32, 0.72, 0, 1) both;
   }
 }
@@ -87,7 +87,7 @@ html:active-view-transition-type(form-close, page-close) {
     display: none;
   }
 
-  &::view-transition-old(form-overlay) {
+  &::view-transition-old(page-overlay) {
     z-index: 1;
     animation: overlay-out 200ms cubic-bezier(0.32, 0.72, 0, 1) both;
   }

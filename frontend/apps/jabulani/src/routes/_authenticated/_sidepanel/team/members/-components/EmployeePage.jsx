@@ -6,10 +6,9 @@ import {
   Select,
   Switch,
 } from "@reservations/components";
-import { FormOverlayFooter } from "@reservations/jabulani/components";
-import { useAuth } from "@reservations/jabulani/lib";
+import { OverlayAction } from "@reservations/jabulani/components";
+import { useAuth, useCloseOverlay } from "@reservations/jabulani/lib";
 import { MAX_EMAIL_LENGTH, MAX_NAME_LENGTH } from "@reservations/lib";
-import { useRouter } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 
 const employeeFields = [
@@ -20,6 +19,8 @@ const employeeFields = [
   "role",
   "is_active",
 ];
+
+const EMPLOYEE_FORM_ID = "employee-form";
 
 export default function EmployeePage({ employee, onSave }) {
   const { can } = useAuth();
@@ -37,7 +38,7 @@ export default function EmployeePage({ employee, onSave }) {
   }, [employee]);
   const [employeeData, setEmployeeData] = useState(originalData);
 
-  const router = useRouter();
+  const close = useCloseOverlay();
 
   function updateEmployeeData(data) {
     setEmployeeData((prev) => ({ ...prev, ...data }));
@@ -68,9 +69,10 @@ export default function EmployeePage({ employee, onSave }) {
 
   return (
     <Form
+      id={EMPLOYEE_FORM_ID}
       onSubmit={submitHandler}
-      className="flex w-full flex-col gap-4 max-lg:shrink-0 max-lg:grow
-        max-lg:px-4 max-lg:pt-4 lg:mx-auto lg:w-2/3 2xl:w-1/2"
+      className="flex w-full flex-col gap-4 max-lg:pb-6 lg:mx-auto lg:w-2/3
+        2xl:w-1/2"
     >
       <Card styles="max-lg:hidden">
         <p className="text-xl font-semibold">
@@ -158,21 +160,24 @@ export default function EmployeePage({ employee, onSave }) {
           />
         </div>
 
-        <FormOverlayFooter>
+        <div className="flex justify-end gap-2 max-lg:hidden">
           <Button
             variant="secondary"
-            styles="py-2 px-4 max-lg:hidden"
+            styles="py-2 px-4"
             buttonText="Cancel"
             type="button"
-            onClick={() => router.history.back()}
+            onClick={close}
           />
-          <Button
-            styles="py-2 px-4 max-lg:w-full"
-            variant="primary"
-            type="submit"
-            buttonText={employee ? "Save" : "Create team member"}
-          />
-        </FormOverlayFooter>
+          <OverlayAction>
+            <Button
+              styles="py-2 px-4"
+              variant="primary"
+              type="submit"
+              form={EMPLOYEE_FORM_ID}
+              buttonText={employee ? "Save" : "Create team member"}
+            />
+          </OverlayAction>
+        </div>
       </Card>
     </Form>
   );

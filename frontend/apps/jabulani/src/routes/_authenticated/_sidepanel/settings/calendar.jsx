@@ -35,7 +35,9 @@ const defaultPreferences = {
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/settings/calendar"
 )({
-  staticData: { overlay: "page" },
+  staticData: {
+    overlay: { kind: "page", title: "Calendar", closeTo: "/settings" },
+  },
   component: CalendarPage,
   loader: async ({
     context: {
@@ -94,7 +96,7 @@ function CalendarPage() {
   }
 
   return (
-    <div className="flex w-full flex-col gap-12 pb-28 lg:pb-8">
+    <div className="flex w-full flex-col gap-12 pb-8">
       <SettingsPageHeader
         title="Calendar"
         description="Personalize how the calendar is displayed for your account. These preferences do not affect other team members."

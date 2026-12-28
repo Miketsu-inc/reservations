@@ -8,4 +8,4 @@ export {
   CreateAction,
   CreateButton,
 } from "./BottomNav.jsx";
-export { FormOverlay, FormOverlayFooter } from "./FormOverlay.jsx";
+export { OverlayAction, PageOverlay } from "./PageOverlay.jsx";

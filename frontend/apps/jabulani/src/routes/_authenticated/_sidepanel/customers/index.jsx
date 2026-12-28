@@ -21,7 +21,7 @@ import CustomersTable from "./-components/CustomersTable";
 import TransferAppsModal from "./-components/TransferAppsModal";
 
 export const Route = createFileRoute("/_authenticated/_sidepanel/customers/")({
-  staticData: { bottomNav: "create" },
+  staticData: { hasCreateButton: true },
   component: CustomersPage,
   validateSearch: validateFilterSearch,
   loader: async ({ context: { queryClient, authContext } }) => {

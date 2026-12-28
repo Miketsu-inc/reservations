@@ -4,7 +4,6 @@ import {
   serviceMutations,
   serviceQueries,
 } from "@reservations/jabulani/api/services";
-import { FormOverlay } from "@reservations/jabulani/components";
 import { useAuth } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
 import { useMutation, useQueries } from "@tanstack/react-query";
@@ -14,7 +13,9 @@ import ServicePage from "./-components/ServicePage";
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/services/edit/$id"
 )({
-  staticData: { overlay: "form" },
+  staticData: {
+    overlay: { kind: "form", title: "Edit service", closeTo: "/services" },
+  },
   component: RouteComponent,
   loader: async ({
     params,
@@ -35,30 +36,12 @@ export const Route = createFileRoute(
       queryClient.query({ ...currencyQueries.list(), staleTime: "static" }),
     ]);
   },
-  errorComponent: ({ error }) => (
-    <EditServiceOverlay>
-      <ServerError error={error.message} />
-    </EditServiceOverlay>
-  ),
+  errorComponent: ({ error }) => {
+    return <ServerError error={error.message} />;
+  },
 });
 
-function EditServiceOverlay({ children }) {
-  return (
-    <FormOverlay title="Edit service" closeTo="/services" hasTabs>
-      {children}
-    </FormOverlay>
-  );
-}
-
 function RouteComponent() {
-  return (
-    <EditServiceOverlay>
-      <EditService />
-    </EditServiceOverlay>
-  );
-}
-
-function EditService() {
   const { showToast } = useToast();
   const { merchantId } = useAuth();
 
@@ -96,7 +79,6 @@ function EditService() {
       service={queryResults[0].data}
       categories={queryResults[1].data.categories}
       onSave={saveServiceHandler}
-      route={Route}
     />
   );
 }

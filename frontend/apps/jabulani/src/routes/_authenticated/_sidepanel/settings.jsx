@@ -1,23 +1,11 @@
-import { FormOverlay } from "@reservations/jabulani/components";
-import {
-  createFileRoute,
-  Outlet,
-  useChildMatches,
-} from "@tanstack/react-router";
-import {
-  getSettingsLabel,
-  SettingsNav,
-} from "./settings/-components/SettingsMenu";
+import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { SettingsNav } from "./settings/-components/SettingsMenu";
 
 export const Route = createFileRoute("/_authenticated/_sidepanel/settings")({
   component: SettingsLayout,
 });
 
 function SettingsLayout() {
-  const page = useChildMatches({
-    select: (matches) => matches.at(-1)?.pathname.replace(/\/$/, ""),
-  });
-
   return (
     <div className="flex min-h-full min-w-0 shrink-0">
       <aside
@@ -30,20 +18,7 @@ function SettingsLayout() {
       </aside>
       <div className="flex min-w-0 flex-1 flex-col items-center px-4">
         <div className="w-full max-w-5xl">
-          {page === "/settings" ? (
-            <Outlet />
-          ) : (
-            <FormOverlay
-              key={page}
-              title={getSettingsLabel(page)}
-              closeTo="/settings"
-              isSubPage
-            >
-              <div className="max-lg:px-4">
-                <Outlet />
-              </div>
-            </FormOverlay>
-          )}
+          <Outlet />
         </div>
       </div>
     </div>

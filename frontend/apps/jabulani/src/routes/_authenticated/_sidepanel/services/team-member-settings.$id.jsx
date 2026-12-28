@@ -16,13 +16,11 @@ import {
   serviceMutations,
   serviceQueries,
 } from "@reservations/jabulani/api/services";
-import {
-  FormOverlay,
-  FormOverlayFooter,
-} from "@reservations/jabulani/components";
+import { OverlayAction } from "@reservations/jabulani/components";
 import {
   RESOURCES,
   useAuth,
+  useCloseOverlay,
   useCurrencyStep,
 } from "@reservations/jabulani/lib";
 import {
@@ -32,7 +30,7 @@ import {
   useToast,
 } from "@reservations/lib";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Block, createFileRoute, Link } from "@tanstack/react-router";
+import { Block, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { canEditService } from "./-components/servicehooks";
 
@@ -106,7 +104,13 @@ function resetOverrides(employee) {
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/services/team-member-settings/$id"
 )({
-  staticData: { overlay: "page" },
+  staticData: {
+    overlay: {
+      kind: "page",
+      title: "Team member settings",
+      closeTo: "/services/edit/$id",
+    },
+  },
   component: TeamMemberSettingsPage,
   loader: async ({
     params,
@@ -123,30 +127,10 @@ export const Route = createFileRoute(
       queryClient.query({ ...currencyQueries.list(), staleTime: "static" }),
     ]);
   },
-  errorComponent: ({ error }) => (
-    <TeamMemberSettingsOverlay>
-      <ServerError error={error.message} />
-    </TeamMemberSettingsOverlay>
-  ),
+  errorComponent: ({ error }) => <ServerError error={error.message} />,
 });
 
-function TeamMemberSettingsOverlay({ children }) {
-  return (
-    <FormOverlay title="Team member settings" closeTo="/services" isSubPage>
-      {children}
-    </FormOverlay>
-  );
-}
-
 function TeamMemberSettingsPage() {
-  return (
-    <TeamMemberSettingsOverlay>
-      <TeamMemberSettingsContent />
-    </TeamMemberSettingsOverlay>
-  );
-}
-
-function TeamMemberSettingsContent() {
   const { id } = Route.useParams({ from: Route.id });
   const { merchantId } = useAuth();
 
@@ -168,6 +152,7 @@ function TeamMemberSettingsContent() {
 }
 
 function TeamMemberSettingsForm({ data, merchantId, serviceId }) {
+  const close = useCloseOverlay();
   const { showToast } = useToast();
   const { can } = useAuth();
   const [searchText, setSearchText] = useState("");
@@ -308,28 +293,31 @@ function TeamMemberSettingsForm({ data, merchantId, serviceId }) {
       enableBeforeUnload={hasUnsavedChanges}
     >
       <div
-        className="mx-auto flex w-full max-w-6xl flex-col px-4 max-lg:shrink-0
-          max-lg:grow max-lg:pt-2 lg:pt-4 lg:pb-8"
+        className="mx-auto flex w-full max-w-6xl flex-col px-4 pt-2 pb-6 lg:pt-4
+          lg:pb-8"
       >
         <div
           className="mb-5 flex items-center justify-between gap-3 max-lg:hidden"
         >
-          <Link
-            to={`/services/edit/${serviceId}`}
-            className="hover:bg-hover flex min-w-0 items-center gap-2 rounded-lg
-              py-2 pr-2"
+          <button
+            type="button"
+            onClick={close}
+            className="hover:bg-hover flex min-w-0 cursor-pointer items-center
+              gap-2 rounded-lg py-2 pr-2"
           >
             <Icon icon={ArrowLeft01Icon} styles="size-6 shrink-0" />
             <span className="truncate">Back to {data.service_name}</span>
-          </Link>
-          <Button
-            type="submit"
-            form={SETTINGS_FORM_ID}
-            styles="px-6 py-2 shrink-0"
-            buttonText="Save"
-            isLoading={updateTeamMemberSettings.isPending}
-            disabled={!hasUnsavedChanges}
-          />
+          </button>
+          <OverlayAction>
+            <Button
+              type="submit"
+              form={SETTINGS_FORM_ID}
+              styles="px-6 py-2 shrink-0"
+              buttonText="Save"
+              isLoading={updateTeamMemberSettings.isPending}
+              disabled={!hasUnsavedChanges}
+            />
+          </OverlayAction>
         </div>
         <div className="mb-5 lg:mb-8">
           <h1 className="text-3xl font-semibold max-lg:hidden">
@@ -341,7 +329,7 @@ function TeamMemberSettingsForm({ data, merchantId, serviceId }) {
           </p>
         </div>
 
-        <div className="overflow-hidden max-lg:pb-6">
+        <div className="overflow-hidden">
           <div
             className="bg-bg-raised flex flex-col gap-3 rounded-xl p-4
               sm:flex-row sm:items-center sm:justify-between"
@@ -444,16 +432,6 @@ function TeamMemberSettingsForm({ data, merchantId, serviceId }) {
             )}
           </Form>
         </div>
-        <FormOverlayFooter styles="lg:hidden">
-          <Button
-            type="submit"
-            form={SETTINGS_FORM_ID}
-            styles="w-full px-6 py-2"
-            buttonText="Save"
-            isLoading={updateTeamMemberSettings.isPending}
-            disabled={!hasUnsavedChanges}
-          />
-        </FormOverlayFooter>
       </div>
     </Block>
   );

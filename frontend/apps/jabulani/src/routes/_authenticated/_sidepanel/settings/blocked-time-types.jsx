@@ -31,7 +31,13 @@ import SettingsPageHeader from "./-components/SettingsPageHeader";
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/settings/blocked-time-types"
 )({
-  staticData: { overlay: "page" },
+  staticData: {
+    overlay: {
+      kind: "page",
+      title: "Blocked time types",
+      closeTo: "/settings",
+    },
+  },
   component: BlockedTimeTypesPage,
   loader: async ({
     context: {
@@ -86,7 +92,7 @@ function BlockedTimeTypesPage() {
   if (isError) return <ServerError error={error.message} />;
 
   return (
-    <div className="flex flex-col gap-6 pb-28 lg:pb-8">
+    <div className="flex flex-col gap-6 pb-8">
       <SettingsPageHeader
         title="Blocked time types"
         description="Create reusable templates for breaks, meetings, and other unavailable time."

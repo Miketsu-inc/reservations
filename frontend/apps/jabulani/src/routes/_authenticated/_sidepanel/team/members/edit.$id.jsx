@@ -1,16 +1,17 @@
 import { Loading, ServerError } from "@reservations/components";
 import { teamMutations, teamQueries } from "@reservations/jabulani/api/team";
-import { FormOverlay } from "@reservations/jabulani/components";
-import { useAuth } from "@reservations/jabulani/lib";
+import { useAuth, useCloseOverlay } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import EmployeePage from "./-components/EmployeePage";
 
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/team/members/edit/$id"
 )({
-  staticData: { overlay: "form" },
+  staticData: {
+    overlay: { kind: "form", title: "Edit team member", closeTo: "/team" },
+  },
   component: RouteComponent,
   loader: async ({
     context: {
@@ -24,32 +25,14 @@ export const Route = createFileRoute(
       staleTime: "static",
     });
   },
-  errorComponent: ({ error }) => (
-    <EditTeamMemberOverlay>
-      <ServerError error={error.message} />
-    </EditTeamMemberOverlay>
-  ),
+  errorComponent: ({ error }) => {
+    return <ServerError error={error.message} />;
+  },
 });
 
-function EditTeamMemberOverlay({ children }) {
-  return (
-    <FormOverlay title="Edit team member" closeTo="/team">
-      {children}
-    </FormOverlay>
-  );
-}
-
 function RouteComponent() {
-  return (
-    <EditTeamMemberOverlay>
-      <EditTeamMember />
-    </EditTeamMemberOverlay>
-  );
-}
-
-function EditTeamMember() {
   const { id } = Route.useParams({ from: Route.id });
-  const router = useRouter();
+  const close = useCloseOverlay();
   const { showToast } = useToast();
   const { merchantId, employeeId } = useAuth();
 
@@ -70,7 +53,7 @@ function EditTeamMember() {
       variant: "success",
     });
 
-    router.history.back();
+    close();
   }
 
   if (isLoading) {

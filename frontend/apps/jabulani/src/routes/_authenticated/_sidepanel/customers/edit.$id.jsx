@@ -3,17 +3,18 @@ import {
   customerMutations,
   customerQueries,
 } from "@reservations/jabulani/api/customers";
-import { FormOverlay } from "@reservations/jabulani/components";
-import { useAuth } from "@reservations/jabulani/lib";
+import { useAuth, useCloseOverlay } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import CustomerPage from "./-components/CustomerPage";
 
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/customers/edit/$id"
 )({
-  staticData: { overlay: "form" },
+  staticData: {
+    overlay: { kind: "form", title: "Edit customer", closeTo: "/customers" },
+  },
   component: RouteComponent,
   loader: ({
     context: {
@@ -27,31 +28,13 @@ export const Route = createFileRoute(
       staleTime: "static",
     });
   },
-  errorComponent: ({ error }) => (
-    <EditCustomerOverlay>
-      <ServerError error={error.message} />
-    </EditCustomerOverlay>
-  ),
+  errorComponent: ({ error }) => {
+    return <ServerError error={error.message} />;
+  },
 });
 
-function EditCustomerOverlay({ children }) {
-  return (
-    <FormOverlay title="Edit customer" closeTo="/customers">
-      {children}
-    </FormOverlay>
-  );
-}
-
 function RouteComponent() {
-  return (
-    <EditCustomerOverlay>
-      <EditCustomer />
-    </EditCustomerOverlay>
-  );
-}
-
-function EditCustomer() {
-  const router = useRouter();
+  const close = useCloseOverlay();
   const { showToast } = useToast();
   const { id } = Route.useParams();
   const { merchantId } = useAuth();
@@ -67,7 +50,7 @@ function EditCustomer() {
       variant: "success",
     });
 
-    router.history.back();
+    close();
   }
 
   if (isLoading) {

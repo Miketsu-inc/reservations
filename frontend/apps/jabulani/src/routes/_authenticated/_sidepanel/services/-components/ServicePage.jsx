@@ -7,14 +7,18 @@ import {
   ScrollSpySection,
 } from "@reservations/components";
 import {
-  FormOverlayFooter,
+  OverlayAction,
   TeamMemberMultiSelect,
 } from "@reservations/jabulani/components";
 import { serviceMutations } from "@reservations/jabulani/api/services";
-import { RESOURCES, useAuth } from "@reservations/jabulani/lib";
+import {
+  RESOURCES,
+  useAuth,
+  useCloseOverlay,
+} from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
 import { useMutation } from "@tanstack/react-query";
-import { Block, Link, useRouter } from "@tanstack/react-router";
+import { Block, Link } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { ServiceBasicDetails } from "./ServiceBasicDetails";
 import ServiceBookingSettings from "./ServiceBookingSettings";
@@ -55,7 +59,6 @@ export default function ServicePage({
   service = {},
   categories,
   onSave,
-  route,
 }) {
   const { merchantId, employeeId, can } = useAuth();
   const canEdit = !service?.id || canEditService(can, service.employee_ids);
@@ -88,7 +91,7 @@ export default function ServicePage({
     }),
     [service, canEditAll, employeeId]
   );
-  const router = useRouter();
+  const close = useCloseOverlay();
   const [serviceData, setServiceData] = useState(originalData);
   const lastSavedData = useRef(originalData);
 
@@ -110,10 +113,7 @@ export default function ServicePage({
     deleteService.mutate(service.id, {
       onSuccess: () => {
         lastSavedData.current = serviceData;
-        router.navigate({
-          from: route.fullPath,
-          to: "/services",
-        });
+        close();
         showToast({
           message: "Service deleted successfully",
           variant: "success",
@@ -142,7 +142,7 @@ export default function ServicePage({
     await onSave(data);
 
     lastSavedData.current = serviceData;
-    router.navigate({ from: route.fullPath, to: "/services" });
+    close();
   }
 
   return (
@@ -172,13 +172,15 @@ export default function ServicePage({
                 {serviceData.id ? "Edit service" : "New service"}
               </p>
               {canEdit && (
-                <Button
-                  type="submit"
-                  form={SERVICE_FORM_ID}
-                  styles="py-2 px-6"
-                  variant="primary"
-                  buttonText="Save"
-                />
+                <OverlayAction>
+                  <Button
+                    type="submit"
+                    form={SERVICE_FORM_ID}
+                    styles="py-2 px-6"
+                    variant="primary"
+                    buttonText="Save"
+                  />
+                </OverlayAction>
               )}
             </div>
           </div>
@@ -263,17 +265,6 @@ export default function ServicePage({
                     )}
                   </div>
                 </fieldset>
-                {canEdit && (
-                  <FormOverlayFooter styles="lg:hidden">
-                    <Button
-                      type="submit"
-                      form={SERVICE_FORM_ID}
-                      styles="py-2 px-6 w-full"
-                      variant="primary"
-                      buttonText="Save"
-                    />
-                  </FormOverlayFooter>
-                )}
               </div>
             </div>
           </div>
