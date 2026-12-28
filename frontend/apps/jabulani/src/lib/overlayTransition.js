@@ -1,14 +1,12 @@
 import { getBreakPoint, isSmallBreakPoint } from "@reservations/lib";
 
-// Without support for types the router would animate every navigation
 const supportsTypes = window.CSS?.supports?.(
   "selector(:active-view-transition-type(a))"
 );
 
 let isAnimatedByBrowser = false;
 
-// Safari animates the swipe back gesture itself. Capture, to run before the
-// router handles the event.
+// Safari animates the swipe back itself. Capture runs before the router's handler.
 window.addEventListener(
   "popstate",
   (event) => {
@@ -39,7 +37,6 @@ export function overlayViewTransition(getRouter) {
       const to = getStaticData(router, toLocation.pathname).overlay?.kind;
       if (from === to) return false;
 
-      // "form" slides up from the bottom, "page" slides in from the right
       if (from === "page") return ["page-close"];
       if (to === "page") return ["page-open"];
 
@@ -48,7 +45,6 @@ export function overlayViewTransition(getRouter) {
   };
 }
 
-// Works for any pathname, also before its page has loaded
 export function getStaticData(router, pathname) {
   const matches = router.matchRoutes(pathname, {});
   return Object.assign({}, ...matches.map((match) => match.staticData));

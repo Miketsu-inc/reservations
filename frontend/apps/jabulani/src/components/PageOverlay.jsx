@@ -6,7 +6,6 @@ import { createPortal } from "react-dom";
 
 const ActionSlotContext = createContext(undefined);
 
-// Drawn by the mobile layout for routes with an overlay in their staticData
 export function PageOverlay({ kind, title, children }) {
   const close = useCloseOverlay();
   const [actionSlot, setActionSlot] = useState(null);
@@ -61,8 +60,8 @@ export function PageOverlay({ kind, title, children }) {
   );
 }
 
-// Moves to the bottom bar of the overlay, and stays in place without one. A
-// submit button needs the `form` attribute, since it leaves the form.
+// A submit button in here needs the `form` attribute, the portal moves it out
+// of its form
 export function OverlayAction({ children }) {
   const slot = useContext(ActionSlotContext);
 

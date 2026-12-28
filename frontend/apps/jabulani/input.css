@@ -58,10 +58,6 @@
   stroke: none;
 }
 
-/*
-  Overlays slide over the page and its bottom bar, forms from the bottom and
-  subpages from the right. Whatever is underneath is only kept still.
-*/
 html:active-view-transition-type(form-open, form-close, page-open, page-close) {
   &::view-transition-group(page-overlay),
   &::view-transition-old(page-overlay),
