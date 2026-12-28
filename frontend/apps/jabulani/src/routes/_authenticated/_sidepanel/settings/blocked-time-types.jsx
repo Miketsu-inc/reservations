@@ -20,7 +20,7 @@ import {
   settingsQueries,
 } from "@reservations/jabulani/api/settings";
 import { useAuth } from "@reservations/jabulani/lib";
-import { formatDuration, useToast, useWindowSize } from "@reservations/lib";
+import { formatDuration, useToast } from "@reservations/lib";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
@@ -49,7 +49,6 @@ export const Route = createFileRoute(
 function BlockedTimeTypesPage() {
   const { merchantId } = useAuth();
   const { showToast } = useToast();
-  const { isWindowSmall } = useWindowSize();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingData, setEditingData] = useState(null);
   const {
@@ -95,10 +94,10 @@ function BlockedTimeTypesPage() {
             <Button
               variant="primary"
               styles="py-2 pr-3 pl-2.5 text-sm"
-              buttonText={isWindowSmall ? "" : "New type"}
+              buttonText="New type"
               onClick={() => openModal()}
             >
-              <Icon icon={PlusSignIcon} styles="size-4 lg:mr-1.5" />
+              <Icon icon={PlusSignIcon} styles="size-4 mr-1.5" />
             </Button>
           ) : null
         }
