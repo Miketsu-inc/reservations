@@ -57,3 +57,47 @@
   outline: none;
   stroke: none;
 }
+
+/*
+  Form overlays slide over the page and its bottom bar. The page itself is only
+  kept still, showing the old one while opening and the new one while closing.
+*/
+html:active-view-transition-type(overlay-open, overlay-close) {
+  &::view-transition-group(form-overlay),
+  &::view-transition-old(root),
+  &::view-transition-new(root) {
+    animation: none;
+  }
+}
+
+html:active-view-transition-type(overlay-open) {
+  &::view-transition-new(root) {
+    display: none;
+  }
+
+  &::view-transition-new(form-overlay) {
+    animation: overlay-slide-up 250ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+}
+
+html:active-view-transition-type(overlay-close) {
+  &::view-transition-old(root) {
+    display: none;
+  }
+
+  &::view-transition-old(form-overlay) {
+    animation: overlay-slide-down 200ms cubic-bezier(0.32, 0.72, 0, 1) both;
+  }
+}
+
+@keyframes overlay-slide-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes overlay-slide-down {
+  to {
+    transform: translateY(100%);
+  }
+}

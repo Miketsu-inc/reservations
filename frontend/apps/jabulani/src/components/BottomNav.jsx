@@ -16,7 +16,13 @@ export function BottomNavProvider({ children }) {
   );
 }
 
-export function BottomNav({ tabs, activeIndex, hasAction, isHidden }) {
+export function BottomNav({
+  tabs,
+  activeIndex,
+  hasAction,
+  isHidden,
+  isCovered,
+}) {
   const { setActionSlot } = useContext(BottomNavContext);
   const [shown, setShown] = useState({ activeIndex, hasAction });
   const [wasHidden, setWasHidden] = useState(isHidden);
@@ -28,6 +34,7 @@ export function BottomNav({ tabs, activeIndex, hasAction, isHidden }) {
   }
   if (
     !isHidden &&
+    !isCovered &&
     (shown.activeIndex !== activeIndex || shown.hasAction !== hasAction)
   ) {
     setShown({ activeIndex, hasAction });

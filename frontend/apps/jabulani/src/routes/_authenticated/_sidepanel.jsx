@@ -24,6 +24,7 @@ import {
   BottomNavProvider,
 } from "@reservations/jabulani/components";
 import {
+  isOverlay,
   isUnder,
   useAuth,
   useNavigation,
@@ -100,6 +101,7 @@ function MobileTabBar() {
       activeIndex={tabIndex !== -1 ? tabIndex : isMenuPage ? tabs.length : -1}
       hasAction={bottomNav === "create"}
       isHidden={bottomNav === "hidden"}
+      isCovered={isOverlay(router, pathname)}
     />
   );
 }

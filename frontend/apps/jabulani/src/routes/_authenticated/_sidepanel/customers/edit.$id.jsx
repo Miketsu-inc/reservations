@@ -3,6 +3,7 @@ import {
   customerMutations,
   customerQueries,
 } from "@reservations/jabulani/api/customers";
+import { FormOverlay } from "@reservations/jabulani/components";
 import { useAuth } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -12,7 +13,7 @@ import CustomerPage from "./-components/CustomerPage";
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/customers/edit/$id"
 )({
-  staticData: { bottomNav: "hidden" },
+  staticData: { overlay: true },
   component: RouteComponent,
   loader: ({
     context: {
@@ -26,10 +27,20 @@ export const Route = createFileRoute(
       staleTime: "static",
     });
   },
-  errorComponent: ({ error }) => {
-    return <ServerError error={error.message} />;
-  },
+  errorComponent: ({ error }) => (
+    <EditCustomerOverlay>
+      <ServerError error={error.message} />
+    </EditCustomerOverlay>
+  ),
 });
+
+function EditCustomerOverlay({ children }) {
+  return (
+    <FormOverlay title="Edit customer" closeTo="/customers">
+      {children}
+    </FormOverlay>
+  );
+}
 
 function RouteComponent() {
   const router = useRouter();
@@ -52,11 +63,19 @@ function RouteComponent() {
   }
 
   if (isLoading) {
-    return <Loading />;
+    return (
+      <EditCustomerOverlay>
+        <Loading />
+      </EditCustomerOverlay>
+    );
   }
 
   if (isError) {
-    return <ServerError error={error.message} />;
+    return (
+      <EditCustomerOverlay>
+        <ServerError error={error.message} />
+      </EditCustomerOverlay>
+    );
   }
 
   return (

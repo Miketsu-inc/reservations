@@ -6,8 +6,12 @@ import {
   Select,
   Textarea,
 } from "@reservations/components";
+import {
+  FormOverlay,
+  FormOverlayFooter,
+} from "@reservations/jabulani/components";
 import { MAX_EMAIL_LENGTH, MAX_NAME_LENGTH } from "@reservations/lib";
-import { Block, Link, useRouter } from "@tanstack/react-router";
+import { Block, useRouter } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 
 const customerFields = [
@@ -84,17 +88,21 @@ export default function CustomerPage({ customer, onSave }) {
       }}
       enableBeforeUnload={hasUnsavedChanges}
     >
-      <div className="flex justify-center px-4">
+      <FormOverlay
+        title={customer ? "Edit customer" : "New customer"}
+        closeTo="/customers"
+      >
         <Form
           onSubmit={submitHandler}
-          className="flex w-full flex-col gap-4 px-3 lg:w-2/3 lg:px-0 2xl:w-1/2"
+          className="flex w-full flex-col gap-4 max-lg:shrink-0 max-lg:grow
+            max-lg:px-4 max-lg:pt-4 lg:mx-auto lg:w-2/3 2xl:w-1/2"
         >
-          <Card>
+          <Card styles="max-lg:hidden">
             <p className="text-xl font-semibold">
               {customer ? "Edit Your Customer" : "Add New Customer"}
             </p>
           </Card>
-          <Card styles="flex flex-col gap-4">
+          <Card styles="flex flex-col gap-4 max-lg:contents">
             <div className="flex flex-col gap-4 md:flex-row">
               <Input
                 id="FirstName"
@@ -196,26 +204,24 @@ export default function CustomerPage({ customer, onSave }) {
               inputData={(data) => updateCustomerData({ note: data.value })}
             />
 
-            <div className="flex w-full justify-end gap-2">
-              <Link from={router.fullPath}>
-                <Button
-                  variant="secondary"
-                  styles="sm:py-2 sm:px-4 w-fit p-2"
-                  buttonText="Cancel"
-                  type="button"
-                  onClick={() => router.history.back()}
-                />
-              </Link>
+            <FormOverlayFooter>
               <Button
-                styles="py-2 px-4"
+                variant="secondary"
+                styles="py-2 px-4 max-lg:hidden"
+                buttonText="Cancel"
+                type="button"
+                onClick={() => router.history.back()}
+              />
+              <Button
+                styles="py-2 px-4 max-lg:w-full"
                 variant="primary"
                 type="submit"
                 buttonText={customer ? "Save" : "Create Customer"}
               />
-            </div>
+            </FormOverlayFooter>
           </Card>
         </Form>
-      </div>
+      </FormOverlay>
     </Block>
   );
 }

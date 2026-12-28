@@ -1,4 +1,5 @@
 import { ToastProvider } from "@reservations/components";
+import { overlayViewTransition } from "@reservations/jabulani/lib";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import React from "react";
@@ -18,6 +19,7 @@ const router = createRouter({
   context: {
     queryClient: globalQueryClient,
   },
+  defaultViewTransition: overlayViewTransition(() => router),
   // defaultPreload: "intent",
   // defaultPreloadStaleTime: 1000,
 });
