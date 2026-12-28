@@ -1,6 +1,13 @@
-import { Button, ServerError } from "@reservations/components";
+import { Button, Icon, ServerError } from "@reservations/components";
 
-function SaveButton({ buttonText, onClick, disabled, isLoading, styles = "" }) {
+function ActionButton({
+  icon,
+  buttonText,
+  onClick,
+  disabled,
+  isLoading,
+  styles = "",
+}) {
   return (
     <Button
       type="button"
@@ -10,11 +17,14 @@ function SaveButton({ buttonText, onClick, disabled, isLoading, styles = "" }) {
       onClick={onClick}
       disabled={disabled}
       isLoading={isLoading}
-    />
+    >
+      {icon && <Icon icon={icon} styles="mr-1.5 size-4" />}
+    </Button>
   );
 }
 
-export default function SettingsSaveAction({
+export default function SettingsAction({
+  icon,
   buttonText,
   onClick,
   disabled,
@@ -25,7 +35,8 @@ export default function SettingsSaveAction({
     <>
       <div className="hidden items-center gap-3 lg:flex">
         {error && <ServerError error={error.message} />}
-        <SaveButton
+        <ActionButton
+          icon={icon}
           buttonText={buttonText}
           onClick={onClick}
           disabled={disabled}
@@ -38,7 +49,8 @@ export default function SettingsSaveAction({
           lg:hidden"
       >
         {error && <ServerError error={error.message} styles="mb-2" />}
-        <SaveButton
+        <ActionButton
+          icon={icon}
           buttonText={buttonText}
           onClick={onClick}
           disabled={disabled}

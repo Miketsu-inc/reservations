@@ -10,7 +10,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import BusinessHours from "./-components/BusinessHours";
 import SettingsPageHeader from "./-components/SettingsPageHeader";
-import SettingsSaveAction from "./-components/SettingsSaveAction";
+import SettingsAction from "./-components/SettingsAction";
 
 const daysOfWeek = {
   0: "Sunday",
@@ -121,7 +121,7 @@ function BusinessHoursPage() {
         title="Business hours"
         description="Set the regular hours customers can expect your business to be open."
         action={
-          <SettingsSaveAction
+          <SettingsAction
             buttonText="Save"
             onClick={handleSave}
             disabled={!hasUnsavedChanges || Boolean(errorMessage)}

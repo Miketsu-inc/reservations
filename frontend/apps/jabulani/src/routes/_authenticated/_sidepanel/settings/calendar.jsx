@@ -10,7 +10,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import RadioInputGroup from "./-components/RadioInputGroup";
 import SettingsPageHeader from "./-components/SettingsPageHeader";
-import SettingsSaveAction from "./-components/SettingsSaveAction";
+import SettingsAction from "./-components/SettingsAction";
 import SettingsSection from "./-components/SettingsSection";
 
 const calendarViewOptions = [
@@ -99,7 +99,7 @@ function CalendarPage() {
         title="Calendar"
         description="Personalize how the calendar is displayed for your account. These preferences do not affect other team members."
         action={
-          <SettingsSaveAction
+          <SettingsAction
             buttonText="Save"
             onClick={handleUpdate}
             disabled={Object.keys(unsavedChanges).length === 0}

@@ -23,7 +23,7 @@ import CurrencyChangeDialog from "./-components/CurrencyChangeDialog";
 import DangerZone from "./-components/DangerZone";
 import LogoUpload from "./-components/LogoUpload";
 import SettingsPageHeader from "./-components/SettingsPageHeader";
-import SettingsSaveAction from "./-components/SettingsSaveAction";
+import SettingsAction from "./-components/SettingsAction";
 import SettingsSection from "./-components/SettingsSection";
 
 export const Route = createFileRoute(
@@ -120,7 +120,7 @@ function MerchantPage() {
         title="Merchant profile"
         description="Manage the information customers see on your public booking page."
         action={
-          <SettingsSaveAction
+          <SettingsAction
             buttonText="Save"
             onClick={handleSave}
             disabled={!hasUnsavedChanges}

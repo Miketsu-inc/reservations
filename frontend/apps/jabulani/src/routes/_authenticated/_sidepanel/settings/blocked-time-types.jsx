@@ -25,6 +25,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import BlockedTypesModal from "./-components/BlockedTypesModal";
+import SettingsAction from "./-components/SettingsAction";
 import SettingsPageHeader from "./-components/SettingsPageHeader";
 
 export const Route = createFileRoute(
@@ -85,20 +86,17 @@ function BlockedTimeTypesPage() {
   if (isError) return <ServerError error={error.message} />;
 
   return (
-    <div className="flex flex-col gap-6 pb-8">
+    <div className="flex flex-col gap-6 pb-28 lg:pb-8">
       <SettingsPageHeader
         title="Blocked time types"
         description="Create reusable templates for breaks, meetings, and other unavailable time."
         action={
           hasData ? (
-            <Button
-              variant="primary"
-              styles="py-2 pr-3 pl-2.5 text-sm"
+            <SettingsAction
+              icon={PlusSignIcon}
               buttonText="New type"
               onClick={() => openModal()}
-            >
-              <Icon icon={PlusSignIcon} styles="size-4 mr-1.5" />
-            </Button>
+            />
           ) : null
         }
       />

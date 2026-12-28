@@ -10,7 +10,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import SchedulingSettings from "./-components/SchedulingSettings";
 import SettingsPageHeader from "./-components/SettingsPageHeader";
-import SettingsSaveAction from "./-components/SettingsSaveAction";
+import SettingsAction from "./-components/SettingsAction";
 import SettingsSection from "./-components/SettingsSection";
 
 const approvalOptions = [
@@ -87,7 +87,7 @@ function SchedulingPage() {
         title="Scheduling"
         description="Set the default booking rules used by your services. Individual services can override these defaults."
         action={
-          <SettingsSaveAction
+          <SettingsAction
             buttonText="Save"
             onClick={handleSave}
             disabled={Object.keys(changes).length === 0}
