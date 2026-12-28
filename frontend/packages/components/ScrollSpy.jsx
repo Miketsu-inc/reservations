@@ -299,15 +299,12 @@ export function ScrollSpyNav() {
                 selectSection(id);
               }}
               aria-current={active ? "location" : undefined}
-              className={
+              className={`${
                 active
-                  ? `bg-primary-subtle text-fg-primary shrink-0 cursor-pointer
-                    rounded-lg px-3 py-2 text-left text-sm whitespace-nowrap
-                    lg:w-full lg:py-2.5`
-                  : `text-fg-muted hover:bg-hover hover:text-fg shrink-0
-                    cursor-pointer rounded-lg px-3 py-2 text-left text-sm
-                    whitespace-nowrap lg:w-full lg:py-2.5`
-              }
+                  ? "bg-primary-subtle text-fg-primary"
+                  : "text-fg-muted hover:bg-hover hover:text-fg"
+              } shrink-0 cursor-pointer rounded-lg px-3 py-2 text-left text-sm
+              whitespace-nowrap lg:w-full lg:py-2.5`}
             >
               {getLabel(id)}
             </button>

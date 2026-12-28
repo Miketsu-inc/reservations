@@ -15,14 +15,14 @@ export function PageOverlay({ kind, title, children }) {
   return (
     <ActionSlotContext value={actionSlot}>
       <div
-        className="group bg-bg fixed inset-0 z-40 flex flex-col
+        className="group/overlay bg-bg fixed inset-0 z-40 flex flex-col
           [view-transition-name:page-overlay]"
       >
         <header
           className={`${isScrolled ? "border-border" : "border-transparent"}
             flex shrink-0 items-center gap-3 border-b px-4 pt-4 pb-2
             transition-colors duration-150
-            group-has-data-sticky-tabs:border-transparent`}
+            group-has-data-sticky-tabs/overlay:border-transparent`}
         >
           <h1 className="min-w-0 flex-1 truncate text-xl font-semibold">
             {title}
