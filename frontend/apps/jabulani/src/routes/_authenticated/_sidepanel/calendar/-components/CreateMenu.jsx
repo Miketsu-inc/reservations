@@ -10,6 +10,10 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@reservations/components";
+import {
+  BottomNavPlusButton,
+  CreateAction,
+} from "@reservations/jabulani/components";
 import { useEffect, useState } from "react";
 
 function CreateOptions({ onCreateBlockedTime, onCreateBooking }) {
@@ -30,46 +34,45 @@ function CreateOptions({ onCreateBlockedTime, onCreateBooking }) {
   );
 }
 
-export default function CreateMenu({
-  onCreateBlockedTime,
-  onCreateBooking,
-  isFloating = false,
-}) {
+export default function CreateMenu({ onCreateBlockedTime, onCreateBooking }) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <Popover open={isOpen} onOpenChange={setIsOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          variant="primary"
-          styles={
-            isFloating
-              ? "fixed! right-4 bottom-6 z-10 size-14 rounded-full! shadow-lg"
-              : "shrink-0 py-2 pr-3 pl-2.5 text-sm"
-          }
-          buttonText={isFloating ? "" : "Create"}
-          aria-label={isFloating ? "Create" : undefined}
-        >
-          <Icon
-            icon={PlusSignIcon}
-            styles={isFloating ? "size-6" : "size-4 mr-1.5"}
-          />
-        </Button>
-      </PopoverTrigger>
-
-      <PopoverContent align="end">
-        <CreateOptions
-          onCreateBooking={() => {
-            setIsOpen(false);
-            onCreateBooking();
-          }}
-          onCreateBlockedTime={() => {
-            setIsOpen(false);
-            onCreateBlockedTime();
-          }}
-        />
-      </PopoverContent>
-    </Popover>
+    <CreateAction>
+      {(isFloating) => (
+        <Popover open={isOpen} onOpenChange={setIsOpen}>
+          <PopoverTrigger asChild>
+            {isFloating ? (
+              <BottomNavPlusButton />
+            ) : (
+              <Button
+                variant="primary"
+                styles="shrink-0 py-2 pr-3 pl-2.5 text-sm"
+                buttonText="Create"
+              >
+                <Icon icon={PlusSignIcon} styles="size-4 mr-1.5" />
+              </Button>
+            )}
+          </PopoverTrigger>
+          <PopoverContent
+            align="end"
+            side={isFloating ? "top" : undefined}
+            sideOffset={isFloating ? 8 : undefined}
+          >
+            <CreateOptions
+              onCreateBooking={() => {
+                setIsOpen(false);
+                onCreateBooking();
+              }}
+              onCreateBlockedTime={() => {
+                setIsOpen(false);
+                onCreateBlockedTime();
+              }}
+            />
+          </PopoverContent>
+        </Popover>
+      )}
+    </CreateAction>
   );
 }
 

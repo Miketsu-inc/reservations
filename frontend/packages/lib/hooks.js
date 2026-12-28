@@ -8,7 +8,6 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { SCREEN_LG } from "./constants";
 import { ACCEPTED_IMAGE_TYPES, validateImageFile } from "./media";
 import { getBreakPoint } from "./utils";
 
@@ -38,8 +37,8 @@ export function useMultiStepForm(steps) {
   };
 }
 
-function getWindowWidthSnapshot() {
-  return window.innerWidth;
+function getBreakPointSnapshot() {
+  return getBreakPoint(window.innerWidth);
 }
 
 function subscribeWindowWidth(callback) {
@@ -48,16 +47,12 @@ function subscribeWindowWidth(callback) {
 }
 
 export function useWindowSize() {
-  const width = useSyncExternalStore(
+  const windowSize = useSyncExternalStore(
     subscribeWindowWidth,
-    getWindowWidthSnapshot
+    getBreakPointSnapshot
   );
 
-  return {
-    width,
-    windowSize: getBreakPoint(width),
-    isWindowSmall: width < SCREEN_LG,
-  };
+  return { windowSize, isWindowSmall: ["sm", "md"].includes(windowSize) };
 }
 
 export function useClickOutside(ref, callback, enabled = true) {

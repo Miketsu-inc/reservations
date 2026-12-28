@@ -165,8 +165,8 @@ export default function ServicePage({
         >
           <div className="mx-auto w-full max-w-6xl md:shrink-0">
             <div
-              className="flex flex-row items-center justify-between px-4 pt-6
-                pb-2 md:shrink-0 md:py-4"
+              className="flex flex-row items-center justify-between px-4 pt-4
+                pb-2 md:shrink-0 md:pb-4"
             >
               <p className="text-xl font-semibold">
                 {serviceData.id ? "Edit service" : "New service"}

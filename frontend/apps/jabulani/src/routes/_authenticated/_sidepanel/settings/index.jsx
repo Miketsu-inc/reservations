@@ -1,9 +1,22 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { useWindowSize } from "@reservations/lib";
+import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { SettingsList } from "./-components/SettingsMenu";
 
 export const Route = createFileRoute("/_authenticated/_sidepanel/settings/")({
-  beforeLoad: () => {
-    throw redirect({
-      to: "/settings/merchant",
-    });
-  },
+  component: SettingsIndex,
 });
+
+function SettingsIndex() {
+  const { windowSize } = useWindowSize();
+
+  if (windowSize !== "sm") {
+    return <Navigate to="/settings/merchant" replace />;
+  }
+
+  return (
+    <div className="pt-4 pb-8">
+      <h1 className="pb-4 text-xl font-semibold">Settings</h1>
+      <SettingsList />
+    </div>
+  );
+}

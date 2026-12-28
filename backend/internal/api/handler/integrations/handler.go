@@ -46,7 +46,7 @@ func (h *Handler) GoogleCalendarCallback(w http.ResponseWriter, r *http.Request)
 	}
 
 	// TEMP for testing environment
-	http.Redirect(w, r, fmt.Sprintf("%s/integrations", config.LoadEnvVars().JABULANI_URL), http.StatusPermanentRedirect)
+	http.Redirect(w, r, fmt.Sprintf("%s/settings/integrations", config.LoadEnvVars().JABULANI_URL), http.StatusPermanentRedirect)
 
 	return nil
 }

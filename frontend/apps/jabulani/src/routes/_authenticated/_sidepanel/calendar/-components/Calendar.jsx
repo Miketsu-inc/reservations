@@ -442,7 +442,6 @@ export default function Calendar({ router, search }) {
         />
       )}
       <CreateMenu
-        isFloating={isWindowSmall}
         onCreateBlockedTime={() => openSidePanelAtTime("blocked-time")}
         onCreateBooking={() => openSidePanelAtTime("new-booking")}
       />
@@ -450,7 +449,11 @@ export default function Calendar({ router, search }) {
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col px-4 pt-4">
+    // runs on under the bottom bar instead of stopping above it
+    <div
+      className="flex min-h-0 flex-1 flex-col px-4 pt-4
+        max-lg:-mb-(--bottom-nav-space)"
+    >
       <CalendarSidePanel
         isOpen={isPanelOpen}
         type={panelType}

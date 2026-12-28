@@ -1,4 +1,5 @@
-export { AuthProvider, useAuth } from "./auth";
+export { useAuth, useSignOut } from "./auth";
+export { AuthProvider } from "./AuthProvider";
 export {
   coordinatesFromLocation,
   isLocationComplete,
@@ -7,3 +8,4 @@ export {
 export { ACTIONS, createPermissionChecker, RESOURCES } from "./permissions";
 export { getDefaultRecurrenceEnd } from "./recurrence";
 export { currencyName, useCurrencies, useCurrencyStep } from "./currency";
+export { isUnder, useNavigation } from "./navigation";

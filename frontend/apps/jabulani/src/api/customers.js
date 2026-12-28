@@ -23,12 +23,6 @@ export const customerQueries = {
       queryFn: () => api.get(`/merchants/${merchantId}/customers`),
     }),
 
-  blacklist: (merchantId) =>
-    queryOptions({
-      queryKey: [...customerQueries.all(merchantId), "blacklist"],
-      queryFn: () => api.get(`/merchants/${merchantId}/customers/blacklist`),
-    }),
-
   forBooking: (merchantId) =>
     queryOptions({
       queryKey: [...customerQueries.all(merchantId), "for-booking"],
@@ -97,12 +91,6 @@ function invalidateList(client, merchantId) {
   });
 }
 
-function invalidateBlacklist(client, merchantId) {
-  void client.invalidateQueries({
-    queryKey: customerQueries.blacklist(merchantId).queryKey,
-  });
-}
-
 // exact, so the customer's stats and bookings aren't refetched with it
 function invalidateProfile(client, merchantId, customerId) {
   void client.invalidateQueries({
@@ -115,7 +103,6 @@ function invalidateProfile(client, merchantId, customerId) {
 // booking can change customers the request doesn't name.
 export function invalidateCustomerBookings(client, merchantId, customerIds) {
   invalidateList(client, merchantId);
-  invalidateBlacklist(client, merchantId);
   void client.invalidateQueries({
     queryKey: [...customerQueries.all(merchantId), "detail"],
     predicate: ({ queryKey }) =>
@@ -158,11 +145,7 @@ export const customerMutations = {
       mutationFn: (customer) =>
         api.put(`/merchants/${merchantId}/customers/${customer.id}`, customer),
       onSuccess: (_data, customer, _result, { client }) => {
-        const isBlacklisted = client.getQueryData(
-          customerQueries.detail(merchantId, customer.id).queryKey
-        )?.is_blacklisted;
-        if (isBlacklisted !== true) invalidateList(client, merchantId);
-        if (isBlacklisted !== false) invalidateBlacklist(client, merchantId);
+        invalidateList(client, merchantId);
         invalidateProfile(client, merchantId, customer.id);
         invalidateShownCustomer(client, merchantId);
       },
@@ -189,7 +172,6 @@ export const customerMutations = {
         }),
       onSuccess: (_data, { customerId }, _result, { client }) => {
         invalidateList(client, merchantId);
-        invalidateBlacklist(client, merchantId);
         invalidateProfile(client, merchantId, customerId);
       },
     }),
@@ -202,7 +184,6 @@ export const customerMutations = {
         ),
       onSuccess: (_data, customerId, _result, { client }) => {
         invalidateList(client, merchantId);
-        invalidateBlacklist(client, merchantId);
         invalidateProfile(client, merchantId, customerId);
       },
     }),

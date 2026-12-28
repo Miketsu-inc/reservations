@@ -1,0 +1,22 @@
+export default function SettingsPageHeader({ title, description, action }) {
+  return (
+    <header
+      className={`flex flex-col justify-between gap-4 pt-4 sm:flex-row
+        sm:items-start ${
+          action
+            ? "md:bg-bg md:sticky md:top-0 md:z-20 md:-mx-2 md:px-2 md:pb-3"
+            : ""
+        }`}
+    >
+      <div className="min-w-0">
+        <h1 className="text-fg text-xl font-semibold">{title}</h1>
+        {description && (
+          <p className="text-fg-muted mt-0.5 max-w-2xl text-sm">
+            {description}
+          </p>
+        )}
+      </div>
+      {action}
+    </header>
+  );
+}

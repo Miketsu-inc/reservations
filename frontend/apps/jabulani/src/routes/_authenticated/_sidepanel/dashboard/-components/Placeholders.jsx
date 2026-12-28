@@ -1,0 +1,19 @@
+export function GhostLine({ width, styles = "" }) {
+  return (
+    <span
+      className={`bg-bg-sunken block h-2 rounded-full ${styles}`}
+      style={{ width }}
+    />
+  );
+}
+
+export function Loading({ styles = "", children }) {
+  return (
+    <div
+      aria-busy="true"
+      className={`min-h-0 flex-1 animate-pulse overflow-hidden ${styles}`}
+    >
+      {children}
+    </div>
+  );
+}
