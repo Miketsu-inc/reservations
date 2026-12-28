@@ -43,6 +43,14 @@ function EditCustomerOverlay({ children }) {
 }
 
 function RouteComponent() {
+  return (
+    <EditCustomerOverlay>
+      <EditCustomer />
+    </EditCustomerOverlay>
+  );
+}
+
+function EditCustomer() {
   const router = useRouter();
   const { showToast } = useToast();
   const { id } = Route.useParams();
@@ -63,19 +71,11 @@ function RouteComponent() {
   }
 
   if (isLoading) {
-    return (
-      <EditCustomerOverlay>
-        <Loading />
-      </EditCustomerOverlay>
-    );
+    return <Loading />;
   }
 
   if (isError) {
-    return (
-      <EditCustomerOverlay>
-        <ServerError error={error.message} />
-      </EditCustomerOverlay>
-    );
+    return <ServerError error={error.message} />;
   }
 
   return (

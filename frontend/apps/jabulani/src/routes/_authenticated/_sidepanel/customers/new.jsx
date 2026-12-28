@@ -1,4 +1,5 @@
 import { customerMutations } from "@reservations/jabulani/api/customers";
+import { FormOverlay } from "@reservations/jabulani/components";
 import { useAuth } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
 import { useMutation } from "@tanstack/react-query";
@@ -31,5 +32,9 @@ function RouteComponent() {
     });
   }
 
-  return <CustomerPage key="new" onSave={saveCustomerHandler} />;
+  return (
+    <FormOverlay title="New customer" closeTo="/customers">
+      <CustomerPage key="new" onSave={saveCustomerHandler} />
+    </FormOverlay>
+  );
 }

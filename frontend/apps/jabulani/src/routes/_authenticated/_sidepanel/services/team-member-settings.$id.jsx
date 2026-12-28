@@ -17,6 +17,10 @@ import {
   serviceQueries,
 } from "@reservations/jabulani/api/services";
 import {
+  FormOverlay,
+  FormOverlayFooter,
+} from "@reservations/jabulani/components";
+import {
   RESOURCES,
   useAuth,
   useCurrencyStep,
@@ -102,7 +106,7 @@ function resetOverrides(employee) {
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/services/team-member-settings/$id"
 )({
-  staticData: { bottomNav: "hidden" },
+  staticData: { overlay: true },
   component: TeamMemberSettingsPage,
   loader: async ({
     params,
@@ -119,10 +123,30 @@ export const Route = createFileRoute(
       queryClient.query({ ...currencyQueries.list(), staleTime: "static" }),
     ]);
   },
-  errorComponent: ({ error }) => <ServerError error={error.message} />,
+  errorComponent: ({ error }) => (
+    <TeamMemberSettingsOverlay>
+      <ServerError error={error.message} />
+    </TeamMemberSettingsOverlay>
+  ),
 });
 
+function TeamMemberSettingsOverlay({ children }) {
+  return (
+    <FormOverlay title="Team member settings" closeTo="/services" isSubPage>
+      {children}
+    </FormOverlay>
+  );
+}
+
 function TeamMemberSettingsPage() {
+  return (
+    <TeamMemberSettingsOverlay>
+      <TeamMemberSettingsContent />
+    </TeamMemberSettingsOverlay>
+  );
+}
+
+function TeamMemberSettingsContent() {
   const { id } = Route.useParams({ from: Route.id });
   const { merchantId } = useAuth();
 
@@ -284,10 +308,12 @@ function TeamMemberSettingsForm({ data, merchantId, serviceId }) {
       enableBeforeUnload={hasUnsavedChanges}
     >
       <div
-        className="mx-auto flex w-full max-w-6xl flex-col px-4 pt-4 pb-6
-          md:pb-8"
+        className="mx-auto flex w-full max-w-6xl flex-col px-4 max-lg:shrink-0
+          max-lg:grow max-lg:pt-2 lg:pt-4 lg:pb-8"
       >
-        <div className="mb-5 flex items-center justify-between gap-3">
+        <div
+          className="mb-5 flex items-center justify-between gap-3 max-lg:hidden"
+        >
           <Link
             to={`/services/edit/${serviceId}`}
             className="hover:bg-hover flex min-w-0 items-center gap-2 rounded-lg
@@ -305,17 +331,17 @@ function TeamMemberSettingsForm({ data, merchantId, serviceId }) {
             disabled={!hasUnsavedChanges}
           />
         </div>
-        <div className="mb-8">
-          <h1 className="text-2xl font-semibold sm:text-3xl">
+        <div className="mb-5 lg:mb-8">
+          <h1 className="text-3xl font-semibold max-lg:hidden">
             Team member settings
           </h1>
-          <p className="text-fg-muted mt-2 max-w-2xl">
+          <p className="text-fg-muted max-w-2xl max-lg:text-sm lg:mt-2">
             Manage assignments and customize pricing, service phases, capacity,
             and scheduling for each team member.
           </p>
         </div>
 
-        <div className="overflow-hidden">
+        <div className="overflow-hidden max-lg:pb-6">
           <div
             className="bg-bg-raised flex flex-col gap-3 rounded-xl p-4
               sm:flex-row sm:items-center sm:justify-between"
@@ -418,6 +444,16 @@ function TeamMemberSettingsForm({ data, merchantId, serviceId }) {
             )}
           </Form>
         </div>
+        <FormOverlayFooter styles="lg:hidden">
+          <Button
+            type="submit"
+            form={SETTINGS_FORM_ID}
+            styles="w-full px-6 py-2"
+            buttonText="Save"
+            isLoading={updateTeamMemberSettings.isPending}
+            disabled={!hasUnsavedChanges}
+          />
+        </FormOverlayFooter>
       </div>
     </Block>
   );

@@ -1,4 +1,5 @@
 import { teamMutations } from "@reservations/jabulani/api/team";
+import { FormOverlay } from "@reservations/jabulani/components";
 import { useAuth } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
 import { useMutation } from "@tanstack/react-query";
@@ -8,7 +9,7 @@ import TeamMemberPage from "./-components/EmployeePage";
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/team/members/new"
 )({
-  staticData: { bottomNav: "hidden" },
+  staticData: { overlay: true },
   component: RouteComponent,
 });
 
@@ -31,5 +32,9 @@ function RouteComponent() {
     });
   }
 
-  return <TeamMemberPage onSave={saveHandler} />;
+  return (
+    <FormOverlay title="New team member" closeTo="/team">
+      <TeamMemberPage onSave={saveHandler} />
+    </FormOverlay>
+  );
 }

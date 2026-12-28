@@ -4,6 +4,7 @@ import {
   serviceMutations,
   serviceQueries,
 } from "@reservations/jabulani/api/services";
+import { FormOverlay } from "@reservations/jabulani/components";
 import { useAuth } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -12,7 +13,7 @@ import ServicePage from "./-components/ServicePage";
 
 export const Route = createFileRoute("/_authenticated/_sidepanel/services/new")(
   {
-    staticData: { bottomNav: "hidden" },
+    staticData: { overlay: true },
     component: RouteComponent,
     loader: async ({
       context: {
@@ -28,13 +29,31 @@ export const Route = createFileRoute("/_authenticated/_sidepanel/services/new")(
         queryClient.query({ ...currencyQueries.list(), staleTime: "static" }),
       ]);
     },
-    errorComponent: ({ error }) => {
-      return <ServerError error={error.message} />;
-    },
+    errorComponent: ({ error }) => (
+      <NewServiceOverlay>
+        <ServerError error={error.message} />
+      </NewServiceOverlay>
+    ),
   }
 );
 
+function NewServiceOverlay({ children }) {
+  return (
+    <FormOverlay title="New service" closeTo="/services" hasTabs>
+      {children}
+    </FormOverlay>
+  );
+}
+
 function RouteComponent() {
+  return (
+    <NewServiceOverlay>
+      <NewService />
+    </NewServiceOverlay>
+  );
+}
+
+function NewService() {
   const { showToast } = useToast();
   const { merchantId } = useAuth();
 
