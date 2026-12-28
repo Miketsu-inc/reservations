@@ -37,13 +37,11 @@ export function overlayViewTransition(getRouter) {
       const router = getRouter();
       const from = getStaticData(router, fromLocation.pathname).overlay?.kind;
       const to = getStaticData(router, toLocation.pathname).overlay?.kind;
-      const isBack =
-        toLocation.state.__TSR_index < fromLocation.state.__TSR_index;
+      if (from === to) return false;
 
       // "form" slides up from the bottom, "page" slides in from the right
-      if (from === "page" && (to !== "page" || isBack)) return ["page-close"];
+      if (from === "page") return ["page-close"];
       if (to === "page") return ["page-open"];
-      if (from === to) return false;
 
       return [to ? "form-open" : "form-close"];
     },
@@ -52,6 +50,6 @@ export function overlayViewTransition(getRouter) {
 
 // Works for any pathname, also before its page has loaded
 export function getStaticData(router, pathname) {
-  const [routes] = router.getMatchedRoutes(pathname);
-  return Object.assign({}, ...routes.map((route) => route.options.staticData));
+  const matches = router.matchRoutes(pathname, {});
+  return Object.assign({}, ...matches.map((match) => match.staticData));
 }
