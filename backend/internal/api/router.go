@@ -1,6 +1,7 @@
 package api
 
 import (
+	"io/fs"
 	"net/http"
 	"strings"
 	"time"
@@ -69,6 +70,7 @@ func NewRouter(h *Handlers) *httputil.Router {
 	// 1MB
 	r.Use(chiMiddleware.RequestSize(1 << 20))
 	r.Use(chiMiddleware.Logger)
+	r.Use(chiMiddleware.Compress(5))
 	r.Use(chiMiddleware.AllowContentType("application/json"))
 	// r.Use(chiMiddleware.Recoverer)
 	r.UseFunc(h.Middleware.RequestID)
@@ -193,9 +195,7 @@ func jabulaniRouter() chi.Router {
 		})
 	}
 
-	r.Get("/assets/*", func(w http.ResponseWriter, r *http.Request) {
-		http.StripPrefix("/assets/", http.FileServerFS(assets)).ServeHTTP(w, r)
-	})
+	r.Get("/assets/*", serveAssets(assets))
 
 	r.Get("/theme.js", func(w http.ResponseWriter, r *http.Request) {
 		http.ServeFileFS(w, r, dist, "theme.js")
@@ -238,13 +238,27 @@ func tangoRouter(merchantPage *merchantpage.Handler) chi.Router {
 		})
 	}
 
-	r.Get("/assets/*", func(w http.ResponseWriter, r *http.Request) {
-		http.StripPrefix("/assets/", http.FileServerFS(assets)).ServeHTTP(w, r)
-	})
+	r.Get("/assets/*", serveAssets(assets))
 
 	r.Get("/theme.js", func(w http.ResponseWriter, r *http.Request) {
 		http.ServeFileFS(w, r, dist, "theme.js")
 	})
 
 	return r
+}
+
+// Vite puts a content hash in the asset file names, so they can be cached forever.
+func serveAssets(assets fs.FS) http.HandlerFunc {
+	fileServer := http.StripPrefix("/assets/", http.FileServerFS(assets))
+
+	return func(w http.ResponseWriter, r *http.Request) {
+		// http.FileServerFS would list the directory's files
+		if strings.HasSuffix(r.URL.Path, "/") {
+			http.NotFound(w, r)
+			return
+		}
+
+		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		fileServer.ServeHTTP(w, r)
+	}
 }
