@@ -111,16 +111,22 @@ export default function Calendar({ router, search }) {
     setSidePanelState(createBookingPanelState(bookingId));
   }
 
+  const isPanelActive = sidePanelState.bookingId
+    ? Boolean(bookingId)
+    : sidePanelState.isOpen;
+
   const { merchantId, employeeId, can } = useAuth();
   const canViewTeam = can.viewAll(RESOURCES.TEAM);
   const {
     data: events = { bookings: [], blocked_times: [] },
-    isError,
+    isLoadingError,
     error,
     isPlaceholderData,
   } = useQuery({
     ...calendarQueries.events(merchantId, search.start, search.end),
     placeholderData: keepPreviousData,
+    // new events would undo a drag that isn't saved in the panel yet
+    refetchInterval: isPanelActive ? false : 60 * 1000,
   });
   const { data: selectedBooking } = useQuery({
     ...calendarQueries.booking(merchantId, sidePanelState.bookingId),
@@ -293,7 +299,9 @@ export default function Calendar({ router, search }) {
     dragRevertRef.current = revert;
     setCreateSelection(null);
 
-    setSidePanelState(createBookingPanelState(event.id, event));
+    // Without a drag the panel is filled from the route's booking, the
+    // calendar's copy can be older.
+    if (revert) setSidePanelState(createBookingPanelState(event.id, event));
 
     router.navigate({
       to: "/calendar/bookings/$bookingId",
@@ -426,7 +434,7 @@ export default function Calendar({ router, search }) {
     calendarRef.current.getApi().gotoDate(formatToDateString(date));
   }
 
-  if (isError) {
+  if (isLoadingError) {
     return <ServerError error={error.message} />;
   }
 

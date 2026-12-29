@@ -12,7 +12,7 @@ export const Route = createFileRoute("/invitations")({
   loaderDeps: ({ search }) => search,
   beforeLoad: async ({ context: { queryClient }, location }) => {
     try {
-      await queryClient.query({ ...authQueries.me(), staleTime: "static" });
+      await queryClient.query(authQueries.me());
     } catch (error) {
       if (error.status === 401) {
         throw redirect({
@@ -27,10 +27,7 @@ export const Route = createFileRoute("/invitations")({
   },
   loader: async ({ context: { queryClient }, deps: search }) => {
     if (search.token) {
-      await queryClient.query({
-        ...invitationQueries.detail(search.token),
-        staleTime: "static",
-      });
+      await queryClient.query(invitationQueries.detail(search.token));
     }
   },
   errorComponent: ({ error }) => {

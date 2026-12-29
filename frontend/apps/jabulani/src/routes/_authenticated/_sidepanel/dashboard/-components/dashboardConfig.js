@@ -8,4 +8,6 @@ export function storedPeriod() {
 
 export const reviewsListFilters = { limit: 6 };
 
+export const REFRESH_INTERVAL = 60 * 1000;
+
 export const GHOST_ROWS = [0, 1, 2, 3, 4, 5];

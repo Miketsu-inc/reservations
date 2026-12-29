@@ -29,7 +29,7 @@ export default function EmployeePicker({
   const {
     data: employees,
     isLoading,
-    isError,
+    isLoadingError,
     error,
   } = useQuery({
     ...merchantQueries.serviceTeam(merchantName, locationId, serviceId),
@@ -114,7 +114,7 @@ export default function EmployeePicker({
               )}
             </div>
 
-            {isError ? (
+            {isLoadingError ? (
               <ServerError
                 error={error?.message || "Failed to load team members"}
               />

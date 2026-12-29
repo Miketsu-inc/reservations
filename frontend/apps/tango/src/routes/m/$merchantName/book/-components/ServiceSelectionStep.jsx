@@ -36,7 +36,7 @@ export default function ServiceSelectionStep({
   const {
     data: categories,
     isLoading,
-    isError,
+    isLoadingError,
     error,
   } = useQuery({ ...merchantQueries.services(merchantName, employeeId) });
 
@@ -86,7 +86,7 @@ export default function ServiceSelectionStep({
     }
   }
 
-  if (isError) {
+  if (isLoadingError) {
     return <ServerError error={error.message} />;
   }
 

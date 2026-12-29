@@ -60,7 +60,7 @@ export default function CustomerProfile({ customerId }) {
     );
   }
 
-  if (profileQuery.isError) {
+  if (profileQuery.isLoadingError) {
     return (
       <section>
         <h2 className="mb-4 text-xl font-semibold">Profile</h2>

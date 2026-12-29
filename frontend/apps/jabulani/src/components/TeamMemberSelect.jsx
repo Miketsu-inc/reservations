@@ -18,11 +18,11 @@ export default function TeamMemberSelect({
   const {
     data: team = [],
     isLoading,
-    isError,
+    isLoadingError,
     error,
   } = useQuery(teamQueries.active(merchantId));
 
-  if (isError) {
+  if (isLoadingError) {
     return <ServerError error={error.message || error} />;
   }
 

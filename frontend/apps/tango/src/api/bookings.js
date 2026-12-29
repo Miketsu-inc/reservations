@@ -1,3 +1,4 @@
+import { favoriteQueries } from "@reservations/tango/api/favorites";
 import { merchantQueries } from "@reservations/tango/api/merchants";
 import { api } from "@reservations/lib";
 import {
@@ -42,8 +43,16 @@ function invalidateDetail(client, bookingId) {
   });
 }
 
+// a review also shows on other bookings of the same service and team member
+function invalidateDetails(client) {
+  return client.invalidateQueries({
+    queryKey: [...bookingQueries.all(), "detail"],
+  });
+}
+
 // every location, the booking doesn't say which one it was at
 function invalidateMerchantReviews(client, merchantName) {
+  void client.invalidateQueries({ queryKey: favoriteQueries.list().queryKey });
   for (const key of ["reviews", "active-team", "service-team"]) {
     void client.invalidateQueries({
       queryKey: [...merchantQueries.all(merchantName), key],
@@ -83,7 +92,7 @@ export const bookingMutations = {
       mutationFn: ({ booking, rating, comment }) =>
         api.post(`/users/bookings/${booking.id}/review`, { rating, comment }),
       onSuccess: (_data, { booking }, _result, { client }) => {
-        void invalidateDetail(client, booking.id);
+        void invalidateDetails(client);
         invalidateMerchantReviews(client, booking.merchant_url);
       },
     }),
@@ -97,7 +106,7 @@ export const bookingMutations = {
           booking_id: booking.id,
         }),
       onSuccess: (_data, { booking }, _result, { client }) => {
-        void invalidateDetail(client, booking.id);
+        void invalidateDetails(client);
         invalidateMerchantReviews(client, booking.merchant_url);
       },
     }),
@@ -108,7 +117,7 @@ export const bookingMutations = {
       mutationFn: ({ review }) => api.delete(`/users/reviews/${review.id}`),
       onSuccess: (_data, { booking }, _result, { client }) => {
         invalidateMerchantReviews(client, booking.merchant_url);
-        return invalidateDetail(client, booking.id);
+        return invalidateDetails(client);
       },
     }),
 };

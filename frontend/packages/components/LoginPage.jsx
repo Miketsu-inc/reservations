@@ -50,9 +50,9 @@ export function validateLoginSearch(search) {
 export function redirectIfLoggedIn(fallbackHref) {
   return async ({ context: { queryClient }, search }) => {
     try {
-      // no staleTime: "static" here, so a stale "me" left over from
-      // a logout doesn't bounce the user back into the app
-      await queryClient.query(authQueries.me());
+      // always refetched, so a cached "me" from an ended session doesn't
+      // bounce the user back into the app
+      await queryClient.query({ ...authQueries.me(), staleTime: 0 });
     } catch {
       return;
     }

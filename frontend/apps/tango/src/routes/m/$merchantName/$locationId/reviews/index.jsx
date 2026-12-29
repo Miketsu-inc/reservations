@@ -75,21 +75,21 @@ function ReviewsPage() {
   const {
     data: merchantInfo,
     isPending: isMerchantInfoPending,
-    isError: isMerchantInfoError,
+    isLoadingError: isMerchantInfoError,
     error: merchantInfoError,
   } = useQuery(merchantQueries.info(merchantName));
 
   const {
     data: stats,
     isPending: isStatsPending,
-    isError: isStatsError,
+    isLoadingError: isStatsError,
     error: statsError,
   } = useQuery(merchantQueries.reviewStats(merchantName, locationId));
 
   const {
     data,
     isPending: isReviewsPending,
-    isError: isReviewsError,
+    isLoadingError: isReviewsError,
     error: reviewsError,
     fetchNextPage,
     hasNextPage,
@@ -101,7 +101,7 @@ function ReviewsPage() {
   const {
     data: filterOptions,
     isLoading: isFilterOptionsLoading,
-    isError: isFilterOptionsError,
+    isLoadingError: isFilterOptionsError,
   } = useQuery(merchantQueries.reviewFilterOptions(merchantName, locationId));
 
   const services = filterOptions?.services ?? [];

@@ -26,11 +26,11 @@ export const Route = createFileRoute(
     await Promise.all([
       queryClient.query({
         ...teamQueries.list(merchantId),
-        staleTime: "static",
+        staleTime: Infinity,
       }),
       queryClient.query({
         ...teamQueries.invitations(merchantId),
-        staleTime: "static",
+        staleTime: Infinity,
       }),
     ]);
   },
@@ -50,7 +50,7 @@ function RouteComponent() {
   const {
     data: employees,
     isLoading,
-    isError,
+    isLoadingError,
     error,
   } = useQuery(teamQueries.list(merchantId));
   const { invitations: showInvitations } = Route.useSearch();
@@ -65,7 +65,7 @@ function RouteComponent() {
     return <Loading />;
   }
 
-  if (isError) {
+  if (isLoadingError) {
     return <ServerError error={error.message} />;
   }
 

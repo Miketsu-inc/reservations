@@ -46,7 +46,7 @@ export const Route = createFileRoute(
   loader: async ({ params: { bookingId }, context: { queryClient } }) => {
     await queryClient.query({
       ...bookingQueries.detail(bookingId),
-      staleTime: "static",
+      staleTime: Infinity,
     });
   },
   pendingComponent: Loading,

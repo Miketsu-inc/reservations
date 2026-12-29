@@ -97,7 +97,7 @@ export default function MetricsCard({ overview, period, showRevenue, styles }) {
 
   return (
     <Card styles={`flex min-h-0 flex-col overflow-hidden p-0! ${styles}`}>
-      {overview.isError ? (
+      {overview.isLoadingError ? (
         <CardError error={overview.error} />
       ) : overview.isLoading ? (
         <Loading styles="flex flex-col">

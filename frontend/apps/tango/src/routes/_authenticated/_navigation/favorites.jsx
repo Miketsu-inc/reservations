@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_authenticated/_navigation/favorites")({
   loader: async ({ context: { queryClient } }) => {
     await queryClient.query({
       ...favoriteQueries.list(),
-      staleTime: "static",
+      staleTime: Infinity,
     });
   },
   pendingComponent: Loading,

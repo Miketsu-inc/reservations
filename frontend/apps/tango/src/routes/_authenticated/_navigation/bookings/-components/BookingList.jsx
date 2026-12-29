@@ -21,7 +21,7 @@ export default function BookingList({ statusFilter, searchText }) {
     hasNextPage,
     isFetching,
     isLoading,
-    isError,
+    isLoadingError,
     error,
   } = useInfiniteQuery(bookingQueries.list(statusFilter));
 
@@ -40,7 +40,7 @@ export default function BookingList({ statusFilter, searchText }) {
         );
       }) ?? [];
 
-  if (isError) {
+  if (isLoadingError) {
     return <ServerError error={error.message} />;
   }
 

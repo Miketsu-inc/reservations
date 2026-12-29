@@ -27,7 +27,7 @@ export const Route = createFileRoute("/_authenticated/_sidepanel/customers/")({
   loader: async ({ context: { queryClient, authContext } }) => {
     await queryClient.query({
       ...customerQueries.list(authContext.merchantId),
-      staleTime: "static",
+      staleTime: Infinity,
     });
   },
   errorComponent: ({ error }) => {
@@ -49,7 +49,7 @@ function CustomersPage() {
   const filters = CUSTOMER_FILTERS.filter(
     (filter) => canManage || !filter.isManagerOnly
   );
-  const { data, isLoading, isError, error } = useQuery(
+  const { data, isLoading, isLoadingError, error } = useQuery(
     customerQueries.list(merchantId)
   );
   const shownCustomers = data?.filter((customer) =>
@@ -65,7 +65,7 @@ function CustomersPage() {
     return <Loading />;
   }
 
-  if (isError) {
+  if (isLoadingError) {
     return <ServerError error={error.message} />;
   }
 

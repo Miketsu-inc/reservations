@@ -12,13 +12,14 @@ export default function CustomerStats({ customerId }) {
   const {
     data: stats,
     isLoading,
+    isLoadingError,
     error,
   } = useQuery(customerQueries.stats(merchantId, customerId));
 
   return (
     <section>
       <h2 className="mb-4 text-xl font-semibold">Overview</h2>
-      {error ? (
+      {isLoadingError ? (
         <ServerError error={error.message} />
       ) : isLoading || !stats ? (
         <Loading />

@@ -82,7 +82,7 @@ export default function TransferAppsModal({ fromCustomerId, isOpen, onClose }) {
               <p className="w-fit text-lg font-semibold sm:text-nowrap">
                 {fromCustomer
                   ? `${fromCustomer.first_name} ${fromCustomer.last_name}`
-                  : customersQuery.isError
+                  : customersQuery.isLoadingError
                     ? "Customer unavailable"
                     : "Loading customer..."}
               </p>
@@ -102,7 +102,9 @@ export default function TransferAppsModal({ fromCustomerId, isOpen, onClose }) {
                 onSelect={(option) => setToCustomerId(option.value)}
                 styles="w-fit"
                 maxVisibleItems={5}
-                disabled={customersQuery.isLoading || customersQuery.isError}
+                disabled={
+                  customersQuery.isLoading || customersQuery.isLoadingError
+                }
               />
             </div>
             <div className="flex justify-center py-3">
@@ -133,7 +135,7 @@ export default function TransferAppsModal({ fromCustomerId, isOpen, onClose }) {
                 type="submit"
                 disabled={
                   customersQuery.isLoading ||
-                  customersQuery.isError ||
+                  customersQuery.isLoadingError ||
                   filteredCustomers.length === 0
                 }
               />

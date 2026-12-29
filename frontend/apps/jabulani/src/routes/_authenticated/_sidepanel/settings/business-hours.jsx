@@ -68,13 +68,10 @@ export const Route = createFileRoute(
     },
   }) => {
     await Promise.all([
-      queryClient.query({
-        ...settingsQueries.businessHours(merchantId),
-        staleTime: "static",
-      }),
+      queryClient.query(settingsQueries.businessHours(merchantId)),
       queryClient.query({
         ...settingsQueries.preferences(merchantId, employeeId),
-        staleTime: "static",
+        staleTime: Infinity,
       }),
     ]);
   },

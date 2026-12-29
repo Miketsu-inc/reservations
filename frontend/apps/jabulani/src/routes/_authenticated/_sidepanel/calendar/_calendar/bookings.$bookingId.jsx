@@ -26,16 +26,15 @@ export const Route = createFileRoute(
       authContext: { merchantId, employeeId },
     },
   }) => {
-    const booking = await queryClient.query({
-      ...calendarQueries.booking(merchantId, bookingId),
-      staleTime: "static",
-    });
+    const booking = await queryClient.query(
+      calendarQueries.booking(merchantId, bookingId)
+    );
     const bookingDate = new Date(booking.from_date);
 
     if (!isDateInRange(bookingDate, search.start, search.end)) {
       const preferences = await queryClient.query({
         ...settingsQueries.preferences(merchantId, employeeId),
-        staleTime: "static",
+        staleTime: Infinity,
       });
       const range = calculateStartEndTime(
         search.view,

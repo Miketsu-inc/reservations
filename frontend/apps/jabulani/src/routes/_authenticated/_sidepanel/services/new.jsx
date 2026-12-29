@@ -25,9 +25,9 @@ export const Route = createFileRoute("/_authenticated/_sidepanel/services/new")(
       await Promise.all([
         queryClient.query({
           ...serviceQueries.formOptions(merchantId),
-          staleTime: "static",
+          staleTime: Infinity,
         }),
-        queryClient.query({ ...currencyQueries.list(), staleTime: "static" }),
+        queryClient.query(currencyQueries.list()),
       ]);
     },
     errorComponent: ({ error }) => {
@@ -43,7 +43,7 @@ function RouteComponent() {
   const {
     data: formOptions,
     isLoading,
-    isError,
+    isLoadingError,
     error,
   } = useQuery(serviceQueries.formOptions(merchantId));
   const createService = useMutation(serviceMutations.create(merchantId));
@@ -52,7 +52,7 @@ function RouteComponent() {
     return <Loading />;
   }
 
-  if (isError) {
+  if (isLoadingError) {
     return <ServerError error={error.message} />;
   }
 

@@ -27,7 +27,7 @@ export default function CalendarSidePanel({
 
   const {
     data: customers = [],
-    isError: customersIsError,
+    isLoadingError: customersIsError,
     error: customersError,
   } = useQuery({
     ...customerQueries.forBooking(merchantId),
@@ -36,7 +36,7 @@ export default function CalendarSidePanel({
 
   const {
     data: services = [],
-    isError: servicesIsError,
+    isLoadingError: servicesIsError,
     error: servicesError,
   } = useQuery({
     ...serviceQueries.active(merchantId),

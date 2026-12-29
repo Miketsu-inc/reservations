@@ -38,7 +38,7 @@ export default function CustomerBookings({ customerId, route }) {
     error,
     fetchNextPage,
     hasNextPage,
-    isError,
+    isLoadingError,
     isFetchingNextPage,
     isLoading,
   } = useInfiniteQuery(
@@ -122,7 +122,7 @@ export default function CustomerBookings({ customerId, route }) {
         </div>
       )}
 
-      {isError ? (
+      {isLoadingError ? (
         <ServerError error={error?.message} />
       ) : isLoading ? (
         <Loading />

@@ -45,10 +45,9 @@ export const Route = createFileRoute(
       authContext: { merchantId, employeeId },
     },
   }) => {
-    await queryClient.query({
-      ...settingsQueries.preferences(merchantId, employeeId),
-      staleTime: "static",
-    });
+    await queryClient.query(
+      settingsQueries.preferences(merchantId, employeeId)
+    );
   },
 });
 
@@ -57,7 +56,7 @@ function CalendarPage() {
 
   const { merchantId, employeeId, can } = useAuth();
   const { showToast } = useToast();
-  const { data, isLoading, isError, error } = useQuery(
+  const { data, isLoading, isLoadingError, error } = useQuery(
     settingsQueries.preferences(merchantId, employeeId)
   );
 
@@ -91,7 +90,7 @@ function CalendarPage() {
     return <Loading />;
   }
 
-  if (isError) {
+  if (isLoadingError) {
     return <ServerError error={error.message} />;
   }
 

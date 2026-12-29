@@ -38,7 +38,7 @@ export default function GroupBookingStep({
   const {
     data: availability,
     isLoading,
-    isError,
+    isLoadingError,
     error,
   } = useQuery({
     ...merchantQueries.groupSessions(
@@ -114,7 +114,7 @@ export default function GroupBookingStep({
     }
   }
 
-  if (isError)
+  if (isLoadingError)
     return <ServerError error={error?.message || "Failed to load events"} />;
   if (isLoading) return <StepContentSkeleton />;
 

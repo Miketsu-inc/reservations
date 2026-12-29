@@ -38,7 +38,7 @@ export const Route = createFileRoute(
   }) => {
     await queryClient.query({
       ...teamQueries.detail(merchantId, params.id),
-      staleTime: "static",
+      staleTime: Infinity,
     });
   },
   errorComponent: ({ error }) => {
@@ -57,7 +57,7 @@ function RouteComponent() {
   const {
     data: employee,
     isLoading,
-    isError,
+    isLoadingError,
     error,
   } = useQuery(teamQueries.detail(merchantId, id));
   const deleteEmployee = useMutation(teamMutations.delete(merchantId));
@@ -66,7 +66,7 @@ function RouteComponent() {
     return <Loading />;
   }
 
-  if (isError) {
+  if (isLoadingError) {
     return <ServerError error={error.message} />;
   }
 

@@ -102,13 +102,17 @@ export const serviceMutations = {
       },
     }),
 
-  // not the service itself, refetching it would 404
   delete: (merchantId) =>
     mutationOptions({
       mutationFn: (serviceId) =>
         api.delete(`/merchants/${merchantId}/services/${serviceId}`),
-      onSuccess: (_data, _serviceId, _result, { client }) => {
+      onSuccess: (_data, serviceId, _result, { client }) => {
         invalidateList(client, merchantId);
+        void client.invalidateQueries({
+          queryKey: serviceQueries.detail(merchantId, serviceId).queryKey,
+          // it's deleted, refetching it would 404
+          refetchType: "none",
+        });
         invalidateActive(client, merchantId);
         invalidateServiceColor(client, merchantId);
       },

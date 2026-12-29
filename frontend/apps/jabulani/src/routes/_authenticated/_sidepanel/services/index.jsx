@@ -63,7 +63,7 @@ export const Route = createFileRoute("/_authenticated/_sidepanel/services/")({
   }) => {
     await queryClient.query({
       ...serviceQueries.list(merchantId),
-      staleTime: "static",
+      staleTime: Infinity,
     });
   },
   errorComponent: ({ error }) => {
@@ -85,7 +85,7 @@ function ServicesPage() {
   const {
     data: services,
     isLoading,
-    isError,
+    isLoadingError,
     error,
   } = useQuery(serviceQueries.list(merchantId));
   const deleteService = useMutation(serviceMutations.delete(merchantId));
@@ -98,7 +98,7 @@ function ServicesPage() {
     return <Loading />;
   }
 
-  if (isError) {
+  if (isLoadingError) {
     return <ServerError error={error.message} />;
   }
 

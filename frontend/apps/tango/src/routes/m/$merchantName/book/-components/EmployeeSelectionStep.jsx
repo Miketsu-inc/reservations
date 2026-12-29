@@ -23,7 +23,7 @@ export default function EmployeeSelectionStep({
   const {
     data: employees,
     isLoading,
-    isError,
+    isLoadingError,
     error,
   } = useQuery(
     merchantQueries.serviceTeam(merchantName, locationId, serviceId)
@@ -49,7 +49,7 @@ export default function EmployeeSelectionStep({
     }
   }, [employees, isLoading, onAutoSkip]);
 
-  if (isError) {
+  if (isLoadingError) {
     return <ServerError error={error.message} />;
   }
 
