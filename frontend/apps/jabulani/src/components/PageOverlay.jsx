@@ -4,43 +4,45 @@ import { useCloseOverlay } from "@reservations/jabulani/lib";
 import { createContext, useContext, useState } from "react";
 import { createPortal } from "react-dom";
 
-const ActionSlotContext = createContext(undefined);
+const OverlaySlotsContext = createContext(null);
 
 export function PageOverlay({ kind, title, children }) {
   const close = useCloseOverlay();
+  const [tabsSlot, setTabsSlot] = useState(null);
   const [actionSlot, setActionSlot] = useState(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const isPage = kind === "page";
 
   return (
-    <ActionSlotContext value={actionSlot}>
+    <OverlaySlotsContext value={{ tabsSlot, actionSlot }}>
       <div
-        className="group/overlay bg-bg fixed inset-0 z-40 flex flex-col
+        className="bg-bg fixed inset-0 z-40 flex flex-col
           [view-transition-name:page-overlay]"
       >
         <header
           className={`${isScrolled ? "border-border" : "border-transparent"}
-            flex shrink-0 items-center gap-3 border-b px-4 pt-4 pb-2
-            transition-colors duration-150
-            group-has-data-sticky-tabs/overlay:border-transparent`}
+            shrink-0 border-b transition-colors duration-150`}
         >
-          <h1 className="min-w-0 flex-1 truncate text-xl font-semibold">
-            {title}
-          </h1>
-          <button
-            type="button"
-            aria-label={isPage ? "Back" : "Close"}
-            onClick={close}
-            className={`${isPage ? "order-first" : ""} bg-bg-raised
-              border-border shadow-card text-fg-muted hover:text-fg flex size-9
-              shrink-0 cursor-pointer items-center justify-center rounded-full
-              border`}
-          >
-            <Icon
-              icon={isPage ? ArrowLeft01Icon : Cancel01Icon}
-              styles="size-5"
-            />
-          </button>
+          <div className="flex items-center gap-3 px-4 pt-4 pb-2">
+            <h1 className="min-w-0 flex-1 truncate text-xl font-semibold">
+              {title}
+            </h1>
+            <button
+              type="button"
+              aria-label={isPage ? "Back" : "Close"}
+              onClick={close}
+              className={`${isPage ? "order-first" : ""} bg-bg-raised
+                border-border shadow-card text-fg-muted hover:text-fg flex
+                size-9 shrink-0 cursor-pointer items-center justify-center
+                rounded-full border`}
+            >
+              <Icon
+                icon={isPage ? ArrowLeft01Icon : Cancel01Icon}
+                styles="size-5"
+              />
+            </button>
+          </div>
+          <div ref={setTabsSlot} />
         </header>
         <div
           onScroll={(event) => setIsScrolled(event.currentTarget.scrollTop > 0)}
@@ -56,15 +58,22 @@ export function PageOverlay({ kind, title, children }) {
             empty:hidden"
         />
       </div>
-    </ActionSlotContext>
+    </OverlaySlotsContext>
   );
+}
+
+export function OverlayTabs({ children }) {
+  const slots = useContext(OverlaySlotsContext);
+
+  if (!slots) return children;
+  return slots.tabsSlot && createPortal(children, slots.tabsSlot);
 }
 
 // A submit button in here needs the `form` attribute, the portal moves it out
 // of its form
 export function OverlayAction({ children }) {
-  const slot = useContext(ActionSlotContext);
+  const slots = useContext(OverlaySlotsContext);
 
-  if (slot === undefined) return children;
-  return slot && createPortal(children, slot);
+  if (!slots) return children;
+  return slots.actionSlot && createPortal(children, slots.actionSlot);
 }

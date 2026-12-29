@@ -288,13 +288,9 @@ export function ScrollSpyNav() {
   if (sectionIds.length === 0) return null;
 
   return (
-    // Sticks 4px past the edge, or the page shows through a hairline gap above
-    // it while scrolling
     <div
-      data-sticky-tabs
-      className="border-border bg-bg sticky -top-1 z-10 -mt-1 w-full min-w-0
-        border-b pt-3.5 pb-2.5 lg:top-0 lg:mt-0 lg:self-start lg:overflow-y-auto
-        lg:border-0 lg:py-0"
+      className="w-full min-w-0 py-2.5 lg:sticky lg:top-0 lg:z-10 lg:self-start
+        lg:overflow-y-auto lg:py-0"
     >
       <nav
         ref={navRef}

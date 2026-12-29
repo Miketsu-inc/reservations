@@ -8,6 +8,7 @@ import {
 } from "@reservations/components";
 import {
   OverlayAction,
+  OverlayTabs,
   TeamMemberMultiSelect,
 } from "@reservations/jabulani/components";
 import { serviceMutations } from "@reservations/jabulani/api/services";
@@ -16,7 +17,7 @@ import {
   useAuth,
   useCloseOverlay,
 } from "@reservations/jabulani/lib";
-import { useToast } from "@reservations/lib";
+import { useToast, useWindowSize } from "@reservations/lib";
 import { useMutation } from "@tanstack/react-query";
 import { Block, Link } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
@@ -92,6 +93,7 @@ export default function ServicePage({
     [service, canEditAll, employeeId]
   );
   const close = useCloseOverlay();
+  const { isWindowSmall } = useWindowSize();
   const [serviceData, setServiceData] = useState(originalData);
   const lastSavedData = useRef(originalData);
 
@@ -161,7 +163,7 @@ export default function ServicePage({
           itemName={service.name}
         />
       )}
-      <ScrollSpyProvider scrollOffset={80}>
+      <ScrollSpyProvider scrollOffset={isWindowSmall ? 24 : 80}>
         <div
           className="w-full lg:flex lg:h-full lg:min-h-0 lg:flex-col
             lg:overflow-hidden"
@@ -189,7 +191,9 @@ export default function ServicePage({
               className="mx-auto grid w-full max-w-6xl grid-cols-1
                 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8 lg:px-4"
             >
-              <ScrollSpyNav />
+              <OverlayTabs>
+                <ScrollSpyNav />
+              </OverlayTabs>
               <div className="min-w-0 px-4 pt-4 lg:px-0 lg:pt-0">
                 <fieldset disabled={!canEdit} className="contents">
                   <div className="flex flex-col gap-16 max-lg:pb-6">
