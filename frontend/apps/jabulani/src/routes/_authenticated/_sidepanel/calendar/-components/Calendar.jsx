@@ -66,7 +66,6 @@ import "@fullcalendar/react/themes/breezy/theme.css";
 // shared array keeps the useMemo's stable.
 const NO_TEAM_MEMBERS = [];
 
-// Long enough to skip the events the pointer only passes over.
 const EVENT_PRELOAD_DELAY_MS = 80;
 
 const defaultSidePanelState = {
@@ -247,7 +246,6 @@ export default function Calendar({ router, search }) {
 
   const shownEvents = useMemo(() => {
     if (!isAgenda || calendarEvents.length === 0) return calendarEvents;
-    // Lets the list show its placeholder instead of the previous week's events.
     if (isLoadingEvents) return [];
 
     return [
@@ -487,8 +485,6 @@ export default function Calendar({ router, search }) {
     const api = calendarRef.current.getApi();
     if (direction === 1) api.next();
     else api.prev();
-
-    // The pointer is still on the button, so the next click is likely too.
     preloadDates(direction);
   }
 

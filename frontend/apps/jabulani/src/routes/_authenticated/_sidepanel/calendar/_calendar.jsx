@@ -34,15 +34,13 @@ export const Route = createFileRoute(
   "/_authenticated/_sidepanel/calendar/_calendar"
 )({
   staticData: { hasCreateButton: true },
-  // Links to the calendar keep the dates it already shows.
   search: { middlewares: [retainSearchParams(["view", "start", "end"])] },
   component: CalendarLayout,
   pendingComponent: CalendarSkeleton,
   pendingMs: 0,
   pendingMinMs: 0,
-  // Search isn't a loader dependency, since changing it would replace the
-  // open calendar with the skeleton. So does preloading it while it's open,
-  // which the default of undefined skips.
+  // Using loaderDeps for search, or preloading the open calendar, would replace
+  // it with the skeleton.
   shouldReload: ({ preload }) => (preload ? undefined : true),
   loader: async ({
     location,
@@ -63,7 +61,6 @@ export const Route = createFileRoute(
         staleTime: Infinity,
       });
 
-    // Doesn't wait for the preferences when the URL already has the dates.
     if (isDurationValid(search.view, search.start, search.end)) {
       loadEvents(search.start, search.end).catch(() => {});
     }
@@ -112,9 +109,8 @@ export const Route = createFileRoute(
       });
     }
 
-    // Not awaited, the calendar opens without its events and handles their
-    // errors. Swiping gives no hint like hovering does, so on mobile the
-    // weeks next to it load too.
+    // Not awaited, so the calendar opens before its events. Mobile has no hover
+    // to preload the next weeks on, so they load here.
     loadEvents(start, end)
       .then(
         () =>

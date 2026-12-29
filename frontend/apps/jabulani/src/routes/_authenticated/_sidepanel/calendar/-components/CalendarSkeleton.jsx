@@ -45,8 +45,8 @@ export function AgendaListSkeleton() {
   );
 }
 
-// Sized after FullCalendar's time grid. The number of team members isn't known
-// while loading, so their columns are left out instead of guessed.
+// The number of team members isn't known while loading, so their columns are
+// left out.
 export function TimeGridSkeleton({ dayCount, hasTeamRow }) {
   const columnCount = hasTeamRow ? 1 : dayCount;
 

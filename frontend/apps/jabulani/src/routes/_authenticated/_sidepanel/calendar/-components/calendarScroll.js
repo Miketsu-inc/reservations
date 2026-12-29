@@ -75,7 +75,6 @@ export function observeCurrentTime({ el, view }) {
 const LAYOUT_TIMEOUT_MS = 500;
 const STABLE_FRAMES = 2;
 
-// Calls back once the columns kept their place for a few frames.
 export function whenLayoutSettles(el, callback) {
   const startedAt = performance.now();
   let lastLayout;
