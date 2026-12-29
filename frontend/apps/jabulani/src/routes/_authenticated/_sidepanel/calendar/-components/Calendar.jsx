@@ -14,6 +14,7 @@ import {
 import {
   keepPreviousData,
   useQuery,
+  useQueryClient,
   useSuspenseQueries,
 } from "@tanstack/react-query";
 import { useParams, useRouterState } from "@tanstack/react-router";
@@ -103,7 +104,7 @@ function getInitialCalendarDate(search) {
   return dateStringToLocalDate(search.start) ?? new Date();
 }
 
-export default function Calendar({ router, queryClient, search }) {
+export default function Calendar({ router, search }) {
   const { bookingId } = useParams({ strict: false });
   const [sidePanelState, setSidePanelState] = useState(() =>
     bookingId ? createBookingPanelState(bookingId) : defaultSidePanelState
@@ -179,6 +180,7 @@ export default function Calendar({ router, queryClient, search }) {
   const dragRevertRef = useRef(null);
   const isDraggingRef = useRef(false);
   const eventPreloadRef = useRef(null);
+  const queryClient = useQueryClient();
   const { agendaDay, selectDay, changeWeek, scrollToPinnedDay, listProps } =
     useAgendaDay(search, calendarRef);
 
