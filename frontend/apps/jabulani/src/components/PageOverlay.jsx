@@ -24,7 +24,7 @@ export function PageOverlay({ kind, title, children }) {
           className={`${isScrolled ? "border-border" : "border-transparent"}
             shrink-0 border-b transition-colors duration-150`}
         >
-          <div className="flex items-center gap-3 px-4 pt-4 pb-2">
+          <div className="flex items-center gap-3 p-4">
             <h1 className="min-w-0 flex-1 truncate text-xl font-semibold">
               {title}
             </h1>
@@ -43,7 +43,7 @@ export function PageOverlay({ kind, title, children }) {
               />
             </button>
           </div>
-          <div ref={setTabsSlot} />
+          <div ref={setTabsSlot} className="-mt-2 empty:hidden" />
         </header>
         <div
           onScroll={(event) => setIsScrolled(event.currentTarget.scrollTop > 0)}

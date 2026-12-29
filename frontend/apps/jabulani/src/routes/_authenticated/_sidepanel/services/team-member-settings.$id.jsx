@@ -293,7 +293,7 @@ function TeamMemberSettingsForm({ data, merchantId, serviceId }) {
       enableBeforeUnload={hasUnsavedChanges}
     >
       <div
-        className="mx-auto flex w-full max-w-6xl flex-col px-4 pt-2 pb-6 lg:pt-4
+        className="mx-auto flex w-full max-w-6xl flex-col px-4 pb-6 lg:pt-4
           lg:pb-8"
       >
         <div
