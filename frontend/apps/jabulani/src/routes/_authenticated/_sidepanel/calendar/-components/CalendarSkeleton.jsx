@@ -25,29 +25,37 @@ function AgendaCardSkeleton() {
   );
 }
 
-export function AgendaListSkeleton() {
+export function AgendaListSkeleton({ isDelayed = false }) {
   return (
-    <div className="flex animate-pulse flex-col gap-3">
-      {DAY_CARD_COUNTS.map((cardCount, day) => (
-        <div key={day}>
-          <div className="flex h-10 items-center gap-2 pb-1">
-            <div className="bg-bg-inactive h-5 w-6 rounded" />
-            <div className="bg-bg-inactive h-4 w-24 rounded" />
+    <div
+      className={
+        isDelayed
+          ? "transition-opacity delay-200 duration-200 starting:opacity-0"
+          : ""
+      }
+    >
+      <div className="flex animate-pulse flex-col gap-3">
+        {DAY_CARD_COUNTS.map((cardCount, day) => (
+          <div key={day}>
+            <div className="flex h-10 items-center gap-2 pb-1">
+              <div className="bg-bg-inactive h-5 w-6 rounded" />
+              <div className="bg-bg-inactive h-4 w-24 rounded" />
+            </div>
+            <div className="flex flex-col gap-2">
+              {Array.from({ length: cardCount }, (_, card) => (
+                <AgendaCardSkeleton key={card} />
+              ))}
+            </div>
           </div>
-          <div className="flex flex-col gap-2">
-            {Array.from({ length: cardCount }, (_, card) => (
-              <AgendaCardSkeleton key={card} />
-            ))}
-          </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }
 
 // The number of team members isn't known while loading, so their columns are
 // left out.
-export function TimeGridSkeleton({ dayCount, hasTeamRow }) {
+export function TimeGridSkeleton({ dayCount, hasTeamRow, hideDays = false }) {
   const columnCount = hasTeamRow ? 1 : dayCount;
 
   return (
@@ -70,7 +78,7 @@ export function TimeGridSkeleton({ dayCount, hasTeamRow }) {
             key={column}
             className="flex min-w-0 flex-1 items-center justify-center"
           >
-            {!hasTeamRow && (
+            {!hasTeamRow && !hideDays && (
               <div
                 className="bg-bg-inactive h-4 w-12 max-w-3/4 animate-pulse
                   rounded"

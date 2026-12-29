@@ -136,6 +136,8 @@ export default function Calendar({ router, search }) {
   } = useQuery({
     ...calendarQueries.events(merchantId, search.start, search.end),
     placeholderData: keepPreviousData,
+    // retrying would hold back the error for seconds, and it refetches anyway
+    retry: false,
     // new events would undo a drag that isn't saved in the panel yet
     refetchInterval: isPanelActive ? false : 60 * 1000,
   });
@@ -599,6 +601,7 @@ export default function Calendar({ router, search }) {
             <TimeGridSkeleton
               dayCount={timeGridDayCounts[calendarRange]}
               hasTeamRow={resources.length > 0}
+              hideDays
             />
           </div>
         )}
@@ -766,7 +769,9 @@ export default function Calendar({ router, search }) {
               noEventsClass: "flex min-h-0 overflow-hidden",
               noEventsInnerClass: "flex-1",
               noEventsContent: () => {
-                if (isLoadingEvents) return <AgendaListSkeleton />;
+                if (isLoadingEvents) {
+                  return <AgendaListSkeleton isDelayed={!isPending} />;
+                }
                 if (isLoadingError) return null;
 
                 return (

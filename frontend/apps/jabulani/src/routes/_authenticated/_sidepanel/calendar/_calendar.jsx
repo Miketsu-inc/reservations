@@ -26,8 +26,18 @@ import {
 
 const Calendar = lazyRouteComponent(() => import("./-components/Calendar"));
 
+const SKELETON_DELAY_MS = 200;
+const SKELETON_MIN_MS = 300;
+
 function validateDateString(dateStr) {
   return dateStringToLocalDate(dateStr) ? dateStr : undefined;
+}
+
+function loadEvents(queryClient, merchantId, start, end) {
+  return queryClient.query({
+    ...calendarQueries.events(merchantId, start, end),
+    staleTime: Infinity,
+  });
 }
 
 export const Route = createFileRoute(
@@ -37,32 +47,23 @@ export const Route = createFileRoute(
   search: { middlewares: [retainSearchParams(["view", "start", "end"])] },
   component: CalendarLayout,
   pendingComponent: CalendarSkeleton,
-  pendingMs: 0,
-  pendingMinMs: 0,
+  pendingMs: SKELETON_DELAY_MS,
+  pendingMinMs: SKELETON_MIN_MS,
   // Using loaderDeps for search, or preloading the open calendar, would replace
   // it with the skeleton.
   shouldReload: ({ preload }) => (preload ? undefined : true),
-  loader: async ({
-    location,
-    preload,
-    abortController,
-    context: {
-      queryClient,
-      authContext: { merchantId, employeeId, permissions },
-    },
-  }) => {
+  // Not in the loader, since a click can reuse a running preload's loader and
+  // skip the redirect.
+  beforeLoad: async ({ location, context: { queryClient, authContext } }) => {
+    const { merchantId, employeeId, permissions } = authContext;
     const { search } = location;
     const isMobile = window.innerWidth < SCREEN_LG;
     const can = createPermissionChecker(permissions, employeeId);
 
-    const loadEvents = (from, to) =>
-      queryClient.query({
-        ...calendarQueries.events(merchantId, from, to),
-        staleTime: Infinity,
-      });
-
     if (isDurationValid(search.view, search.start, search.end)) {
-      loadEvents(search.start, search.end).catch(() => {});
+      loadEvents(queryClient, merchantId, search.start, search.end).catch(
+        () => {}
+      );
     }
 
     const [preferences] = await Promise.all([
@@ -108,22 +109,44 @@ export const Route = createFileRoute(
         search: { view, start, end },
       });
     }
+  },
+  loader: async ({
+    location,
+    abortController,
+    context: { queryClient, authContext },
+  }) => {
+    const { merchantId } = authContext;
+    const { start, end } = location.search;
+    const isMobile = window.innerWidth < SCREEN_LG;
+    const events = loadEvents(queryClient, merchantId, start, end);
 
-    // Not awaited, so the calendar opens before its events. Mobile has no hover
-    // to preload the next weeks on, so they load here.
-    loadEvents(start, end)
+    // Mobile has no hover to preload the next weeks on, so they load here. A tap
+    // can reuse its preload, so preloads load them too.
+    events
       .then(
         () =>
           isMobile &&
-          !preload &&
           !abortController.signal.aborted &&
           Promise.all(
             [-1, 1].map((direction) =>
-              loadEvents(...shiftDates(start, end, direction))
+              loadEvents(
+                queryClient,
+                merchantId,
+                ...shiftDates(start, end, direction)
+              )
             )
           )
       )
       .catch(() => {});
+
+    // Opens with the events when they're quick, otherwise the calendar takes
+    // over from the skeleton and waits for them itself.
+    await Promise.race([
+      events.catch(() => {}),
+      new Promise((resolve) => {
+        setTimeout(resolve, SKELETON_DELAY_MS);
+      }),
+    ]);
   },
   errorComponent: ({ error }) => <ServerError error={error.message} />,
 });
