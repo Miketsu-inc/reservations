@@ -26,6 +26,8 @@ export const settingsQueries = {
         api.get(`/merchants/${merchantId}/settings/currency-change-preview`, {
           params: { currency: currencyCode },
         }),
+      // confirmed by the user, so never shown from the cache
+      gcTime: 0,
     }),
 
   scheduling: (merchantId) =>
@@ -135,6 +137,7 @@ export const settingsMutations = {
             queryKey: customerQueries.all(merchantId),
             predicate: ({ queryKey }) => queryKey.at(-1) === "stats",
           });
+          invalidateDashboard(client, merchantId);
           // awaited, the routes build the auth context from the cached "me"
           return client.invalidateQueries({
             queryKey: authQueries.me().queryKey,

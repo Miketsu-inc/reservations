@@ -120,11 +120,10 @@ export const Route = createFileRoute(
     },
   }) => {
     await Promise.all([
-      queryClient.query({
-        ...serviceQueries.teamMemberSettings(merchantId, params.id),
-        staleTime: "static",
-      }),
-      queryClient.query({ ...currencyQueries.list(), staleTime: "static" }),
+      queryClient.query(
+        serviceQueries.teamMemberSettings(merchantId, params.id)
+      ),
+      queryClient.query(currencyQueries.list()),
     ]);
   },
   errorComponent: ({ error }) => <ServerError error={error.message} />,
@@ -134,12 +133,12 @@ function TeamMemberSettingsPage() {
   const { id } = Route.useParams({ from: Route.id });
   const { merchantId } = useAuth();
 
-  const { data, isLoading, isError, error } = useQuery(
+  const { data, isLoading, isLoadingError, error } = useQuery(
     serviceQueries.teamMemberSettings(merchantId, id)
   );
 
   if (isLoading) return <Loading />;
-  if (isError) return <ServerError error={error.message || error} />;
+  if (isLoadingError) return <ServerError error={error.message || error} />;
 
   return (
     <TeamMemberSettingsForm

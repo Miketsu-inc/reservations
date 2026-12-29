@@ -23,6 +23,9 @@ function employeeKey(employeeId) {
   return hasEmployee(employeeId) ? Number(employeeId) : null;
 }
 
+// others can book these times, the short cache is for switching between days
+const AVAILABILITY_CACHE = { staleTime: 0, gcTime: 30 * 1000 };
+
 export const merchantQueries = {
   all: (merchantName) => ["merchant", merchantName],
 
@@ -103,6 +106,7 @@ export const merchantQueries = {
 
   nextAvailable: (merchantName, locationId, serviceId) =>
     queryOptions({
+      ...AVAILABILITY_CACHE,
       queryKey: [
         ...merchantQueries.availability(merchantName, locationId, serviceId),
         "next",
@@ -115,6 +119,7 @@ export const merchantQueries = {
 
   availableDays: (merchantName, locationId, serviceId, employeeId) =>
     queryOptions({
+      ...AVAILABILITY_CACHE,
       queryKey: [
         ...merchantQueries.availability(merchantName, locationId, serviceId),
         "days",
@@ -129,6 +134,7 @@ export const merchantQueries = {
 
   dayTimes: (merchantName, locationId, serviceId, employeeId, date) =>
     queryOptions({
+      ...AVAILABILITY_CACHE,
       queryKey: [
         ...merchantQueries.availability(merchantName, locationId, serviceId),
         "times",
@@ -145,6 +151,7 @@ export const merchantQueries = {
 
   groupSessions: (merchantName, locationId, serviceId, employeeId) =>
     queryOptions({
+      ...AVAILABILITY_CACHE,
       queryKey: [
         ...merchantQueries.availability(merchantName, locationId, serviceId),
         "group",

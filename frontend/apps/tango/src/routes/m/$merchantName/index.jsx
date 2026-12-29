@@ -37,7 +37,7 @@ export const Route = createFileRoute("/m/$merchantName/")({
 
     const merchantInfo = await queryClient.query({
       ...merchantQueries.info(merchantName),
-      staleTime: "static",
+      staleTime: Infinity,
     });
     void queryClient
       .query(
@@ -68,7 +68,7 @@ function MerchantPage() {
   const {
     data: merchantInfo,
     isLoading,
-    isError,
+    isLoadingError,
     error,
   } = useQuery(merchantQueries.info(merchantName));
 
@@ -81,7 +81,7 @@ function MerchantPage() {
     return <Loading />;
   }
 
-  if (isError) {
+  if (isLoadingError) {
     return <ServerError error={error.message} />;
   }
 

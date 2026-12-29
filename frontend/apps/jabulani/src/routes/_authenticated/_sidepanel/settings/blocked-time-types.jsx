@@ -47,7 +47,7 @@ export const Route = createFileRoute(
   }) => {
     await queryClient.query({
       ...settingsQueries.blockedTimeTypes(merchantId),
-      staleTime: "static",
+      staleTime: Infinity,
     });
   },
   errorComponent: ({ error }) => <ServerError error={error.message} />,
@@ -61,7 +61,7 @@ function BlockedTimeTypesPage() {
   const {
     data: blockedTypes,
     isLoading,
-    isError,
+    isLoadingError,
     error,
   } = useQuery(settingsQueries.blockedTimeTypes(merchantId));
   const deleteBlockedTimeType = useMutation(
@@ -89,7 +89,7 @@ function BlockedTimeTypesPage() {
 
   if (isLoading) return <Loading />;
 
-  if (isError) return <ServerError error={error.message} />;
+  if (isLoadingError) return <ServerError error={error.message} />;
 
   return (
     <div className="flex flex-col gap-6 pb-8">

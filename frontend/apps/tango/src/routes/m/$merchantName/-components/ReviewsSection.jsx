@@ -21,11 +21,11 @@ export default function ReviewsSection({ merchantName, merchantInfo, stats }) {
   const locationId = merchantInfo.location_id;
   const total = stats.total_reviews;
 
-  const { data, isLoading, isError, error } = useQuery(
+  const { data, isLoading, isLoadingError, error } = useQuery(
     merchantQueries.reviewsPreview(merchantName, locationId, PREVIEW_FILTERS)
   );
 
-  if (isError) {
+  if (isLoadingError) {
     return <ServerError error={error.message} />;
   }
 

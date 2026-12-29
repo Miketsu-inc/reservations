@@ -8,11 +8,11 @@ export default function TeamSection({ merchantName, locationId }) {
   const {
     data: employees,
     isLoading,
-    isError,
+    isLoadingError,
     error,
   } = useQuery(merchantQueries.activeTeam(merchantName, locationId));
 
-  if (isError) {
+  if (isLoadingError) {
     return <ServerError error={error.message} />;
   }
 

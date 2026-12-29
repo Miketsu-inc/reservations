@@ -40,11 +40,8 @@ export const Route = createFileRoute(
     },
   }) => {
     await Promise.all([
-      queryClient.query({
-        ...settingsQueries.merchantProfile(merchantId),
-        staleTime: "static",
-      }),
-      queryClient.query({ ...currencyQueries.list(), staleTime: "static" }),
+      queryClient.query(settingsQueries.merchantProfile(merchantId)),
+      queryClient.query(currencyQueries.list()),
     ]);
   },
   errorComponent: ({ error }) => <ServerError error={error.message} />,

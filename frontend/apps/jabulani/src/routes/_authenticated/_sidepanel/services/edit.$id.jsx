@@ -25,15 +25,12 @@ export const Route = createFileRoute(
     },
   }) => {
     await Promise.all([
-      queryClient.query({
-        ...serviceQueries.detail(merchantId, params.id),
-        staleTime: "static",
-      }),
+      queryClient.query(serviceQueries.detail(merchantId, params.id)),
       queryClient.query({
         ...serviceQueries.formOptions(merchantId),
-        staleTime: "static",
+        staleTime: Infinity,
       }),
-      queryClient.query({ ...currencyQueries.list(), staleTime: "static" }),
+      queryClient.query(currencyQueries.list()),
     ]);
   },
   errorComponent: ({ error }) => {
@@ -59,8 +56,8 @@ function RouteComponent() {
     return <Loading />;
   }
 
-  if (queryResults.some((r) => r.isError)) {
-    const { error } = queryResults.find((r) => r.isError);
+  if (queryResults.some((r) => r.isLoadingError)) {
+    const { error } = queryResults.find((r) => r.isLoadingError);
     return <ServerError error={error.message} />;
   }
 

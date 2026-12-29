@@ -3,7 +3,12 @@ import { dashboardQueries } from "@reservations/jabulani/api/dashboard";
 import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { PERIOD_KEY, PERIODS, storedPeriod } from "./dashboardConfig";
+import {
+  PERIOD_KEY,
+  PERIODS,
+  REFRESH_INTERVAL,
+  storedPeriod,
+} from "./dashboardConfig";
 import MetricsCard from "./MetricsCard";
 import ReviewsCard from "./ReviewsCard";
 import TeamCard from "./TeamCard";
@@ -18,7 +23,10 @@ function greeting(firstName) {
 export default function OverviewDashboard() {
   const { merchantId, can, firstName } = useAuth();
   const [period, setPeriod] = useState(storedPeriod);
-  const overview = useQuery(dashboardQueries.overview(merchantId, period));
+  const overview = useQuery({
+    ...dashboardQueries.overview(merchantId, period),
+    refetchInterval: REFRESH_INTERVAL,
+  });
 
   const showRevenue =
     overview.data?.show_revenue ?? can.do(ACTIONS.VIEW_REVENUE);

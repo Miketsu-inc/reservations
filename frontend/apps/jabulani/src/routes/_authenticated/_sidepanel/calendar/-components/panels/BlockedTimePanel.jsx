@@ -275,7 +275,7 @@ function BlockedTypeSection({ onSelect, selectedTypeId }) {
   const {
     data: blockedTypes = [],
     isLoading,
-    isError,
+    isLoadingError,
     error,
   } = useQuery(settingsQueries.blockedTimeTypes(merchantId));
 
@@ -295,7 +295,7 @@ function BlockedTypeSection({ onSelect, selectedTypeId }) {
     });
   }, [selectedIndex, isLoading]);
 
-  if (isError) {
+  if (isLoadingError) {
     return <ServerError error={error.message || error} />;
   }
 

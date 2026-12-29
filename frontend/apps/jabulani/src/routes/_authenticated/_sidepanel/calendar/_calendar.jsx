@@ -50,16 +50,16 @@ export const Route = createFileRoute(
     const [preferences] = await Promise.all([
       queryClient.query({
         ...settingsQueries.preferences(merchantId, employeeId),
-        staleTime: "static",
+        staleTime: Infinity,
       }),
       can.viewAll(RESOURCES.TEAM) &&
         queryClient.query({
           ...teamQueries.active(merchantId),
-          staleTime: "static",
+          staleTime: Infinity,
         }),
       queryClient.query({
         ...settingsQueries.normalizedBusinessHours(merchantId),
-        staleTime: "static",
+        staleTime: Infinity,
       }),
     ]);
 
@@ -92,7 +92,7 @@ export const Route = createFileRoute(
 
     await queryClient.query({
       ...calendarQueries.events(merchantId, start, end),
-      staleTime: "static",
+      staleTime: Infinity,
     });
   },
   errorComponent: ({ error }) => <ServerError error={error.message} />,

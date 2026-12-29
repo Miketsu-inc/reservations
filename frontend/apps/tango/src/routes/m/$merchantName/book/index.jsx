@@ -119,7 +119,7 @@ function BookingFLow() {
   const {
     data: fetchedSummary,
     isLoading,
-    isError,
+    isLoadingError,
     error,
   } = useQuery(
     merchantQueries.bookingSummary(
@@ -137,7 +137,7 @@ function BookingFLow() {
 
   const employeeInfo = selectedSummary.employee ?? fetchedSummary?.employee;
 
-  if (isError) {
+  if (isLoadingError) {
     return <ServerError error={error.message} />;
   }
 

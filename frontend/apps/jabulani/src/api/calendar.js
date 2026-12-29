@@ -115,9 +115,13 @@ export const calendarMutations = {
           cancel_future: cancelFuture,
           cancellation_reason: reason,
         }),
-      // not the booking itself, refetching it would 404
       onSuccess: (_data, _variables, _result, { client }) => {
         invalidateEvents(client, merchantId);
+        void client.invalidateQueries({
+          queryKey: [...calendarQueries.all(merchantId), "booking"],
+          // it's cancelled, refetching it would 404
+          refetchType: "none",
+        });
         invalidateBookingTotals(client, merchantId);
       },
     }),

@@ -151,13 +151,17 @@ export const customerMutations = {
       },
     }),
 
-  // not the customer itself, refetching it would 404
   delete: (merchantId) =>
     mutationOptions({
       mutationFn: (customerId) =>
         api.delete(`/merchants/${merchantId}/customers/${customerId}`),
-      onSuccess: (_data, _customerId, _result, { client }) => {
+      onSuccess: (_data, customerId, _result, { client }) => {
         invalidateList(client, merchantId);
+        void client.invalidateQueries({
+          queryKey: customerQueries.detail(merchantId, customerId).queryKey,
+          // it's deleted, refetching it would 404
+          refetchType: "none",
+        });
         invalidateShownCustomer(client, merchantId);
         invalidateDashboard(client, merchantId);
       },

@@ -6,5 +6,7 @@ export const currencyQueries = {
     queryOptions({
       queryKey: ["currencies"],
       queryFn: () => api.get("/currencies"),
+      staleTime: Infinity,
+      gcTime: Infinity,
     }),
 };

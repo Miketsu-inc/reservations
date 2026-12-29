@@ -66,7 +66,7 @@ function MerchantReviewsPage() {
   const {
     data,
     isLoading: isReviewsLoading,
-    isError: isReviewsError,
+    isLoadingError: isReviewsError,
     error: reviewsError,
     fetchNextPage,
     hasNextPage,
@@ -76,7 +76,7 @@ function MerchantReviewsPage() {
   const {
     data: stats,
     isLoading: isStatsLoading,
-    isError: isStatsError,
+    isLoadingError: isStatsError,
     error: statsError,
   } = useQuery(reviewQueries.stats(merchantId));
   const reply = useMutation(reviewMutations.reply(merchantId));

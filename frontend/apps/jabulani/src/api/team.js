@@ -86,7 +86,7 @@ function invalidateMe(client) {
 
 function invalidateAvatar(client, merchantId, employeeId, isCurrentUser) {
   invalidateEmployee(client, merchantId, employeeId);
-  invalidateDashboard(client, merchantId);
+  invalidateBookingsMember(client, merchantId);
   if (isCurrentUser) return invalidateMe(client);
 }
 
@@ -101,8 +101,10 @@ export const teamMutations = {
     mutationOptions({
       mutationFn: (employee) =>
         api.post(`/merchants/${merchantId}/team`, employee),
-      onSuccess: (_data, _employee, _result, { client }) =>
-        invalidateList(client, merchantId),
+      onSuccess: (_data, _employee, _result, { client }) => {
+        invalidateList(client, merchantId);
+        invalidateDashboard(client, merchantId);
+      },
     }),
 
   // compared with the cached details, which are still the old ones
@@ -127,6 +129,7 @@ export const teamMutations = {
           invalidateBookingsMember(client, merchantId);
         }
         if (activeChanged) invalidateAssignments(client, merchantId);
+        if (roleChanged) invalidateDashboard(client, merchantId);
         if (
           employee.id === currentEmployeeId &&
           (activeChanged || roleChanged)
@@ -136,13 +139,17 @@ export const teamMutations = {
       },
     }),
 
-  // not the member itself, refetching it would 404
   delete: (merchantId) =>
     mutationOptions({
       mutationFn: (employeeId) =>
         api.delete(`/merchants/${merchantId}/team/${employeeId}`),
-      onSuccess: (_data, _employeeId, _result, { client }) => {
+      onSuccess: (_data, employeeId, _result, { client }) => {
         invalidateList(client, merchantId);
+        void client.invalidateQueries({
+          queryKey: teamQueries.detail(merchantId, employeeId).queryKey,
+          // it's deleted, refetching it would 404
+          refetchType: "none",
+        });
         invalidateReviews(client, merchantId);
         invalidateAssignments(client, merchantId);
         invalidateBookingsMember(client, merchantId);

@@ -34,6 +34,8 @@ export const accountMutations = {
     mutationOptions({
       mutationFn: ({ signupToken, code }) =>
         api.post("/auth/users/verify", { signup_token: signupToken, code }),
+      // verifying logs in, the cache can still hold logged out data
+      onSuccess: (_data, _variables, _result, { client }) => client.clear(),
     }),
 
   resendSignupCode: () =>

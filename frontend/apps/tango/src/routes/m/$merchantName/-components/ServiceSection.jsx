@@ -22,7 +22,7 @@ export default function ServiceSection({ router, merchantInfo, merchantName }) {
   const {
     data: categories,
     isLoading,
-    isError,
+    isLoadingError,
     error,
   } = useQuery({ ...merchantQueries.services(merchantName) });
 
@@ -59,7 +59,7 @@ export default function ServiceSection({ router, merchantInfo, merchantName }) {
     (c) => c.id === selectedService?.category_id
   )?.name;
 
-  if (isError) {
+  if (isLoadingError) {
     return <ServerError error={error.message} />;
   }
 

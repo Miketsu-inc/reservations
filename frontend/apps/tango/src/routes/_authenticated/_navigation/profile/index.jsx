@@ -22,7 +22,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/_navigation/profile/")({
   loader: async ({ context: { queryClient } }) => {
-    await queryClient.query({ ...authQueries.me(), staleTime: "static" });
+    await queryClient.query(authQueries.me());
   },
   component: RouteComponent,
   errorComponent: ({ error }) => {

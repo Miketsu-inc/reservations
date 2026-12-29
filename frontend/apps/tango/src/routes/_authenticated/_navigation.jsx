@@ -42,7 +42,7 @@ import { useCallback } from "react";
 export const Route = createFileRoute("/_authenticated/_navigation")({
   component: NavLayout,
   loader: async ({ context: { queryClient } }) => {
-    await queryClient.query({ ...authQueries.me(), staleTime: "static" });
+    await queryClient.query(authQueries.me());
   },
   pendingComponent: Loading,
   errorComponent: ({ error }) => {

@@ -6,7 +6,11 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { CardError, CardHeader } from "./CardParts";
 import EmptyState from "./EmptyState";
-import { GHOST_ROWS, reviewsListFilters } from "./dashboardConfig";
+import {
+  GHOST_ROWS,
+  REFRESH_INTERVAL,
+  reviewsListFilters,
+} from "./dashboardConfig";
 import { GhostLine, Loading } from "./Placeholders";
 
 const relativeDay = (date) =>
@@ -52,15 +56,19 @@ function GhostSummary() {
 }
 
 export default function ReviewsCard({ merchantId, styles }) {
-  const stats = useQuery(reviewQueries.stats(merchantId));
-  const latest = useInfiniteQuery(
-    reviewQueries.list(merchantId, reviewsListFilters)
-  );
+  const stats = useQuery({
+    ...reviewQueries.stats(merchantId),
+    refetchInterval: REFRESH_INTERVAL,
+  });
+  const latest = useInfiniteQuery({
+    ...reviewQueries.list(merchantId, reviewsListFilters),
+    refetchInterval: REFRESH_INTERVAL,
+  });
 
   return (
     <Card styles={`flex min-h-0 flex-col overflow-hidden p-0! ${styles}`}>
       <CardHeader title="Reviews" />
-      {stats.isError || latest.isError ? (
+      {stats.isLoadingError || latest.isLoadingError ? (
         <CardError error={stats.error ?? latest.error} />
       ) : stats.isLoading || latest.isLoading ? (
         <Loading>

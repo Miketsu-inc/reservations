@@ -23,10 +23,7 @@ export const Route = createFileRoute(
     },
     params,
   }) => {
-    return queryClient.query({
-      ...customerQueries.detail(merchantId, params.id),
-      staleTime: "static",
-    });
+    return queryClient.query(customerQueries.detail(merchantId, params.id));
   },
   errorComponent: ({ error }) => {
     return <ServerError error={error.message} />;
@@ -38,7 +35,7 @@ function RouteComponent() {
   const { showToast } = useToast();
   const { id } = Route.useParams();
   const { merchantId } = useAuth();
-  const { data, isLoading, isError, error } = useQuery(
+  const { data, isLoading, isLoadingError, error } = useQuery(
     customerQueries.detail(merchantId, id)
   );
   const updateCustomer = useMutation(customerMutations.update(merchantId));
@@ -57,7 +54,7 @@ function RouteComponent() {
     return <Loading />;
   }
 
-  if (isError) {
+  if (isLoadingError) {
     return <ServerError error={error.message} />;
   }
 

@@ -66,7 +66,7 @@ export default function TeamCard({ overview, showRevenue, styles }) {
           ${styles}`}
       >
         <CardHeader title="Team" />
-        {overview.isError ? (
+        {overview.isLoadingError ? (
           <CardError error={overview.error} />
         ) : (
           <Loading>

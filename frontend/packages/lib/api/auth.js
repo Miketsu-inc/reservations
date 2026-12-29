@@ -6,6 +6,7 @@ export const authQueries = {
     queryOptions({
       queryKey: ["me"],
       queryFn: () => api.get("/auth/me"),
+      staleTime: 60 * 1000,
     }),
 };
 
@@ -14,6 +15,8 @@ export const authMutations = {
     mutationOptions({
       mutationFn: ({ email, password }) =>
         api.post("/auth/login", { email, password }),
+      // after an expired session the cache can still hold another user's data
+      onSuccess: (_data, _variables, _result, { client }) => client.clear(),
     }),
 
   logout: () =>

@@ -9,7 +9,7 @@ import { routeTree } from "./routeTree.gen.js";
 export const globalQueryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      gcTime: 0,
+      staleTime: 10 * 1000,
     },
   },
 });
@@ -20,8 +20,12 @@ const router = createRouter({
     queryClient: globalQueryClient,
   },
   defaultViewTransition: overlayViewTransition(() => router),
-  // defaultPreload: "intent",
-  // defaultPreloadStaleTime: 1000,
+  // Otherwise revisited pages show before their loader finishes, and forms
+  // could start from old data.
+  defaultStaleReloadMode: "blocking",
+  defaultPreload: "intent",
+  // Otherwise the click can reuse a preload that was invalidated since.
+  defaultPreloadStaleTime: 0,
 });
 
 ReactDOM.createRoot(document.getElementById("root")).render(

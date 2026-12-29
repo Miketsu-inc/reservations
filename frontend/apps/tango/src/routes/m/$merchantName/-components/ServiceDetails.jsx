@@ -38,7 +38,7 @@ export default function ServiceDetails({
   const {
     data: nextAvailable,
     isLoading,
-    isError,
+    isLoadingError,
     error,
   } = useQuery({
     ...merchantQueries.nextAvailable(merchantName, locationId, service?.id),
@@ -70,7 +70,7 @@ export default function ServiceDetails({
           hasAvailable={hasAvailableSlot}
           category={category}
           isLoading={isLoading}
-          error={isError ? error.message : null}
+          error={isLoadingError ? error.message : null}
           router={router}
           locationId={locationId}
           teamMembers={teamMembers}

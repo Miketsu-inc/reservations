@@ -34,7 +34,7 @@ export default function AppointmentTimeSelectionStep({
   const {
     data: availableDays,
     isLoading: daysIsLoading,
-    isError: daysIsError,
+    isLoadingError: daysIsError,
     error: daysError,
   } = useQuery({
     ...merchantQueries.availableDays(
@@ -52,7 +52,7 @@ export default function AppointmentTimeSelectionStep({
   const {
     data: dayTimes,
     isLoading: timesIsLoading,
-    isError: timesIsError,
+    isLoadingError: timesIsError,
     error: timesError,
   } = useQuery(
     merchantQueries.dayTimes(

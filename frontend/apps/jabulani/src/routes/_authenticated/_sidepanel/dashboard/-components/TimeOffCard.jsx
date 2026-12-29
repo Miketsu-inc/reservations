@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CardError, CardHeader, StripHeader } from "./CardParts";
 import EmptyState from "./EmptyState";
 import MemberAvatar from "./MemberAvatar";
-import { GHOST_ROWS } from "./dashboardConfig";
+import { GHOST_ROWS, REFRESH_INTERVAL } from "./dashboardConfig";
 import { GhostLine, Loading } from "./Placeholders";
 
 function startOfToday() {
@@ -33,14 +33,15 @@ function GhostTimeOffRows() {
 }
 
 export default function TimeOffCard({ merchantId, styles }) {
-  const { data, isLoading, isError, error } = useQuery(
-    dashboardQueries.timeOff(merchantId)
-  );
+  const { data, isLoading, isLoadingError, error } = useQuery({
+    ...dashboardQueries.timeOff(merchantId),
+    refetchInterval: REFRESH_INTERVAL,
+  });
 
   return (
     <Card styles={`flex min-h-0 flex-col overflow-hidden p-0! ${styles}`}>
       <CardHeader title="Time off" />
-      {isError ? (
+      {isLoadingError ? (
         <CardError error={error} />
       ) : isLoading ? (
         <Loading>
