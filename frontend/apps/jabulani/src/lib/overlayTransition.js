@@ -1,9 +1,5 @@
 import { getBreakPoint, isSmallBreakPoint } from "@reservations/lib";
 
-const supportsTypes = window.CSS?.supports?.(
-  "selector(:active-view-transition-type(a))"
-);
-
 let isAnimatedByBrowser = false;
 
 // Safari animates the swipe back itself. Capture runs before the router's handler.
@@ -16,8 +12,6 @@ window.addEventListener(
 );
 
 export function overlayViewTransition(getRouter) {
-  if (!supportsTypes) return undefined;
-
   return {
     types: ({ fromLocation, toLocation }) => {
       const skip = isAnimatedByBrowser;

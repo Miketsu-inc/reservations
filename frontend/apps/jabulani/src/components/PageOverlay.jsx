@@ -3,6 +3,7 @@ import { Icon } from "@reservations/components";
 import { useCloseOverlay } from "@reservations/jabulani/lib";
 import { createContext, useContext, useState } from "react";
 import { createPortal } from "react-dom";
+import "./PageOverlay.css";
 
 const OverlaySlotsContext = createContext(null);
 

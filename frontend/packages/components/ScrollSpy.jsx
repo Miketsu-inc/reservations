@@ -269,21 +269,13 @@ export function ScrollSpySection({
   );
 }
 
+function scrollTabIntoView(tab) {
+  tab?.scrollIntoView({ block: "nearest", inline: "center" });
+}
+
 export function ScrollSpyNav() {
   const { getLabel, sectionIds, selectSection } = useScrollSpy();
   const activeId = useScrollSpyActiveId();
-  const navRef = useRef(null);
-  const activeTabRef = useRef(null);
-
-  // Not scrollIntoView, it could also scroll the page
-  useEffect(() => {
-    const nav = navRef.current;
-    const tab = activeTabRef.current;
-    if (!nav || !tab) return;
-
-    const tabCenter = tab.offsetLeft - nav.offsetLeft + tab.offsetWidth / 2;
-    nav.scrollTo({ left: tabCenter - nav.clientWidth / 2 });
-  }, [activeId]);
 
   if (sectionIds.length === 0) return null;
 
@@ -293,7 +285,6 @@ export function ScrollSpyNav() {
         lg:overflow-y-auto lg:py-0"
     >
       <nav
-        ref={navRef}
         aria-label="Section navigation"
         className="lg:border-border lg:bg-bg-raised flex w-full min-w-0
           scrollbar-thin flex-row gap-1.5 overflow-x-auto px-4
@@ -306,7 +297,7 @@ export function ScrollSpyNav() {
           return (
             <button
               key={id}
-              ref={active ? activeTabRef : undefined}
+              ref={active ? scrollTabIntoView : undefined}
               type="button"
               onClick={() => {
                 document.getElementById(id)?.scrollIntoView();
