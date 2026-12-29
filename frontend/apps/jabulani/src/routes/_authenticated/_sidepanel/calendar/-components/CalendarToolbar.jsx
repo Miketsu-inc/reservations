@@ -92,6 +92,7 @@ export default function CalendarToolbar({
   onPrev,
   onToday,
   onNext,
+  onPreload,
   ranges,
   range,
   onRangeChange,
@@ -106,6 +107,8 @@ export default function CalendarToolbar({
           type="button"
           aria-label={visibleDates?.buttons.prev.hint}
           onClick={onPrev}
+          onPointerEnter={() => onPreload(-1)}
+          onFocus={() => onPreload(-1)}
         >
           <Icon icon={ArrowLeft01Icon} styles="size-6" />
         </button>
@@ -121,6 +124,8 @@ export default function CalendarToolbar({
           type="button"
           aria-label={visibleDates?.buttons.next.hint}
           onClick={onNext}
+          onPointerEnter={() => onPreload(1)}
+          onFocus={() => onPreload(1)}
         >
           <Icon icon={ArrowLeft01Icon} styles="size-6 rotate-180" />
         </button>

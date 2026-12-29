@@ -14,6 +14,7 @@ import {
 import {
   keepPreviousData,
   useQuery,
+  useQueryClient,
   useSuspenseQueries,
 } from "@tanstack/react-query";
 import { useParams, useRouterState } from "@tanstack/react-router";
@@ -51,6 +52,7 @@ import {
   getCalendarView,
   hasTeamColumns,
   resolveCalendarRange,
+  shiftDates,
   timeGridDayCounts,
   timeGridViews,
 } from "./calendarViews";
@@ -63,6 +65,9 @@ import "@fullcalendar/react/themes/breezy/theme.css";
 
 // shared array keeps the useMemo's stable.
 const NO_TEAM_MEMBERS = [];
+
+// Long enough to skip the events the pointer only passes over.
+const EVENT_PRELOAD_DELAY_MS = 80;
 
 const defaultSidePanelState = {
   isOpen: false,
@@ -137,10 +142,13 @@ export default function Calendar({ router, search }) {
   });
   // Search only changes once the navigation is done, which can wait for a
   // request, while the calendar already shows the new dates.
-  const nextStart = useRouterState({
-    select: ({ location }) => location.search.start,
+  const nextSearch = useRouterState({
+    select: ({ location }) => location.search,
+    structuralSharing: true,
   });
-  const isChangingDates = Boolean(nextStart) && nextStart !== search.start;
+  const isChangingDates =
+    Boolean(nextSearch.start) &&
+    (nextSearch.start !== search.start || nextSearch.view !== search.view);
   const isLoadingEvents = isPending || isPlaceholderData || isChangingDates;
   const { data: selectedBooking } = useQuery({
     ...calendarQueries.booking(merchantId, sidePanelState.bookingId),
@@ -167,6 +175,8 @@ export default function Calendar({ router, search }) {
   const calendarScrollRef = useRef();
   const dragRevertRef = useRef(null);
   const isDraggingRef = useRef(false);
+  const eventPreloadRef = useRef(null);
+  const queryClient = useQueryClient();
   const { agendaDay, selectDay, changeWeek, scrollToPinnedDay, listProps } =
     useAgendaDay(search, calendarRef);
 
@@ -435,6 +445,59 @@ export default function Calendar({ router, search }) {
     syncCalendarView();
   }, [resolvedView]);
 
+  // The calendar changes the URL itself, except when going back or forward, or
+  // when an opened booking turns out to be on other dates.
+  const followSearch = useEffectEvent(() => {
+    const api = calendarRef.current?.getApi();
+    if (!api || isChangingDates) return;
+
+    const { type, activeStart } = api.view;
+    const view = getCalendarView(search.view);
+    if (type === view && formatToDateString(activeStart) === search.start) {
+      return;
+    }
+
+    setSelectedRange(search.view);
+    api.changeView(view, search.start);
+  });
+
+  useEffect(() => {
+    followSearch();
+  }, [search.view, search.start]);
+
+  function preloadDates(direction) {
+    const { activeStart, activeEnd } = calendarRef.current.getApi().view;
+    const [start, end] = shiftDates(
+      formatToDateString(activeStart),
+      formatToDateString(activeEnd),
+      direction
+    );
+
+    queryClient
+      .query(calendarQueries.events(merchantId, start, end))
+      .catch(() => {});
+  }
+
+  function moveHandler(direction) {
+    const api = calendarRef.current.getApi();
+    if (direction === 1) api.next();
+    else api.prev();
+
+    // The pointer is still on the button, so the next click is likely too.
+    preloadDates(direction);
+  }
+
+  function preloadEvent({ event }) {
+    if (event.extendedProps.type === "blocked" || isDraggingRef.current) return;
+
+    clearTimeout(eventPreloadRef.current);
+    eventPreloadRef.current = setTimeout(() => {
+      queryClient
+        .query(calendarQueries.booking(merchantId, event.id))
+        .catch(() => {});
+    }, EVENT_PRELOAD_DELAY_MS);
+  }
+
   function changeRangeHandler(range) {
     setSelectedRange(range);
     changeViewHandler(getCalendarView(range));
@@ -527,9 +590,10 @@ export default function Calendar({ router, search }) {
           isLoading={isLoadingEvents}
           firstDayOfWeek={preferences.first_day_of_week}
           onSelectDate={changeDateHandler}
-          onPrev={() => calendarRef.current.getApi().prev()}
+          onPrev={() => moveHandler(-1)}
           onToday={todayButtonHandler}
-          onNext={() => calendarRef.current.getApi().next()}
+          onNext={() => moveHandler(1)}
+          onPreload={preloadDates}
           ranges={calendarRanges}
           range={calendarRange}
           onRangeChange={changeRangeHandler}
@@ -608,6 +672,8 @@ export default function Calendar({ router, search }) {
             </CalendarEventPreview>
           )}
           datesSet={datesChangedHandler}
+          eventMouseEnter={preloadEvent}
+          eventMouseLeave={() => clearTimeout(eventPreloadRef.current)}
           eventClick={(e) => {
             const type = e.event.extendedProps.type;
 
