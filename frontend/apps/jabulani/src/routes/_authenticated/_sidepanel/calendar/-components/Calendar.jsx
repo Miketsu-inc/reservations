@@ -606,7 +606,7 @@ export default function Calendar({ router, search }) {
           <div className="absolute inset-0">
             <TimeGridSkeleton
               dayCount={timeGridDayCounts[calendarRange]}
-              resourceCount={resources.length}
+              hasTeamRow={resources.length > 0}
             />
           </div>
         )}

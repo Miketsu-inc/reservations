@@ -1,4 +1,6 @@
 import { useWindowSize } from "@reservations/lib";
+import { useLocation } from "@tanstack/react-router";
+import { timeGridDayCounts } from "./calendarViews";
 
 const DAY_CARD_COUNTS = [2, 1, 2, 1, 2];
 
@@ -43,31 +45,19 @@ export function AgendaListSkeleton() {
   );
 }
 
-// Sized after FullCalendar's time grid.
-export function TimeGridSkeleton({ dayCount = 7, resourceCount = 0 }) {
-  const columnCount = dayCount * Math.max(resourceCount, 1);
+// Sized after FullCalendar's time grid. The number of team members isn't known
+// while loading, so their columns are left out instead of guessed.
+export function TimeGridSkeleton({ dayCount, hasTeamRow }) {
+  const columnCount = hasTeamRow ? 1 : dayCount;
 
   return (
     <div
       className="border-border bg-bg-raised flex h-full flex-col overflow-hidden
         rounded-lg border"
     >
-      {resourceCount > 0 && (
-        <div
-          className="divide-border border-border flex h-18.25 shrink-0 divide-x
-            border-b"
-        >
-          <div className="w-15.5 shrink-0" />
-          {Array.from({ length: resourceCount }, (_, resource) => (
-            <div
-              key={resource}
-              className="flex min-w-0 flex-1 animate-pulse flex-col items-center
-                justify-center gap-2"
-            >
-              <div className="bg-bg-inactive size-8 rounded-full" />
-              <div className="bg-bg-inactive h-3 w-20 max-w-3/4 rounded" />
-            </div>
-          ))}
+      {hasTeamRow && (
+        <div className="border-border flex h-18.25 shrink-0 border-b">
+          <div className="border-border w-15.5 shrink-0 border-r" />
         </div>
       )}
       <div
@@ -80,10 +70,12 @@ export function TimeGridSkeleton({ dayCount = 7, resourceCount = 0 }) {
             key={column}
             className="flex min-w-0 flex-1 items-center justify-center"
           >
-            <div
-              className="bg-bg-inactive h-4 w-12 max-w-3/4 animate-pulse
-                rounded"
-            />
+            {!hasTeamRow && (
+              <div
+                className="bg-bg-inactive h-4 w-12 max-w-3/4 animate-pulse
+                  rounded"
+              />
+            )}
           </div>
         ))}
       </div>
@@ -154,6 +146,8 @@ function CalendarToolbarSkeleton() {
 
 export default function CalendarSkeleton() {
   const { isWindowSmall } = useWindowSize();
+  const view = useLocation({ select: ({ search }) => search.view });
+  const dayCount = timeGridDayCounts[view] ?? timeGridDayCounts.week;
 
   return (
     <div
@@ -164,7 +158,14 @@ export default function CalendarSkeleton() {
     >
       {isWindowSmall ? <AgendaToolbarSkeleton /> : <CalendarToolbarSkeleton />}
       <div className="min-h-0 flex-1 overflow-hidden">
-        {isWindowSmall ? <AgendaListSkeleton /> : <TimeGridSkeleton />}
+        {isWindowSmall ? (
+          <AgendaListSkeleton />
+        ) : (
+          <TimeGridSkeleton
+            dayCount={dayCount}
+            hasTeamRow={dayCount < timeGridDayCounts.week}
+          />
+        )}
       </div>
     </div>
   );
