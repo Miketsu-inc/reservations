@@ -1,22 +1,24 @@
 export default function SettingsPageHeader({ title, description, action }) {
   return (
     <header
-      className={`flex flex-col justify-between gap-4 pt-4 sm:flex-row
-        sm:items-start ${
+      className={`flex flex-col justify-between gap-4 sm:flex-row sm:items-start
+        lg:pt-4 ${
           action
-            ? "md:bg-bg md:sticky md:top-0 md:z-20 md:-mx-2 md:px-2 md:pb-3"
+            ? "lg:bg-bg lg:sticky lg:top-0 lg:z-20 lg:-mx-2 lg:px-2 lg:pb-3"
             : ""
         }`}
     >
       <div className="min-w-0">
-        <h1 className="text-fg text-xl font-semibold">{title}</h1>
+        <h1 className="text-fg text-xl font-semibold max-lg:hidden">{title}</h1>
         {description && (
           <p className="text-fg-muted mt-0.5 max-w-2xl text-sm">
             {description}
           </p>
         )}
       </div>
-      {action}
+      {action && (
+        <div className="flex items-center gap-3 max-lg:hidden">{action}</div>
+      )}
     </header>
   );
 }

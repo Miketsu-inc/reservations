@@ -31,7 +31,7 @@ function validateDateString(dateStr) {
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/calendar/_calendar"
 )({
-  staticData: { bottomNav: "create" },
+  staticData: { hasCreateButton: true },
   component: CalendarLayout,
   loaderDeps: ({ search }) => search,
   loader: async ({

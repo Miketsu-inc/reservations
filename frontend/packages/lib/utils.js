@@ -6,6 +6,10 @@ import {
   SCREEN_XL,
 } from "./constants";
 
+export function isSmallBreakPoint(breakPoint) {
+  return breakPoint === "sm" || breakPoint === "md";
+}
+
 export function getBreakPoint(windowSize) {
   if (windowSize >= SCREEN_2XL) return "2xl";
   if (windowSize >= SCREEN_XL) return "xl";

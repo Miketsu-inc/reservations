@@ -7,9 +7,9 @@ export const Route = createFileRoute("/_authenticated/_sidepanel/settings/")({
 });
 
 function SettingsIndex() {
-  const { windowSize } = useWindowSize();
+  const { isWindowSmall } = useWindowSize();
 
-  if (windowSize !== "sm") {
+  if (!isWindowSmall) {
     return <Navigate to="/settings/merchant" replace />;
   }
 

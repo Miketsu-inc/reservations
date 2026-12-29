@@ -8,7 +8,9 @@ import SettingsPageHeader from "./-components/SettingsPageHeader";
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/settings/integrations"
 )({
-  staticData: { bottomNav: "hidden" },
+  staticData: {
+    overlay: { kind: "page", title: "Integrations", closeTo: "/settings" },
+  },
   component: IntegrationsPage,
 });
 

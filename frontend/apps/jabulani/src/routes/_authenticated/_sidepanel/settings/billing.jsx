@@ -4,7 +4,9 @@ import SettingsPageHeader from "./-components/SettingsPageHeader";
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/settings/billing"
 )({
-  staticData: { bottomNav: "hidden" },
+  staticData: {
+    overlay: { kind: "page", title: "Billing", closeTo: "/settings" },
+  },
   component: BillingPage,
 });
 

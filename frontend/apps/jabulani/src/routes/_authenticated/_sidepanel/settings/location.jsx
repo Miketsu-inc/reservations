@@ -88,7 +88,9 @@ function validateLocation(location) {
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/settings/location"
 )({
-  staticData: { bottomNav: "hidden" },
+  staticData: {
+    overlay: { kind: "page", title: "Location", closeTo: "/settings" },
+  },
   component: LocationPage,
   loader: async ({
     context: {

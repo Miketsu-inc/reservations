@@ -20,17 +20,24 @@ import {
   settingsQueries,
 } from "@reservations/jabulani/api/settings";
 import { useAuth } from "@reservations/jabulani/lib";
-import { formatDuration, useToast, useWindowSize } from "@reservations/lib";
+import { formatDuration, useToast } from "@reservations/lib";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import BlockedTypesModal from "./-components/BlockedTypesModal";
+import SettingsAction from "./-components/SettingsAction";
 import SettingsPageHeader from "./-components/SettingsPageHeader";
 
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/settings/blocked-time-types"
 )({
-  staticData: { bottomNav: "hidden" },
+  staticData: {
+    overlay: {
+      kind: "page",
+      title: "Blocked time types",
+      closeTo: "/settings",
+    },
+  },
   component: BlockedTimeTypesPage,
   loader: async ({
     context: {
@@ -49,7 +56,6 @@ export const Route = createFileRoute(
 function BlockedTimeTypesPage() {
   const { merchantId } = useAuth();
   const { showToast } = useToast();
-  const { isWindowSmall } = useWindowSize();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingData, setEditingData] = useState(null);
   const {
@@ -92,14 +98,11 @@ function BlockedTimeTypesPage() {
         description="Create reusable templates for breaks, meetings, and other unavailable time."
         action={
           hasData ? (
-            <Button
-              variant="primary"
-              styles="py-2 pr-3 pl-2.5 text-sm"
-              buttonText={isWindowSmall ? "" : "New type"}
+            <SettingsAction
+              icon={PlusSignIcon}
+              buttonText="New type"
               onClick={() => openModal()}
-            >
-              <Icon icon={PlusSignIcon} styles="size-4 lg:mr-1.5" />
-            </Button>
+            />
           ) : null
         }
       />

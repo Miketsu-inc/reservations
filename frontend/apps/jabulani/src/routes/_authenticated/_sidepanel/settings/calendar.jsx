@@ -10,7 +10,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import RadioInputGroup from "./-components/RadioInputGroup";
 import SettingsPageHeader from "./-components/SettingsPageHeader";
-import SettingsSaveAction from "./-components/SettingsSaveAction";
+import SettingsAction from "./-components/SettingsAction";
 import SettingsSection from "./-components/SettingsSection";
 
 const calendarViewOptions = [
@@ -35,7 +35,9 @@ const defaultPreferences = {
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/settings/calendar"
 )({
-  staticData: { bottomNav: "hidden" },
+  staticData: {
+    overlay: { kind: "page", title: "Calendar", closeTo: "/settings" },
+  },
   component: CalendarPage,
   loader: async ({
     context: {
@@ -94,12 +96,12 @@ function CalendarPage() {
   }
 
   return (
-    <div className="flex w-full flex-col gap-12 pb-28 md:pb-8">
+    <div className="flex w-full flex-col gap-12 pb-8">
       <SettingsPageHeader
         title="Calendar"
         description="Personalize how the calendar is displayed for your account. These preferences do not affect other team members."
         action={
-          <SettingsSaveAction
+          <SettingsAction
             buttonText="Save"
             onClick={handleUpdate}
             disabled={Object.keys(unsavedChanges).length === 0}

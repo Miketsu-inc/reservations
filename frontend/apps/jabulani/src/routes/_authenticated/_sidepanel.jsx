@@ -22,8 +22,10 @@ import {
 import {
   BottomNav,
   BottomNavProvider,
+  PageOverlay,
 } from "@reservations/jabulani/components";
 import {
+  getStaticData,
   isUnder,
   useAuth,
   useNavigation,
@@ -39,6 +41,7 @@ import {
   createFileRoute,
   Link,
   Outlet,
+  useMatches,
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
@@ -60,17 +63,31 @@ function SidePanelLayout() {
 const MENU_TAB = { href: "/menu", label: "Menu", icon: Menu01Icon };
 
 function MobileLayout() {
+  const { id, overlay } = useMatches({
+    select: (matches) => ({
+      id: matches.at(-1)?.id,
+      overlay: matches.at(-1)?.staticData.overlay,
+    }),
+    structuralSharing: true,
+  });
+
   return (
     <BottomNavProvider>
       <div
         className="bg-bg flex h-dvh flex-col overflow-hidden
-          [--bottom-nav-space:7rem] has-[>nav[inert]]:[--bottom-nav-space:0px]"
+          [--bottom-nav-space:7rem]"
       >
         <div
           className="flex min-h-0 flex-1 flex-col overflow-y-auto
             pb-(--bottom-nav-space)"
         >
-          <Outlet />
+          {overlay ? (
+            <PageOverlay key={id} kind={overlay.kind} title={overlay.title}>
+              <Outlet />
+            </PageOverlay>
+          ) : (
+            <Outlet />
+          )}
         </div>
         <MobileTabBar />
       </div>
@@ -89,17 +106,14 @@ function MobileTabBar() {
   );
 
   // matches change once the opened page loads, the location right away
-  const [routes] = router.getMatchedRoutes(pathname);
-  const bottomNav = routes.findLast(
-    (route) => route.options.staticData?.bottomNav
-  )?.options.staticData.bottomNav;
+  const { hasCreateButton, overlay } = getStaticData(router, pathname);
 
   return (
     <BottomNav
       tabs={[...tabs, MENU_TAB]}
       activeIndex={tabIndex !== -1 ? tabIndex : isMenuPage ? tabs.length : -1}
-      hasAction={bottomNav === "create"}
-      isHidden={bottomNav === "hidden"}
+      hasAction={Boolean(hasCreateButton)}
+      isCovered={Boolean(overlay)}
     />
   );
 }

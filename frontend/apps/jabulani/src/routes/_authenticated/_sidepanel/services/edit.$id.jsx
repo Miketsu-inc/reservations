@@ -13,7 +13,9 @@ import ServicePage from "./-components/ServicePage";
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/services/edit/$id"
 )({
-  staticData: { bottomNav: "hidden" },
+  staticData: {
+    overlay: { kind: "form", title: "Edit service", closeTo: "/services" },
+  },
   component: RouteComponent,
   loader: async ({
     params,
@@ -77,7 +79,6 @@ function RouteComponent() {
       service={queryResults[0].data}
       categories={queryResults[1].data.categories}
       onSave={saveServiceHandler}
-      route={Route}
     />
   );
 }

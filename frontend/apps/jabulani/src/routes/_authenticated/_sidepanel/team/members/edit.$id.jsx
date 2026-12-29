@@ -1,15 +1,17 @@
 import { Loading, ServerError } from "@reservations/components";
 import { teamMutations, teamQueries } from "@reservations/jabulani/api/team";
-import { useAuth } from "@reservations/jabulani/lib";
+import { useAuth, useCloseOverlay } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import EmployeePage from "./-components/EmployeePage";
 
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/team/members/edit/$id"
 )({
-  staticData: { bottomNav: "hidden" },
+  staticData: {
+    overlay: { kind: "form", title: "Edit team member", closeTo: "/team" },
+  },
   component: RouteComponent,
   loader: async ({
     context: {
@@ -30,7 +32,7 @@ export const Route = createFileRoute(
 
 function RouteComponent() {
   const { id } = Route.useParams({ from: Route.id });
-  const router = useRouter();
+  const close = useCloseOverlay();
   const { showToast } = useToast();
   const { merchantId, employeeId } = useAuth();
 
@@ -51,7 +53,7 @@ function RouteComponent() {
       variant: "success",
     });
 
-    router.history.back();
+    close();
   }
 
   if (isLoading) {

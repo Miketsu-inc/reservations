@@ -12,7 +12,9 @@ import ServicePage from "./-components/ServicePage";
 
 export const Route = createFileRoute("/_authenticated/_sidepanel/services/new")(
   {
-    staticData: { bottomNav: "hidden" },
+    staticData: {
+      overlay: { kind: "form", title: "New service", closeTo: "/services" },
+    },
     component: RouteComponent,
     loader: async ({
       context: {
@@ -68,7 +70,6 @@ function RouteComponent() {
       key="new"
       categories={formOptions.categories}
       onSave={saveServiceHandler}
-      route={Route}
     />
   );
 }

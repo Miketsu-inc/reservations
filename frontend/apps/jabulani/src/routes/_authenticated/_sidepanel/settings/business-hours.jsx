@@ -10,7 +10,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import BusinessHours from "./-components/BusinessHours";
 import SettingsPageHeader from "./-components/SettingsPageHeader";
-import SettingsSaveAction from "./-components/SettingsSaveAction";
+import SettingsAction from "./-components/SettingsAction";
 
 const daysOfWeek = {
   0: "Sunday",
@@ -57,7 +57,9 @@ function validateBusinessHours(hours) {
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/settings/business-hours"
 )({
-  staticData: { bottomNav: "hidden" },
+  staticData: {
+    overlay: { kind: "page", title: "Business hours", closeTo: "/settings" },
+  },
   component: BusinessHoursPage,
   loader: async ({
     context: {
@@ -116,12 +118,12 @@ function BusinessHoursPage() {
   if (isLoading) return <Loading />;
 
   return (
-    <div className="flex flex-col gap-12 pb-28 md:pb-8">
+    <div className="flex flex-col gap-12 pb-8">
       <SettingsPageHeader
         title="Business hours"
         description="Set the regular hours customers can expect your business to be open."
         action={
-          <SettingsSaveAction
+          <SettingsAction
             buttonText="Save"
             onClick={handleSave}
             disabled={!hasUnsavedChanges || Boolean(errorMessage)}

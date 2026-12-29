@@ -3,16 +3,18 @@ import {
   customerMutations,
   customerQueries,
 } from "@reservations/jabulani/api/customers";
-import { useAuth } from "@reservations/jabulani/lib";
+import { useAuth, useCloseOverlay } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import CustomerPage from "./-components/CustomerPage";
 
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/customers/edit/$id"
 )({
-  staticData: { bottomNav: "hidden" },
+  staticData: {
+    overlay: { kind: "form", title: "Edit customer", closeTo: "/customers" },
+  },
   component: RouteComponent,
   loader: ({
     context: {
@@ -32,7 +34,7 @@ export const Route = createFileRoute(
 });
 
 function RouteComponent() {
-  const router = useRouter();
+  const close = useCloseOverlay();
   const { showToast } = useToast();
   const { id } = Route.useParams();
   const { merchantId } = useAuth();
@@ -48,7 +50,7 @@ function RouteComponent() {
       variant: "success",
     });
 
-    router.history.back();
+    close();
   }
 
   if (isLoading) {

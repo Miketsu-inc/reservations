@@ -6,12 +6,20 @@ import {
   ScrollSpyProvider,
   ScrollSpySection,
 } from "@reservations/components";
-import { TeamMemberMultiSelect } from "@reservations/jabulani/components";
+import {
+  OverlayAction,
+  OverlayTabs,
+  TeamMemberMultiSelect,
+} from "@reservations/jabulani/components";
 import { serviceMutations } from "@reservations/jabulani/api/services";
-import { RESOURCES, useAuth } from "@reservations/jabulani/lib";
-import { useToast } from "@reservations/lib";
+import {
+  RESOURCES,
+  useAuth,
+  useCloseOverlay,
+} from "@reservations/jabulani/lib";
+import { useToast, useWindowSize } from "@reservations/lib";
 import { useMutation } from "@tanstack/react-query";
-import { Block, Link, useRouter } from "@tanstack/react-router";
+import { Block, Link } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { ServiceBasicDetails } from "./ServiceBasicDetails";
 import ServiceBookingSettings from "./ServiceBookingSettings";
@@ -52,7 +60,6 @@ export default function ServicePage({
   service = {},
   categories,
   onSave,
-  route,
 }) {
   const { merchantId, employeeId, can } = useAuth();
   const canEdit = !service?.id || canEditService(can, service.employee_ids);
@@ -85,7 +92,8 @@ export default function ServicePage({
     }),
     [service, canEditAll, employeeId]
   );
-  const router = useRouter();
+  const close = useCloseOverlay();
+  const { isWindowSmall } = useWindowSize();
   const [serviceData, setServiceData] = useState(originalData);
   const lastSavedData = useRef(originalData);
 
@@ -107,10 +115,7 @@ export default function ServicePage({
     deleteService.mutate(service.id, {
       onSuccess: () => {
         lastSavedData.current = serviceData;
-        router.navigate({
-          from: route.fullPath,
-          to: "/services",
-        });
+        close();
         showToast({
           message: "Service deleted successfully",
           variant: "success",
@@ -139,7 +144,7 @@ export default function ServicePage({
     await onSave(data);
 
     lastSavedData.current = serviceData;
-    router.navigate({ from: route.fullPath, to: "/services" });
+    close();
   }
 
   return (
@@ -158,45 +163,40 @@ export default function ServicePage({
           itemName={service.name}
         />
       )}
-      <ScrollSpyProvider scrollOffset={80}>
+      <ScrollSpyProvider scrollOffset={isWindowSmall ? 24 : 80}>
         <div
-          className="w-full md:flex md:h-full md:min-h-0 md:flex-col
-            md:overflow-hidden"
+          className="w-full lg:flex lg:h-full lg:min-h-0 lg:flex-col
+            lg:overflow-hidden"
         >
-          <div className="mx-auto w-full max-w-6xl md:shrink-0">
-            <div
-              className="flex flex-row items-center justify-between px-4 pt-4
-                pb-2 md:shrink-0 md:pb-4"
-            >
+          <div className="mx-auto w-full max-w-6xl shrink-0 max-lg:hidden">
+            <div className="flex flex-row items-center justify-between p-4">
               <p className="text-xl font-semibold">
                 {serviceData.id ? "Edit service" : "New service"}
               </p>
               {canEdit && (
-                <div
-                  className="bg-bg-raised border-t-border fixed bottom-0 left-0
-                    z-30 w-full border-t p-4 md:static md:w-auto md:border-t-0
-                    md:bg-transparent md:p-0"
-                >
+                <OverlayAction>
                   <Button
                     type="submit"
                     form={SERVICE_FORM_ID}
-                    styles="py-2 px-6 w-full"
+                    styles="py-2 px-6"
                     variant="primary"
                     buttonText="Save"
                   />
-                </div>
+                </OverlayAction>
               )}
             </div>
           </div>
-          <div className="w-full md:min-h-0 md:flex-1 md:overflow-y-auto">
+          <div className="w-full lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             <div
               className="mx-auto grid w-full max-w-6xl grid-cols-1
-                md:grid-cols-[13rem_minmax(0,1fr)] md:gap-8 md:px-4"
+                lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-8 lg:px-4"
             >
-              <ScrollSpyNav />
-              <div className="min-w-0 px-4 pt-4 pb-16 md:px-0 md:pt-0 md:pb-0">
+              <OverlayTabs>
+                <ScrollSpyNav />
+              </OverlayTabs>
+              <div className="min-w-0 px-4 pt-4 lg:px-0 lg:pt-0">
                 <fieldset disabled={!canEdit} className="contents">
-                  <div className="flex flex-col gap-16">
+                  <div className="flex flex-col gap-16 max-lg:pb-6">
                     <Form
                       id={SERVICE_FORM_ID}
                       className="flex flex-col gap-16"

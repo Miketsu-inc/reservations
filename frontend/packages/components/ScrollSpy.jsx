@@ -269,6 +269,10 @@ export function ScrollSpySection({
   );
 }
 
+function scrollTabIntoView(tab) {
+  tab?.scrollIntoView({ block: "nearest", inline: "center" });
+}
+
 export function ScrollSpyNav() {
   const { getLabel, sectionIds, selectSection } = useScrollSpy();
   const activeId = useScrollSpyActiveId();
@@ -277,35 +281,38 @@ export function ScrollSpyNav() {
 
   return (
     <div
-      className="border-border bg-bg sticky top-0 z-10 w-full min-w-0 border-b
-        py-2.5 md:self-start md:overflow-y-auto md:border-0 md:py-0"
+      className="w-full min-w-0 py-2.5 lg:sticky lg:top-0 lg:z-10 lg:self-start
+        lg:overflow-y-auto lg:py-0"
     >
       <nav
         aria-label="Section navigation"
-        className="md:border-border md:bg-bg-raised flex w-full min-w-0
-          scrollbar-thin flex-row gap-1.5 overflow-x-auto px-4 md:flex-col
-          md:gap-1 md:overflow-visible md:rounded-lg md:border md:p-2"
+        className="lg:border-border lg:bg-bg-raised flex w-full min-w-0
+          scrollbar-thin flex-row gap-1.5 overflow-x-auto px-4
+          motion-safe:scroll-smooth lg:flex-col lg:gap-1 lg:overflow-visible
+          lg:rounded-lg lg:border lg:p-2"
       >
         {sectionIds.map((id) => {
           const active = id === activeId;
 
           return (
-            <a
+            <button
               key={id}
-              href={"#" + encodeURIComponent(id)}
-              onClick={() => selectSection(id)}
+              ref={active ? scrollTabIntoView : undefined}
+              type="button"
+              onClick={() => {
+                document.getElementById(id)?.scrollIntoView();
+                selectSection(id);
+              }}
               aria-current={active ? "location" : undefined}
-              className={
+              className={`${
                 active
-                  ? `bg-primary-subtle text-fg-primary shrink-0 rounded-lg px-3
-                    py-2 text-sm whitespace-nowrap md:w-full md:py-2.5`
-                  : `text-fg-muted hover:bg-hover hover:text-fg shrink-0
-                    rounded-lg px-3 py-2 text-sm whitespace-nowrap md:w-full
-                    md:py-2.5`
-              }
+                  ? "bg-primary-subtle text-fg-primary"
+                  : "text-fg-muted hover:bg-hover hover:text-fg"
+              } shrink-0 cursor-pointer rounded-lg px-3 py-2 text-left text-sm
+              whitespace-nowrap lg:w-full lg:py-2.5`}
             >
               {getLabel(id)}
-            </a>
+            </button>
           );
         })}
       </nav>
