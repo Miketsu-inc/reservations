@@ -131,10 +131,13 @@ export const Route = createFileRoute(
 function CalendarLayout() {
   const search = Route.useSearch();
   const router = useRouter();
+  const queryClient = Route.useRouteContext({
+    select: (context) => context.queryClient,
+  });
 
   return (
     <>
-      <Calendar router={router} search={search} />
+      <Calendar router={router} queryClient={queryClient} search={search} />
       <Outlet />
     </>
   );

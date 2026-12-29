@@ -14,7 +14,6 @@ import {
 import {
   keepPreviousData,
   useQuery,
-  useQueryClient,
   useSuspenseQueries,
 } from "@tanstack/react-query";
 import { useParams, useRouterState } from "@tanstack/react-router";
@@ -104,7 +103,7 @@ function getInitialCalendarDate(search) {
   return dateStringToLocalDate(search.start) ?? new Date();
 }
 
-export default function Calendar({ router, search }) {
+export default function Calendar({ router, queryClient, search }) {
   const { bookingId } = useParams({ strict: false });
   const [sidePanelState, setSidePanelState] = useState(() =>
     bookingId ? createBookingPanelState(bookingId) : defaultSidePanelState
@@ -180,7 +179,6 @@ export default function Calendar({ router, search }) {
   const dragRevertRef = useRef(null);
   const isDraggingRef = useRef(false);
   const eventPreloadRef = useRef(null);
-  const queryClient = useQueryClient();
   const { agendaDay, selectDay, changeWeek, scrollToPinnedDay, listProps } =
     useAgendaDay(search, calendarRef);
 
@@ -450,10 +448,10 @@ export default function Calendar({ router, search }) {
 
   // The calendar changes the URL itself, except when going back or forward, or
   // when an opened booking turns out to be on other dates.
-  const followSearch = useEffectEvent(() => {
-    const api = calendarRef.current?.getApi();
-    if (!api || isChangingDates) return;
+  useEffect(() => {
+    if (isChangingDates) return;
 
+    const api = calendarRef.current.getApi();
     const { type, activeStart } = api.view;
     const view = getCalendarView(search.view);
     if (type === view && formatToDateString(activeStart) === search.start) {
@@ -462,11 +460,7 @@ export default function Calendar({ router, search }) {
 
     setSelectedRange(search.view);
     api.changeView(view, search.start);
-  });
-
-  useEffect(() => {
-    followSearch();
-  }, [search.view, search.start]);
+  }, [isChangingDates, search.view, search.start]);
 
   function preloadDates(direction) {
     const { activeStart, activeEnd } = calendarRef.current.getApi().view;
