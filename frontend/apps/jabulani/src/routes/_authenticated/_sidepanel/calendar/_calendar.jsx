@@ -57,6 +57,17 @@ export const Route = createFileRoute(
     const isMobile = window.innerWidth < SCREEN_LG;
     const can = createPermissionChecker(permissions, employeeId);
 
+    const loadEvents = (from, to) =>
+      queryClient.query({
+        ...calendarQueries.events(merchantId, from, to),
+        staleTime: Infinity,
+      });
+
+    // Doesn't wait for the preferences when the URL already has the dates.
+    if (isDurationValid(search.view, search.start, search.end)) {
+      loadEvents(search.start, search.end).catch(() => {});
+    }
+
     const [preferences] = await Promise.all([
       queryClient.query({
         ...settingsQueries.preferences(merchantId, employeeId),
@@ -100,12 +111,6 @@ export const Route = createFileRoute(
         search: { view, start, end },
       });
     }
-
-    const loadEvents = (from, to) =>
-      queryClient.query({
-        ...calendarQueries.events(merchantId, from, to),
-        staleTime: Infinity,
-      });
 
     // Not awaited, the calendar opens without its events and handles their
     // errors. Swiping gives no hint like hovering does, so on mobile the

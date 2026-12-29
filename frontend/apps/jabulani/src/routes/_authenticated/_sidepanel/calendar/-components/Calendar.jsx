@@ -142,13 +142,11 @@ export default function Calendar({ router, search }) {
   });
   // Search only changes once the navigation is done, which can wait for a
   // request, while the calendar already shows the new dates.
-  const nextSearch = useRouterState({
-    select: ({ location }) => location.search,
-    structuralSharing: true,
+  const isChangingDates = useRouterState({
+    select: ({ location: { search: next } }) =>
+      Boolean(next.start) &&
+      (next.start !== search.start || next.view !== search.view),
   });
-  const isChangingDates =
-    Boolean(nextSearch.start) &&
-    (nextSearch.start !== search.start || nextSearch.view !== search.view);
   const isLoadingEvents = isPending || isPlaceholderData || isChangingDates;
   const { data: selectedBooking } = useQuery({
     ...calendarQueries.booking(merchantId, sidePanelState.bookingId),
@@ -241,9 +239,9 @@ export default function Calendar({ router, search }) {
   const isAgenda = calendarRange === "agenda";
 
   const shownEvents = useMemo(() => {
-    if (!isAgenda || isLoadingEvents || calendarEvents.length === 0) {
-      return calendarEvents;
-    }
+    if (!isAgenda || calendarEvents.length === 0) return calendarEvents;
+    // Lets the list show its placeholder instead of the previous week's events.
+    if (isLoadingEvents) return [];
 
     return [
       ...calendarEvents,
@@ -511,14 +509,6 @@ export default function Calendar({ router, search }) {
     calendarRef.current.getApi().gotoDate(formatToDateString(date));
   }
 
-  if (isLoadingError) {
-    return <ServerError error={error.message} />;
-  }
-
-  const isAgendaEmpty =
-    isAgenda && !isLoadingEvents && calendarEvents.length === 0;
-  const isFilteredEmpty = isAgendaEmpty && allEvents.length > 0;
-  const isAgendaCovered = isAgenda && (isLoadingEvents || isAgendaEmpty);
   const isGridCovered = !isAgenda && !isLayoutSettled;
 
   const toolbarActions = (
@@ -601,25 +591,17 @@ export default function Calendar({ router, search }) {
           {toolbarActions}
         </CalendarToolbar>
       )}
+      {isLoadingError && <ServerError error={error.message} styles="mb-3" />}
       <div
         className="relative min-h-0 w-full flex-1 overflow-hidden"
         {...(isAgenda && listProps)}
       >
-        {(isAgendaCovered || isGridCovered) && (
-          <div className="absolute inset-0 overflow-hidden">
-            {isGridCovered ? (
-              <TimeGridSkeleton
-                dayCount={timeGridDayCounts[calendarRange]}
-                resourceCount={resources.length}
-              />
-            ) : isLoadingEvents ? (
-              <AgendaListSkeleton />
-            ) : (
-              <AgendaEmptyState
-                isFiltered={isFilteredEmpty}
-                onShowEveryone={() => setMemberFilter(null)}
-              />
-            )}
+        {isGridCovered && (
+          <div className="absolute inset-0">
+            <TimeGridSkeleton
+              dayCount={timeGridDayCounts[calendarRange]}
+              resourceCount={resources.length}
+            />
           </div>
         )}
         <FullCalendar
@@ -643,7 +625,7 @@ export default function Calendar({ router, search }) {
           initialDate={getInitialCalendarDate(search)}
           height="100%"
           className={`${isAgenda ? "bg-transparent!" : ""}
-            ${isAgendaCovered || isGridCovered ? "invisible" : ""}`}
+            ${isGridCovered ? "invisible" : ""}`}
           headerToolbar={false}
           prevHint={(unit) => `Previous ${unit || "2 days"}`}
           nextHint={(unit) => `Next ${unit || "2 days"}`}
@@ -783,8 +765,19 @@ export default function Calendar({ router, search }) {
                 />
               ),
               borderless: true,
-              // AgendaEmptyState is shown instead
-              noEventsClass: "hidden",
+              noEventsClass: "flex min-h-0 overflow-hidden",
+              noEventsInnerClass: "flex-1",
+              noEventsContent: () => {
+                if (isLoadingEvents) return <AgendaListSkeleton />;
+                if (isLoadingError) return null;
+
+                return (
+                  <AgendaEmptyState
+                    isFiltered={allEvents.length > 0}
+                    onShowEveryone={() => setMemberFilter(null)}
+                  />
+                );
+              },
               listDayFormat: {
                 weekday: "long",
                 month: "short",
