@@ -9,6 +9,7 @@ import {
   Toggle,
   ToggleGroup,
 } from "@reservations/components";
+import { LoaderIcon } from "@reservations/assets";
 import { useState } from "react";
 
 // Intl joins ranges with an en dash
@@ -85,6 +86,7 @@ export function CalendarTitle({ visibleDates, firstDayOfWeek, onSelect }) {
 
 export default function CalendarToolbar({
   visibleDates,
+  isLoading,
   firstDayOfWeek,
   onSelectDate,
   onPrev,
@@ -128,6 +130,15 @@ export default function CalendarToolbar({
         firstDayOfWeek={firstDayOfWeek}
         onSelect={onSelectDate}
       />
+      {isLoading && (
+        <span
+          role="status"
+          aria-label="Loading bookings"
+          className="transition-opacity delay-300 starting:opacity-0"
+        >
+          <LoaderIcon styles="text-fg-muted size-5" />
+        </span>
+      )}
       <div className="ml-auto flex items-center gap-2">
         {ranges.length > 1 && (
           <CalendarViewSwitcher

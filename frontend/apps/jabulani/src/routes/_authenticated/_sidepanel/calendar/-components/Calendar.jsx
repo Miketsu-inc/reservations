@@ -16,7 +16,7 @@ import {
   useQuery,
   useSuspenseQueries,
 } from "@tanstack/react-query";
-import { useParams } from "@tanstack/react-router";
+import { useParams, useRouterState } from "@tanstack/react-router";
 import {
   useCallback,
   useEffect,
@@ -25,6 +25,7 @@ import {
   useRef,
   useState,
 } from "react";
+import AgendaEmptyState from "./AgendaEmptyState";
 import AgendaEventContent from "./AgendaEventContent";
 import AgendaToolbar from "./AgendaToolbar";
 import CalendarEventContent from "./CalendarEventContent";
@@ -39,8 +40,9 @@ import {
 } from "./calendarEvents";
 import { DayHeader, ListDayHeader, ResourceHeader } from "./CalendarHeaders";
 import CalendarMemberFilter, { UNASSIGNED_ID } from "./CalendarMemberFilter";
-import { observeCurrentTime } from "./calendarScroll";
+import { observeCurrentTime, whenLayoutSettles } from "./calendarScroll";
 import CalendarSidePanel from "./CalendarSidePanel";
+import { AgendaListSkeleton, TimeGridSkeleton } from "./CalendarSkeleton";
 import calendarTheme from "./calendarTheme";
 import CalendarToolbar, { formatCalendarTitle } from "./CalendarToolbar";
 import {
@@ -49,6 +51,7 @@ import {
   getCalendarView,
   hasTeamColumns,
   resolveCalendarRange,
+  timeGridDayCounts,
   timeGridViews,
 } from "./calendarViews";
 import CreateMenu, { CalendarCreateMenu } from "./CreateMenu";
@@ -103,6 +106,9 @@ export default function Calendar({ router, search }) {
     bookingId ? createBookingPanelState(bookingId) : defaultSidePanelState
   );
   const [visibleDates, setVisibleDates] = useState(null);
+  // FullCalendar measures its columns over the first few frames, and they
+  // shift until it's done.
+  const [isLayoutSettled, setIsLayoutSettled] = useState(false);
   const [createSelection, setCreateSelection] = useState(null);
 
   // Keep the old booking only when the route disappears, so its panel can
@@ -121,6 +127,7 @@ export default function Calendar({ router, search }) {
     data: events = { bookings: [], blocked_times: [] },
     isLoadingError,
     error,
+    isPending,
     isPlaceholderData,
   } = useQuery({
     ...calendarQueries.events(merchantId, search.start, search.end),
@@ -128,6 +135,13 @@ export default function Calendar({ router, search }) {
     // new events would undo a drag that isn't saved in the panel yet
     refetchInterval: isPanelActive ? false : 60 * 1000,
   });
+  // Search only changes once the navigation is done, which can wait for a
+  // request, while the calendar already shows the new dates.
+  const nextStart = useRouterState({
+    select: ({ location }) => location.search.start,
+  });
+  const isChangingDates = Boolean(nextStart) && nextStart !== search.start;
+  const isLoadingEvents = isPending || isPlaceholderData || isChangingDates;
   const { data: selectedBooking } = useQuery({
     ...calendarQueries.booking(merchantId, sidePanelState.bookingId),
     enabled: Boolean(sidePanelState.bookingId),
@@ -217,7 +231,7 @@ export default function Calendar({ router, search }) {
   const isAgenda = calendarRange === "agenda";
 
   const shownEvents = useMemo(() => {
-    if (!isAgenda || isPlaceholderData || calendarEvents.length === 0) {
+    if (!isAgenda || isLoadingEvents || calendarEvents.length === 0) {
       return calendarEvents;
     }
 
@@ -225,7 +239,7 @@ export default function Calendar({ router, search }) {
       ...calendarEvents,
       ...formatEmptyDays(calendarEvents, search.start),
     ];
-  }, [calendarEvents, isAgenda, isPlaceholderData, search.start]);
+  }, [calendarEvents, isAgenda, isLoadingEvents, search.start]);
 
   const showTeamColumns =
     hasTeamColumns(calendarRange) && selectedIds.length > 1;
@@ -438,6 +452,12 @@ export default function Calendar({ router, search }) {
     return <ServerError error={error.message} />;
   }
 
+  const isAgendaEmpty =
+    isAgenda && !isLoadingEvents && calendarEvents.length === 0;
+  const isFilteredEmpty = isAgendaEmpty && allEvents.length > 0;
+  const isAgendaCovered = isAgenda && (isLoadingEvents || isAgendaEmpty);
+  const isGridCovered = !isAgenda && !isLayoutSettled;
+
   const toolbarActions = (
     <>
       {canViewTeam && (
@@ -504,6 +524,7 @@ export default function Calendar({ router, search }) {
       ) : (
         <CalendarToolbar
           visibleDates={visibleDates}
+          isLoading={isLoadingEvents}
           firstDayOfWeek={preferences.first_day_of_week}
           onSelectDate={changeDateHandler}
           onPrev={() => calendarRef.current.getApi().prev()}
@@ -517,9 +538,26 @@ export default function Calendar({ router, search }) {
         </CalendarToolbar>
       )}
       <div
-        className="min-h-0 w-full flex-1 overflow-hidden"
+        className="relative min-h-0 w-full flex-1 overflow-hidden"
         {...(isAgenda && listProps)}
       >
+        {(isAgendaCovered || isGridCovered) && (
+          <div className="absolute inset-0 overflow-hidden">
+            {isGridCovered ? (
+              <TimeGridSkeleton
+                dayCount={timeGridDayCounts[calendarRange]}
+                resourceCount={resources.length}
+              />
+            ) : isLoadingEvents ? (
+              <AgendaListSkeleton />
+            ) : (
+              <AgendaEmptyState
+                isFiltered={isFilteredEmpty}
+                onShowEveryone={() => setMemberFilter(null)}
+              />
+            )}
+          </div>
+        )}
         <FullCalendar
           ref={calendarRef}
           plugins={[
@@ -540,14 +578,14 @@ export default function Calendar({ router, search }) {
           initialView={resolvedView}
           initialDate={getInitialCalendarDate(search)}
           height="100%"
-          className={
-            resolvedView === "listWeek" ? "bg-transparent!" : undefined
-          }
+          className={`${isAgenda ? "bg-transparent!" : ""}
+            ${isAgendaCovered || isGridCovered ? "invisible" : ""}`}
           headerToolbar={false}
           prevHint={(unit) => `Previous ${unit || "2 days"}`}
           nextHint={(unit) => `Next ${unit || "2 days"}`}
           viewDidMount={(info) => {
             calendarScrollRef.current = observeCurrentTime(info);
+            whenLayoutSettles(info.el, () => setIsLayoutSettled(true));
           }}
           viewWillUnmount={() => {
             calendarScrollRef.current?.disconnect();
@@ -679,9 +717,8 @@ export default function Calendar({ router, search }) {
                 />
               ),
               borderless: true,
-              noEventsText: "Nothing scheduled this week",
-              noEventsClass: "flex flex-1 items-center justify-center",
-              noEventsInnerClass: "text-fg-muted text-sm",
+              // AgendaEmptyState is shown instead
+              noEventsClass: "hidden",
               listDayFormat: {
                 weekday: "long",
                 month: "short",

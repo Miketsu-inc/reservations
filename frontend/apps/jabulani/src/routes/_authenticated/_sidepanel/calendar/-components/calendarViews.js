@@ -41,6 +41,8 @@ export const timeGridViews = new Set([
   weekRange.view,
 ]);
 
+export const timeGridDayCounts = { day: 1, "2day": 2, week: 7 };
+
 export function getCalendarRanges(can, isMobile) {
   if (isMobile) return [agendaRange];
   if (!can.viewAll(RESOURCES.TEAM)) return [weekRange];
