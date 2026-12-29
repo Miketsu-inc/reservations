@@ -1,7 +1,6 @@
 import { Calendar as FullCalendar } from "@fullcalendar/react";
 import interactionPlugin from "@fullcalendar/react/interaction";
 import listPlugin from "@fullcalendar/react/list";
-import { ServerError } from "@reservations/components";
 import { calendarQueries } from "@reservations/jabulani/api/calendar";
 import { settingsQueries } from "@reservations/jabulani/api/settings";
 import { teamQueries } from "@reservations/jabulani/api/team";
@@ -9,6 +8,7 @@ import { RESOURCES, useAuth } from "@reservations/jabulani/lib";
 import {
   dateStringToLocalDate,
   formatToDateString,
+  useToast,
   useWindowSize,
 } from "@reservations/lib";
 import {
@@ -148,6 +148,13 @@ export default function Calendar({ router, search }) {
       (next.start !== search.start || next.view !== search.view),
   });
   const isLoadingEvents = isPending || isPlaceholderData || isChangingDates;
+
+  const { showToast } = useToast();
+
+  useEffect(() => {
+    if (isLoadingError) showToast({ message: error.message, variant: "error" });
+  }, [isLoadingError, error, showToast]);
+
   const { data: selectedBooking } = useQuery({
     ...calendarQueries.booking(merchantId, sidePanelState.bookingId),
     enabled: Boolean(sidePanelState.bookingId),
@@ -591,7 +598,6 @@ export default function Calendar({ router, search }) {
           {toolbarActions}
         </CalendarToolbar>
       )}
-      {isLoadingError && <ServerError error={error.message} styles="mb-3" />}
       <div
         className="relative min-h-0 w-full flex-1 overflow-hidden"
         {...(isAgenda && listProps)}
