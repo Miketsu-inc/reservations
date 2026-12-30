@@ -130,14 +130,13 @@ export default function Calendar({ router, search }) {
   const {
     data: events = { bookings: [], blocked_times: [] },
     isLoadingError,
-    error,
+    failureCount,
+    failureReason,
     isPending,
     isPlaceholderData,
   } = useQuery({
     ...calendarQueries.events(merchantId, search.start, search.end),
     placeholderData: keepPreviousData,
-    // retrying would hold back the error for seconds, and it refetches anyway
-    retry: false,
     // new events would undo a drag that isn't saved in the panel yet
     refetchInterval: isPanelActive ? false : 60 * 1000,
   });
@@ -150,11 +149,17 @@ export default function Calendar({ router, search }) {
   });
   const isLoadingEvents = isPending || isPlaceholderData || isChangingDates;
 
+  // Shown after the first retry fails, as waiting for all of them takes seconds.
+  const loadingError =
+    isLoadingError || (failureCount > 1 && (isPending || isPlaceholderData))
+      ? failureReason?.message
+      : null;
+
   const { showToast } = useToast();
 
   useEffect(() => {
-    if (isLoadingError) showToast({ message: error.message, variant: "error" });
-  }, [isLoadingError, error, showToast]);
+    if (loadingError) showToast({ message: loadingError, variant: "error" });
+  }, [loadingError, showToast]);
 
   const { data: selectedBooking } = useQuery({
     ...calendarQueries.booking(merchantId, sidePanelState.bookingId),

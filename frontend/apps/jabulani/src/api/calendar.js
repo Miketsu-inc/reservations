@@ -24,6 +24,9 @@ export const calendarQueries = {
         api.get(`/merchants/${merchantId}/calendar/events`, {
           params: { start, end, time_zone: timeZone },
         }),
+      // the calendar can take over a request from the loader, which has no
+      // retries by default
+      retry: 3,
     });
   },
 
