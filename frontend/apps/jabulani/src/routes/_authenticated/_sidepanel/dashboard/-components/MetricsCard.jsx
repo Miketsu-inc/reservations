@@ -1,10 +1,10 @@
 import { TradeUpIcon } from "@hugeicons/core-free-icons";
 import { Card, Icon } from "@reservations/components";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { CatchBoundary } from "@tanstack/react-router";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { CardError } from "./CardParts";
+import { DayChart } from "./dashboardConfig";
 import { GhostLine, Loading } from "./Placeholders";
-
-const DayChart = lazy(() => import("./DayChart"));
 
 const hoursBooked = (totals) =>
   totals.capacity_minutes > 0
@@ -116,19 +116,20 @@ export default function MetricsCard({ overview, period, showRevenue, styles }) {
             onSelect={setMetricKey}
           />
           <ChartArea>
-            <Suspense
-              fallback={
-                <Loading styles="flex flex-col">
-                  <GhostChart period={period} />
-                </Loading>
-              }
+            <CatchBoundary
+              getResetKey={() => "chart"}
+              errorComponent={CardError}
             >
-              <DayChart
-                days={overview.data.days}
-                metric={metric}
-                period={period}
-              />
-            </Suspense>
+              <Suspense
+                fallback={
+                  <Loading styles="flex flex-col">
+                    <GhostChart period={period} />
+                  </Loading>
+                }
+              >
+                <DayChart days={overview.data.days} metric={metric} />
+              </Suspense>
+            </CatchBoundary>
           </ChartArea>
         </>
       )}

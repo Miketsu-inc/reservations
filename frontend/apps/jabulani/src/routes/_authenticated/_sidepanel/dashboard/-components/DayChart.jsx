@@ -116,7 +116,7 @@ function DayBar(props) {
   );
 }
 
-export default function DayChart({ days: apiDays, metric, period }) {
+export default function DayChart({ days: apiDays, metric }) {
   const labelEvery = apiDays.length > 10 ? 7 : 1;
   const days = apiDays.map((day) => {
     const date = dateStringToLocalDate(day.date);
@@ -147,7 +147,7 @@ export default function DayChart({ days: apiDays, metric, period }) {
   return (
     <figure className="relative flex min-h-0 flex-1 flex-col">
       <figcaption className="sr-only">{metric.label} per day</figcaption>
-      {isEmpty && <EmptyChart metric={metric} period={period} />}
+      {isEmpty && <EmptyChart metric={metric} period={days.length} />}
       <ResponsiveContainer
         width="100%"
         height="100%"
@@ -194,7 +194,7 @@ export default function DayChart({ days: apiDays, metric, period }) {
             maxBarSize={40}
             radius={[4, 4, 0, 0]}
             minPointSize={(value) => (value > 0 ? 2 : 0)}
-            animationDuration={300}
+            isAnimationActive={false}
             shape={DayBar}
             activeBar={<Rectangle fill="var(--primary-hover)" />}
           />

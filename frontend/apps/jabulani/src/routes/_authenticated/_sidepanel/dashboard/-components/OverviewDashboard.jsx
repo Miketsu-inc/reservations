@@ -26,6 +26,7 @@ function greeting(firstName) {
 
 export default function OverviewDashboard() {
   const { merchantId, can, firstName } = useAuth();
+  const queryClient = useQueryClient();
   const [period, setPeriod] = useState(storedPeriod);
   const overview = useQuery({
     ...dashboardQueries.overview(merchantId, period),
@@ -34,6 +35,15 @@ export default function OverviewDashboard() {
 
   const showRevenue =
     overview.data?.show_revenue ?? can.do(ACTIONS.VIEW_REVENUE);
+
+  function preloadPeriod(days) {
+    void queryClient
+      .query({
+        ...dashboardQueries.overview(merchantId, days),
+        staleTime: REFRESH_INTERVAL,
+      })
+      .catch(() => {});
+  }
 
   function changePeriod(value) {
     if (!value) {
@@ -60,7 +70,11 @@ export default function OverviewDashboard() {
             onValueChange={changePeriod}
           >
             {PERIODS.map((days) => (
-              <Toggle key={days} value={days}>
+              <Toggle
+                key={days}
+                value={days}
+                onPointerEnter={() => preloadPeriod(days)}
+              >
                 {days} days
               </Toggle>
             ))}
