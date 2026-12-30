@@ -4,11 +4,11 @@ import { reviewQueries } from "@reservations/jabulani/api/reviews";
 import { ACTIONS, createPermissionChecker } from "@reservations/jabulani/lib";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import {
-  DayChart,
   MAX_LOADER_WAIT_MS,
   reviewsListFilters,
   storedPeriod,
 } from "./-components/dashboardConfig";
+import { DayChart } from "./-components/MetricsCard";
 import OverviewDashboard from "./-components/OverviewDashboard";
 
 export const Route = createFileRoute("/_authenticated/_sidepanel/dashboard/")({

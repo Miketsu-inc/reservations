@@ -9,7 +9,6 @@ export function GhostLine({ width, styles = "" }) {
 
 export function Loading({ styles = "", children }) {
   return (
-    // the delay keeps placeholders that are replaced right away invisible
     <div
       aria-busy="true"
       className="flex min-h-0 flex-1 flex-col transition-opacity delay-150

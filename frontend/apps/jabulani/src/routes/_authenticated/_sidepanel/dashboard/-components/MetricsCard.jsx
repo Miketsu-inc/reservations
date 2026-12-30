@@ -1,9 +1,12 @@
 import { TradeUpIcon } from "@hugeicons/core-free-icons";
 import { Card, Icon } from "@reservations/components";
+import { lazyRouteComponent } from "@tanstack/react-router";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { CardError } from "./CardParts";
-import { DayChart } from "./dashboardConfig";
 import { GhostLine, Loading } from "./Placeholders";
+
+// React.lazy would show its fallback even when the chart is already loaded
+export const DayChart = lazyRouteComponent(() => import("./DayChart"));
 
 const hoursBooked = (totals) =>
   totals.capacity_minutes > 0
