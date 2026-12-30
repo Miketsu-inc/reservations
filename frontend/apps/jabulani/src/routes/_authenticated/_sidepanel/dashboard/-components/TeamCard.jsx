@@ -152,9 +152,6 @@ export default function TeamCard({ overview, showRevenue, styles }) {
               2xl:min-h-0"
           >
             <EmptyState
-              preview={
-                <GhostMemberRows columns={columns} showRevenue={showRevenue} />
-              }
               icon={UserAdd01Icon}
               title="Invite your team"
               text="Compare bookings and hours across everyone."

@@ -54,7 +54,6 @@ export default function TimeOffCard({ merchantId, styles }) {
         </Loading>
       ) : data.length === 0 ? (
         <EmptyState
-          preview={<GhostTimeOffRows />}
           icon={BeachIcon}
           title="No time off planned"
           text="Full days blocked in the next month."

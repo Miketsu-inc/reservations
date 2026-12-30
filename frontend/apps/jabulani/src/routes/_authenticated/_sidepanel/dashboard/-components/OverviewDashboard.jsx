@@ -1,7 +1,9 @@
-import { Toggle, ToggleGroup } from "@reservations/components";
+import { RefreshCwIcon } from "@hugeicons/core-free-icons";
+import { Button, Icon, Toggle, ToggleGroup } from "@reservations/components";
 import { dashboardQueries } from "@reservations/jabulani/api/dashboard";
+import { reviewQueries } from "@reservations/jabulani/api/reviews";
 import { ACTIONS, useAuth } from "@reservations/jabulani/lib";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
   PERIOD_KEY,
@@ -13,6 +15,8 @@ import MetricsCard from "./MetricsCard";
 import ReviewsCard from "./ReviewsCard";
 import TeamCard from "./TeamCard";
 import TimeOffCard from "./TimeOffCard";
+
+const MIN_SPIN_MS = 500;
 
 function greeting(firstName) {
   const hour = new Date().getHours();
@@ -47,18 +51,21 @@ export default function OverviewDashboard() {
         <h1 className="min-w-0 text-lg font-semibold tracking-tight sm:text-2xl">
           {greeting(firstName)}
         </h1>
-        <ToggleGroup
-          styles="text-xs sm:text-sm"
-          variant="segmented"
-          value={period}
-          onValueChange={changePeriod}
-        >
-          {PERIODS.map((days) => (
-            <Toggle key={days} value={days}>
-              {days} days
-            </Toggle>
-          ))}
-        </ToggleGroup>
+        <div className="flex items-center gap-2">
+          <RefreshButton merchantId={merchantId} />
+          <ToggleGroup
+            styles="text-xs sm:text-sm"
+            variant="segmented"
+            value={period}
+            onValueChange={changePeriod}
+          >
+            {PERIODS.map((days) => (
+              <Toggle key={days} value={days}>
+                {days} days
+              </Toggle>
+            ))}
+          </ToggleGroup>
+        </div>
       </header>
 
       <div
@@ -92,5 +99,41 @@ export default function OverviewDashboard() {
         />
       </div>
     </div>
+  );
+}
+
+function RefreshButton({ merchantId }) {
+  const queryClient = useQueryClient();
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  async function refresh() {
+    setIsRefreshing(true);
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: dashboardQueries.all(merchantId),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: reviewQueries.all(merchantId),
+      }),
+      // keeps the spin visible when the responses are instant
+      new Promise((resolve) => setTimeout(resolve, MIN_SPIN_MS)),
+    ]);
+    setIsRefreshing(false);
+  }
+
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      styles="size-9.5 max-lg:hidden"
+      aria-label="Refresh dashboard"
+      disabled={isRefreshing}
+      onClick={refresh}
+    >
+      <Icon
+        icon={RefreshCwIcon}
+        styles={`size-4.5 ${isRefreshing ? "animate-spin" : ""}`}
+      />
+    </Button>
   );
 }
