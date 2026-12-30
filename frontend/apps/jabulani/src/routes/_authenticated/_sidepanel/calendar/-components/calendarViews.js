@@ -4,6 +4,7 @@ import {
   SquareIcon,
 } from "@hugeicons/core-free-icons";
 import { RESOURCES } from "@reservations/jabulani/lib";
+import { dateStringToLocalDate, formatToDateString } from "@reservations/lib";
 
 const dayRange = {
   value: "day",
@@ -41,6 +42,8 @@ export const timeGridViews = new Set([
   weekRange.view,
 ]);
 
+export const timeGridDayCounts = { day: 1, "2day": 2, week: 7 };
+
 export function getCalendarRanges(can, isMobile) {
   if (isMobile) return [agendaRange];
   if (!can.viewAll(RESOURCES.TEAM)) return [weekRange];
@@ -71,4 +74,14 @@ export function getCalendarView(range) {
 
 export function hasTeamColumns(range) {
   return findRange(range).hasTeamColumns;
+}
+
+export function shiftDates(start, end, direction) {
+  const from = dateStringToLocalDate(start);
+  const to = dateStringToLocalDate(end);
+  const days = Math.round((to - from) / (24 * 60 * 60 * 1000)) * direction;
+
+  from.setDate(from.getDate() + days);
+  to.setDate(to.getDate() + days);
+  return [formatToDateString(from), formatToDateString(to)];
 }

@@ -1,7 +1,6 @@
 import { Calendar as FullCalendar } from "@fullcalendar/react";
 import interactionPlugin from "@fullcalendar/react/interaction";
 import listPlugin from "@fullcalendar/react/list";
-import { ServerError } from "@reservations/components";
 import { calendarQueries } from "@reservations/jabulani/api/calendar";
 import { settingsQueries } from "@reservations/jabulani/api/settings";
 import { teamQueries } from "@reservations/jabulani/api/team";
@@ -9,14 +8,16 @@ import { RESOURCES, useAuth } from "@reservations/jabulani/lib";
 import {
   dateStringToLocalDate,
   formatToDateString,
+  useToast,
   useWindowSize,
 } from "@reservations/lib";
 import {
   keepPreviousData,
   useQuery,
+  useQueryClient,
   useSuspenseQueries,
 } from "@tanstack/react-query";
-import { useParams } from "@tanstack/react-router";
+import { useParams, useRouterState } from "@tanstack/react-router";
 import {
   useCallback,
   useEffect,
@@ -25,6 +26,7 @@ import {
   useRef,
   useState,
 } from "react";
+import AgendaEmptyState from "./AgendaEmptyState";
 import AgendaEventContent from "./AgendaEventContent";
 import AgendaToolbar from "./AgendaToolbar";
 import CalendarEventContent from "./CalendarEventContent";
@@ -39,8 +41,9 @@ import {
 } from "./calendarEvents";
 import { DayHeader, ListDayHeader, ResourceHeader } from "./CalendarHeaders";
 import CalendarMemberFilter, { UNASSIGNED_ID } from "./CalendarMemberFilter";
-import { observeCurrentTime } from "./calendarScroll";
+import { observeCurrentTime, whenLayoutSettles } from "./calendarScroll";
 import CalendarSidePanel from "./CalendarSidePanel";
+import { AgendaListSkeleton, TimeGridSkeleton } from "./CalendarSkeleton";
 import calendarTheme from "./calendarTheme";
 import CalendarToolbar, { formatCalendarTitle } from "./CalendarToolbar";
 import {
@@ -49,6 +52,8 @@ import {
   getCalendarView,
   hasTeamColumns,
   resolveCalendarRange,
+  shiftDates,
+  timeGridDayCounts,
   timeGridViews,
 } from "./calendarViews";
 import CreateMenu, { CalendarCreateMenu } from "./CreateMenu";
@@ -60,6 +65,8 @@ import "@fullcalendar/react/themes/breezy/theme.css";
 
 // shared array keeps the useMemo's stable.
 const NO_TEAM_MEMBERS = [];
+
+const EVENT_PRELOAD_DELAY_MS = 80;
 
 const defaultSidePanelState = {
   isOpen: false,
@@ -103,6 +110,9 @@ export default function Calendar({ router, search }) {
     bookingId ? createBookingPanelState(bookingId) : defaultSidePanelState
   );
   const [visibleDates, setVisibleDates] = useState(null);
+  // FullCalendar measures its columns over the first few frames, and they
+  // shift until it's done.
+  const [isLayoutSettled, setIsLayoutSettled] = useState(false);
   const [createSelection, setCreateSelection] = useState(null);
 
   // Keep the old booking only when the route disappears, so its panel can
@@ -120,7 +130,9 @@ export default function Calendar({ router, search }) {
   const {
     data: events = { bookings: [], blocked_times: [] },
     isLoadingError,
-    error,
+    failureCount,
+    failureReason,
+    isPending,
     isPlaceholderData,
   } = useQuery({
     ...calendarQueries.events(merchantId, search.start, search.end),
@@ -128,6 +140,27 @@ export default function Calendar({ router, search }) {
     // new events would undo a drag that isn't saved in the panel yet
     refetchInterval: isPanelActive ? false : 60 * 1000,
   });
+  // Search only changes once the navigation is done, which can wait for a
+  // request, while the calendar already shows the new dates.
+  const isChangingDates = useRouterState({
+    select: ({ location: { search: next } }) =>
+      Boolean(next.start) &&
+      (next.start !== search.start || next.view !== search.view),
+  });
+  const isLoadingEvents = isPending || isPlaceholderData || isChangingDates;
+
+  // Shown after the first retry fails, as waiting for all of them takes seconds.
+  const loadingError =
+    isLoadingError || (failureCount > 1 && (isPending || isPlaceholderData))
+      ? failureReason?.message
+      : null;
+
+  const { showToast } = useToast();
+
+  useEffect(() => {
+    if (loadingError) showToast({ message: loadingError, variant: "error" });
+  }, [loadingError, showToast]);
+
   const { data: selectedBooking } = useQuery({
     ...calendarQueries.booking(merchantId, sidePanelState.bookingId),
     enabled: Boolean(sidePanelState.bookingId),
@@ -153,6 +186,8 @@ export default function Calendar({ router, search }) {
   const calendarScrollRef = useRef();
   const dragRevertRef = useRef(null);
   const isDraggingRef = useRef(false);
+  const eventPreloadRef = useRef(null);
+  const queryClient = useQueryClient();
   const { agendaDay, selectDay, changeWeek, scrollToPinnedDay, listProps } =
     useAgendaDay(search, calendarRef);
 
@@ -217,15 +252,14 @@ export default function Calendar({ router, search }) {
   const isAgenda = calendarRange === "agenda";
 
   const shownEvents = useMemo(() => {
-    if (!isAgenda || isPlaceholderData || calendarEvents.length === 0) {
-      return calendarEvents;
-    }
+    if (!isAgenda || calendarEvents.length === 0) return calendarEvents;
+    if (isLoadingEvents) return [];
 
     return [
       ...calendarEvents,
       ...formatEmptyDays(calendarEvents, search.start),
     ];
-  }, [calendarEvents, isAgenda, isPlaceholderData, search.start]);
+  }, [calendarEvents, isAgenda, isLoadingEvents, search.start]);
 
   const showTeamColumns =
     hasTeamColumns(calendarRange) && selectedIds.length > 1;
@@ -421,6 +455,53 @@ export default function Calendar({ router, search }) {
     syncCalendarView();
   }, [resolvedView]);
 
+  // The calendar changes the URL itself, except when going back or forward, or
+  // when an opened booking turns out to be on other dates.
+  useEffect(() => {
+    if (isChangingDates) return;
+
+    const api = calendarRef.current.getApi();
+    const { type, activeStart } = api.view;
+    const view = getCalendarView(search.view);
+    if (type === view && formatToDateString(activeStart) === search.start) {
+      return;
+    }
+
+    setSelectedRange(search.view);
+    api.changeView(view, search.start);
+  }, [isChangingDates, search.view, search.start]);
+
+  function preloadDates(direction) {
+    const { activeStart, activeEnd } = calendarRef.current.getApi().view;
+    const [start, end] = shiftDates(
+      formatToDateString(activeStart),
+      formatToDateString(activeEnd),
+      direction
+    );
+
+    queryClient
+      .query(calendarQueries.events(merchantId, start, end))
+      .catch(() => {});
+  }
+
+  function moveHandler(direction) {
+    const api = calendarRef.current.getApi();
+    if (direction === 1) api.next();
+    else api.prev();
+    preloadDates(direction);
+  }
+
+  function preloadEvent({ event }) {
+    if (event.extendedProps.type === "blocked" || isDraggingRef.current) return;
+
+    clearTimeout(eventPreloadRef.current);
+    eventPreloadRef.current = setTimeout(() => {
+      queryClient
+        .query(calendarQueries.booking(merchantId, event.id))
+        .catch(() => {});
+    }, EVENT_PRELOAD_DELAY_MS);
+  }
+
   function changeRangeHandler(range) {
     setSelectedRange(range);
     changeViewHandler(getCalendarView(range));
@@ -434,9 +515,7 @@ export default function Calendar({ router, search }) {
     calendarRef.current.getApi().gotoDate(formatToDateString(date));
   }
 
-  if (isLoadingError) {
-    return <ServerError error={error.message} />;
-  }
+  const isGridCovered = !isAgenda && !isLayoutSettled;
 
   const toolbarActions = (
     <>
@@ -504,11 +583,13 @@ export default function Calendar({ router, search }) {
       ) : (
         <CalendarToolbar
           visibleDates={visibleDates}
+          isLoading={isLoadingEvents}
           firstDayOfWeek={preferences.first_day_of_week}
           onSelectDate={changeDateHandler}
-          onPrev={() => calendarRef.current.getApi().prev()}
+          onPrev={() => moveHandler(-1)}
           onToday={todayButtonHandler}
-          onNext={() => calendarRef.current.getApi().next()}
+          onNext={() => moveHandler(1)}
+          onPreload={preloadDates}
           ranges={calendarRanges}
           range={calendarRange}
           onRangeChange={changeRangeHandler}
@@ -517,9 +598,18 @@ export default function Calendar({ router, search }) {
         </CalendarToolbar>
       )}
       <div
-        className="min-h-0 w-full flex-1 overflow-hidden"
+        className="relative min-h-0 w-full flex-1 overflow-hidden"
         {...(isAgenda && listProps)}
       >
+        {isGridCovered && (
+          <div className="absolute inset-0">
+            <TimeGridSkeleton
+              dayCount={timeGridDayCounts[calendarRange]}
+              hasTeamRow={resources.length > 0}
+              hideDays
+            />
+          </div>
+        )}
         <FullCalendar
           ref={calendarRef}
           plugins={[
@@ -540,14 +630,14 @@ export default function Calendar({ router, search }) {
           initialView={resolvedView}
           initialDate={getInitialCalendarDate(search)}
           height="100%"
-          className={
-            resolvedView === "listWeek" ? "bg-transparent!" : undefined
-          }
+          className={`${isAgenda ? "bg-transparent!" : ""}
+            ${isGridCovered ? "invisible" : ""}`}
           headerToolbar={false}
           prevHint={(unit) => `Previous ${unit || "2 days"}`}
           nextHint={(unit) => `Next ${unit || "2 days"}`}
           viewDidMount={(info) => {
             calendarScrollRef.current = observeCurrentTime(info);
+            whenLayoutSettles(info.el, () => setIsLayoutSettled(true));
           }}
           viewWillUnmount={() => {
             calendarScrollRef.current?.disconnect();
@@ -570,6 +660,8 @@ export default function Calendar({ router, search }) {
             </CalendarEventPreview>
           )}
           datesSet={datesChangedHandler}
+          eventMouseEnter={preloadEvent}
+          eventMouseLeave={() => clearTimeout(eventPreloadRef.current)}
           eventClick={(e) => {
             const type = e.event.extendedProps.type;
 
@@ -679,9 +771,21 @@ export default function Calendar({ router, search }) {
                 />
               ),
               borderless: true,
-              noEventsText: "Nothing scheduled this week",
-              noEventsClass: "flex flex-1 items-center justify-center",
-              noEventsInnerClass: "text-fg-muted text-sm",
+              noEventsClass: "flex min-h-0 overflow-hidden",
+              noEventsInnerClass: "flex-1",
+              noEventsContent: () => {
+                if (isLoadingEvents) {
+                  return <AgendaListSkeleton isDelayed={!isPending} />;
+                }
+                if (isLoadingError) return null;
+
+                return (
+                  <AgendaEmptyState
+                    isFiltered={allEvents.length > 0}
+                    onShowEveryone={() => setMemberFilter(null)}
+                  />
+                );
+              },
               listDayFormat: {
                 weekday: "long",
                 month: "short",

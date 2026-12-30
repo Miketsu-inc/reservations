@@ -9,6 +9,7 @@ import {
   Toggle,
   ToggleGroup,
 } from "@reservations/components";
+import { LoaderIcon } from "@reservations/assets";
 import { useState } from "react";
 
 // Intl joins ranges with an en dash
@@ -85,11 +86,13 @@ export function CalendarTitle({ visibleDates, firstDayOfWeek, onSelect }) {
 
 export default function CalendarToolbar({
   visibleDates,
+  isLoading,
   firstDayOfWeek,
   onSelectDate,
   onPrev,
   onToday,
   onNext,
+  onPreload,
   ranges,
   range,
   onRangeChange,
@@ -104,6 +107,8 @@ export default function CalendarToolbar({
           type="button"
           aria-label={visibleDates?.buttons.prev.hint}
           onClick={onPrev}
+          onPointerEnter={() => onPreload(-1)}
+          onFocus={() => onPreload(-1)}
         >
           <Icon icon={ArrowLeft01Icon} styles="size-6" />
         </button>
@@ -119,6 +124,8 @@ export default function CalendarToolbar({
           type="button"
           aria-label={visibleDates?.buttons.next.hint}
           onClick={onNext}
+          onPointerEnter={() => onPreload(1)}
+          onFocus={() => onPreload(1)}
         >
           <Icon icon={ArrowLeft01Icon} styles="size-6 rotate-180" />
         </button>
@@ -128,6 +135,15 @@ export default function CalendarToolbar({
         firstDayOfWeek={firstDayOfWeek}
         onSelect={onSelectDate}
       />
+      {isLoading && (
+        <span
+          role="status"
+          aria-label="Loading bookings"
+          className="transition-opacity delay-300 starting:opacity-0"
+        >
+          <LoaderIcon styles="text-fg-muted size-5" />
+        </span>
+      )}
       <div className="ml-auto flex items-center gap-2">
         {ranges.length > 1 && (
           <CalendarViewSwitcher

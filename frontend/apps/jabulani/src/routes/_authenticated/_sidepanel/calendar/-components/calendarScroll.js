@@ -71,3 +71,32 @@ export function observeCurrentTime({ el, view }) {
     },
   };
 }
+
+const LAYOUT_TIMEOUT_MS = 500;
+const STABLE_FRAMES = 2;
+
+export function whenLayoutSettles(el, callback) {
+  const startedAt = performance.now();
+  let lastLayout;
+  let stableFrames = 0;
+
+  function check() {
+    const layout = [...el.querySelectorAll("[role=columnheader]")]
+      .map((header) => header.getBoundingClientRect())
+      .map(({ x, width, height }) => `${x},${width},${height}`)
+      .join();
+    stableFrames = layout && layout === lastLayout ? stableFrames + 1 : 0;
+    lastLayout = layout;
+
+    if (
+      stableFrames >= STABLE_FRAMES ||
+      performance.now() - startedAt > LAYOUT_TIMEOUT_MS
+    ) {
+      callback();
+    } else {
+      requestAnimationFrame(check);
+    }
+  }
+
+  requestAnimationFrame(check);
+}
