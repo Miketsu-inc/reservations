@@ -1,6 +1,5 @@
 import { TradeUpIcon } from "@hugeicons/core-free-icons";
 import { Card, Icon } from "@reservations/components";
-import { CatchBoundary } from "@tanstack/react-router";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { CardError } from "./CardParts";
 import { DayChart } from "./dashboardConfig";
@@ -116,20 +115,15 @@ export default function MetricsCard({ overview, period, showRevenue, styles }) {
             onSelect={setMetricKey}
           />
           <ChartArea>
-            <CatchBoundary
-              getResetKey={() => "chart"}
-              errorComponent={CardError}
+            <Suspense
+              fallback={
+                <Loading styles="flex flex-col">
+                  <GhostChart period={period} />
+                </Loading>
+              }
             >
-              <Suspense
-                fallback={
-                  <Loading styles="flex flex-col">
-                    <GhostChart period={period} />
-                  </Loading>
-                }
-              >
-                <DayChart days={overview.data.days} metric={metric} />
-              </Suspense>
-            </CatchBoundary>
+              <DayChart days={overview.data.days} metric={metric} />
+            </Suspense>
           </ChartArea>
         </>
       )}
