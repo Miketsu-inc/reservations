@@ -194,7 +194,7 @@ export default function DayChart({ days: apiDays, metric }) {
             maxBarSize={40}
             radius={[4, 4, 0, 0]}
             minPointSize={(value) => (value > 0 ? 2 : 0)}
-            isAnimationActive={false}
+            animationDuration={150}
             shape={DayBar}
             activeBar={<Rectangle fill="var(--primary-hover)" />}
           />
