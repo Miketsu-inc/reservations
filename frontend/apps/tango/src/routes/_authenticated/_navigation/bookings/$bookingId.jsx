@@ -24,7 +24,7 @@ import {
 import { bookingQueries } from "@reservations/tango/api/bookings";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import MapboxMap from "../../../m/$merchantName/-components/MapboxMap";
+import LazyMapboxMap from "../../../m/$merchantName/-components/LazyMapboxMap";
 import BookingReview from "./-components/BookingReview";
 import CancelBooking from "./-components/CancelBooking";
 
@@ -256,7 +256,7 @@ function BookingDetailsPage() {
             <p className="text-fg-muted">{booking.formatted_location}</p>
           )}
 
-          <MapboxMap
+          <LazyMapboxMap
             coordinates={[
               booking.geo_point.longitude,
               booking.geo_point.latitude,

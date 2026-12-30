@@ -15,7 +15,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import BusinessHours from "./-components/BusinessHours";
 import FavoriteButton from "./-components/FavoriteButton";
 import Gallery from "./-components/Gallery";
-import MapboxMap from "./-components/MapboxMap";
+import LazyMapboxMap from "./-components/LazyMapboxMap";
 import MerchantLogo from "./-components/MerchantLogo";
 import RatingSummary from "./-components/RatingSummary";
 import {
@@ -262,7 +262,7 @@ function MerchantPage() {
                   className="border-border shadow-card overflow-hidden
                     rounded-2xl border"
                 >
-                  <MapboxMap
+                  <LazyMapboxMap
                     styles="h-64 w-full lg:h-87.5"
                     coordinates={[
                       merchantInfo.geo_point.longitude,
