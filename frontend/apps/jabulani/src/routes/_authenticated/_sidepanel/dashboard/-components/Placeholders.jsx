@@ -11,9 +11,12 @@ export function Loading({ styles = "", children }) {
   return (
     <div
       aria-busy="true"
-      className={`min-h-0 flex-1 animate-pulse overflow-hidden ${styles}`}
+      className="flex min-h-0 flex-1 flex-col transition-opacity delay-150
+        duration-300 starting:opacity-0"
     >
-      {children}
+      <div className={`min-h-0 flex-1 animate-pulse overflow-hidden ${styles}`}>
+        {children}
+      </div>
     </div>
   );
 }

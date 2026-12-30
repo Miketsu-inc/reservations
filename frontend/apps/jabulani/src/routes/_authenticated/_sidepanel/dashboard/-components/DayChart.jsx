@@ -31,8 +31,6 @@ function chartScale(max, metric) {
   return { step: 10 * magnitude, lines: 2 };
 }
 
-const GHOST_WEEK = [0.6, 0.55, 0.7, 0.75, 0.85, 1, 0.95];
-
 const X_AXIS_HEIGHT = 24;
 const LABEL_HALF_WIDTH = 20;
 
@@ -65,40 +63,17 @@ function ChartTooltip({ active, payload, metric }) {
   );
 }
 
-function EmptyChart({ days, metric, period }) {
+function EmptyChart({ metric, period }) {
   return (
     <div
-      className="absolute inset-x-0 top-0 z-1"
+      className="absolute inset-x-0 top-0 z-1 flex"
       style={{ bottom: X_AXIS_HEIGHT }}
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 flex items-end gap-1
-          mask-[linear-gradient(to_top,black,transparent_85%)] opacity-50"
-      >
-        {days.map((day, i) => (
-          <div
-            key={day.label}
-            className="flex h-full flex-1 items-end justify-center"
-          >
-            {day.open && (
-              <div
-                className="bg-bg-sunken w-full max-w-10 rounded-t"
-                style={{
-                  height: `${GHOST_WEEK[day.date.getDay()] * (60 + (i % 3) * 6)}%`,
-                }}
-              />
-            )}
-          </div>
-        ))}
-      </div>
-      <div className="absolute inset-0 flex">
-        <EmptyState
-          icon={ChartHistogramIcon}
-          title={`${metric.empty} in the last ${period} days`}
-          text="Fills in as customers book."
-        />
-      </div>
+      <EmptyState
+        icon={ChartHistogramIcon}
+        title={`${metric.empty} in the last ${period} days`}
+        text="Fills in as customers book."
+      />
     </div>
   );
 }
@@ -141,7 +116,7 @@ function DayBar(props) {
   );
 }
 
-export default function DayChart({ days: apiDays, metric, period }) {
+export default function DayChart({ days: apiDays, metric }) {
   const labelEvery = apiDays.length > 10 ? 7 : 1;
   const days = apiDays.map((day) => {
     const date = dateStringToLocalDate(day.date);
@@ -172,7 +147,7 @@ export default function DayChart({ days: apiDays, metric, period }) {
   return (
     <figure className="relative flex min-h-0 flex-1 flex-col">
       <figcaption className="sr-only">{metric.label} per day</figcaption>
-      {isEmpty && <EmptyChart days={days} metric={metric} period={period} />}
+      {isEmpty && <EmptyChart metric={metric} period={days.length} />}
       <ResponsiveContainer
         width="100%"
         height="100%"
@@ -219,7 +194,7 @@ export default function DayChart({ days: apiDays, metric, period }) {
             maxBarSize={40}
             radius={[4, 4, 0, 0]}
             minPointSize={(value) => (value > 0 ? 2 : 0)}
-            animationDuration={300}
+            animationDuration={150}
             shape={DayBar}
             activeBar={<Rectangle fill="var(--primary-hover)" />}
           />

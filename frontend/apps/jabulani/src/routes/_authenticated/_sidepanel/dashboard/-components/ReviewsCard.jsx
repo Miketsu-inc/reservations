@@ -77,7 +77,6 @@ export default function ReviewsCard({ merchantId, styles }) {
         </Loading>
       ) : stats.data.total_reviews === 0 ? (
         <EmptyState
-          preview={<GhostReviewRows />}
           icon={StarIcon}
           title="No reviews yet"
           text="Ratings show up here after visits."

@@ -1,10 +1,11 @@
 import { TradeUpIcon } from "@hugeicons/core-free-icons";
 import { Card, Icon } from "@reservations/components";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazyRouteComponent } from "@tanstack/react-router";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { CardError } from "./CardParts";
 import { GhostLine, Loading } from "./Placeholders";
 
-const DayChart = lazy(() => import("./DayChart"));
+export const DayChart = lazyRouteComponent(() => import("./DayChart"));
 
 const hoursBooked = (totals) =>
   totals.capacity_minutes > 0
@@ -123,11 +124,7 @@ export default function MetricsCard({ overview, period, showRevenue, styles }) {
                 </Loading>
               }
             >
-              <DayChart
-                days={overview.data.days}
-                metric={metric}
-                period={period}
-              />
+              <DayChart days={overview.data.days} metric={metric} />
             </Suspense>
           </ChartArea>
         </>

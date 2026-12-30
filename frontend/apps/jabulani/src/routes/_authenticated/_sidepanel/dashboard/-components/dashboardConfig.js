@@ -10,4 +10,6 @@ export const reviewsListFilters = { limit: 6 };
 
 export const REFRESH_INTERVAL = 60 * 1000;
 
+export const MAX_LOADER_WAIT_MS = 200;
+
 export const GHOST_ROWS = [0, 1, 2, 3, 4, 5];
