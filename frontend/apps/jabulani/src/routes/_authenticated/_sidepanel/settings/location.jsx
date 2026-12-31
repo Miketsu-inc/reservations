@@ -30,12 +30,12 @@ import {
 } from "@reservations/jabulani/lib";
 import { useToast } from "@reservations/lib";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
-import { lazy, Suspense, useState } from "react";
+import { createFileRoute, lazyRouteComponent } from "@tanstack/react-router";
+import { Suspense, useState } from "react";
 import LocationGallery from "./-components/LocationGallery";
 import SettingsPageHeader from "./-components/SettingsPageHeader";
 
-const LocationEditor = lazy(
+const LocationEditor = lazyRouteComponent(
   () => import("@reservations/jabulani/components/LocationEditor.jsx")
 );
 

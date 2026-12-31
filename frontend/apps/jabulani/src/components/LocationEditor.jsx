@@ -6,21 +6,15 @@ import {
   LabelWrapper,
   useFormField,
 } from "@reservations/components";
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { lazyRouteComponent } from "@tanstack/react-router";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import {
   coordinatesFromLocation,
   locationFromMapboxFeature,
 } from "@reservations/jabulani/lib";
 
 const accessToken = import.meta.env.VITE_MAPBOX_TOKEN;
-const LocationMap = lazy(() => import("./LocationMap.jsx"));
+const LocationMap = lazyRouteComponent(() => import("./LocationMap.jsx"));
 const searchBoxTheme = {
   variables: {
     colorText: "var(--fg)",

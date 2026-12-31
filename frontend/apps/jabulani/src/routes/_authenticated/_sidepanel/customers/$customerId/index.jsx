@@ -3,7 +3,7 @@ import { customerQueries } from "@reservations/jabulani/api/customers";
 import { createFileRoute } from "@tanstack/react-router";
 import CustomerBookings from "./-components/CustomerBookings";
 import CustomerProfile from "./-components/CustomerProfile";
-import CustomerStats from "./-components/CustomerStats";
+import CustomerStats, { BookingDonutChart } from "./-components/CustomerStats";
 
 export const Route = createFileRoute(
   "/_authenticated/_sidepanel/customers/$customerId/"
@@ -25,6 +25,7 @@ export const Route = createFileRoute(
     void queryClient
       .infiniteQuery(customerQueries.bookings(merchantId, params.customerId))
       .catch(() => {});
+    void BookingDonutChart.preload?.();
   },
   errorComponent: ({ error }) => <ServerError error={error.message} />,
 });

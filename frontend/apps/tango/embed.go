@@ -7,7 +7,10 @@ import (
 	"github.com/miketsu-inc/reservations/backend/pkg/assert"
 )
 
-//go:embed dist/*
+// Without "all:" the files starting with an underscore are left out, like the
+// chunks of the $param routes.
+//
+//go:embed all:dist
 var distFolder embed.FS
 
 func StaticFilesPath() (fs.FS, fs.FS) {

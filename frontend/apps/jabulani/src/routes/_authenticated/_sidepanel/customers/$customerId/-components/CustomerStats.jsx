@@ -3,9 +3,12 @@ import { useAuth } from "@reservations/jabulani/lib";
 import { BOOKING_STATUS_OPTIONS } from "@reservations/lib";
 import { customerQueries } from "@reservations/jabulani/api/customers";
 import { useQuery } from "@tanstack/react-query";
-import { lazy, Suspense } from "react";
+import { lazyRouteComponent } from "@tanstack/react-router";
+import { Suspense } from "react";
 
-const BookingDonutChart = lazy(() => import("./BookingDonutChart"));
+export const BookingDonutChart = lazyRouteComponent(
+  () => import("./BookingDonutChart")
+);
 
 export default function CustomerStats({ customerId }) {
   const { merchantId } = useAuth();

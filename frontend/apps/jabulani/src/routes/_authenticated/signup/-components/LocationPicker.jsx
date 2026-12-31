@@ -2,9 +2,10 @@ import { Button, ServerError } from "@reservations/components";
 import { settingsMutations } from "@reservations/jabulani/api/settings";
 import { isLocationComplete } from "@reservations/jabulani/lib";
 import { useMutation } from "@tanstack/react-query";
-import { lazy, Suspense, useState } from "react";
+import { lazyRouteComponent } from "@tanstack/react-router";
+import { Suspense, useState } from "react";
 
-const LocationEditor = lazy(
+const LocationEditor = lazyRouteComponent(
   () => import("@reservations/jabulani/components/LocationEditor.jsx")
 );
 

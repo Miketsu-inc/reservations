@@ -3,9 +3,12 @@ import { Avatar, DeleteModal, Icon, Loading } from "@reservations/components";
 import { RESOURCES, useAuth } from "@reservations/jabulani/lib";
 import { toAvatar, useWindowSize } from "@reservations/lib";
 import { CreateButton } from "@reservations/jabulani/components";
-import { lazy, Suspense, useState } from "react";
+import { lazyRouteComponent } from "@tanstack/react-router";
+import { Suspense, useState } from "react";
 
-const Table = lazy(() => import("@reservations/components/Table"));
+const Table = lazyRouteComponent(
+  () => import("@reservations/components/Table")
+);
 
 export default function EmployeeTable({
   data,
